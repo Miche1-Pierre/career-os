@@ -88,6 +88,10 @@ moves (projet d'installation : destination, dates, lieu de travail géocodé, bu
 
 La logique de relocalisation (coût total, trajet, compatibilité, épargne, brouillon de message) est pure et testée
 dans `src/lib/relocation.ts`. Géocodage OpenStreetMap Nominatim (best effort, 1 req/s, cache, `GEOCODING=off`).
+La carte « Tes lieux » du tableau de bord (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) regroupe par
+ville les candidatures envoyées et au-delà (Envoyée, Entretiens, Offre, Acceptée) et les installations ; les
+coordonnées des villes sont cherchées en arrière-plan par la carte elle-même, quelques-unes à la fois, puis gardées
+dans `settings` (clé `geoCities`, comme `fxRates`) : la page n'attend jamais le géocodage.
 
 Décisions notables :
 
@@ -95,7 +99,12 @@ Décisions notables :
   « Aujourd'hui » est calculé dans le fuseau de l'utilisateur (`Europe/Paris` par défaut).
 - **Statuts = étapes de pipeline en base**, regroupées en 8 catégories stables (`BACKLOG`, `TO_APPLY`, `PREPARING`,
   `APPLIED`, `INTERVIEW`, `OFFER`, `WON`, `LOST`). Les règles métier et le Kanban s'appuient sur les catégories,
-  l'utilisateur peut renommer/ajouter/réordonner les étapes librement.
+  l'utilisateur peut renommer/ajouter/réordonner les étapes librement. Dans l'interface, une catégorie s'appelle un
+  « moment » de la candidature ; une étape peut avoir sa propre couleur (`pipeline_stages.color`, `src/lib/stage-colors.ts`).
+- **Apparence par navigateur** (`src/lib/appearance.ts`) : thème, couleur d'accent, police, taille du texte, contraste
+  élevé et animations réduites vivent dans `localStorage` (comme le thème) et deviennent des attributs `data-*` sur
+  `<html>`, posés par un script en ligne avant le premier affichage. Les rampes d'accent (`src/app/accents.css`) sont
+  générées par `scripts/gen-accent-css.ts` et leurs contrastes vérifiés par `tests/appearance.test.ts`.
 - **Tags en `text[]`** + registre `tags` (couleurs) : filtres rapides (`&&`), export lisible, renommage transactionnel.
 - **Soft delete** (`deleted_at`) + archive (`archived_at`) sur les entités importantes ; corbeille restaurable.
 
