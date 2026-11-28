@@ -2,9 +2,9 @@
  * Minimal, dependency-free MCP server (Streamable HTTP transport, stateless, JSON responses).
  * Spec: https://modelcontextprotocol.io — supports initialize, ping, tools/list, tools/call (+ empty resources/prompts).
  */
-import { z } from "zod";
-import { CLAUDE, errorMessage } from "@/server/context";
+import { CLAUDE, type Ctx } from "@/server/context";
 import { MCP_INSTRUCTIONS, TOOLS } from "./tools";
+import { executeTool, inputSchemaFor } from "./registry";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER_INFO = { name: "career-os", title: "Career OS", version: "1.0.0" };
@@ -20,50 +20,26 @@ type JsonRpcResponse =
   | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
   | { jsonrpc: "2.0"; id: string | number | null; error: { code: number; message: string; data?: unknown } };
 
-const toolSchemas = new Map<string, Record<string, unknown>>();
-
-function inputSchemaFor(name: string, schema: z.ZodType) {
-  let cached = toolSchemas.get(name);
-  if (!cached) {
-    const raw = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
-    delete raw.$schema;
-    cached = raw.type === "object" ? raw : { type: "object", properties: {} };
-    toolSchemas.set(name, cached);
-  }
-  return cached;
-}
-
 export function listToolsResult() {
   return {
     tools: TOOLS.map((t) => ({
       name: t.name,
       title: t.title,
       description: t.description,
-      inputSchema: inputSchemaFor(t.name, t.input),
+      inputSchema: inputSchemaFor(t),
       annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, openWorldHint: false },
     })),
   };
 }
 
-async function callTool(params: Record<string, unknown> | undefined) {
+async function callTool(params: Record<string, unknown> | undefined, ctx: Ctx) {
   const name = String(params?.name ?? "");
-  const tool = TOOLS.find((t) => t.name === name);
-  if (!tool) return { content: [{ type: "text", text: `Unknown tool: ${name}` }], isError: true };
-  const parsed = tool.input.safeParse(params?.arguments ?? {});
-  if (!parsed.success) {
-    return { content: [{ type: "text", text: `Invalid arguments: ${errorMessage(parsed.error)}` }], isError: true };
-  }
-  try {
-    const result = await tool.handler(parsed.data as never, CLAUDE);
-    const text = JSON.stringify(result ?? { ok: true }, (_k, v) => (v instanceof Date ? v.toISOString() : v), 1);
-    const structured = result && typeof result === "object" && !Array.isArray(result) ? JSON.parse(text) : { result: JSON.parse(text) };
-    return { content: [{ type: "text", text }], structuredContent: structured, isError: false };
-  } catch (error) {
-    return { content: [{ type: "text", text: `Error: ${errorMessage(error)}` }], isError: true };
-  }
+  const outcome = await executeTool(name, params?.arguments ?? {}, ctx);
+  if (outcome.isError) return { content: [{ type: "text", text: outcome.text }], isError: true };
+  return { content: [{ type: "text", text: outcome.text }], structuredContent: outcome.structured, isError: false };
 }
 
-async function handleOne(message: JsonRpcRequest): Promise<JsonRpcResponse | null> {
+async function handleOne(message: JsonRpcRequest, ctx: Ctx): Promise<JsonRpcResponse | null> {
   const isNotification = message.id === undefined || message.id === null;
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
     return { jsonrpc: "2.0", id: message?.id ?? null, error: { code: -32600, message: "Invalid Request" } };
@@ -90,7 +66,7 @@ async function handleOne(message: JsonRpcRequest): Promise<JsonRpcResponse | nul
     case "tools/list":
       return { jsonrpc: "2.0", id, result: listToolsResult() };
     case "tools/call":
-      return { jsonrpc: "2.0", id, result: await callTool(message.params) };
+      return { jsonrpc: "2.0", id, result: await callTool(message.params, ctx) };
     case "resources/list":
       return { jsonrpc: "2.0", id, result: { resources: [] } };
     case "resources/templates/list":
@@ -102,10 +78,11 @@ async function handleOne(message: JsonRpcRequest): Promise<JsonRpcResponse | nul
   }
 }
 
-export async function handleMcpPayload(payload: unknown): Promise<unknown | null> {
+/** `ctx`: who acts (Claude by default; the in-app chat run by another assistant passes AI). */
+export async function handleMcpPayload(payload: unknown, ctx: Ctx = CLAUDE): Promise<unknown | null> {
   if (Array.isArray(payload)) {
-    const results = (await Promise.all(payload.map((m) => handleOne(m as JsonRpcRequest)))).filter(Boolean);
+    const results = (await Promise.all(payload.map((m) => handleOne(m as JsonRpcRequest, ctx)))).filter(Boolean);
     return results.length ? results : null;
   }
-  return handleOne(payload as JsonRpcRequest);
+  return handleOne(payload as JsonRpcRequest, ctx);
 }
