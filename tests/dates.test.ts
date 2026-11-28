@@ -129,3 +129,17 @@ describe("timezones", () => {
     expect(coerceISODate("")).toBeNull();
   });
 });
+
+describe("relative labels in English", () => {
+  it("dueStatus and relativeDayLabel follow the language", async () => {
+    const { dueStatus, relativeDayLabel, formatRelativeInstant } = await import("@/lib/dates");
+    expect(dueStatus("2026-09-27", "2026-09-29", "en")).toMatchObject({ kind: "overdue", label: "2 days overdue" });
+    expect(dueStatus("2026-09-28", "2026-09-29", "en").label).toBe("1 day overdue");
+    expect([0, 1, -1, 4, -6].map((d) => relativeDayLabel(`2026-09-${String(29 + d).padStart(2, "0")}`.replace("2026-09-35", "2026-10-05"), "2026-09-29", "en"))).toEqual(["Today", "Tomorrow", "Yesterday", "In 4 days", "6 days ago"]);
+    const now = new Date("2026-09-29T12:00:00Z");
+    expect(formatRelativeInstant(new Date("2026-09-29T09:00:00Z"), now, "en")).toBe("3 hours ago");
+    expect(formatRelativeInstant(new Date("2026-09-29T09:00:00Z"), now)).toBe("il y a 3 heures");
+    expect(formatRelativeInstant(new Date("2026-10-01T12:00:00Z"), now, "en")).toBe("in 2 days");
+    expect(formatRelativeInstant(new Date("2026-09-29T11:59:50Z"), now, "en")).toBe("just now");
+  });
+});

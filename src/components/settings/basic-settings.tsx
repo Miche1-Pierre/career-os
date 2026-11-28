@@ -16,6 +16,7 @@ import { ACCENTS, FONTS, TEXT_SIZES, accentSwatch, type AccentKey, type FontKey,
 import { addBusinessDays, addDays, formatISODate } from "@/lib/dates";
 import { useAppData } from "@/components/app/app-data";
 import { SettingsCard } from "./settings-shell";
+import { LanguagePicker } from "@/components/app/language-picker";
 import { ChoiceGroup, SettingGroup, SettingRow, SwitchRow, UnitInput } from "./setting-row";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +33,14 @@ const TIMEZONES = ["Europe/Paris", "Europe/Zurich", "Europe/Berlin", "Europe/Lon
 export function GeneralSettings({ value }: { value: AppSettings["general"] }) {
   const { run, pending } = useAction();
   const [v, setV] = useState(value);
-  const dirty = JSON.stringify(v) !== JSON.stringify(value);
+  // The language is saved on its own by the picker (it refreshes the page): never send a stale one back.
+  const dirty = JSON.stringify({ ...v, language: value.language }) !== JSON.stringify(value);
   return (
-    <SettingsCard title="Général" footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("general", v), { success: "Paramètres enregistrés" })} />}>
+    <>
+    <SettingsCard title="Langue · Language" description="La langue de l’application · The app’s language">
+      <LanguagePicker />
+    </SettingsCard>
+    <SettingsCard title="Général" footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("general", { ...v, language: value.language }), { success: "Paramètres enregistrés" })} />}>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Ton nom" hint="Pour signer les e-mails préparés pour toi">
           <Input value={v.userName} onChange={(e) => setV({ ...v, userName: e.target.value })} />
@@ -88,6 +94,7 @@ export function GeneralSettings({ value }: { value: AppSettings["general"] }) {
         </FormField>
       </div>
     </SettingsCard>
+    </>
   );
 }
 

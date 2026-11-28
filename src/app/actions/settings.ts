@@ -18,6 +18,7 @@ import * as data from "@/server/services/data-transfer";
 import { changeStatus } from "@/server/services/opportunities";
 import { evaluatePeriodicRules } from "@/server/services/rules";
 import { accessToken, safeEqual, SESSION_COOKIE, sessionValue } from "@/server/security";
+import { DATE_LOCALE, isLocale } from "@/i18n/locales";
 
 export async function updateSettingsAction(section: SettingsSection, value: unknown) {
   return runAction(async () => {
@@ -29,6 +30,20 @@ export async function updateSettingsAction(section: SettingsSection, value: unkn
 export async function patchSettingsAction(section: SettingsSection, patch: Record<string, unknown>) {
   return runAction(async () => {
     await patchSettingsSection(section, patch as never, USER);
+    return null;
+  });
+}
+
+/**
+ * Interface language: also moves the date format and the assistant's language along with it (both stay editable).
+ * The caller refreshes the page so every text switches at once.
+ */
+export async function setLanguageAction(language: string) {
+  return runAction(async () => {
+    if (!isLocale(language)) throw new AppError("VALIDATION", "Unknown language");
+    await patchSettingsSection("general", { language, dateLocale: DATE_LOCALE[language] }, USER);
+    const current = await getSettings();
+    if (current.ai.outputLanguage !== "auto") await patchSettingsSection("ai", { outputLanguage: language }, USER);
     return null;
   });
 }

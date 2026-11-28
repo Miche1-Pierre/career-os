@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   BarChart3,
   Briefcase,
@@ -91,14 +92,15 @@ function NavGroup({ label, items, children }: { label?: string; items: NavItem[]
  * review screens. Saved views live in the Applications toolbar, the inbox only shows up when captures wait.
  */
 export function AppSidebar() {
+  const t = useTranslations("nav");
   const { badges, ai } = useAppData();
   const { open: openImport } = useQuickImport();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const pathname = usePathname();
   const onHome = pathname === "/" || pathname.startsWith("/searches");
   const collapsed = state === "collapsed";
-  const apply: NavItem[] = [{ href: "/applications", label: "Candidatures", icon: Briefcase }];
-  if (badges.inbox > 0) apply.push({ href: "/inbox", label: "À trier", icon: Inbox, badge: badges.inbox });
+  const apply: NavItem[] = [{ href: "/applications", label: t("applications"), icon: Briefcase }];
+  if (badges.inbox > 0) apply.push({ href: "/inbox", label: t("inbox"), icon: Inbox, badge: badges.inbox });
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader className="gap-2">
@@ -106,27 +108,27 @@ export function AppSidebar() {
           {collapsed ? <CareerOsGlyph className="size-6" /> : <CareerOsMark className="h-[20px]" />}
           {!collapsed && (
             <span className="flex min-w-0 flex-col gap-0.5 leading-none">
-              <span className="heading-sm text-foreground">Career OS</span>
-              <span className="truncate text-xs text-faint">Pilotage de carrière</span>
+              <span className="heading-sm text-foreground">{t("appName")}</span>
+              <span className="truncate text-xs text-faint">{t("tagline")}</span>
             </span>
           )}
         </Link>
         {collapsed ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="highlight" size="icon-sm" asChild aria-label="Rechercher">
+              <Button variant="highlight" size="icon-sm" asChild aria-label={t("search")}>
                 <Link href="/" onClick={() => isMobile && setOpenMobile(false)}>
                   <Radar />
                 </Link>
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="right">Rechercher</TooltipContent>
+            <TooltipContent side="right">{t("search")}</TooltipContent>
           </Tooltip>
         ) : (
           <Button variant="highlight" asChild className={cn("w-full justify-start gap-2", onHome && "ring-2 ring-highlight-200 dark:ring-highlight-900")}>
             <Link href="/" onClick={() => isMobile && setOpenMobile(false)}>
               <Radar />
-              Rechercher
+              {t("search")}
             </Link>
           </Button>
         )}
@@ -134,14 +136,14 @@ export function AppSidebar() {
       <SidebarContent>
         <NavGroup
           items={[
-            { href: "/today", label: "Aujourd'hui", icon: Sun, badge: badges.today, also: ["/tasks"] },
-            { href: "/calendar", label: "Calendrier", icon: CalendarDays },
+            { href: "/today", label: t("today"), icon: Sun, badge: badges.today, also: ["/tasks"] },
+            { href: "/calendar", label: t("calendar"), icon: CalendarDays },
           ]}
         >
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Import rapide (I)" onClick={() => openImport()}>
+            <SidebarMenuButton tooltip={t("quickImportTooltip")} onClick={() => openImport()}>
               <FileDown />
-              <span className="truncate">Import rapide</span>
+              <span className="truncate">{t("quickImport")}</span>
             </SidebarMenuButton>
             <SidebarMenuBadge>
               <Kbd className="h-4 min-w-4 px-1 text-[10px]">I</Kbd>
@@ -149,29 +151,29 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </NavGroup>
         <NavGroup
-          label="Préparer"
+          label={t("groups.prepare")}
           items={[
-            { href: "/settings/profile", label: "Profil", icon: UserRound },
-            { href: "/cv", label: "CV", icon: FileUser },
-            { href: "/documents", label: "Documents", icon: FileText },
-            { href: "/sources", label: "Sources fiables", icon: ShieldCheck },
+            { href: "/settings/profile", label: t("profile"), icon: UserRound },
+            { href: "/cv", label: t("cv"), icon: FileUser },
+            { href: "/documents", label: t("documents"), icon: FileText },
+            { href: "/sources", label: t("sources"), icon: ShieldCheck },
           ]}
         />
-        <NavGroup label="Candidater" items={apply} />
-        <NavGroup label="S'installer" items={[{ href: "/moves", label: "Installations", icon: Plane }]} />
+        <NavGroup label={t("groups.apply")} items={apply} />
+        <NavGroup label={t("groups.settle")} items={[{ href: "/moves", label: t("moves"), icon: Plane }]} />
         <NavGroup
-          label="Réseau"
+          label={t("groups.network")}
           items={[
-            { href: "/companies", label: "Entreprises", icon: Building2 },
-            { href: "/institutions", label: "Établissements", icon: GraduationCap },
-            { href: "/contacts", label: "Contacts", icon: Users },
+            { href: "/companies", label: t("companies"), icon: Building2 },
+            { href: "/institutions", label: t("institutions"), icon: GraduationCap },
+            { href: "/contacts", label: t("contacts"), icon: Users },
           ]}
         />
         <NavGroup
-          label="Bilan"
+          label={t("groups.review")}
           items={[
-            { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-            { href: "/analytics", label: "Statistiques", icon: BarChart3 },
+            { href: "/dashboard", label: t("dashboard"), icon: LayoutDashboard },
+            { href: "/analytics", label: t("analytics"), icon: BarChart3 },
           ]}
         />
       </SidebarContent>
@@ -179,26 +181,26 @@ export function AppSidebar() {
         {ai.available && ai.usage && <ClaudeUsage />}
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Corbeille">
+            <SidebarMenuButton asChild tooltip={t("trash")}>
               <Link href="/trash">
                 <Trash2 />
-                <span>Corbeille</span>
+                <span>{t("trash")}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Paramètres">
+            <SidebarMenuButton asChild tooltip={t("settings")}>
               <Link href="/settings/general">
                 <Settings />
-                <span>Paramètres</span>
+                <span>{t("settings")}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={ai.available ? "Assistant connecté" : "Assistant déconnecté : le connecter"}>
+            <SidebarMenuButton asChild tooltip={ai.available ? t("aiConnectedTooltip") : t("aiDisconnectedTooltip")}>
               <Link href="/settings/ai">
                 <span className={cn("ml-1 size-2 shrink-0 rounded-full", ai.available ? "bg-success-500" : "bg-red-500")} aria-hidden />
-                <span className="truncate text-xs text-faint">{ai.available ? "IA · connectée" : "IA · déconnectée"}</span>
+                <span className="truncate text-xs text-faint">{ai.available ? t("aiConnected") : t("aiDisconnected")}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
