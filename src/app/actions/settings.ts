@@ -228,16 +228,9 @@ export async function importDataAction(formData: FormData) {
   return runAction(async () => {
     const file = formData.get("file");
     const mode = formData.get("mode") === "merge" ? "merge" : "replace";
-    if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisissez un fichier");
+    if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisis un fichier");
     const f = file as File;
-    const buffer = new Uint8Array(await f.arrayBuffer());
-    await data.createBackup("pre-restore");
-    if (f.name.toLowerCase().endsWith(".zip")) return (await data.importZip(buffer, mode, USER)).counts;
-    if (f.name.toLowerCase().endsWith(".gz")) {
-      const { gunzipSync, strFromU8 } = await import("fflate");
-      return data.importAll(JSON.parse(strFromU8(gunzipSync(buffer))), mode, USER);
-    }
-    return data.importAll(JSON.parse(new TextDecoder().decode(buffer)), mode, USER);
+    return (await data.importUpload(new Uint8Array(await f.arrayBuffer()), f.name, mode, USER)).counts;
   });
 }
 

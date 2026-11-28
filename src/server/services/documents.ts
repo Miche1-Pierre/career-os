@@ -13,20 +13,23 @@ import {
 } from "@/server/db/schema";
 import { attachDocumentSchema, documentInputSchema, documentPatchSchema, type DocumentInput } from "@/lib/schemas";
 import { DOCUMENT_KIND_META, DOCUMENT_KINDS, type DocumentKind } from "@/lib/constants";
-import { normalizeText } from "@/lib/text";
+import { folderForKind, guessKindFromPath, isSystemFile, suggestedNameFromPath, unsupportedReason } from "@/lib/document-guess";
 import { normalizedContains } from "@/server/db/sql-helpers";
 import { AppError, notFound, type Ctx } from "@/server/context";
 import {
   displayPathFor,
+  findIdenticalLibraryFile,
   listLibraryFiles,
   mimeFor,
   resolveLibraryPath,
   saveUpload,
+  sha256Buffer,
   sha256File,
   snapshotBuffer,
   snapshotFile,
   snapshotPath,
   statSafe,
+  storageConfig,
   toLibraryRelative,
   uploadPath,
 } from "@/server/storage";
@@ -428,31 +431,8 @@ export async function detachDocument(linkId: string, ctx: Ctx) {
 // Library scan
 // ---------------------------------------------------------------------------
 
-export function guessKindFromPath(relativePath: string): DocumentKind {
-  const p = normalizeText(relativePath);
-  const rules: [DocumentKind, RegExp][] = [
-    ["COVER_LETTER", /(cover|lettre|motivation|letter)/],
-    ["CV", /(^|\/|[^a-z])(cv|resume|curriculum)([^a-z]|$)/],
-    ["TRANSCRIPT", /(transcript|releve|bulletin|notes)/],
-    ["DIPLOMA", /(diplom|degree)/],
-    ["RECOMMENDATION", /(recommand|recommend|reference)/],
-    ["LANGUAGE_CERT", /(toefl|ielts|toeic|cambridge|langue|language)/],
-    ["PORTFOLIO", /portfolio/],
-    ["CERTIFICATE", /(certif|attestation)/],
-    ["PRESENTATION", /(presentation|slides|pitch|deck)/],
-    ["ID_DOCUMENT", /(passport|passeport|identite|identity)/],
-  ];
-  for (const [kind, re] of rules) if (re.test(p)) return kind;
-  return "OTHER";
-}
-
-export function suggestedNameFromPath(relativePath: string): string {
-  return path.posix
-    .basename(relativePath, path.posix.extname(relativePath))
-    .replace(/[_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+// Kind and name guessing are pure (src/lib/document-guess.ts), shared with the drop zone; re-exported here.
+export { guessKindFromPath, suggestedNameFromPath };
 
 export async function scanLibrary() {
   const files = await listLibraryFiles();
@@ -522,6 +502,124 @@ export async function registerLibraryFiles(items: { relativePath: string; name: 
   }
   return results;
 }
+
+// ---------------------------------------------------------------------------
+// Import from the drop zone (welcome, profile): one file at a time, kind and name guessed
+// ---------------------------------------------------------------------------
+
+export type ImportFileResult =
+  /** Saved in the library (or an identical file already there was registered), checked, and listed as a document. */
+  | { status: "added"; documentId: string; name: string; kind: DocumentKind }
+  /** The very same content is already a document of the library: nothing written. */
+  | { status: "duplicate"; documentId: string; name: string }
+  /** Not a file the library takes (type, empty, too large, system file): the reason in plain words. */
+  | { status: "unsupported"; reason: string }
+  /** Something went wrong while saving: nothing was kept. */
+  | { status: "failed"; reason: string };
+
+const importQueue = globalThis as unknown as { __careerOsImportChain?: Promise<unknown> };
+
+/** Live document whose versions already hold this exact content (or this library file). */
+async function existingDocumentFor(checksum: string, relativePath?: string) {
+  const [row] = await db
+    .select({ id: documents.id, name: documents.name })
+    .from(documentVersions)
+    .innerJoin(documents, eq(documents.id, documentVersions.documentId))
+    .where(
+      and(
+        isNull(documents.deletedAt),
+        relativePath ? sql`(${documentVersions.checksum} = ${checksum} or (${documentVersions.storage} = 'LIBRARY' and ${documentVersions.relativePath} = ${relativePath}))` : eq(documentVersions.checksum, checksum),
+      ),
+    )
+    .orderBy(asc(documents.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
+async function importOne(input: { buffer: Buffer; fileName: string; relativePath?: string | null }, ctx: Ctx): Promise<ImportFileResult> {
+  const fileName = (input.fileName.replace(/\\/g, "/").split("/").pop() ?? "").trim();
+  if (isSystemFile(fileName)) return { status: "unsupported", reason: "Fichier système de l'ordinateur, ignoré." };
+  const reason = unsupportedReason({ name: fileName, size: input.buffer.byteLength }, storageConfig.maxUploadBytes);
+  if (reason) return { status: "unsupported", reason };
+
+  const checksum = sha256Buffer(input.buffer);
+  const known = await existingDocumentFor(checksum);
+  if (known) return { status: "duplicate", documentId: known.id, name: known.name };
+
+  const source = input.relativePath?.trim() || fileName;
+  const kind = guessKindFromPath(source);
+  const name = suggestedNameFromPath(fileName);
+  const folder = folderForKind(kind);
+  try {
+    // The same file may already sit in the folder (put there by hand): register it rather than writing a copy.
+    const onDisk = await findIdenticalLibraryFile(folder, input.buffer.byteLength, checksum);
+    if (onDisk) {
+      const owner = await existingDocumentFor(checksum, onDisk);
+      if (owner) return { status: "duplicate", documentId: owner.id, name: owner.name };
+      const doc = await createDocument({ name, kind }, ctx);
+      try {
+        await addVersionFromPath(doc.id, { path: onDisk }, ctx);
+      } catch (error) {
+        await db.delete(documents).where(eq(documents.id, doc.id));
+        throw error;
+      }
+      return { status: "added", documentId: doc.id, name, kind };
+    }
+    const doc = await createDocumentWithVersion({ name, kind }, { buffer: input.buffer, fileName }, ctx);
+    // Belt and braces: the registered version must carry the content that was sent.
+    const [version] = await db.select().from(documentVersions).where(eq(documentVersions.documentId, doc.id)).limit(1);
+    if (!version || version.checksum !== checksum || version.sizeBytes !== input.buffer.byteLength) {
+      await db.delete(documents).where(eq(documents.id, doc.id));
+      return { status: "failed", reason: "Le fichier n'a pas pu être enregistré correctement. Réessaie." };
+    }
+    return { status: "added", documentId: doc.id, name, kind };
+  } catch (error) {
+    if (error instanceof AppError && error.code === "VALIDATION") return { status: "unsupported", reason: "Ce fichier n'a pas pu être ajouté." };
+    console.error("[documents] import failed:", error instanceof Error ? error.message : error);
+    return { status: "failed", reason: error instanceof AppError && error.code === "UNAVAILABLE" ? error.message : "Le fichier n'a pas pu être enregistré. Réessaie." };
+  }
+}
+
+/**
+ * Adds one dropped file to the library: kind and name guessed from its name (and the folder it came from), saved in
+ * the kind's sub-folder without ever overwriting a file, read back and compared before it counts as added. The same
+ * content twice is reported as already there. Imports run one after another, so two copies sent together cannot both
+ * be added.
+ */
+export function importDocumentFile(input: { buffer: Buffer; fileName: string; relativePath?: string | null }, ctx: Ctx): Promise<ImportFileResult> {
+  const run = (importQueue.__careerOsImportChain ?? Promise.resolve()).then(() => importOne(input, ctx));
+  importQueue.__careerOsImportChain = run.catch(() => undefined);
+  return run;
+}
+
+/** The user's documents of some kinds, newest first, with their latest version (cards of the profile page). */
+export async function listDocumentCards(kinds?: readonly DocumentKind[]) {
+  const docs = await db
+    .select()
+    .from(documents)
+    .where(and(isNull(documents.deletedAt), isNull(documents.archivedAt), kinds?.length ? inArray(documents.kind, [...kinds]) : undefined))
+    .orderBy(desc(documents.updatedAt));
+  if (!docs.length) return [];
+  const versions = await db
+    .select()
+    .from(documentVersions)
+    .where(inArray(documentVersions.documentId, docs.map((d) => d.id)))
+    .orderBy(desc(documentVersions.version));
+  return docs.map((d) => {
+    const latest = versions.find((v) => v.documentId === d.id) ?? null;
+    return {
+      id: d.id,
+      name: d.name,
+      kind: d.kind,
+      isDemo: d.isDemo,
+      updatedAt: d.updatedAt.toISOString(),
+      versionId: latest && latest.storage !== "EXTERNAL" ? latest.id : null,
+      fileName: latest?.fileName ?? null,
+      mimeType: latest?.mimeType ?? null,
+    };
+  });
+}
+export type DocumentCard = Awaited<ReturnType<typeof listDocumentCards>>[number];
 
 // ---------------------------------------------------------------------------
 // Serving
