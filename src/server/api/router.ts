@@ -30,6 +30,7 @@ import * as proc from "@/server/services/procedures";
 import * as discovery from "@/server/services/discovery";
 import * as cv from "@/server/services/cv";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
+import { unsupportedReason } from "@/lib/document-guess";
 import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis";
 import { getToday } from "@/server/services/today";
 import { searchAll } from "@/server/services/search";
@@ -179,6 +180,20 @@ route(
   },
   "JSON {name, kind, path?} or multipart with file",
 );
+route(
+  "POST",
+  "/documents/import",
+  async ({ form, ctx }) => {
+    const f = await form();
+    const file = f.get("file");
+    if (!file || typeof file === "string") throw new AppError("VALIDATION", "file is required");
+    const upload = file as File;
+    // Too large: answered without reading the file.
+    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: unsupportedReason(upload, storageConfig.maxUploadBytes) };
+    return docs.importDocumentFile({ buffer: Buffer.from(await upload.arrayBuffer()), fileName: upload.name, relativePath: (f.get("relativePath") as string) || null }, ctx);
+  },
+  "multipart file (+ relativePath): adds one file to the library, kind and name guessed → added | duplicate | unsupported | failed",
+);
 route("GET", "/documents/scan", async () => docs.scanLibrary(), "Scan the documents library folder");
 route("POST", "/documents/register", async ({ json, ctx }) => docs.registerLibraryFiles(await json(), ctx));
 route("GET", "/documents/:id", async ({ params }) => docs.getDocument(params.id));
@@ -280,6 +295,10 @@ route("GET", "/export", async ({ query }) => {
     const zip = await data.exportZip({ includeFiles: query.get("files") !== "0" });
     return new Response(Buffer.from(zip), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="career-os-${stamp}.zip"` } });
   }
+  if (format === "sheets") {
+    const zip = await data.exportSheetsZip();
+    return new Response(Buffer.from(zip), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="career-os-tableaux-${stamp}.zip"` } });
+  }
   if (format === "csv") {
     const files = await data.csvFiles();
     const name = query.get("table") ?? "opportunities";
@@ -289,19 +308,18 @@ route("GET", "/export", async ({ query }) => {
   }
   const file = await data.exportAll();
   return new Response(JSON.stringify(file, null, 1), { headers: { "content-type": "application/json", "content-disposition": `attachment; filename="career-os-${stamp}.json"` } });
-}, "?format=json|zip|csv&table=");
+}, "?format=json|zip|sheets|csv&table=");
 route("POST", "/import", async ({ req, json, form, query, ctx }) => {
   const mode = query.get("mode") === "merge" ? "merge" : "replace";
   if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
-    const upload = await fileFromForm(await form());
-    if (!upload) throw new AppError("VALIDATION", "file is required");
-    if (upload.fileName.endsWith(".zip")) return data.importZip(new Uint8Array(upload.buffer), mode, ctx);
-    await data.createBackup("pre-restore");
-    return data.importAll(JSON.parse(upload.buffer.toString("utf8")), mode, ctx);
+    const f = (await form()).get("file");
+    if (!f || typeof f === "string") throw new AppError("VALIDATION", "file is required");
+    const upload = f as File;
+    return data.importUpload(new Uint8Array(await upload.arrayBuffer()), upload.name, mode, ctx);
   }
   await data.createBackup("pre-restore");
   return data.importAll(await json(), mode, ctx);
-}, "?mode=replace|merge — JSON body or multipart file (.json/.zip)");
+}, "?mode=replace|merge — JSON body or multipart file (.json/.json.gz/.zip)");
 route("GET", "/backups", async () => data.listBackups());
 route("POST", "/backups", async () => data.createBackup("manual"));
 route("POST", "/backups/:name/restore", async ({ params, ctx }) => data.restoreBackup(params.name, ctx));
