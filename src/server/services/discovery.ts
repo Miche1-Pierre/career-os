@@ -13,9 +13,12 @@ import {
   isHttps,
   jobKey,
   jobsCriteriaSchema,
+  linksWithTrusted,
   nextRun,
   savedSearchInputSchema,
   searchLinks,
+  type JobsCriteria,
+  type SearchLink,
   sourceByKey,
   sourcesFor,
   SCHEDULES,
@@ -29,6 +32,8 @@ import {
   type Schedule,
 } from "@/lib/discovery";
 import { countryCode } from "@/lib/procedures";
+import { pickTrusted, sourceForUrl, trustedPromptBlock, type SourceCategory, type TrustedSourceLike } from "@/lib/trusted-sources";
+import { listTrustedSources, type TrustedSource } from "./trusted-sources";
 import { isISODate, todayISO } from "@/lib/dates";
 import { AppError, notFound, CLAUDE, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
@@ -43,17 +48,36 @@ import { emitNotification } from "./notifications";
 
 const MAX_NEW_PER_RUN = 40;
 
-export type SearchView = SavedSearch & { lastRun: ResearchRun | null; links: ReturnType<typeof searchLinks> };
+export type SearchView = SavedSearch & { lastRun: ResearchRun | null; links: SearchLink[] };
 
-function linksFor(s: SavedSearch) {
+/** Trusted-source categories read by each kind of search. */
+export const TRUSTED_CATEGORIES: Record<"JOBS" | "HOUSING", SourceCategory[]> = { JOBS: ["JOBS", "INTERNSHIPS"], HOUSING: ["HOUSING"] };
+
+/** Countries of a job search: the ones chosen, then the locations that are country names ("Belgique"). */
+export function jobCountries(c: Pick<JobsCriteria, "countries" | "locations">): string[] {
+  return [...new Set([...c.countries.map((x) => x.toUpperCase()), ...c.locations.map((l) => countryCode(l)).filter((x): x is string => !!x)])];
+}
+
+function trustedForSearch(s: SavedSearch, all: TrustedSource[], moveCountry?: string | null): TrustedSource[] {
+  if (s.domain === "JOBS") {
+    const c = jobsCriteriaSchema.safeParse(s.criteria);
+    return c.success ? pickTrusted(all, { countries: jobCountries(c.data), categories: TRUSTED_CATEGORIES.JOBS }) : [];
+  }
+  const c = housingCriteriaSchema.safeParse(s.criteria);
+  return c.success ? pickTrusted(all, { countries: [c.data.country ?? countryCode(moveCountry) ?? null], categories: TRUSTED_CATEGORIES.HOUSING }) : [];
+}
+
+function linksFor(s: SavedSearch, trusted: TrustedSource[]): SearchLink[] {
   if (s.domain === "JOBS") {
     const c = jobsCriteriaSchema.safeParse(s.criteria);
     if (!c.success) return [];
-    return searchLinks("JOBS", { keywords: c.data.keywords.slice(0, 2), location: c.data.locations[0] ?? null, country: c.data.countries[0] ?? null });
+    const input = { keywords: c.data.keywords.slice(0, 2), location: c.data.locations[0] ?? null, country: c.data.countries[0] ?? null };
+    return linksWithTrusted(searchLinks("JOBS", input), trusted, input);
   }
   const c = housingCriteriaSchema.safeParse(s.criteria);
   if (!c.success) return [];
-  return searchLinks("HOUSING", { keywords: [c.data.furnished === "REQUIRED" ? "meublé" : "", c.data.types.includes("ROOM_COLIVING") || c.data.types.includes("ROOM_FLATSHARE") ? "colocation" : "location"].filter(Boolean), location: c.data.city, country: c.data.country ?? null });
+  const input = { keywords: [c.data.furnished === "REQUIRED" ? "meublé" : "", c.data.types.includes("ROOM_COLIVING") || c.data.types.includes("ROOM_FLATSHARE") ? "colocation" : "location"].filter(Boolean), location: c.data.city, country: c.data.country ?? null };
+  return linksWithTrusted(searchLinks("HOUSING", input), trusted, input);
 }
 
 export async function listSearches(options: { moveId?: string } = {}): Promise<SearchView[]> {
@@ -64,7 +88,27 @@ export async function listSearches(options: { moveId?: string } = {}): Promise<S
     .orderBy(desc(savedSearches.createdAt));
   if (!rows.length) return [];
   const runs = await db.select().from(researchRuns).where(inArray(researchRuns.searchId, rows.map((r) => r.id))).orderBy(desc(researchRuns.startedAt));
-  return rows.map((s) => ({ ...s, lastRun: runs.find((r) => r.searchId === s.id) ?? null, links: linksFor(s) }));
+  const trusted = await listTrustedSources();
+  const moveIds = [...new Set(rows.map((r) => r.moveId).filter((x): x is string => !!x))];
+  const moveCountries = moveIds.length ? await db.select({ id: moves.id, country: moves.country }).from(moves).where(inArray(moves.id, moveIds)) : [];
+  return rows.map((s) => ({ ...s, lastRun: runs.find((r) => r.searchId === s.id) ?? null, links: linksFor(s, trustedForSearch(s, trusted, moveCountries.find((m) => m.id === s.moveId)?.country)) }));
+}
+
+/** Puts results from trusted sources first (in the user's order) and names their source. Pure. */
+export function preferTrusted<T extends { url: string; source: string }>(results: T[], trusted: TrustedSourceLike[]): { results: (T & { trustedId: string | null })[]; counts: Map<string, number> } {
+  const counts = new Map<string, number>();
+  const tagged = results.map((r, i) => {
+    const t = sourceForUrl(trusted, r.url);
+    if (t) counts.set(t.id, (counts.get(t.id) ?? 0) + 1);
+    return { r: { ...r, source: t ? t.name : r.source, trustedId: t?.id ?? null }, rank: t ? trusted.indexOf(t) : trusted.length, i };
+  });
+  tagged.sort((a, b) => a.rank - b.rank || a.i - b.i);
+  return { results: tagged.map((x) => x.r), counts };
+}
+
+/** Report lines for the trusted sources that gave results. Pure. */
+export function trustedReport(trusted: TrustedSourceLike[], counts: Map<string, number>): RunSourceResult[] {
+  return trusted.filter((t) => counts.get(t.id)).map((t) => ({ key: `trusted:${t.id}`, name: t.name, ok: true, found: counts.get(t.id) ?? 0, trusted: true }));
 }
 
 export async function getSearch(id: string) {
@@ -249,6 +293,7 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
   const inbox = await db.select({ url: inboxItems.sourceUrl }).from(inboxItems).where(isNotNull(inboxItems.sourceUrl));
   const knownUrls = new Set([...opps.map((o) => o.url), ...inbox.map((i) => i.url)].filter((u): u is string => !!u).map(canonicalJobUrl));
   const knownKeys = new Set(opps.map((o) => jobKey({ company: o.org, title: o.title, location: o.city })));
+  const trusted = pickTrusted(await listTrustedSources(), { countries: jobCountries(c), categories: TRUSTED_CATEGORIES.JOBS });
 
   let report: string | null = null;
   let suggestions: RunSuggestion[] = [];
@@ -256,7 +301,7 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
   if (search.useAgent) {
     const settings = await getSettings();
     try {
-      const prompt = [`CRITERIA:\n${JSON.stringify(c, null, 1)}`, `ALREADY KNOWN (skip):\n${[...knownUrls].slice(0, 150).join("\n") || "(none)"}`].join("\n\n");
+      const prompt = [`CRITERIA:\n${JSON.stringify(c, null, 1)}`, trustedPromptBlock(trusted, "job and internship searches"), `ALREADY KNOWN (skip):\n${[...knownUrls].slice(0, 150).join("\n") || "(none)"}`].filter(Boolean).join("\n\n");
       const { data, meta } = await deps.agent({ ...discoveryJobsTask, system: discoveryJobsSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
       model = meta.model;
       const results = data.results.filter((r) => isHttps(r.url));
@@ -270,10 +315,13 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
     }
   }
 
-  const fresh: JobResult[] = [];
+  // Results from the user's trusted sources first: they win over the same posting seen elsewhere.
+  const preferred = preferTrusted(found, trusted);
+  sources.unshift(...trustedReport(trusted, preferred.counts));
+  const fresh: (JobResult & { trustedId: string | null })[] = [];
   const seenUrls = new Set(knownUrls);
   const seenKeys = new Set(knownKeys);
-  for (const j of found) {
+  for (const j of preferred.results) {
     const url = canonicalJobUrl(j.url);
     const key = jobKey(j);
     if (seenUrls.has(url) || seenKeys.has(key)) continue;
@@ -288,7 +336,9 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
       j.title,
       [j.company, j.location, j.remote ? "télétravail possible" : null].filter(Boolean).join(" · "),
       [j.contractType, j.salaryText].filter(Boolean).join(" · "),
-      `Trouvée par la recherche « ${search.name} » (${source})${j.postedAt ? `, publiée le ${j.postedAt}` : ""}.`,
+      j.trustedId
+        ? `Trouvée par la recherche « ${search.name} » sur ${source}, une de tes sources fiables${j.postedAt ? `, publiée le ${j.postedAt}` : ""}.`
+        : `Trouvée par la recherche « ${search.name} » (${source})${j.postedAt ? `, publiée le ${j.postedAt}` : ""}.`,
       j.description ?? "",
     ]
       .filter(Boolean)
@@ -319,12 +369,17 @@ async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise
   const known = await db.select({ url: housingListings.url }).from(housingListings).where(and(eq(housingListings.moveId, move.id), isNull(housingListings.deletedAt), isNotNull(housingListings.url)));
   const settings = await getSettings();
   const criteria = { ...c, country: c.country ?? countryCode(move.country), workplace: move.workAddress, stay: { from: c.from ?? move.arrivalDate, to: c.to ?? move.departureDate } };
-  const prompt = [`CRITERIA:\n${JSON.stringify(criteria, null, 1)}`, `ALREADY KNOWN (skip):\n${known.map((k) => k.url).join("\n") || "(none)"}`].join("\n\n");
+  const trusted = pickTrusted(await listTrustedSources(), { countries: [criteria.country], categories: TRUSTED_CATEGORIES.HOUSING });
+  const prompt = [`CRITERIA:\n${JSON.stringify(criteria, null, 1)}`, trustedPromptBlock(trusted, "housing"), `ALREADY KNOWN (skip):\n${known.map((k) => k.url).join("\n") || "(none)"}`].filter(Boolean).join("\n\n");
   const { data, meta } = await deps.agent({ ...discoveryHousingTask, system: discoveryHousingSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
-  const sources: RunSourceResult[] = [{ key: "claude-housing", name: "Claude (recherche web)", ok: true, found: data.results.length }, ...data.blocked.map((b) => ({ key: "blocked", name: b.name, ok: false, found: 0, reason: b.reason }))];
+  const preferred = preferTrusted(
+    data.results.filter((x) => isHttps(x.url)),
+    trusted,
+  );
+  const sources: RunSourceResult[] = [...trustedReport(trusted, preferred.counts), { key: "claude-housing", name: "Claude (recherche web)", ok: true, found: data.results.length }, ...data.blocked.map((b) => ({ key: "blocked", name: b.name, ok: false, found: 0, reason: b.reason }))];
   const createdIds: string[] = [];
   const today = deps.today;
-  for (const r of data.results.filter((x) => isHttps(x.url))) {
+  for (const r of preferred.results) {
     const { listing, created } = await upsertListing(
       {
         moveId: move.id,
@@ -345,7 +400,9 @@ async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise
         roomSizeM2: r.roomSizeM2,
         housemates: r.housemates,
         contacts: { app: isHttps(r.contactUrl) ? r.contactUrl : undefined, email: r.contactEmail ?? undefined },
-        notes: `Trouvée par Claude (${r.source}) le ${today}, recherche « ${search.name} ». Prix relevé : « ${r.evidence} ». À vérifier sur l'annonce.`,
+        notes: r.trustedId
+          ? `Trouvée par Claude sur ${r.source}, une de tes sources fiables, le ${today}, recherche « ${search.name} ». Prix relevé : « ${r.evidence} ». À vérifier sur l'annonce.`
+          : `Trouvée par Claude (${r.source}) le ${today}, recherche « ${search.name} ». Prix relevé : « ${r.evidence} ». À vérifier sur l'annonce.`,
         provenance: { by: "discovery", searchId: search.id, evidence: r.evidence },
       },
       ctx.actor === "USER" ? CLAUDE : ctx,

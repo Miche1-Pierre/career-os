@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { isISODate } from "./dates";
 import { normalizeText } from "./text";
+import { hostMatches, type TrustedSourceLike } from "./trusted-sources";
 
 export const DISCOVERY_DOMAINS = ["JOBS", "HOUSING"] as const;
 export type DiscoveryDomain = (typeof DISCOVERY_DOMAINS)[number];
@@ -275,22 +276,62 @@ export function jobKey(j: Pick<JobResult, "company" | "title" | "location">): st
 
 const INDEED_HOSTS: Record<string, string> = { FR: "fr", BE: "be", CA: "ca", GB: "uk", DE: "de", NL: "nl", CH: "ch" };
 
-export function searchLinks(domain: DiscoveryDomain, input: { keywords?: string[]; location?: string | null; country?: string | null; extra?: string | null }) {
-  const q = (input.keywords ?? []).join(" ");
-  const l = input.location ?? "";
+export interface SearchLink {
+  key: string;
+  name: string;
+  note: string;
+  url: string;
+  /** One of the user's trusted sources (listed first). */
+  trusted?: boolean;
+}
+
+type LinkInput = { keywords?: string[]; location?: string | null; country?: string | null; extra?: string | null };
+
+const siteSearch = (site: string, input: LinkInput) =>
+  `https://www.google.com/search?q=${encodeURIComponent([`site:${site}`, (input.keywords ?? []).join(" "), input.location ?? "", input.extra ?? ""].filter(Boolean).join(" "))}`;
+
+function linkUrl(s: DiscoverySource, input: LinkInput) {
+  if (!s.searchUrl) return siteSearch(s.site ?? hostOf(s.baseUrl), input);
+  return s.searchUrl
+    .replace("https://www.indeed.com", `https://${INDEED_HOSTS[input.country?.toUpperCase() ?? ""] ?? "www"}.indeed.com`)
+    .replace("{q}", encodeURIComponent((input.keywords ?? []).join(" ")))
+    .replace("{l}", encodeURIComponent(input.location ?? ""));
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+export function searchLinks(domain: DiscoveryDomain, input: LinkInput): SearchLink[] {
   return sourcesFor(domain, input.country ?? null)
     .filter((s) => s.access === "LINK")
-    .map((s) => ({
-      key: s.key,
-      name: s.name,
-      note: s.note,
-      url: s.searchUrl
-        ? s.searchUrl
-            .replace("https://www.indeed.com", `https://${INDEED_HOSTS[input.country?.toUpperCase() ?? ""] ?? "www"}.indeed.com`)
-            .replace("{q}", encodeURIComponent(q))
-            .replace("{l}", encodeURIComponent(l))
-        : `https://www.google.com/search?q=${encodeURIComponent([`site:${s.site}`, q, l, input.extra ?? ""].filter(Boolean).join(" "))}`,
-    }));
+    .map((s) => ({ key: s.key, name: s.name, note: s.note, url: linkUrl(s, input) }));
+}
+
+/**
+ * Pre-filled links with the user's trusted sources first (their own search page when Career OS knows it, else a search
+ * restricted to their site), then the other links, without the sites already listed. Pure.
+ */
+export function linksWithTrusted(links: SearchLink[], trusted: TrustedSourceLike[], input: LinkInput): SearchLink[] {
+  const out: SearchLink[] = [];
+  const domains: string[] = [];
+  for (const t of trusted) {
+    if (domains.includes(t.domain)) continue;
+    domains.push(t.domain);
+    const known = DISCOVERY_SOURCES.find((s) => s.searchUrl && hostMatches(hostOf(s.searchUrl), t.domain));
+    out.push({ key: `trusted:${t.id}`, name: t.name, note: t.note || "Source fiable", url: known ? linkUrl(known, input) : siteSearch(t.domain, input), trusted: true });
+  }
+  for (const l of links) {
+    const s = sourceByKey(l.key);
+    const host = s ? (s.site ?? hostOf(s.baseUrl)) : hostOf(l.url);
+    if (domains.some((d) => hostMatches(host, d) || hostMatches(d, host.replace(/^www\./, "")))) continue;
+    out.push(l);
+  }
+  return out;
 }
 
 /** Next run of a schedule after a run (null when manual). Pure. */

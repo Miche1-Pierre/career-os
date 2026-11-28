@@ -35,6 +35,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - **@react-pdf/renderer** (CV PDF rendering): MIT.
 - **ical.js** (reading other calendars on the Calendar page, Mozilla): Mozilla Public License 2.0, used unmodified;
   source at https://github.com/kewisch/ical.js.
+- **country-flag-icons** (country flags on the Sources fiables page, served by `/api/flags/:code`): MIT, copyright
+  (c) 2020 @catamphetamine.
 - **@huggingface/transformers** and **onnxruntime-node** (local dictation): Apache License 2.0 / MIT. The Whisper model
   (`Xenova/whisper-small`, downloaded on first use) is released under the MIT License by OpenAI.
 - **OpenStreetMap** map tiles: © OpenStreetMap contributors (ODbL), shown with attribution on the map.

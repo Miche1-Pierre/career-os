@@ -10,6 +10,7 @@ import { AppError, type Ctx } from "@/server/context";
 import { listSnapshotKeys, snapshotPath, statSafe, storageConfig } from "@/server/storage";
 import { logAudit } from "./audit";
 import { invalidateSettingsCache } from "./settings";
+import { forgetTrustedSourcesState } from "./trusted-sources";
 
 /** Insertion order (dependencies first). Deletion uses the reverse order. */
 const TABLES: [string, Table][] = [
@@ -44,15 +45,16 @@ const TABLES: [string, Table][] = [
   // Other calendars shown on the Calendar page: the sources (address or imported file), not the downloaded copies
   // (calendar_source_cache), which are downloaded again after a restore.
   ["calendarSources", s.calendarSources],
+  ["trustedSources", s.trustedSources],
   // share_links are deliberately left out: a link is a secret, a new one is made after a restore.
 ];
 
 /**
- * Tables that older exports never carried: the conversations with the assistant (before schema v6, although the app
- * already had them) and the other calendars (before v7). Such a file says nothing about them, so restoring it
- * ("replace") keeps the ones already here.
+ * Tables that older exports never carried: such a file says nothing about them, so restoring it ("replace") keeps the
+ * ones already here. Conversations with the assistant (before schema v6), other calendars (before v7), trusted
+ * sources (before v8).
  */
-const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages", "calendarSources"]);
+const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages", "calendarSources", "trustedSources"]);
 
 export interface ExportFile {
   app: string;
@@ -124,6 +126,8 @@ function upgradeExport(file: ExportFile): ExportFile {
   // v6 → v7: other calendars (calendarSources) added. Left absent too: restoring an older file keeps the calendars
   // added since.
   if (file.schemaVersion === 6) file.schemaVersion = 7;
+  // v7 → v8: trusted sources per country (trustedSources) added. Left absent, not emptied: see KEPT_WHEN_ABSENT.
+  if (file.schemaVersion === 7) file.schemaVersion = 8;
   return file;
 }
 
@@ -162,6 +166,7 @@ export async function importAll(raw: unknown, mode: "replace" | "merge", ctx: Ct
     }
   });
   invalidateSettingsCache();
+  forgetTrustedSourcesState();
   await logAudit(db, { entityType: "settings", entityId: "00000000-0000-0000-0000-000000000000", action: `IMPORT_${mode.toUpperCase()}`, summary: JSON.stringify(counts) }, ctx);
   return counts;
 }

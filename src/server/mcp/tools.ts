@@ -49,10 +49,12 @@ import { attachDocument, listDocuments } from "@/server/services/documents";
 import { applyActions, captureActionSchema, convertToNote, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
 import { saveAnalysis } from "@/server/services/analysis";
 import { readContract, saveContractAnalysis, updateOffer } from "@/server/services/offers";
-import { addProcedures, addProceduresFromTemplates, listProcedures, procedureTemplatesFor, updateProcedure, updateStep } from "@/server/services/procedures";
+import { addProcedures, addProceduresFromTemplates, listProcedures, procedureTemplatesFor, trustedForMove, updateProcedure, updateStep } from "@/server/services/procedures";
 import { PROCEDURE_STATUSES } from "@/lib/procedures";
-import { createSearch, listSearches, runSearch } from "@/server/services/discovery";
+import { createSearch, listSearches, runSearch, TRUSTED_CATEGORIES } from "@/server/services/discovery";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
+import { assistantSourceSchema, countryLabel, pickTrusted, resolveCountry, SOURCE_CATEGORIES, SOURCE_NATURES, TRUSTED_SOFT_LIMIT } from "@/lib/trusted-sources";
+import { listTrustedSources, proposeTrustedSource, type TrustedSource } from "@/server/services/trusted-sources";
 import { exportVariant, listEntries, listVariants } from "@/server/services/cv";
 import { variantPlainText } from "@/lib/cv";
 import { contractAnalysisSchema, offerPatchSchema } from "@/lib/offer";
@@ -95,6 +97,7 @@ export const appUrl = () => (process.env.APP_URL || "http://localhost:3000").rep
 const oppUrl = (id: string) => `${appUrl()}/applications/${id}`;
 const moveUrl = (id: string) => `${appUrl()}/moves/${id}`;
 const listingUrl = (moveId: string, id: string) => `${appUrl()}/moves/${moveId}?tab=housing&listing=${id}`;
+const trustedView = (s: TrustedSource) => ({ id: s.id, country: s.country, name: s.name, url: s.url, domain: s.domain, categories: s.categories, nature: s.nature, priority: s.position, note: s.note, origin: s.origin });
 
 function tool<S extends z.ZodType>(def: { name: string; title: string; description: string; input: S; readOnly?: boolean; destructive?: boolean; handler: (args: z.infer<S>, ctx: Ctx) => Promise<unknown> }): McpTool {
   return def as unknown as McpTool;
@@ -715,10 +718,45 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "list_sources",
     title: "Sources of the discovery engine",
-    description: "Job and housing sources: API connectors (Greenhouse, Lever, Ashby boards per company, Remotive, Arbeitnow, Adzuna with key), Claude web research, and sites the user must open himself (LinkedIn, Indeed, Immoweb…) with pre-filled search links. Also the saved searches with their last run.",
-    input: z.object({ domain: z.enum(["JOBS", "HOUSING"]).optional() }),
+    description:
+      "Job and housing sources: the user's trusted sources per country (read them first, in their order), API connectors (Greenhouse, Lever, Ashby boards per company, Remotive, Arbeitnow, Adzuna with key), Claude web research, and sites the user must open himself (LinkedIn, Indeed, Immoweb…) with pre-filled search links. Also the saved searches with their last run. Optional country (ISO code or name) narrows the trusted sources to that country, the EU ones when it's covered, and the international ones.",
+    input: z.object({ domain: z.enum(["JOBS", "HOUSING"]).optional(), country: z.string().max(80).optional() }),
     readOnly: true,
-    handler: async ({ domain }) => ({ sources: DISCOVERY_SOURCES.filter((s) => !domain || s.domain === domain), searches: (await listSearches()).filter((s) => !domain || s.domain === domain).map((s) => ({ id: s.id, domain: s.domain, name: s.name, criteria: s.criteria, schedule: s.schedule, useAgent: s.useAgent, lastRun: s.lastRun ? { at: s.lastRun.startedAt, status: s.lastRun.status, found: s.lastRun.resultsFound, new: s.lastRun.resultsNew, report: s.lastRun.report } : null })) }),
+    handler: async ({ domain, country }) => {
+      const code = country ? resolveCountry(country) : null;
+      const categories = domain ? TRUSTED_CATEGORIES[domain] : null;
+      const all = await listTrustedSources();
+      const trusted = code ? pickTrusted(all, { countries: [code], categories }) : all.filter((s) => !categories || s.categories.some((c) => categories.includes(c)));
+      return {
+        trusted: trusted.map(trustedView),
+        sources: DISCOVERY_SOURCES.filter((s) => !domain || s.domain === domain),
+        searches: (await listSearches()).filter((s) => !domain || s.domain === domain).map((s) => ({ id: s.id, domain: s.domain, name: s.name, criteria: s.criteria, schedule: s.schedule, useAgent: s.useAgent, lastRun: s.lastRun ? { at: s.lastRun.startedAt, status: s.lastRun.status, found: s.lastRun.resultsFound, new: s.lastRun.resultsNew, report: s.lastRun.report } : null })),
+      };
+    },
+  }),
+  tool({
+    name: "trusted_sources",
+    title: "Trusted sources by country",
+    description: `The sites the user trusts, per country, in priority order: official job boards, internship and study application platforms, visa and procedure portals, housing aid. Read them FIRST when you search for jobs, internships, studies, housing or procedures in a country, then the general web, and tell the user which source each result came from. With country (ISO code like BE, or a name), returns that country's sources, then the EU ones (EU, EEA, Switzerland) and the international ones (INT). category: ${SOURCE_CATEGORIES.join("|")}. origin SEED = suggested by Career OS, USER = added by the user, ASSISTANT = added by you.`,
+    input: z.object({ country: z.string().max(80).optional(), category: z.enum(SOURCE_CATEGORIES).optional() }),
+    readOnly: true,
+    handler: async ({ country, category }) => {
+      const code = country ? resolveCountry(country) : null;
+      if (country && !code) throw new AppError("VALIDATION", `Unknown country: ${country}. Use an ISO code (FR, BE…), EU or INT.`);
+      const all = await listTrustedSources();
+      const list = code ? pickTrusted(all, { countries: [code], categories: category ? [category] : null }) : all.filter((s) => !category || s.categories.includes(category));
+      return { country: code, countryName: code ? countryLabel(code) : null, sources: list.map(trustedView), softLimitPerCountry: TRUSTED_SOFT_LIMIT, url: `${appUrl()}/sources` };
+    },
+  }),
+  tool({
+    name: "source_add",
+    title: "Add a trusted source",
+    description: `Adds a site to the user's trusted sources for a country, marked as added by you (the user sees it on the Sources fiables page and can remove it). Only for a clearly reliable site you actually read: an official or government domain, a public agency, an official application platform, a recognized body. Never an aggregator, an ad or a site the user removed. Propose it to the user first unless they asked you to add it; at most two or three per conversation. country: ISO code, EU or INT. categories: ${SOURCE_CATEGORIES.join("|")}. nature: ${SOURCE_NATURES.join("|")}. justification: one short sentence on why it is reliable.`,
+    input: assistantSourceSchema,
+    handler: async (input, ctx) => {
+      const r = await proposeTrustedSource(input, ctx);
+      return { id: r.source.id, created: r.created, alreadyThere: !r.created, country: r.source.country, name: r.source.name, origin: r.source.origin, url: `${appUrl()}/sources?country=${r.source.country}` };
+    },
   }),
   tool({
     name: "save_search",
@@ -747,7 +785,11 @@ export const TOOLS: McpTool[] = [
     description: "Procedures of an installation project (visa, residence registration, health, tax, bank, transport, insurance…) with status, due date, official link and steps. toCheck = found by research and not yet verified by the user. Also returns the templates that fit the move.",
     input: z.object({ moveId: z.string().uuid() }),
     readOnly: true,
-    handler: async ({ moveId }) => ({ procedures: await listProcedures(moveId), templates: await procedureTemplatesFor(moveId), url: `${moveUrl(moveId)}?tab=procedures` }),
+    handler: async ({ moveId }) => {
+      const templates = await procedureTemplatesFor(moveId);
+      const trusted = await trustedForMove({ country: templates.countryCode });
+      return { procedures: await listProcedures(moveId), templates, trustedSources: trusted.map(trustedView), url: `${moveUrl(moveId)}?tab=procedures` };
+    },
   }),
   tool({
     name: "add_procedures",
@@ -942,4 +984,5 @@ Conventions:
 - Never send emails or messages yourself: draft them (render_email_template) for the user.
 - Always give the user the record url returned by the tools.
 - Matching analyses are descriptive; the user decides whether to apply.
+- Trusted sources: the user keeps, per country, the sites they trust (trusted_sources; also in list_sources and procedures_list). When you look for jobs, internships, studies, housing or administrative procedures in a country, read those first, in their order, then the general web, and say which source each result came from. When you find a clearly reliable site that is missing (official or government domain, public agency, official application platform), suggest it to the user and add it with source_add once they agree: at most two or three per conversation, never aggregators, ads or a site the user removed.
 - Relocation: a « move » is the installation project after an offer (housing, budget). For housing listings, read the full listing and split rent / charges / deposit / lease; dedup is by URL. Before adding listings to a move, list_listings shows the ones already tracked (get_move is large); adding a tracked URL again completes it without replacing the user's title, status, notes or visits. Never contact landlords or pay anything: draft messages (draft_listing_message) for the user.`;
