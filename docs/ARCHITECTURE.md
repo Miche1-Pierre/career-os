@@ -155,6 +155,24 @@ statut, échéance, lien officiel, sources, étapes à cocher (le statut suit le
 - saisie à la main.
 Les échéances ouvertes apparaissent dans Aujourd'hui. Export : `EXPORT_SCHEMA_VERSION` 4 (les exports plus anciens s'importent).
 
+### Calendrier et autres agendas
+
+Aucune connexion de compte (pas d'OAuth Google / Microsoft) : l'app tourne sur l'ordinateur de l'utilisateur, Google et
+Outlook ne peuvent donc pas s'abonner à une adresse `localhost`.
+- **Vers son agenda** : « Ajouter à mon agenda » télécharge `career-os-agenda.ics` (`src/lib/ics.ts`, une photo à
+  réimporter pour mettre à jour) avec les étapes de Google, Outlook et Apple ; un entretien, une date limite ou une
+  visite s'ajoute aussi en un clic par les pages publiques « créer un événement » de Google et d'Outlook, ou un petit
+  fichier .ics (`src/lib/calendar-links.ts`, heures en UTC, journées entières avec fin exclusive).
+- **Depuis ses agendas** : `calendar_sources` (adresse secrète iCal, lien ICS publié, `webcal://` changé en `https://`,
+  ou fichier importé une fois) ; la dernière copie téléchargée est dans `calendar_source_cache` (hors export). Lecture
+  par ical.js (`src/lib/ics-import.ts` : RRULE/EXDATE/RECURRENCE-ID, TZID IANA, noms Windows d'Outlook, VTIMEZONE,
+  événements annulés), dépliée sur la plage affichée, dans le fuseau de l'utilisateur. Téléchargement borné (5 Mo,
+  15 s, http(s), adresses publiques seulement) ; à l'ouverture du calendrier, une copie de plus de 30 minutes est
+  retéléchargée, et un échec garde la dernière copie avec un message calme. L'adresse est un secret : jamais dans les
+  journaux, jamais renvoyée au navigateur (seul son site), seulement dans le corps des requêtes.
+- Afficher / masquer : catégories de Career OS dans le réglage `calendar.hiddenKinds`, agendas dans
+  `calendar_sources.visible`. Export : `EXPORT_SCHEMA_VERSION` 7 (sources et fichiers importés, pas les copies).
+
 ### Moteur de découverte (recherches)
 
 `src/server/services/discovery.ts` + `src/lib/discovery.ts`. Une recherche sauvegardée (`saved_searches`) porte sur des

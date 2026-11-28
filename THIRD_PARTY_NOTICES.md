@@ -33,6 +33,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   Project Authors. Full text in `public/fonts/gelasio/LICENSE`.
 - **simple-icons** (technology icons on the profile page): CC0 1.0. Brand icons remain trademarks of their owners.
 - **@react-pdf/renderer** (CV PDF rendering): MIT.
+- **ical.js** (reading other calendars on the Calendar page, Mozilla): Mozilla Public License 2.0, used unmodified;
+  source at https://github.com/kewisch/ical.js.
 - **@huggingface/transformers** and **onnxruntime-node** (local dictation): Apache License 2.0 / MIT. The Whisper model
   (`Xenova/whisper-small`, downloaded on first use) is released under the MIT License by OpenAI.
 - **OpenStreetMap** map tiles: © OpenStreetMap contributors (ODbL), shown with attribution on the map.
