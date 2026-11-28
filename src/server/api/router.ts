@@ -29,6 +29,8 @@ import * as offers from "@/server/services/offers";
 import * as proc from "@/server/services/procedures";
 import * as discovery from "@/server/services/discovery";
 import * as cv from "@/server/services/cv";
+import * as trusted from "@/server/services/trusted-sources";
+import { resolveCountry, type SourceCategory } from "@/lib/trusted-sources";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
 import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis";
 import { getToday } from "@/server/services/today";
@@ -324,6 +326,21 @@ route("PATCH", "/searches/:id", async ({ params, json, ctx }) => discovery.updat
 route("DELETE", "/searches/:id", async ({ params, ctx }) => discovery.deleteSearch(params.id, ctx));
 route("POST", "/searches/:id/run", async ({ params, ctx }) => discovery.runSearch(params.id, ctx, { trigger: "MANUAL" }), "Run a saved search now (returns the run report)");
 route("GET", "/searches/:id/runs", async ({ params }) => discovery.listRuns(params.id));
+route(
+  "GET",
+  "/trusted-sources",
+  async ({ query }) => {
+    const country = query.get("country");
+    const category = query.get("category") as SourceCategory | null;
+    if (country) return trusted.trustedSourcesFor({ countries: [resolveCountry(country)], categories: category ? [category] : null });
+    return trusted.listTrustedSources({ category });
+  },
+  "Trusted sources per country, by priority (?country=BE adds the EU and international ones, ?category=JOBS|INTERNSHIPS|STUDIES|HOUSING|PROCEDURES|OTHER)",
+);
+route("POST", "/trusted-sources", async ({ json, ctx }) => trusted.addTrustedSource(await json(), ctx, "USER"), "Add a trusted source {country, name, url, categories[], nature?, note?}");
+route("PATCH", "/trusted-sources/:id", async ({ params, json, ctx }) => trusted.updateTrustedSource(params.id, await json(), ctx));
+route("DELETE", "/trusted-sources/:id", async ({ params, ctx }) => trusted.removeTrustedSource(params.id, ctx));
+route("PUT", "/trusted-sources/order/:country", async ({ params, json, ctx }) => trusted.reorderTrustedSources(params.country, (await json<{ ids?: string[] }>()).ids ?? [], ctx), "New priority order of a country's sources {ids[]}");
 route("GET", "/moves/:id/procedures", async ({ params }) => proc.listProcedures(params.id), "Administrative procedures of a move, with steps");
 route("GET", "/moves/:id/procedures/templates", async ({ params }) => proc.procedureTemplatesFor(params.id), "Procedure templates that fit the move");
 route("POST", "/moves/:id/procedures", async ({ params, json, ctx }) => proc.addProcedures(params.id, [await json()], ctx, ctx.actor === "USER" ? "USER" : "AI"), "Add a procedure {title, category, dueDate?, officialUrl?, steps?[]}");
