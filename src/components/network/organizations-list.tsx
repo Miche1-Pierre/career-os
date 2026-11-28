@@ -125,11 +125,23 @@ export function OrganizationsList({
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer" className="pl-9" />
       </div>
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={Icon}
-          title={rows.length ? "Aucun résultat" : institution ? "Aucun établissement pour l’instant" : "Aucune entreprise pour l’instant"}
-          description={rows.length ? undefined : "Ils sont créés automatiquement quand vous importez une opportunité."}
-        />
+        rows.length ? (
+          <EmptyState icon={Icon} title="Aucun résultat" description={institution ? "Aucun établissement ne correspond à ta recherche." : "Aucune entreprise ne correspond à ta recherche."}>
+            <Button variant="outline" onClick={() => setQ("")}>
+              Tout afficher
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={Icon}
+            title={institution ? "Aucun établissement pour l’instant" : "Aucune entreprise pour l’instant"}
+            description={institution ? "Ils s’ajoutent tout seuls avec tes formations." : "Elles s’ajoutent toutes seules avec tes offres."}
+          >
+            <Button variant="outline" onClick={() => setCreating(true)}>
+              <Plus /> {institution ? "Nouvel établissement" : "Nouvelle entreprise"}
+            </Button>
+          </EmptyState>
+        )
       ) : (
         // Columns follow the width actually available (container queries), not the viewport: the sidebar takes room.
         <div className="@container min-w-0">

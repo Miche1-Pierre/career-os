@@ -1,7 +1,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Info } from "lucide-react";
+import Link from "next/link";
+import { BarChart3, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/app/empty-state";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -57,6 +60,43 @@ export function AnalyticsView({ data, family, segments }: { data: Analytics; fam
     params.set(key, value);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
+  return (
+    <PageContainer wide>
+      <PageHeader
+        title="Statistiques"
+        description="Des chiffres objectifs : Career OS ne tire jamais de conclusions à ta place."
+        actions={
+          <Tabs value={family} onValueChange={(v) => set("family", v)}>
+            <TabsList>
+              <TabsTrigger value="ALL">Tout</TabsTrigger>
+              <TabsTrigger value="JOB">Emplois</TabsTrigger>
+              <TabsTrigger value="EDUCATION">Études</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        }
+      />
+      {data.totalTracked === 0 ? (
+        family === "ALL" ? (
+          <EmptyState icon={BarChart3} title="Pas encore de statistiques" description="Elles apparaissent dès que tu suis ta première candidature.">
+            <Button variant="outline" asChild>
+              <Link href="/applications">Voir mes candidatures</Link>
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState icon={BarChart3} title="Rien à compter ici" description={family === "JOB" ? "Aucun emploi, stage ou VIE suivi pour l’instant." : "Aucune formation suivie pour l’instant."}>
+            <Button variant="outline" onClick={() => set("family", "ALL")}>
+              Tout afficher
+            </Button>
+          </EmptyState>
+        )
+      ) : (
+        <AnalyticsBody data={data} family={family} segments={segments} set={set} />
+      )}
+    </PageContainer>
+  );
+}
+
+function AnalyticsBody({ data, family, segments, set }: { data: Analytics; family: string; segments: { key: string; label: string }[]; set: (key: string, value: string) => void }) {
   const o = data.overall;
   const { rows: segmentRows, sort, onSort } = useTableSort(data.segments, SEGMENT_COLUMNS);
   const head = { sort, onSort };
@@ -69,20 +109,7 @@ export function AnalyticsView({ data, family, segments }: { data: Analytics; fam
     { label: "Acceptées", value: o.accepted },
   ];
   return (
-    <PageContainer wide>
-      <PageHeader
-        title="Statistiques"
-        description="Uniquement des chiffres objectifs — Career OS ne tire jamais de conclusions à votre place."
-        actions={
-          <Tabs value={family} onValueChange={(v) => set("family", v)}>
-            <TabsList>
-              <TabsTrigger value="ALL">Tout</TabsTrigger>
-              <TabsTrigger value="JOB">Emplois</TabsTrigger>
-              <TabsTrigger value="EDUCATION">Études</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        }
-      />
+    <>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Stat label="Candidatures envoyées" value={o.applications} hint={`${data.totalTracked} suivies au total`} />
         <Stat label="Taux de réponse" value={o.responseRate} suffix="%" hint={`${o.responses} réponse${o.responses > 1 ? "s" : ""}`} />
@@ -211,6 +238,6 @@ export function AnalyticsView({ data, family, segments }: { data: Analytics; fam
         <Info className="mt-0.5 size-3.5 shrink-0" />
         Une réponse = tout retour (positif ou négatif), un entretien, une offre ou une liste d’attente. Les taux calculés sur moins de ~5 candidatures ne sont pas significatifs.
       </p>
-    </PageContainer>
+    </>
   );
 }

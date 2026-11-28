@@ -25,7 +25,7 @@ export function TrashView({ items }: { items: Item[] }) {
     <PageContainer className="max-w-4xl">
       <PageHeader title="Corbeille" description="Les éléments supprimés restent ici jusqu’à leur suppression définitive. Les fichiers des documents sur le disque ne sont jamais supprimés." />
       {items.length === 0 ? (
-        <EmptyState icon={Trash2} title="La corbeille est vide" />
+        <EmptyState icon={Trash2} title="La corbeille est vide" description="Ce que tu supprimes arrive ici : tu pourras le récupérer." />
       ) : (
         <ul className="surface-list">
           {items.map((item) => {

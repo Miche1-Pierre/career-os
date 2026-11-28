@@ -19,6 +19,15 @@ export async function stagesByPipeline(tx: DBOrTx = db): Promise<Record<Pipeline
   };
 }
 
+/** Number of opportunities (trash included) in each stage: a stage in use can be hidden, not deleted. */
+export async function stageUsageCounts(tx: DBOrTx = db): Promise<Record<string, number>> {
+  const rows = await tx
+    .select({ stageId: opportunities.stageId, count: sql<number>`count(*)::int` })
+    .from(opportunities)
+    .groupBy(opportunities.stageId);
+  return Object.fromEntries(rows.map((r) => [r.stageId, r.count]));
+}
+
 export async function getStage(id: string, tx: DBOrTx = db): Promise<PipelineStage> {
   const [row] = await tx.select().from(pipelineStages).where(eq(pipelineStages.id, id));
   if (!row) throw notFound("Stage");

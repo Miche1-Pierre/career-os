@@ -32,7 +32,11 @@ export function MovesList({ moves, opportunities, autoCreate }: { moves: MoveVie
         }
       />
       {moves.length === 0 ? (
-        <EmptyState icon={Plane} title="Aucune installation" description="Crée-en une depuis une offre acceptée (bouton sur la candidature) ou ici. Tu peux aussi demander dans le chat : « J'ai signé chez X, prépare mon installation »." />
+        <EmptyState icon={Plane} title="Aucune installation pour l’instant" description="Après une offre acceptée, prépare ici ton logement, ton budget et tes démarches.">
+          <Button variant="outline" onClick={() => setOpen(true)}>
+            <Plus /> Nouvelle installation
+          </Button>
+        </EmptyState>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {moves.map((m) => {

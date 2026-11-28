@@ -24,7 +24,7 @@ export const SETTINGS_NAV: readonly { key: string; label: string; group: string;
   { key: "profile", label: "Profil", group: "Préférences", icon: UserRound },
   { key: "follow-ups", label: "Relances", group: "Préférences", icon: CalendarClock },
   { key: "appearance", label: "Apparence", group: "Préférences", icon: Palette },
-  { key: "pipelines", label: "Statuts et pipelines", group: "Suivi", icon: Workflow },
+  { key: "pipelines", label: "Statuts", group: "Suivi", icon: Workflow },
   { key: "templates", label: "Modèles de checklist", group: "Suivi", icon: ListChecks },
   { key: "emails", label: "Modèles d’e-mails", group: "Suivi", icon: Mail },
   { key: "automation", label: "Automatisations", group: "Suivi", icon: Zap },

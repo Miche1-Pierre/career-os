@@ -146,7 +146,7 @@ export function OpportunityDetailView({
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <TypeBadge type={opp.type} />
-              <StageBadge label={opp.stage.label} category={opp.stage.category} />
+              <StageBadge label={opp.stage.label} category={opp.stage.category} color={opp.stage.color} />
               {opp.archivedAt && <Badge size="sm">Archivée</Badge>}
               {opp.deletedAt && (
                 <Badge size="sm" variant="destructive">

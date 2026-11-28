@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, Briefcase, ChevronDown, FilterX, GraduationCap, Kanban, List, Loader2, MapPin, Plus, Search } from "lucide-react";
+import { Bookmark, Briefcase, ChevronDown, FilterX, GraduationCap, Kanban, List, Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -228,6 +228,21 @@ export function ApplicationsList({
           <MultiSelect label="Source" value={filters.sources ?? []} onChange={(v) => update({ sources: v.length ? v : undefined })} options={SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))} />
           <MultiSelect label="Priorité" value={filters.priorities ?? []} onChange={(v) => update({ priorities: v.length ? (v as never) : undefined })} options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label }))} searchable={false} />
           {countries.length > 0 && <MultiSelect label="Pays" value={filters.countries ?? []} onChange={(v) => update({ countries: v.length ? v : undefined })} options={countries.map((c) => ({ value: c, label: c }))} />}
+          {/* Cities come from the dashboard map: shown as removable chips. */}
+          {(filters.cities ?? []).map((c) => (
+            <span key={c} className="inline-flex h-7 items-center gap-1 rounded-[10px] border border-border bg-background pr-1 pl-2 text-sm text-foreground">
+              <MapPin className="size-3.5 text-faint" aria-hidden />
+              Ville : {c}
+              <button
+                type="button"
+                onClick={() => update({ cities: (filters.cities ?? []).filter((x) => x !== c).length ? (filters.cities ?? []).filter((x) => x !== c) : undefined })}
+                className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"
+                aria-label={`Retirer le filtre ville ${c}`}
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
           <div className="ml-1 flex items-center gap-2">
             <Switch id="closed" size="sm" checked={filters.includeClosed !== false} onCheckedChange={(v) => update({ includeClosed: v ? undefined : false })} />
             <Label htmlFor="closed" className="text-sm font-normal whitespace-nowrap text-muted-foreground">
@@ -249,20 +264,19 @@ export function ApplicationsList({
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState
-          icon={Briefcase}
-          title={filtered ? "Aucun résultat" : "Aucune candidature pour l’instant"}
-          description={filtered ? "Essayez de retirer quelques filtres." : "Ajoutez votre première opportunité : collez une offre, une URL ou un fichier."}
-        >
-          <div className="flex flex-wrap justify-center gap-2">
+        filtered || filters.archived ? (
+          <EmptyState icon={FilterX} title="Aucun résultat" description="Aucune candidature ne correspond à ces filtres.">
+            <Button variant="outline" onClick={() => navigate(applicationsHref({ filters: view ? baseFilters : {}, layout, view }))}>
+              <FilterX /> {view ? "Revenir à la vue" : "Retirer les filtres"}
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Briefcase} title="Aucune candidature pour l’instant" description="Colle une offre, un lien ou un fichier : Career OS la range pour toi.">
             <Button variant="highlight" onClick={() => quickImport.open()}>
-              Import rapide
+              <Plus /> Ajouter une offre
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/applications/new">Saisir manuellement</Link>
-            </Button>
-          </div>
-        </EmptyState>
+          </EmptyState>
+        )
       ) : isBoard ? (
         <KanbanBoard rows={rows} />
       ) : (
@@ -344,7 +358,7 @@ function ApplicationsTable({ rows: input }: { rows: OpportunityListItem[] }) {
                     </div>
                   </TableCell>
                   <TableCell className="max-w-0">
-                    <StageChip label={row.stage.label} category={row.stage.category} />
+                    <StageChip label={row.stage.label} category={row.stage.category} color={row.stage.color} />
                   </TableCell>
                   <TableCell className="max-w-0">
                     <NextActionChip row={row} />
@@ -380,7 +394,7 @@ function ApplicationsTable({ rows: input }: { rows: OpportunityListItem[] }) {
                   <div className="truncate text-xs text-muted-foreground">{row.organization?.name ?? "—"}</div>
                 </div>
               </div>
-              <StageChip label={row.stage.label} category={row.stage.category} className="max-w-[45%] shrink-0" />
+              <StageChip label={row.stage.label} category={row.stage.category} color={row.stage.color} className="max-w-[45%] shrink-0" />
             </div>
             <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
               <NextActionChip row={row} />

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getSettings } from "@/server/services/settings";
-import { listStages } from "@/server/services/stages";
+import { listStages, stageUsageCounts } from "@/server/services/stages";
 import { listTags } from "@/server/services/tags";
 import { listViews } from "@/server/services/views";
 import { listGoals } from "@/server/services/analytics";
@@ -47,7 +47,7 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
       content = <FollowUpSettings value={settings.followUp} />;
       break;
     case "pipelines":
-      content = <PipelineSettings stages={json(await listStages(undefined, { includeArchived: true }))} />;
+      content = <PipelineSettings stages={json(await listStages(undefined, { includeArchived: true }))} usage={await stageUsageCounts()} />;
       break;
     case "tags":
       content = <TagSettings tags={json(await listTags())} />;

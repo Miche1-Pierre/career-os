@@ -152,6 +152,7 @@ route("GET", "/opportunities", async ({ query }) =>
     sources: list(query, "source"),
     priorities: list(query, "priority") as Priority[] | undefined,
     countries: list(query, "country"),
+    cities: list(query, "city"),
     organizationId: query.get("organizationId") ?? undefined,
     includeClosed: bool(query, "includeClosed"),
     archived: (query.get("archived") as "exclude" | "only" | "include") ?? undefined,

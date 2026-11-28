@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CalendarClock, CircleDashed, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { stageTone } from "@/lib/stage-colors";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -16,8 +17,8 @@ import { dueStatus, formatISODate, type DueKind } from "@/lib/dates";
 import type { FieldProvenance } from "@/lib/schemas";
 import { useAppData } from "./app-data";
 
-export function StageBadge({ label, category, className, size = "sm" }: { label: string; category: StageCategory; className?: string; size?: "sm" | "md" }) {
-  const meta = STAGE_CATEGORY_META[category];
+export function StageBadge({ label, category, color, className, size = "sm" }: { label: string; category: StageCategory; color?: string | null; className?: string; size?: "sm" | "md" }) {
+  const meta = stageTone({ category, color });
   return (
     <span
       className={cn(

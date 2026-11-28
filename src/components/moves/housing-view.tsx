@@ -46,7 +46,7 @@ export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; on
 
   if (!move.listings.length) {
     return (
-      <EmptyState icon={Home} title="Aucune annonce" description="Ajoute les annonces trouvées (lien, prix, contact) ou demande à Claude de chercher et de les remplir pour toi. Chacune affiche son coût total, son trajet et ce qu'elle te laisse d'épargne.">
+      <EmptyState icon={Home} title="Aucune annonce pour l’instant" description="Ajoute les annonces trouvées : chacune affiche son coût total, son trajet et ton épargne.">
         <Button variant="highlight" onClick={onAdd}>
           <Plus /> Ajouter une annonce
         </Button>
