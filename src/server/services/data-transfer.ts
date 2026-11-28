@@ -41,14 +41,18 @@ const TABLES: [string, Table][] = [
   ["cvVariants", s.cvVariants],
   ["chatThreads", s.chatThreads],
   ["chatMessages", s.chatMessages],
+  // Other calendars shown on the Calendar page: the sources (address or imported file), not the downloaded copies
+  // (calendar_source_cache), which are downloaded again after a restore.
+  ["calendarSources", s.calendarSources],
   // share_links are deliberately left out: a link is a secret, a new one is made after a restore.
 ];
 
 /**
- * Tables that exports made before schema v6 never carried although the app already had them (the conversations with
- * the assistant): such a file says nothing about them, so restoring it ("replace") keeps the ones already here.
+ * Tables that older exports never carried: the conversations with the assistant (before schema v6, although the app
+ * already had them) and the other calendars (before v7). Such a file says nothing about them, so restoring it
+ * ("replace") keeps the ones already here.
  */
-const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages"]);
+const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages", "calendarSources"]);
 
 export interface ExportFile {
   app: string;
@@ -117,6 +121,9 @@ function upgradeExport(file: ExportFile): ExportFile {
   // v5 → v6: the assistant's conversations (chatThreads, chatMessages) added. Left absent, not emptied: see
   // KEPT_WHEN_ABSENT.
   if (file.schemaVersion === 5) file.schemaVersion = 6;
+  // v6 → v7: other calendars (calendarSources) added. Left absent too: restoring an older file keeps the calendars
+  // added since.
+  if (file.schemaVersion === 6) file.schemaVersion = 7;
   return file;
 }
 

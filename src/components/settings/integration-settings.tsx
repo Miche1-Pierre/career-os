@@ -19,9 +19,6 @@ export function IntegrationSettings({ appUrl, protectedByToken }: { appUrl: stri
         <p className="copy-sm text-foreground">Adresse pour Claude Code (serveur MCP) :</p>
         <CodeBlock>{`${appUrl}/api/mcp`}</CodeBlock>
       </SettingsCard>
-      <SettingsCard title="Flux calendrier" description="Entretiens, dates limites et relances au format iCalendar. Importez le fichier, ou abonnez-vous depuis Google Agenda / Outlook quand l’application est accessible en ligne.">
-        <CodeBlock>{`${appUrl}/api/v1/calendar.ics`}</CodeBlock>
-      </SettingsCard>
     </>
   );
 }
