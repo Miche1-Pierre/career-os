@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync, strFromU8, strToU8, unzipSync, zipSync } from "ff
 import { db } from "@/server/db";
 import * as s from "@/server/db/schema";
 import { APP_NAME, EXPORT_SCHEMA_VERSION, sourceLabel } from "@/lib/constants";
+import { backupKindOf } from "@/lib/backups";
 import { AppError, type Ctx } from "@/server/context";
 import { listSnapshotKeys, snapshotPath, statSafe, storageConfig } from "@/server/storage";
 import { logAudit } from "./audit";
@@ -256,6 +257,13 @@ export async function exportZip(options: { includeFiles?: boolean } = {}): Promi
   return zipSync(entries, { level: 6 });
 }
 
+/** « Exporter pour Excel »: every spreadsheet (applications, contacts, interviews…) in one archive. */
+export async function exportSheetsZip(): Promise<Uint8Array> {
+  const entries: Record<string, Uint8Array> = {};
+  for (const [name, content] of Object.entries(await csvFiles())) entries[name] = strToU8(content);
+  return zipSync(entries, { level: 6 });
+}
+
 export async function importZip(buffer: Uint8Array, mode: "replace" | "merge", ctx: Ctx) {
   const entries = unzipSync(buffer);
   const json = entries["career-os-export.json"];
@@ -277,6 +285,52 @@ export async function importZip(buffer: Uint8Array, mode: "replace" | "merge", c
   }
   const counts = await importAll(JSON.parse(strFromU8(json)), mode, ctx);
   return { counts, restoredFiles };
+}
+
+/**
+ * « Importer une sauvegarde »: a complete export (.zip with the documents), a backup (.json.gz) or a data file
+ * (.json). The file is checked before anything changes, then a safety backup of the current data is written.
+ */
+export async function importUpload(buffer: Uint8Array, fileName: string, mode: "replace" | "merge", ctx: Ctx) {
+  const notABackup = () => new AppError("VALIDATION", "Ce fichier n'est pas une sauvegarde de Career OS.");
+  const name = fileName.toLowerCase();
+  let raw: unknown;
+  let snapshots: [string, Uint8Array][] = [];
+  try {
+    if (name.endsWith(".zip")) {
+      const entries = unzipSync(buffer);
+      if (!entries["career-os-export.json"]) throw notABackup();
+      raw = JSON.parse(strFromU8(entries["career-os-export.json"]));
+      snapshots = Object.entries(entries).filter(([n]) => n.startsWith("snapshots/"));
+    } else if (name.endsWith(".gz")) raw = JSON.parse(strFromU8(gunzipSync(buffer)));
+    else raw = JSON.parse(strFromU8(buffer));
+  } catch {
+    throw notABackup();
+  }
+  let file: ExportFile;
+  try {
+    file = parseExport(raw);
+  } catch (error) {
+    if (error instanceof AppError && /newer Career OS/.test(error.message)) {
+      throw new AppError("VALIDATION", "Cette sauvegarde vient d'une version plus récente de Career OS : mets d'abord l'application à jour.");
+    }
+    throw notABackup();
+  }
+  await createBackup("pre-restore");
+  let restoredFiles = 0;
+  for (const [entry, content] of snapshots) {
+    try {
+      const dest = snapshotPath(entry.slice("snapshots/".length));
+      if (!(await statSafe(dest))) {
+        await fs.mkdir(path.dirname(dest), { recursive: true });
+        await fs.writeFile(dest, content);
+        restoredFiles++;
+      }
+    } catch {
+      /* invalid key */
+    }
+  }
+  return { counts: await importAll(file, mode, ctx), restoredFiles };
 }
 
 // ---------------------------------------------------------------------------
@@ -312,7 +366,7 @@ export async function listBackups() {
   for (const name of names) {
     if (!BACKUP_RE.test(name) && !name.endsWith(".dump")) continue;
     const st = await statSafe(path.join(dir, name));
-    if (st) out.push({ name, size: st.size, createdAt: st.mtime, kind: name.endsWith(".dump") ? "pg_dump" : name.split("-")[2] });
+    if (st) out.push({ name, size: st.size, createdAt: st.mtime, kind: name.endsWith(".dump") ? "pg_dump" : (backupKindOf(name) ?? "manual") });
   }
   return out.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
