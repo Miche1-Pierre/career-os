@@ -31,6 +31,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 - **Gelasio** font (`public/fonts/gelasio/`, CV PDF template): SIL Open Font License 1.1, copyright the Gelasio
   Project Authors. Full text in `public/fonts/gelasio/LICENSE`.
+- **Atkinson Hyperlegible Next** font (`@fontsource-variable/atkinson-hyperlegible-next`, « Lecture facilitée » in
+  Paramètres → Apparence): SIL Open Font License 1.1, Copyright 2020-2024 The Atkinson Hyperlegible Next Project
+  Authors (https://github.com/googlefonts/atkinson-hyperlegible-next). Full text in the package's `LICENSE` file.
+- **OpenDyslexic** font (`@fontsource/opendyslexic`, « Dyslexie » in Paramètres → Apparence): SIL Open Font License
+  1.1, Copyright (c) 2019-07-29, Abbie Gonzalez (https://abbiecod.es), with Reserved Font Name OpenDyslexic; Copyright
+  (c) 12/2012 - 2019. Full text in the package's `LICENSE` file.
 - **simple-icons** (technology icons on the profile page): CC0 1.0. Brand icons remain trademarks of their owners.
 - **@react-pdf/renderer** (CV PDF rendering): MIT.
 - **ical.js** (reading other calendars on the Calendar page, Mozilla): Mozilla Public License 2.0, used unmodified;
