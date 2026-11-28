@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Briefcase, CheckCircle2, ExternalLink, Home, MoreHorizontal, Play, Plus, Radar, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Briefcase, CheckCircle2, ExternalLink, Home, MoreHorizontal, Play, Plus, Radar, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -154,7 +154,7 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
                   title={src.reason ?? undefined}
                   className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs", src.ok ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700")}
                 >
-                  {src.ok ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
+                  {src.trusted ? <ShieldCheck className="size-3" /> : src.ok ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
                   {src.name}
                   {src.ok ? ` · ${src.found}` : ""}
                 </span>
@@ -181,19 +181,46 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
         </div>
       )}
 
-      {s.links.length > 0 && (
+      {s.links.some((l) => l.trusted) && (
         <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">À ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :</p>
+          <p className="text-xs text-muted-foreground">Tes sources fiables, à ouvrir en premier :</p>
           <div className="flex flex-wrap gap-1.5">
-            {s.links.map((l) => (
-              <Button key={l.key} size="xs" variant="outline" asChild>
-                <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
-                  <ExternalLink /> {l.name}
-                </a>
-              </Button>
-            ))}
+            {s.links
+              .filter((l) => l.trusted)
+              .map((l) => (
+                <Button key={l.key} size="xs" variant="outline" asChild>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
+                    <ShieldCheck className="text-success-600" /> {l.name}
+                  </a>
+                </Button>
+              ))}
           </div>
         </div>
+      )}
+      {s.links.some((l) => !l.trusted) && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-muted-foreground">
+            {s.links.some((l) => l.trusted) ? "Autres sites à ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :" : "À ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :"}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {s.links
+              .filter((l) => !l.trusted)
+              .map((l) => (
+                <Button key={l.key} size="xs" variant="outline" asChild>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
+                    <ExternalLink /> {l.name}
+                  </a>
+                </Button>
+              ))}
+          </div>
+        </div>
+      )}
+      {s.links.length > 0 && (
+        <p className="text-xs text-faint">
+          <Link href="/sources" className="underline underline-offset-2 hover:text-muted-foreground">
+            {s.links.some((l) => l.trusted) ? "Gérer mes sources fiables" : "Choisir mes sources fiables pour ce pays"}
+          </Link>
+        </p>
       )}
     </section>
   );
