@@ -34,11 +34,12 @@ import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis
 import { getToday } from "@/server/services/today";
 import { searchAll } from "@/server/services/search";
 import { eventsToICS, getCalendarEvents } from "@/server/services/calendar";
+import * as calendars from "@/server/services/calendar-sources";
+import { ICS_FILE_NAME } from "@/lib/ics";
 import { aiStatus } from "@/server/ai";
 import { getClaudeUsage } from "@/server/ai/usage";
 import { storageConfig } from "@/server/storage";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-schema";
-import { appUrl } from "@/server/mcp/tools";
 
 interface RouteContext {
   req: Request;
@@ -100,6 +101,39 @@ route("GET", "/calendar", async ({ query }) => {
   if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
   return getCalendarEvents(from, to);
 });
+route(
+  "GET",
+  "/calendar/other",
+  async ({ query }) => {
+    const from = query.get("from") ?? "";
+    const to = query.get("to") ?? "";
+    if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
+    return calendars.getExternalEvents(from, to);
+  },
+  "Events of the other calendars added on the Calendar page (saved copies), ?from=&to=",
+);
+// Other calendars. Addresses are secrets: they are only accepted in request bodies and never returned.
+route("GET", "/calendars", async () => calendars.listCalendarSources(), "Other calendars shown on the Calendar page (without their address)");
+route(
+  "POST",
+  "/calendars",
+  async ({ req, json, form, ctx }) => {
+    if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+      const data = await form();
+      const file = data.get("file");
+      if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisis un fichier d’agenda.");
+      const f = file as File;
+      if (f.size > 5 * 1024 * 1024) throw new AppError("VALIDATION", "Cet agenda est trop gros pour être affiché ici.");
+      return calendars.addCalendarFromFile({ content: await f.text(), fileName: f.name, name: (data.get("name") as string) || null, color: (data.get("color") as string) || null }, ctx);
+    }
+    return calendars.addCalendarFromUrl(await json(), ctx);
+  },
+  "Add a calendar: JSON { url, name?, color? } (webcal:// accepted) or multipart { file, name?, color? }",
+);
+route("PATCH", "/calendars/:id", async ({ params, json, ctx }) => calendars.updateCalendarSource(params.id, await json(), ctx), "{ name?, color?, visible? }");
+route("DELETE", "/calendars/:id", async ({ params, ctx }) => calendars.removeCalendarSource(params.id, ctx));
+route("POST", "/calendars/:id/refresh", async ({ params }) => calendars.refreshCalendarSource(params.id), "Download a subscribed calendar again");
+route("POST", "/calendars/refresh", async () => calendars.refreshStaleCalendars(), "Refresh the subscribed calendars older than 30 minutes");
 route("GET", "/ai/status", async () => aiStatus({ fresh: true }));
 route("GET", "/ai/usage", async ({ query }) => getClaudeUsage({ fresh: bool(query, "fresh") }), "Claude subscription usage (5-hour and weekly windows)");
 
@@ -371,8 +405,12 @@ export async function dispatch(req: Request, segments: string[]): Promise<Respon
     const today = new Date();
     const from = url.searchParams.get("from") ?? new Date(today.getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
     const to = url.searchParams.get("to") ?? new Date(today.getTime() + 180 * 86_400_000).toISOString().slice(0, 10);
-    const ics = eventsToICS(await getCalendarEvents(from, to), { appUrl: appUrl() });
-    return new Response(ics, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="career-os.ics"' } });
+    // Links back to the app use the address the user opened it with (unless APP_URL says otherwise).
+    const ics = eventsToICS(await getCalendarEvents(from, to), { appUrl: process.env.APP_URL || url.origin });
+    const download = url.searchParams.get("download") === "1";
+    return new Response(ics, {
+      headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `${download ? "attachment" : "inline"}; filename="${ICS_FILE_NAME}"`, "cache-control": "no-store" },
+    });
   }
   const candidates = routes.filter((r) => r.regex.test(path));
   if (!candidates.length) return Response.json({ error: { code: "NOT_FOUND", message: `No route ${method} ${path}` } }, { status: 404 });
