@@ -25,6 +25,12 @@ vi.mock("../bridge/claude-runner.mjs", () => ({
   },
 }));
 
+// The active assistant is Claude Code (subscription), whatever this computer has installed.
+vi.mock("@/server/ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/ai")>()),
+  chatEngine: async () => ({ status: { provider: "claude-code", label: "Claude", available: true, mode: "cli", model: "opus", detail: "", setup: null }, engine: { kind: "claude-cli" } }),
+}));
+
 const saved = { ...process.env };
 afterAll(() => {
   process.env = { ...saved };
