@@ -18,7 +18,7 @@ export function IntegrationSettings({ appUrl, protectedByToken }: { appUrl: stri
         <CodeBlock>{`# Capturer n’importe quoi dans « À trier » (ce qu’appellerait une extension de navigateur)\ncurl -X POST ${appUrl}/api/v1/capture${auth} \\\n  -H "Content-Type: application/json" \\\n  -d '{"url":"https://…","analyze":true}'\n\n# Les actions du jour\ncurl ${appUrl}/api/v1/today${auth}`}</CodeBlock>
         <p className="text-xs text-muted-foreground">{protectedByToken ? "APP_ACCESS_TOKEN est défini : les clients doivent l’envoyer comme jeton Bearer." : "Aucun jeton d’accès : l’API n’est joignable que depuis cet ordinateur (127.0.0.1). Définissez APP_ACCESS_TOKEN avant d’exposer l’application."}</p>
       </SettingsCard>
-      <SettingsCard title="Serveur MCP" description="Point d’accès Streamable HTTP utilisé par Claude Code (voir IA et Claude).">
+      <SettingsCard title="Serveur MCP" description="Point d’accès Streamable HTTP pour Claude Code, Codex ou tout client MCP.">
         <CodeBlock>{`${appUrl}/api/mcp`}</CodeBlock>
       </SettingsCard>
       <SettingsCard title="Flux calendrier" description="Entretiens, dates limites et relances au format iCalendar. Importez le fichier, ou abonnez-vous depuis Google Agenda / Outlook quand l’application est accessible en ligne.">

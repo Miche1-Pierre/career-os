@@ -9,9 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CareerOsMark } from "@/components/app/logo";
 import { PlaceInput } from "@/components/app/place-input";
-import { ApiKeyField } from "@/components/app/api-key-field";
+import { AiProviderPicker } from "@/components/settings/ai-providers";
 import { completeOnboardingAction } from "@/app/actions/settings";
-import type { AIStatus } from "@/server/ai";
+import type { AiOverview } from "@/server/ai/overview";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -23,7 +23,7 @@ interface Props {
   followUpDays: number;
   businessDays: boolean;
   library: { hostRoot: string; exists: boolean; writable: boolean; folders: string[] };
-  ai: Pick<AIStatus, "available" | "apiKey" | "detail" | "install">;
+  ai: AiOverview;
   hasDemo: boolean;
 }
 
@@ -68,7 +68,9 @@ function ChipsInput({ value, onChange, placeholder, id }: { value: string[]; onC
 export function WelcomeWizard(props: Props) {
   const { library, ai, hasDemo } = props;
   const [step, setStep] = useState(0);
-  const [aiState, setAiState] = useState<Pick<AIStatus, "available" | "apiKey" | "detail" | "install">>(ai);
+  const [aiState, setAiState] = useState<AiOverview>(ai);
+  const activeAi = aiState.active === "none" ? null : aiState.providers[aiState.active];
+  const [pickAi, setPickAi] = useState(!activeAi?.available);
   const [firstName, setFirstName] = useState(props.firstName);
   const [lastName, setLastName] = useState(props.lastName);
   const [email, setEmail] = useState(props.email);
@@ -255,7 +257,7 @@ export function WelcomeWizard(props: Props) {
               <div className="grid gap-2">
                 {(
                   [
-                    ["empty", "Commencer avec mes candidatures", "Ajoute une offre en collant son lien ou son texte, ou demande à Claude de le faire."],
+                    ["empty", "Commencer avec mes candidatures", "Ajoute une offre en collant son lien ou son texte, ou demande à l'assistant de le faire."],
                     ["demo", "Découvrir avec des exemples", "Des candidatures, entretiens et documents fictifs, faciles à supprimer ensuite."],
                   ] as const
                 ).map(([value, title, text]) => (
@@ -270,30 +272,25 @@ export function WelcomeWizard(props: Props) {
                   </button>
                 ))}
               </div>
-              {aiState.available && aiState.apiKey?.source !== "app" ? (
-                <p className="flex items-center gap-2 rounded-2xl bg-muted-background px-4 py-3 text-sm text-muted-foreground">
-                  <Sparkles className="size-4 shrink-0 text-highlight-500" />
-                  Claude est prêt à t&apos;aider : la barre de discussion est en bas de chaque page.
-                </p>
-              ) : (
-                <div className="space-y-3 rounded-2xl bg-muted-background p-4">
-                  <div className="flex items-start gap-2">
-                    <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{aiState.available ? "Claude est prêt à t'aider" : "Active l'assistant Claude"}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {aiState.available
-                          ? "La barre de discussion est en bas de chaque page."
-                          : aiState.install === "claude-code"
-                            ? "Installe Claude Code puis colle ta clé Claude : il pourra chercher des offres et des logements, analyser et préparer pour toi. Facultatif, tout le reste marche sans."
-                            : "Colle ta clé Claude : il pourra chercher des offres et des logements, analyser et préparer pour toi. Tu peux aussi le faire plus tard dans Paramètres → IA."}
-                      </p>
-                    </div>
+              <div className="space-y-3 rounded-2xl bg-muted-background p-4">
+                <div className="flex items-start gap-2">
+                  <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">{activeAi?.available ? `${activeAi.label} est prêt à t'aider` : "Active l'assistant (facultatif)"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {activeAi?.available
+                        ? "La barre de discussion est en bas de chaque page. Tu peux changer d'assistant quand tu veux dans Paramètres → Assistant IA."
+                        : "Il cherche des offres, analyse et prépare pour toi. Choisis-en un maintenant ou plus tard dans Paramètres → Assistant IA. Tout le reste marche sans."}
+                    </p>
                   </div>
-                  <ApiKeyField status={aiState} onChange={setAiState} compact />
-                  {aiState.apiKey?.source === "app" && !aiState.available && <p className="text-xs text-warning-700">{aiState.detail}</p>}
+                  {activeAi?.available && !pickAi && (
+                    <Button size="sm" variant="ghost-secondary" onClick={() => setPickAi(true)}>
+                      Changer
+                    </Button>
+                  )}
                 </div>
-              )}
+                {pickAi && <AiProviderPicker initial={aiState} compact onChange={setAiState} />}
+              </div>
             </div>
           )}
 

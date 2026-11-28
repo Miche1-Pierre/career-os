@@ -72,10 +72,13 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
       {view === "active" && !ai.available && items.some((i) => i.status === "NEW") && (
         <div className="mb-4 rounded-2xl bg-highlight-50 p-4 text-sm">
           <p className="flex items-center gap-2 font-medium">
-            <Bot className="size-4 text-highlight-500" /> Confier ces captures à Claude Code
+            <Bot className="size-4 text-highlight-500" /> Laisser l&apos;assistant trier ces captures
           </p>
           <p className="mt-1 text-muted-foreground">
-            L’IA intégrée est désactivée. Ouvrez Claude Code dans <code className="rounded bg-background px-1">C:\Candidature</code> et dites <span className="font-medium text-foreground">« traite mon inbox Career OS »</span> — les résultats reviennent ici, prêts à être vérifiés.
+            Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque capture et prépare la fiche, que tu vérifies ici.{" "}
+            <Link href="/settings/ai" className="font-medium text-highlight-600 hover:underline">
+              Connecter un assistant
+            </Link>
           </p>
         </div>
       )}

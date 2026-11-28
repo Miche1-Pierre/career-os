@@ -32,7 +32,7 @@ export const SETTINGS_NAV: readonly { key: string; label: string; group: string;
   { key: "tags", label: "Tags", group: "Suivi", icon: Tags },
   { key: "views", label: "Vues enregistrées", group: "Suivi", icon: Bookmark },
   { key: "goals", label: "Objectifs", group: "Suivi", icon: Target },
-  { key: "ai", label: "IA et Claude", group: "Système", icon: Sparkles },
+  { key: "ai", label: "Assistant IA", group: "Système", icon: Sparkles },
   { key: "documents", label: "Documents", group: "Système", icon: FolderOpen },
   { key: "data", label: "Données et sauvegardes", group: "Système", icon: DatabaseBackup },
   { key: "integrations", label: "Intégrations et API", group: "Système", icon: Plug },

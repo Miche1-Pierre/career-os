@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     fx,
     stages: stages.map((s) => ({ id: s.id, pipeline: s.pipeline, key: s.key, label: s.label, category: s.category, color: s.color, position: s.position, isDefault: s.isDefault })),
     tags: tags.map((t) => ({ name: t.name, color: t.color })),
-    ai: { available: ai.available, provider: ai.provider, detail: ai.detail, setup: ai.setup, model: ai.model },
+    ai: { available: ai.available, provider: ai.provider, label: ai.label, detail: ai.detail, setup: ai.setup, model: ai.model, usage: Boolean(ai.usage), webSearch: Boolean(ai.webSearch) },
     badges,
     views: views.map((v) => ({ id: v.id, name: v.name, filters: v.filters as Record<string, unknown> })),
     hasDemo: demo,

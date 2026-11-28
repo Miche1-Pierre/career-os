@@ -7,8 +7,7 @@ import { listViews } from "@/server/services/views";
 import { listGoals } from "@/server/services/analytics";
 import { listBackups } from "@/server/services/data-transfer";
 import { hasDemoData } from "@/server/services/demo";
-import { aiStatus } from "@/server/ai";
-import { PROMPT_VERSIONS } from "@/server/ai/prompts";
+import { aiOverview } from "@/server/ai/overview";
 import { libraryStatus, storageConfig } from "@/server/storage";
 import { accessToken } from "@/server/security";
 import { appUrl } from "@/server/mcp/tools";
@@ -61,7 +60,7 @@ export default async function SettingsSectionPage({ params }: { params: Promise<
       content = <GoalSettings goals={json(await listGoals())} />;
       break;
     case "ai":
-      content = <AiSettings value={settings.ai} status={json(await aiStatus({ fresh: true }))} prompts={Object.values(PROMPT_VERSIONS)} appUrl={appUrl()} />;
+      content = <AiSettings value={settings.ai} overview={json(await aiOverview())} />;
       break;
     case "documents":
       content = <DocumentsSettings library={await libraryStatus()} dataDir={storageConfig.dataDir} maxUploadMb={Math.round(storageConfig.maxUploadBytes / 1048576)} />;
