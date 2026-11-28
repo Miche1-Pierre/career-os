@@ -99,7 +99,7 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
         </div>
       )}
 
-      {researching && <p className="copy-sm text-muted-foreground">Claude consulte les sites officiels (plusieurs minutes). Tu peux continuer ailleurs, les démarches apparaîtront ici.</p>}
+      {researching && <p className="copy-sm text-muted-foreground">Claude lit d’abord tes sources fiables pour ce pays, puis d’autres sites officiels (plusieurs minutes). Tu peux continuer ailleurs, les démarches apparaîtront ici.</p>}
       {adding && <NewProcedureForm moveId={moveId} onDone={() => setAdding(false)} />}
 
       {open.length > 0 && (

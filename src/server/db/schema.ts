@@ -43,6 +43,7 @@ import type {
 import type { BudgetPlan, Furnished, HousingType, ListingContacts, ListingSource, ListingStatus, MoveStatus, ListingPick } from "@/lib/relocation";
 import type { ProcedureCategory, ProcedureSource, ProcedureStatus } from "@/lib/procedures";
 import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
+import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
 import type { CvBlock, CvHeader, CvLang, CvSection, CvStyle } from "@/lib/cv";
 import type { CvDesign } from "@/lib/cv-design";
 import type { CalendarErrorCode, CalendarSourceKind } from "@/lib/calendar-sync";
@@ -789,6 +790,8 @@ export interface RunSourceResult {
   ok: boolean;
   found: number;
   reason?: string | null;
+  /** One of the user's trusted sources (read first). */
+  trusted?: boolean;
 }
 
 export interface RunSuggestion {
@@ -822,6 +825,37 @@ export const researchRuns = pgTable(
 
 export type SavedSearch = typeof savedSearches.$inferSelect;
 export type ResearchRun = typeof researchRuns.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Trusted sources per country (searches, procedure research and the assistant look there first)
+// ---------------------------------------------------------------------------
+
+export const trustedSources = pgTable(
+  "trusted_sources",
+  {
+    id: pk(),
+    /** ISO 3166 alpha-2 code, "EU" (every EU/EEA country and Switzerland) or "INT" (everywhere). */
+    country: text("country").notNull(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    /** Host without "www.", deduced from the address: results are matched to their source by it. */
+    domain: text("domain").notNull(),
+    categories: text("categories").array().$type<SourceCategory[]>().notNull().default(sql`'{}'::text[]`),
+    nature: text("nature").$type<SourceNature>().notNull().default("OTHER"),
+    /** Priority inside the country (1 = first). */
+    position: integer("position").notNull().default(0),
+    note: text("note"),
+    origin: text("origin").$type<SourceOrigin>().notNull().default("USER"),
+    /** Key of the Career OS suggestion it came from: a removed suggestion keeps its row, so it is never re-added. */
+    seedKey: text("seed_key"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index("trusted_sources_country_idx").on(t.country, t.position), uniqueIndex("trusted_sources_seed_key_idx").on(t.seedKey)],
+);
+
+export type TrustedSource = typeof trustedSources.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // Structured CV (spec v2, P5): reusable entries and variants

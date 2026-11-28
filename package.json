@@ -38,6 +38,7 @@
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.4.0",
+    "country-flag-icons": "1.6.20",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.3",
     "fflate": "^0.8.3",
