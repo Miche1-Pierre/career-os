@@ -193,10 +193,10 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={ai.available ? `IA : ${ai.detail}` : "IA non configurée"}>
+            <SidebarMenuButton asChild tooltip={ai.available ? "Assistant connecté" : "Assistant déconnecté : le connecter"}>
               <Link href="/settings/ai">
-                <span className={cn("ml-1 size-2 shrink-0 rounded-full", ai.available ? "bg-success-500" : "bg-stone-400")} />
-                <span className="truncate text-xs text-faint">{ai.available ? `IA · ${ai.provider}` : "IA désactivée (MCP seul)"}</span>
+                <span className={cn("ml-1 size-2 shrink-0 rounded-full", ai.available ? "bg-success-500" : "bg-red-500")} aria-hidden />
+                <span className="truncate text-xs text-faint">{ai.available ? "IA · connectée" : "IA · déconnectée"}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

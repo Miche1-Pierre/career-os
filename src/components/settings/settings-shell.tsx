@@ -44,7 +44,11 @@ export function SettingsShell({ section, children }: { section: string; children
     <PageContainer wide>
       <PageHeader title="Paramètres" />
       <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Sections des paramètres" className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:gap-3 md:overflow-visible md:px-0 md:pb-0">
+        {/* On wide screens the section list stays in view while the page scrolls (below the sticky app header). */}
+        <nav
+          aria-label="Sections des paramètres"
+          className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 md:sticky md:top-[4.5rem] md:mx-0 md:max-h-[calc(100svh-5.5rem)] md:flex-col md:gap-3 md:self-start md:overflow-x-visible md:overflow-y-auto md:px-0 md:pb-0"
+        >
           {groups.map((group) => (
             <div key={group} className="flex shrink-0 gap-0.5 md:flex-col">
               <p className="hidden px-2 pt-3 pb-1 text-xs font-semibold text-faint uppercase md:block">{group}</p>

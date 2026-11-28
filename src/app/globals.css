@@ -732,13 +732,22 @@
   html {
     @apply font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
-    /* Reserve the scrollbar width so pages don't shift sideways when one scrolls and the next doesn't. */
+  }
+  /* Reserve the scrollbar width so pages don't shift sideways when one scrolls and the next doesn't. On body too:
+     when a menu or dialog locks the page (overflow: hidden on body), the browser takes the viewport's scrollbar
+     settings from body, and without it the scrollbar vanished and everything aligned right jumped by its width. */
+  html,
+  body {
     scrollbar-gutter: stable;
   }
-  /* Menus, lists and dialogs lock the page scroll and add a right margin as wide as the scrollbar: the gutter is
-     already reserved above, so that margin only shifted the whole page sideways. */
+  /* The scroll lock also adds a right margin as wide as the scrollbar: the gutter is kept, so it only shifted the page. */
   html body[data-scroll-locked] {
     margin-right: 0 !important;
+  }
+  /* Thin, quiet scrollbars (macOS-like) everywhere, inner panels included. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 22%, transparent) transparent;
   }
   body {
     @apply bg-background text-foreground;
