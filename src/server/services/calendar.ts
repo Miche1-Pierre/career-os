@@ -2,6 +2,7 @@ import { and, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { housingListings, interviews, moves, opportunities, organizations, pipelineStages, tasks } from "@/server/db/schema";
 import { addDays, instantToZonedParts, type ISODate } from "@/lib/dates";
+import { buildICS } from "@/lib/ics";
 import { interviewKindTitle } from "@/lib/constants";
 import { getSettings } from "./settings";
 
@@ -158,48 +159,25 @@ export async function getCalendarEvents(from: ISODate, to: ISODate, options: { i
 }
 
 // ---------------------------------------------------------------------------
-// iCalendar export
+// iCalendar export (« Ajouter à mon agenda »: a file the user imports into Google Agenda, Outlook, Apple…)
 // ---------------------------------------------------------------------------
 
-function icsEscape(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-}
-
-function icsDate(date: ISODate) {
-  return date.replace(/-/g, "");
-}
-
-function icsInstant(date: Date) {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-}
-
-function fold(line: string) {
-  const out: string[] = [];
-  let rest = line;
-  while (rest.length > 74) {
-    out.push(rest.slice(0, 74));
-    rest = ` ${rest.slice(74)}`;
-  }
-  out.push(rest);
-  return out.join("\r\n");
-}
-
-export function eventsToICS(events: CalendarEvent[], options: { appUrl?: string; name?: string } = {}) {
-  const now = icsInstant(new Date());
+/** Career OS events as an .ics file. Done tasks are left out; each event keeps a stable UID (`<id>@career-os`). */
+export function eventsToICS(events: CalendarEvent[], options: { appUrl?: string; name?: string; now?: Date } = {}) {
   const base = (options.appUrl ?? "http://localhost:3000").replace(/\/$/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Career OS//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${icsEscape(options.name ?? "Career OS")}`];
-  for (const e of events) {
-    if (e.kind === "TASK" && e.done) continue;
-    lines.push("BEGIN:VEVENT", `UID:${e.id}@career-os`, `DTSTAMP:${now}`);
-    if (e.start && e.end) lines.push(`DTSTART:${icsInstant(e.start)}`, `DTEND:${icsInstant(e.end)}`);
-    else lines.push(`DTSTART;VALUE=DATE:${icsDate(e.date)}`, `DTEND;VALUE=DATE:${icsDate(addDays(e.date, 1))}`);
-    lines.push(fold(`SUMMARY:${icsEscape(e.title)}`));
-    const description = [e.subtitle, e.url ? `Lien : ${e.url}` : null, `${base}${e.href}`].filter(Boolean).join("\n");
-    lines.push(fold(`DESCRIPTION:${icsEscape(description)}`));
-    if (e.location) lines.push(fold(`LOCATION:${icsEscape(e.location)}`));
-    if (e.url) lines.push(fold(`URL:${e.url}`));
-    lines.push("END:VEVENT");
-  }
-  lines.push("END:VCALENDAR");
-  return lines.join("\r\n") + "\r\n";
+  return buildICS(
+    events
+      .filter((e) => !(e.kind === "TASK" && e.done))
+      .map((e) => ({
+        uid: `${e.id}@career-os`,
+        title: e.title,
+        date: e.date,
+        start: e.start && e.end ? e.start : null,
+        end: e.start && e.end ? e.end : null,
+        description: [e.subtitle, e.url ? `Lien : ${e.url}` : null, `Dans Career OS : ${base}${e.href}`].filter(Boolean).join("\n"),
+        location: e.location ?? null,
+        url: e.url ?? null,
+      })),
+    { name: options.name ?? "Career OS", now: options.now },
+  );
 }
