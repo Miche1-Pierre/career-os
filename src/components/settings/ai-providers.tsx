@@ -47,6 +47,9 @@ const SERVICES = [
   { id: "other", name: "Autre service", baseUrl: "", key: true },
 ] as const;
 
+/** The assistant in use: chosen in the app, or the installation default when it works. */
+const inUse = (o: AiOverview, id: ProviderId) => o.active === id && (o.chosen || Boolean(o.providers[id as keyof AiOverview["providers"]]?.available));
+
 /** Polls the state while a window opened by the app (install, sign-in) is in use. */
 function useWaitFor(onOverview: (o: AiOverview) => void) {
   const [waiting, setWaiting] = useState<{ provider: ProviderId; until: "installed" | "signedIn" } | null>(null);
@@ -225,7 +228,7 @@ function SubscriptionSteps({ family, o, onDone, waitFor }: { family: Family; o: 
   const check = () => void run(() => aiOverviewAction(), { onSuccess: onDone });
 
   if (status.available) {
-    if (o.active === f.sub) return null;
+    if (inUse(o, f.sub)) return null;
     return (
       <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.sub), { success: `${f.title} est connecté`, onSuccess: onDone })}>
         {pending && <Loader2 className="animate-spin" />} Utiliser {f.title}
@@ -289,7 +292,7 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
   const f = FAMILY[family];
   const sub = o.providers[f.sub];
   const key = o.providers[f.key];
-  const activeId = o.active === f.sub ? f.sub : o.active === f.key ? f.key : null;
+  const activeId = inUse(o, f.sub) ? f.sub : inUse(o, f.key) ? f.key : null;
   // Opens on what is in use, else on what is already set up, else on the subscription.
   const [mode, setMode] = useState<"sub" | "key">(activeId === f.key || (!sub.installed && key.available) ? "key" : "sub");
   const { run, pending } = useAction();
@@ -330,14 +333,14 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
       ) : key.apiKey ? (
         <div className="space-y-2">
           <StateLine status={key} okText={`Clé enregistrée sur cet ordinateur (${key.apiKey.hint ?? "…"}).`} />
-          {o.active !== f.key && (
+          {!inUse(o, f.key) && (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.key), { success: `${f.title} est connecté`, onSuccess: onDone })}>
                 Utiliser cette clé
               </Button>
             </div>
           )}
-          {o.active !== f.key && <KeyForm provider={f.key} label={f.title} prefix={f.keyPrefix} onDone={onDone} />}
+          {!inUse(o, f.key) && <KeyForm provider={f.key} label={f.title} prefix={f.keyPrefix} onDone={onDone} />}
         </div>
       ) : (
         <KeyForm provider={f.key} label={f.title} prefix={f.keyPrefix} onDone={onDone} />
@@ -349,7 +352,7 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
 
 function OllamaCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverview) => void; compact?: boolean }) {
   const status = o.providers.ollama;
-  const active = o.active === "ollama";
+  const active = inUse(o, "ollama");
   const { run, pending } = useAction();
   const [model, setModel] = useState<string>(status.model ?? o.ollama.models[0]?.name ?? "");
   const current = active ? status.model : null;
@@ -400,7 +403,7 @@ function OllamaCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverv
 
 function ServiceCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverview) => void; compact?: boolean }) {
   const status = o.providers.compatible;
-  const active = o.active === "compatible";
+  const active = inUse(o, "compatible");
   const configured = o.compatible.baseUrl ? SERVICES.find((s) => s.baseUrl && s.baseUrl === o.compatible.baseUrl) : null;
   const [service, setService] = useState<(typeof SERVICES)[number]["id"]>(configured?.id ?? (o.compatible.baseUrl ? "other" : "mistral"));
   const preset = SERVICES.find((s) => s.id === service)!;
