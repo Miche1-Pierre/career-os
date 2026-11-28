@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Eye, FileText, Folder, Plus, RefreshCw, ScanSearch, Search } from "lucide-react";
+import { AlertTriangle, Eye, FileText, Plus, RefreshCw, ScanSearch, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -68,14 +68,13 @@ export function DocumentsLibrary({ docs, library, openNew, showArchived }: { doc
           </>
         }
       />
-      <div className="mb-4 flex flex-col gap-3 surface p-3 text-sm sm:flex-row sm:items-center">
-        <Folder className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate font-mono text-xs">{library.hostRoot}</span>
-        <span className={cn("flex items-center gap-1 text-xs", library.exists ? "text-emerald-700 dark:text-emerald-300" : "text-warning-500")}>
-          {library.exists ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-          {library.exists ? (library.writable ? "Connecté" : "Connecté (lecture seule)") : "Dossier non monté"}
-        </span>
-      </div>
+      {/* Where files live is Career OS's business: only say something when the folder can't be used. */}
+      {(!library.exists || !library.writable) && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <AlertTriangle className="size-4 shrink-0" />
+          {library.exists ? "Career OS peut lire tes documents mais pas en ajouter : vérifie que le dossier Documents n'est pas en lecture seule." : "Career OS ne trouve pas ton dossier de documents. Relance l'application."}
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />

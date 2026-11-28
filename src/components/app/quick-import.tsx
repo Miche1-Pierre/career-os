@@ -131,7 +131,7 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
                 <FileUp /> Fichier
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="text" className="h-[19.5rem]">
+            <TabsContent value="text" className="h-[19.5rem] flex-none">
               <Textarea
                 ref={textRef}
                 value={text}
@@ -147,11 +147,11 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
               />
               <p className="mt-1 text-xs text-muted-foreground">{text.length ? `${text.length.toLocaleString("fr-FR")} caractères` : "Astuce : une URL seule collée ici est récupérée automatiquement."}</p>
             </TabsContent>
-            <TabsContent value="url" className="h-[19.5rem] space-y-2">
+            <TabsContent value="url" className="h-[19.5rem] flex-none space-y-2">
               <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" onKeyDown={(e) => e.key === "Enter" && void submit()} autoFocus />
               <p className="text-xs text-muted-foreground">Career OS récupère la page (et ses données structurées quand elles existent). Les sites avec connexion (LinkedIn…) bloquent la récupération : colle plutôt le texte.</p>
             </TabsContent>
-            <TabsContent value="file" className="h-[19.5rem]">
+            <TabsContent value="file" className="h-[19.5rem] flex-none">
               <label className={`flex h-72 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm ${dragging ? "border-primary bg-primary/5" : "text-muted-foreground"}`}>
                 <FileUp className="size-6" />
                 {file ? (
