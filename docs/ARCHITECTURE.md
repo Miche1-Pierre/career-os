@@ -228,7 +228,11 @@ Solution : **un dossier bibliothèque monté dans le conteneur** (`DOCUMENTS_DIR
   snapshot adressé par empreinte** (`data/snapshots`) : modifier ou supprimer le fichier plus tard ne détruit jamais
   ce qui a été réellement envoyé.
 - Détection des fichiers modifiés depuis la dernière version → « créer v4 ».
-- Upload (glisser-déposer) possible, écrit dans la bibliothèque sans jamais écraser un fichier existant.
+- Upload (glisser-déposer) possible, écrit dans la bibliothèque sans jamais écraser un fichier existant ; le fichier écrit
+  est relu et comparé (taille + SHA-256) avant d'être enregistré.
+- Zone de dépôt (accueil, profil) : fichiers ou dossier entier, un fichier à la fois (`POST /api/v1/documents/import`) ;
+  type et nom devinés d'après le nom et les dossiers (`src/lib/document-guess.ts`), rangement dans le sous-dossier du
+  type, même contenu déjà présent → « déjà présent », fichier identique déjà dans le dossier → simplement enregistré.
 - Chemins externes (hors bibliothèque) acceptés comme simple référence (bouton « copier le chemin »).
 
 ## 6. Sécurité
@@ -245,7 +249,8 @@ dans un répertoire vide · HTTPS en production via Caddy.
 - **Local** : `docker compose up -d` → http://localhost:3000 (port lié à 127.0.0.1). Migrations au démarrage.
 - **VPS** : `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` → Caddy (HTTPS Let's Encrypt
   automatique) → app → PostgreSQL. `APP_ACCESS_TOKEN` obligatoire en production.
-- **Sauvegardes** : JSON automatique quotidien (`./backups`, rotation), export JSON/CSV/ZIP depuis l'UI,
+- **Sauvegardes** : JSON automatique quotidien (`./backups`, rotation), « Exporter pour Excel » (CSV), « Tout exporter »
+  (ZIP avec les documents) et import depuis Paramètres → Données et sauvegardes (API et MCP sous « Options avancées »),
   `scripts/backup.(ps1|sh)` pour un `pg_dump` natif, restauration depuis l'UI ou `scripts/restore.*`.
 
 ## 8. Périmètre par phase

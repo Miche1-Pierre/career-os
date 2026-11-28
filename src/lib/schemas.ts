@@ -365,6 +365,24 @@ export const attachDocumentSchema = z.object({
 // Settings
 // ---------------------------------------------------------------------------
 
+/** A day (YYYY-MM-DD) or just a month (YYYY-MM): certificates often only say « mai 2024 ». */
+const dayOrMonthSchema = z.string().refine((v) => isISODate(v) || /^\d{4}-(0[1-9]|1[0-2])$/.test(v), { message: "Expected YYYY-MM-DD or YYYY-MM" });
+
+/** A certification of the profile (a cloud certification, a first-aid course, a language test…). */
+export const certificationSchema = z.object({
+  name: trimmed.min(1).max(200),
+  /** Who delivered it (organisme). */
+  issuer: trimmed.max(200).default(""),
+  /** Credential number or ID, as written on the certificate. */
+  credentialId: trimmed.max(200).default(""),
+  issuedOn: dayOrMonthSchema.nullable().default(null),
+  /** Empty when it does not expire. */
+  expiresOn: dayOrMonthSchema.nullable().default(null),
+  /** The certificate itself, a document of the library. */
+  documentId: uuidSchema.nullable().default(null),
+});
+export type Certification = z.infer<typeof certificationSchema>;
+
 export const profileSchema = z.object({
   fullName: trimmed.max(200).default(""),
   /** Contact details of the user (signatures of the drafted messages, CV header). */
@@ -379,9 +397,18 @@ export const profileSchema = z.object({
   skillGroups: z.array(z.object({ name: trimmed.min(1).max(80), skills: stringList(300) })).max(30).default([]),
   languages: stringList(30).default([]),
   education: stringList(30).default([]),
+  certifications: z.array(certificationSchema).max(50).default([]),
   targetRoles: stringList(50).default([]),
   targetDomains: stringList(50).default([]),
   preferredLocations: stringList(50).default([]),
   dealBreakers: stringList(50).default([]),
 });
 export type Profile = z.infer<typeof profileSchema>;
+
+/**
+ * Patch of the profile (MCP update_profile): only the fields sent. `profileSchema.partial()` would not do: Zod 4 fills
+ * the absent fields with their defaults, which then erase the saved values.
+ */
+export const profilePatchSchema = z.object(
+  Object.fromEntries(Object.entries(profileSchema.shape).map(([key, field]) => [key, (field instanceof z.ZodDefault ? field.unwrap() : field).optional()])),
+) as unknown as z.ZodType<Partial<Profile>>;

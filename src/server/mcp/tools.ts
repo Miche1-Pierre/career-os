@@ -22,7 +22,7 @@ import {
   opportunityPatchSchema,
   opportunityAnalysisSchema,
   organizationInputSchema,
-  profileSchema,
+  profilePatchSchema,
 } from "@/lib/schemas";
 import { captureAnalysisStrictSchema } from "@/lib/capture-schema";
 import { draftFromCapture } from "@/lib/capture-mapping";
@@ -585,7 +585,7 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "get_profile",
     title: "Get the user's profile",
-    description: "The user's profile used for matching (skills, experience, languages, education, targets) and preferences.",
+    description: "The user's profile used for matching (headline, summary, skills, experience, languages, education, certifications, targets) and preferences.",
     input: z.object({}),
     readOnly: true,
     handler: async () => {
@@ -596,8 +596,9 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "update_profile",
     title: "Update the user's profile",
-    description: "Merge fields into the profile (e.g. after reading the user's CV). Lists replace the previous lists — include existing items you want to keep.",
-    input: z.object({ patch: profileSchema.partial() }),
+    description:
+      "Merge fields into the profile (e.g. after reading the user's CV). Only the fields sent change. Lists replace the previous lists — include existing items you want to keep. certifications: [{ name, issuer, credentialId, issuedOn (YYYY-MM-DD or YYYY-MM), expiresOn (null if it never expires), documentId (a CERTIFICATE document of the library, or null) }] — from the source only.",
+    input: z.object({ patch: profilePatchSchema }),
     handler: async ({ patch }, ctx) => ({ profile: await patchSettingsSection("profile", patch, ctx) }),
   }),
   tool({
