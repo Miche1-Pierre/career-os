@@ -21,9 +21,6 @@ export function IntegrationSettings({ appUrl, protectedByToken }: { appUrl: stri
       <SettingsCard title="Serveur MCP" description="Point d’accès Streamable HTTP utilisé par Claude Code (voir IA et Claude).">
         <CodeBlock>{`${appUrl}/api/mcp`}</CodeBlock>
       </SettingsCard>
-      <SettingsCard title="Flux calendrier" description="Entretiens, dates limites et relances au format iCalendar. Importez le fichier, ou abonnez-vous depuis Google Agenda / Outlook quand l’application est accessible en ligne.">
-        <CodeBlock>{`${appUrl}/api/v1/calendar.ics`}</CodeBlock>
-      </SettingsCard>
       <SettingsCard title="Prochainement" description="L’architecture est prête pour ces évolutions ; aucune n’est nécessaire.">
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Extension de navigateur « Ajouter à Career OS » → POST /api/v1/capture avec l’URL, le titre et le texte de la page.</li>
