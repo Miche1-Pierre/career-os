@@ -27,8 +27,10 @@ import { notFound, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { proceduresResearchSystemPrompt, proceduresResearchTask } from "@/server/ai/prompts";
 import { PROCEDURE_TEMPLATES, getTemplate } from "@/lib/procedure-templates";
+import { sourceForUrl, trustedPromptBlock, type TrustedSourceLike } from "@/lib/trusted-sources";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
+import { trustedSourcesFor } from "./trusted-sources";
 
 export type ProcedureView = Procedure & { steps: ProcedureStep[]; toCheck: boolean };
 
@@ -120,10 +122,36 @@ export async function addProceduresFromTemplates(moveId: string, templateKeys: s
   return { added: created.length, templates: templates.map((t) => t.key) };
 }
 
+/** Trusted "visas et démarches" sources for a move: the destination's, the EU ones, then the origin's (FR). */
+export async function trustedForMove(move: { country: string | null }) {
+  return trustedSourcesFor({ countries: [countryCode(move.country), ORIGIN], categories: ["PROCEDURES"] });
+}
+
+/**
+ * Sources of researched procedures named after the user's trusted sources (listed first) when they come from one.
+ * Returns the names of the trusted sources used. Pure.
+ */
+export function labelTrustedSources<P extends { sources: { label: string; url: string }[]; officialUrl: string | null }>(list: P[], trusted: TrustedSourceLike[]): { procedures: P[]; used: string[] } {
+  const used = new Set<string>();
+  const procedures = list.map((p) => {
+    const tagged = p.sources.map((s, i) => {
+      const t = sourceForUrl(trusted, s.url);
+      if (t) used.add(t.name);
+      return { s: t ? { label: t.name, url: s.url } : s, rank: t ? trusted.indexOf(t) : trusted.length, i };
+    });
+    const official = sourceForUrl(trusted, p.officialUrl);
+    if (official) used.add(official.name);
+    tagged.sort((a, b) => a.rank - b.rank || a.i - b.i);
+    return { ...p, sources: tagged.map((x) => x.s) };
+  });
+  return { procedures, used: [...used] };
+}
+
 /** Claude looks up the procedures on official sites (web search). Results are marked "à vérifier". */
-export async function researchProcedures(moveId: string, ctx: Ctx) {
+export async function researchProcedures(moveId: string, ctx: Ctx, options: { agent?: typeof generateStructured } = {}) {
   const move = await loadMove(moveId);
   const settings = await getSettings();
+  const trusted = await trustedForMove(move);
   const opp = move.opportunityId ? (await db.select().from(opportunities).where(eq(opportunities.id, move.opportunityId)))[0] : null;
   const offer = parseOffer(opp?.details);
   const current = await listProcedures(moveId);
@@ -136,11 +164,19 @@ export async function researchProcedures(moveId: string, ctx: Ctx) {
     contract: offer?.contractLabel ?? (offer?.contractType ? CONTRACT_LABEL[offer.contractType] : opp?.type ?? null),
     workAddress: move.workAddress,
   };
-  const prompt = [`SITUATION:\n${JSON.stringify(situation, null, 1)}`, `ALREADY IN THE USER'S LIST:\n${current.map((p) => `- ${p.title}`).join("\n") || "(none)"}`].join("\n\n");
-  const { data } = await generateStructured({ ...proceduresResearchTask, system: proceduresResearchSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true });
+  const prompt = [
+    `SITUATION:\n${JSON.stringify(situation, null, 1)}`,
+    trustedPromptBlock(trusted, "official information on visas and administrative procedures"),
+    `ALREADY IN THE USER'S LIST:\n${current.map((p) => `- ${p.title}`).join("\n") || "(none)"}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const agent = options.agent ?? generateStructured;
+  const { data } = await agent({ ...proceduresResearchTask, system: proceduresResearchSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true });
   const today = new Date().toISOString().slice(0, 10);
-  const created = await insertProcedures(moveId, proceduresFromResearch(data, move, today), ctx);
-  return { added: created.length, caveats: data.caveats };
+  const { procedures: list, used } = labelTrustedSources(proceduresFromResearch(data, move, today), trusted);
+  const created = await insertProcedures(moveId, list, ctx);
+  return { added: created.length, caveats: data.caveats, trustedUsed: used };
 }
 
 /** Adds procedures given by Claude Code (MCP) or typed by hand. */
