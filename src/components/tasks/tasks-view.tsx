@@ -59,7 +59,7 @@ export function TasksView({ tasks, showDone, opportunities, autoFocus }: { tasks
       <PageHeader title="Tâches" description="Les tâches datées de toutes vos candidatures. Les étapes de checklist sans date restent sur chaque candidature." />
       <div className="mb-4 surface p-3">
         <div className="flex flex-col gap-2 md:flex-row">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Nouvelle tâche…" autoFocus={autoFocus} />
+          <Input id="new-task" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Nouvelle tâche…" autoFocus={autoFocus} />
           <DateInput value={due} onChange={setDue} className="md:w-40" />
           <div className="md:w-72">
             <EntityCombobox options={opportunities} value={opp} onChange={setOpp} placeholder="Lier à une candidature" allowCreate={false} />
@@ -104,7 +104,19 @@ export function TasksView({ tasks, showDone, opportunities, autoFocus }: { tasks
         </div>
       </div>
       {visible.length === 0 ? (
-        <EmptyState icon={ListChecks} title={showDone ? "Aucune tâche terminée pour l’instant" : "Aucune tâche à faire"} description="Des tâches sont aussi créées automatiquement : préparation d’entretien, mot de remerciement, décision sur une offre…" />
+        showDone ? (
+          <EmptyState icon={ListChecks} title="Aucune tâche terminée pour l’instant" description="Les tâches que tu coches apparaissent ici.">
+            <Button variant="outline" onClick={() => router.push("/tasks")}>
+              Voir les tâches à faire
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState icon={ListChecks} title="Aucune tâche à faire" description="Career OS en ajoute pour toi, comme préparer un entretien. Tu peux aussi écrire la tienne.">
+            <Button variant="outline" onClick={() => document.getElementById("new-task")?.focus()}>
+              <Plus /> Ajouter une tâche
+            </Button>
+          </EmptyState>
+        )
       ) : (
         <div className="space-y-5">
           {groups

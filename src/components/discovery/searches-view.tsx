@@ -36,15 +36,10 @@ export function SearchesView({ searches, moves, sources, adzunaReady, openNew }:
         }
       />
       {searches.length === 0 ? (
-        <EmptyState icon={Radar} title="Aucune recherche sauvegardée" description="Une recherche lit les pages carrières des entreprises que tu suis, des API d’offres publiques et, si tu le veux, Claude cherche sur le web.">
+        <EmptyState icon={Radar} title="Aucune recherche pour l’instant" description="Décris ce que tu cherches : les nouvelles offres arriveront toutes seules dans À trier.">
           <Button variant="outline" onClick={() => setCreating("JOBS")}>
-            <Briefcase /> Offres d’emploi
+            <Briefcase /> Chercher des offres
           </Button>
-          {moves.length > 0 && (
-            <Button variant="outline" onClick={() => setCreating("HOUSING")}>
-              <Home /> Logement
-            </Button>
-          )}
         </EmptyState>
       ) : (
         <div className="space-y-3">

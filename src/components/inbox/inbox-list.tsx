@@ -80,13 +80,19 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
         </div>
       )}
       {items.length === 0 ? (
-        <EmptyState icon={InboxIcon} title={view === "active" ? "Rien à trier" : "Rien ici"} description={view === "active" ? "Collez une offre, une page de formation, un e-mail ou des notes avec l’import rapide (I)." : undefined}>
-          {view === "active" && (
+        view === "active" ? (
+          <EmptyState icon={InboxIcon} title="Rien à trier" description="Colle une offre, une page de formation ou un e-mail : tu le vérifies ici avant de l’ajouter.">
             <Button variant="highlight" onClick={() => quickImport.open()}>
-              Import rapide
+              <Sparkles /> Import rapide
             </Button>
-          )}
-        </EmptyState>
+          </EmptyState>
+        ) : (
+          <EmptyState icon={InboxIcon} title={view === "converted" ? "Rien de traité pour l’instant" : "Rien d’archivé"} description={view === "converted" ? "Ce que tu ajoutes depuis À trier apparaît ici." : "Ce que tu mets de côté depuis À trier apparaît ici."}>
+            <Button variant="outline" onClick={() => router.push("/inbox")}>
+              Retour à À trier
+            </Button>
+          </EmptyState>
+        )
       ) : (
         <ul className="surface-list">
           {items.map((item) => {
