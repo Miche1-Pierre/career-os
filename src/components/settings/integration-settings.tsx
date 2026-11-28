@@ -16,7 +16,7 @@ export function IntegrationSettings({ appUrl, protectedByToken }: { appUrl: stri
             Voir la liste des actions
           </a>
         </p>
-        <p className="copy-sm text-foreground">Adresse pour Claude Code (serveur MCP) :</p>
+        <p className="copy-sm text-foreground">Adresse pour Claude Code, Codex ou un autre assistant (serveur MCP) :</p>
         <CodeBlock>{`${appUrl}/api/mcp`}</CodeBlock>
       </SettingsCard>
     </>

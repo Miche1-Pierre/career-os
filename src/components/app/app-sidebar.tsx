@@ -176,7 +176,7 @@ export function AppSidebar() {
         />
       </SidebarContent>
       <SidebarFooter>
-        {ai.available && ai.provider === "claude-code" && <ClaudeUsage />}
+        {ai.available && ai.usage && <ClaudeUsage />}
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Corbeille">

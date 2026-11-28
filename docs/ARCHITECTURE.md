@@ -35,11 +35,11 @@ Trois principes structurent toutes les décisions :
 │ Conteneur app (Next.js 16, Node 24)                                                │
 │                                                                                    │
 │  /api/v1/*  REST (CLI, extension navigateur, intégrations)                         │
-│  /api/mcp   Serveur MCP (Streamable HTTP) → Claude Code pilote Career OS            │
+│  /api/mcp   Serveur MCP (Streamable HTTP) → Claude Code / Codex pilotent Career OS │
 │  /api/files Documents (bibliothèque montée + snapshots)                            │
 │                                                                                    │
 │  src/server/services  ← UNIQUE couche métier (UI, REST et MCP l'appellent)         │
-│  src/server/ai        ← AIProvider : claude-code | anthropic | openai | none       │
+│  src/server/ai        ← assistants : Claude, ChatGPT, Ollama, compatibles, aucun   │
 │  src/server/capture   ← texte / URL (+JSON-LD) / PDF / DOCX / email                │
 │  background           ← file d'analyse IA, règles, sauvegardes automatiques        │
 └──────────┬─────────────────────────────┬───────────────────────────┬──────────────┘
@@ -110,31 +110,58 @@ Décisions notables :
 
 ## 4. IA
 
+Un seul assistant actif à la fois, choisi dans **Paramètres → Assistant IA** (ou à la dernière étape de l'accueil). Le
+choix est propre à cet ordinateur : `<APP_DATA_DIR>/ai-connection.json` (assistant, modèle, adresse d'Ollama ou du
+service compatible) et `<APP_DATA_DIR>/secrets.json` (clés), hors de la base, donc jamais exportés ni sauvegardés. Il
+est relu à chaque appel (cache sur la date du fichier) : changer d'assistant ne demande aucun redémarrage. Sans choix
+fait dans l'app, la configuration d'installation s'applique (`AI_PROVIDER`, ou une clé Claude collée avec une version
+précédente).
+
 ```
-AIProvider.generateStructured({ task, system, prompt, schema }) → { data, meta }
-   ├── claude-code  : CLI Claude Code headless (`claude -p --json-schema --tools ""`)
-   │                  • dans le conteneur (CLAUDE_CODE_OAUTH_TOKEN via `claude setup-token`)
-   │                  • ou via le bridge hôte (bridge/claude-bridge.mjs, session Claude déjà connectée)
-   ├── anthropic    : SDK officiel, sorties structurées (output_config.format), modèle claude-opus-5-5
-   ├── openai       : tout endpoint compatible OpenAI (OpenAI, Ollama, LM Studio, Gemini…)
-   └── none         : l'app reste 100 % utilisable ; les captures attendent dans l'Inbox
+src/server/ai/index.ts        façade : aiStatus · generateStructured · chatEngine
+src/server/ai/connection.ts   assistant actif, modèles, adresses (fichier local)
+src/server/ai/connect.ts      connecter / tester / déconnecter (vérifie avant d'activer)
+src/server/ai/providers/      une interface (types.ts) : status · generate · moteur de chat
+   ├── claude-code : abonnement Claude via Claude Code (CLI sur cet ordinateur, jeton en conteneur, ou bridge hôte)
+   │                 connexion : fenêtre `claude auth login` (ouvre le navigateur) ; état : `claude auth status --json`
+   ├── codex       : abonnement ChatGPT via Codex (`codex exec --json`, MCP passé en `-c mcp_servers.careeros.*`,
+   │                 config utilisateur ignorée, pas de shell, bac à sable lecture seule) ; connexion : `codex login`
+   ├── anthropic   : clé Claude, SDK officiel (sorties structurées, web_search / web_fetch côté Anthropic)
+   ├── openai      : clé OpenAI, Chat Completions (json_schema strict, puis mode JSON)
+   ├── ollama      : local, /api/chat natif (format = schéma JSON, outils, fenêtre de contexte fixe), jamais de
+   │                 téléchargement de modèle ; modèles listés avec leurs capacités (/api/show)
+   └── compatible  : tout service compatible OpenAI (LM Studio, Mistral, Groq, OpenRouter…)
 ```
 
+Installation en un clic (Windows) : `winget install Anthropic.ClaudeCode` / `OpenAI.Codex` dans une fenêtre visible
+(winget affiche les conditions de l'éditeur et demande l'accord). Ailleurs : lien vers la page d'installation.
+
 - **Prompts versionnés** (`capture_analysis_v1`, `matching_analysis_v1`, …) avec schéma JSON dérivé de Zod ; sortie
-  toujours structurée, validée par Zod, jamais de parsing de texte libre.
+  toujours structurée, validée par Zod, jamais de parsing de texte libre. Même chemin pour tous les assistants.
 - **Anti-hallucination** : tous les champs sont nullables (`null` = Unknown) ; chaque champ renseigné cite sa source ;
   le serveur vérifie que la citation existe réellement dans le texte, sinon le champ est rétrogradé en `INFERRED`.
 - **Pré-extraction déterministe** : JSON-LD `JobPosting` des pages d'offres, métadonnées HTML, en-têtes d'email.
 - **File d'analyse en arrière-plan** : capturer puis continuer à travailler ; l'item passe « Ready for review » dans l'Inbox.
+- **Recherche web** (découverte d'offres et de logements, démarches) : Claude (abonnement ou clé) et Codex ; les autres
+  assistants le disent en clair.
+- **Erreurs en français simple** : clé refusée, plus de crédit, limite atteinte, modèle absent, modèle sans outils,
+  Ollama éteint, connexion expirée (bouton « Se connecter »).
 
 ### Chat intégré
 
-`POST /api/chat` (`src/server/chat/chat.ts`) lance Claude Code en mode agent (`streamClaude` dans
-`bridge/claude-runner.mjs`) : seuls les outils du serveur MCP de l'app (`mcp__career-os`) et WebSearch / WebFetch
-sont autorisés, système de consignes en français, contexte de la page et mentions ajoutés au message. Les événements
-(texte, outils, fin, erreur) sont renvoyés en NDJSON et affichés en direct par la barre de chat. Conversations dans
-`chat_threads` / `chat_messages`, reprises avec `--resume` (session Claude Code). En conteneur avec jeton, Claude
-appelle le MCP sur `127.0.0.1:3000` ; via le bridge hôte (`/v1/chat`), sur l'adresse du navigateur.
+`POST /api/chat` (`src/server/chat/chat.ts`) répond avec l'assistant actif, mêmes outils et mêmes règles pour tous :
+
+- **Claude Code / Codex** : la CLI pilote Career OS par le serveur MCP de l'app (`/api/mcp`, mêmes outils que pour
+  Claude Code dans ce dossier) + sa recherche web ; rien d'autre (pas de shell ni de fichiers). Reprise de session
+  (`--resume` / `codex exec resume`) ; l'identifiant de session Codex est préfixé `codex:` dans `chat_threads`.
+- **Clés, Ollama, services compatibles** : boucle d'agent intégrée (`src/server/chat/agent.ts`) avec appel d'outils
+  natif, qui appelle **le même registre d'outils** que le serveur MCP (`src/server/mcp/registry.ts`). Limites : 24
+  tours d'outils (12 en local), 15 minutes par réponse, résultats d'outils tronqués ; modèles locaux : outils
+  essentiels seulement (19). Sans recherche web côté fournisseur, un outil `read_web_page` lit une page publique (même
+  récupération sécurisée que l'import rapide).
+- Conversations dans `chat_threads` / `chat_messages`. Quand un autre assistant a répondu entre-temps (ou après une
+  restauration sur un autre ordinateur), la nouvelle session CLI reçoit la conversation précédente dans son message.
+  Les événements (texte, outils, fin, erreur) sont renvoyés en NDJSON et affichés en direct par la barre de chat.
 
 ### Offre et contrat
 

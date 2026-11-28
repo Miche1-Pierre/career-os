@@ -45,7 +45,8 @@ Le script ([site/install.ps1](site/install.ps1)) télécharge Node.js (nodejs.or
 vérifie leurs empreintes, installe Claude Code (npm) pour l'assistant, crée `Documents\CareerOS` et
 `%USERPROFILE%\.careeros` (la base), les raccourcis et l'entrée de désinstallation, puis ouvre l'app. L'application va
 dans `%LOCALAPPDATA%\CareerOS`, sans droits administrateur.
-L'assistant s'active en collant une clé API Claude au premier lancement (ou dans Paramètres → IA). Relancer la commande
+L'assistant s'active au premier lancement ou dans Paramètres → Assistant IA : Claude ou ChatGPT (abonnement ou clé),
+Ollama (gratuit, sur l'ordinateur) ou un service compatible, en un ou deux clics. Relancer la commande
 met à jour. Le même workflow fabrique aussi le paquet MSIX du Microsoft Store.
 
 ### Avec Claude Code (Mac, Linux, ou pour tout régler avec Claude)

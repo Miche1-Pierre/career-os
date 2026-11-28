@@ -311,7 +311,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
       const text = raw.trim();
       if (!text || busy) return;
       if (!ai.available) {
-        toast.error("Le chat a besoin de Claude Code : configure-le dans Paramètres → IA.");
+        toast.error("Connecte d'abord un assistant dans Paramètres → Assistant IA.", { action: { label: "Connecter", onClick: () => router.push("/settings/ai") } });
         return;
       }
       const sentMentions = mentions;
@@ -724,13 +724,13 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                       ? `Préparation de la dictée (téléchargement du modèle, une seule fois)… ${dictation.progress} %`
                       : "Transcription…"
                     : busy
-                      ? "Claude travaille…"
+                      ? "L'assistant travaille…"
                       : hero
                         ? "Que veux-tu faire ? Des offres, un logement, une question… (@ pour citer une candidature, un CV…)"
                         : "Demande n'importe quoi… (@ pour citer une candidature, un CV…)"
                 }
                 className={cn("block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-5 outline-none placeholder:text-faint disabled:cursor-wait", hero ? "min-h-[76px] text-[15px] leading-6" : "min-h-11")}
-                aria-label="Message pour Claude"
+                aria-label="Message pour l'assistant"
               />
             )}
 
@@ -957,7 +957,7 @@ function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: strin
         </div>
       ) : m.streaming ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {m.tools.length ? "Claude travaille…" : "Claude réfléchit…"}
+          <Loader2 className="size-4 animate-spin" /> {m.tools.length ? "L'assistant travaille…" : "L'assistant réfléchit…"}
         </div>
       ) : null}
       {m.streaming && m.content && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}

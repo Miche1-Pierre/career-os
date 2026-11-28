@@ -27,7 +27,7 @@ export interface AppData {
   fx: FxRates | null;
   stages: StageOption[];
   tags: { name: string; color: string | null }[];
-  ai: { available: boolean; provider: string; detail: string; setup: string | null; model: string | null };
+  ai: { available: boolean; provider: string; label: string; detail: string; setup: string | null; model: string | null; usage: boolean; webSearch: boolean };
   badges: { today: number; inbox: number };
   views: { id: string; name: string; filters: Record<string, unknown> }[];
   hasDemo: boolean;

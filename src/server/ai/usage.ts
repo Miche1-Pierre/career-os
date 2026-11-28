@@ -4,8 +4,8 @@
  * host bridge, because the container's long-lived token is not allowed to read usage.
  */
 import { readClaudeUsage } from "../../../bridge/claude-runner.mjs";
-import { inDocker } from "./index";
-import { claudeKeyEnv } from "./credentials";
+import { inDocker } from "./runtime";
+import { activeProviderId } from "./connection";
 
 export interface UsageWindow {
   utilization: number;
@@ -22,8 +22,9 @@ const TTL_MS = 120_000;
 const STALE_OK_MS = 30 * 60_000;
 
 export async function getClaudeUsage(options: { fresh?: boolean } = {}): Promise<ClaudeUsage> {
-  // With an API key there is no subscription quota: usage is billed on the Anthropic Console.
-  if (claudeKeyEnv()) return { available: false, apiKey: true, reason: "L'IA utilise une clé API Claude : la consommation se suit sur console.anthropic.com." };
+  // Only the Claude subscription has a quota to show; keys are billed on the provider's site.
+  const provider = activeProviderId();
+  if (provider !== "claude-code") return { available: false, apiKey: provider === "anthropic", reason: "Le suivi de consommation n'existe que pour l'abonnement Claude." };
   const hit = cache.__careerOsUsage;
   if (!options.fresh && hit && Date.now() - hit.at < TTL_MS) return hit.value;
   let value = await load();

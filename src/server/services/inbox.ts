@@ -221,7 +221,7 @@ export async function runCaptureAnalysis(id: string) {
 export async function requestAnalysis(id: string) {
   await getInboxItem(id);
   const status = await aiStatus({ fresh: true });
-  if (!status.available) throw new AppError("UNAVAILABLE", `AI unavailable: ${status.detail} ${status.setup ?? ""}`.trim());
+  if (!status.available) throw new AppError("UNAVAILABLE", `L’assistant n’est pas disponible. ${status.detail} ${status.setup ?? ""}`.trim());
   await enqueueAnalysis(id);
 }
 

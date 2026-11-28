@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSettings } from "@/server/services/settings";
 import { hasDemoData } from "@/server/services/demo";
 import { ensureLibraryFolders, storageConfig } from "@/server/storage";
-import { aiStatus } from "@/server/ai";
+import { aiOverview } from "@/server/ai/overview";
 import { DOCUMENT_KIND_META } from "@/lib/constants";
 import { WelcomeWizard } from "@/components/app/welcome-wizard";
 
@@ -17,7 +17,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   // The documents folder (and its usual sub-folders) is created when missing: nothing for the user to do.
   const kinds = Object.values(DOCUMENT_KIND_META);
   await ensureLibraryFolders([...new Set(kinds.map((k) => k.folder))]);
-  const [ai, demo] = await Promise.all([aiStatus({ fresh: true }), hasDemoData()]);
+  const [ai, demo] = await Promise.all([aiOverview(), hasDemoData()]);
   const [first, ...rest] = (settings.profile.fullName || "").split(/\s+/).filter(Boolean);
   return (
     <WelcomeWizard
@@ -29,7 +29,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       followUpDays={settings.followUp.defaultDays.JOB}
       businessDays={settings.followUp.businessDays}
       maxUploadMb={Math.round(storageConfig.maxUploadBytes / 1048576)}
-      ai={{ available: ai.available, apiKey: ai.apiKey ?? null, detail: ai.detail, install: ai.install ?? null }}
+      ai={JSON.parse(JSON.stringify(ai))}
       hasDemo={demo}
     />
   );

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DateInput, FormField, NumberInput, TagInput } from "@/components/app/fields";
 import { PlaceInput } from "@/components/app/place-input";
+import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { createSearchAction, detectCareersBoardAction, runSearchAction } from "@/app/actions/discovery";
 import { HOUSING_TYPES_SEARCH, SCHEDULES, SCHEDULE_LABEL, searchName, type Ats, type CompanyBoard, type DiscoverySource, type Schedule } from "@/lib/discovery";
@@ -74,6 +75,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
   const [domain, setDomain] = useState<"JOBS" | "HOUSING">(initialDomain);
   const [schedule, setSchedule] = useState<Schedule>(initial?.schedule ?? "OFF");
   const [useAgent, setUseAgent] = useState(initial?.useAgent ?? initialDomain === "HOUSING");
+  const { ai } = useAppData();
   // Jobs
   const [keywords, setKeywords] = useState<string[]>(strings(ic.keywords));
   const [exclude, setExclude] = useState<string[]>(strings(ic.excludeKeywords));
@@ -114,7 +116,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
     runDetect(() => detectCareersBoardAction(url), {
       onSuccess: (d) => {
         if (!d.boards.length) {
-          setCareersError("Pas de page Greenhouse, Lever ou Ashby trouvée sur ce lien. Pour cette entreprise, active plutôt « Claude cherche aussi sur le web ».");
+          setCareersError("Pas de page Greenhouse, Lever ou Ashby trouvée sur ce lien. Pour cette entreprise, active plutôt « L’assistant cherche aussi sur le web ».");
           return;
         }
         const fresh = d.boards.filter((b) => !companies.some((c) => c.ats === b.ats && c.slug.toLowerCase() === b.slug.toLowerCase()));
@@ -355,8 +357,14 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
         <label className="flex items-start gap-2 text-sm">
           <Switch checked={useAgent} onCheckedChange={setUseAgent} className="mt-0.5" />
           <span>
-            Claude cherche aussi sur le web
-            <span className="block text-xs text-muted-foreground">{domain === "HOUSING" ? "Indispensable pour le logement (pas d’API publique). " : ""}Consomme ton forfait Claude.</span>
+            L’assistant cherche aussi sur le web
+            <span className="block text-xs text-muted-foreground">
+              {ai.webSearch
+                ? domain === "HOUSING"
+                  ? "Indispensable pour le logement (pas d’API publique). Consomme ton abonnement ou ta clé."
+                  : "Consomme ton abonnement ou ta clé."
+                : "Ton assistant actuel ne cherche pas sur internet : choisis Claude, ou ChatGPT avec ton abonnement, dans Paramètres → Assistant IA."}
+            </span>
           </span>
         </label>
         <FormField label="Fréquence">

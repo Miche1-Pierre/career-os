@@ -10,8 +10,7 @@ import { listGoals } from "@/server/services/analytics";
 import { listBackups } from "@/server/services/data-transfer";
 import { listDocumentCards } from "@/server/services/documents";
 import { hasDemoData } from "@/server/services/demo";
-import { aiStatus } from "@/server/ai";
-import { PROMPT_VERSIONS } from "@/server/ai/prompts";
+import { aiOverview } from "@/server/ai/overview";
 import { storageConfig } from "@/server/storage";
 import { canOpenLibraryFolder, libraryLocation } from "@/server/open-folder";
 import { restorableBackups } from "@/lib/backups";
@@ -68,7 +67,7 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
       content = <GoalSettings goals={json(await listGoals())} />;
       break;
     case "ai":
-      content = <AiSettings value={settings.ai} status={json(await aiStatus({ fresh: true }))} prompts={Object.values(PROMPT_VERSIONS)} appUrl={appUrl()} />;
+      content = <AiSettings value={settings.ai} overview={json(await aiOverview())} />;
       break;
     case "documents":
       content = <DocumentsSettings location={libraryLocation(storageConfig.documentsRoot, os.homedir())} canOpen={canOpenLibraryFolder((await headers()).get("host"))} />;

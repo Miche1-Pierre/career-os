@@ -173,7 +173,7 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
               <Switch id="qi-analyze" checked={analyze && ai.available} disabled={!ai.available} onCheckedChange={setAnalyze} />
               <Label htmlFor="qi-analyze" className="text-xs">
                 <Sparkles className="size-3.5 text-highlight-500" />
-                {ai.available ? "Analyser avec l'IA maintenant" : "IA non configurée : demande à Claude de traiter « À trier »"}
+                {ai.available ? "Analyser avec l'assistant maintenant" : "Aucun assistant connecté : la capture attend dans « À trier »"}
               </Label>
             </div>
             <div className="flex items-center gap-2">
