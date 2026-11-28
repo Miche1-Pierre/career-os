@@ -171,6 +171,25 @@ pourquoi, suggestions, nombre de résultats et de nouveaux.
   Doublons écartés par URL canonique et par entreprise + titre + ville.
 - Planification quotidienne ou hebdomadaire : la tâche de fond lance au plus une recherche à la fois.
 
+### Sources fiables (par pays)
+
+`src/lib/trusted-sources.ts` (règles pures), `src/server/services/trusted-sources.ts`, table `trusted_sources`, page
+`/sources` (menu Préparer). Pour chaque pays (code ISO, `EU` = UE + EEE + Suisse, `INT` = partout), une liste courte
+et ordonnée de sites : usage (emplois, stages et alternance, études et formations, logement, visas et démarches, autre),
+nature (officiel, organisme reconnu, plateforme connue, autre), note, origine (`SEED` suggéré par Career OS, `USER`,
+`ASSISTANT`). Limite douce de 12 par pays (message calme ; l'assistant ne peut pas la dépasser, 5 ajouts par jour au
+plus), limite technique de 30.
+- **Suggestions** : `src/lib/trusted-sources-seed.ts` (3 à 6 sites officiels par pays couvert par les démarches, adresses
+  ouvertes le `TRUSTED_SEED_CHECKED_AT`). Ajoutées au premier accès (état dans `settings.trustedSources`), idempotentes ;
+  une suggestion retirée garde sa ligne supprimée et ne revient jamais seule (bouton « Remettre » sur la page).
+- **Utilisées d'abord** : recherches d'offres et de logement (bloc `TRUSTED SOURCES` dans la consigne de l'agent,
+  résultats d'une source fiable placés en premier, nommés d'après elle et comptés dans le rapport, liens pré-remplis en
+  tête), recherche de démarches (pays de destination, puis UE, puis France ; sources renommées), outils MCP
+  `trusted_sources`, `source_add`, `list_sources` (champ `trusted`) et `procedures_list` (champ `trustedSources`).
+- L'ancien réglage `customSources` (liste de textes) reste lisible ; ses adresses et domaines sont repris une fois
+  (pays déduit de l'extension, sinon `INT`). Export : `EXPORT_SCHEMA_VERSION` 7 (un export v6 restauré garde les
+  sources actuelles).
+
 ### CV structurés et kit de candidature
 
 - **CV** (`src/lib/cv.ts`, `src/server/services/cv.ts`, page `/cv`) : entrées réutilisables par langue (`cv_entries`)

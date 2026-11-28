@@ -58,6 +58,7 @@ Typical requests and the tools to use:
 | “Analyse mon contrat / ma convention” | `get_contract_text` → `save_contract_analysis` (descriptive, quotes checked) |
 | “Exporte mon CV AI Product pour X” / “quel CV pour cette offre ?” | `cv_list` → `cv_export` (with opportunityId to attach it) |
 | “Cherche des offres FDE à Bruxelles” / “trouve-moi des colocs” | `list_sources` → `save_search` → `run_research` (report blocked sites honestly) |
+| “Quels sites officiels pour étudier au Canada ?” / “ajoute ce site à mes sources” | `trusted_sources` (country, category; read them first) → `source_add` (official sites only, after the user agrees) |
 | “Quelles démarches pour partir à X ?” / “j'ai fait l'inscription à la commune” | `list_moves` → `procedures_list` → `add_procedures` (templates, or researched with official links only) / `procedure_update` |
 | “Voici un email reçu : …” | `search` → `apply_actions` (LOG_EVENT, SET_STATUS, ADD_INTERVIEW…) |
 | “Lis mon CV et remplis mon profil” | read the file → `update_profile` |
