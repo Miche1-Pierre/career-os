@@ -32,6 +32,24 @@ export function resolveClaudeBin() {
   return process.platform === "win32" ? "claude.exe" : "claude";
 }
 
+/**
+ * Variables of a Claude Code session the app itself may have been started from (a developer running `npm run dev` in
+ * Claude Code): they would make these runs reuse that session's settings (bare mode, without the user's login).
+ */
+const PARENT_SESSION_ENV = {
+  CLAUDECODE: undefined,
+  CLAUDE_CODE_SIMPLE: undefined,
+  CLAUDE_CODE_ENTRYPOINT: undefined,
+  CLAUDE_CODE_SESSION_ID: undefined,
+  CLAUDE_CODE_CHILD_SESSION: undefined,
+  CLAUDE_CODE_HOST_SESSION_ID: undefined,
+  CLAUDE_CODE_MESSAGING_SOCKET: undefined,
+  CLAUDE_CODE_MESSAGING_TOKEN: undefined,
+  CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH: undefined,
+  CLAUDE_AGENT_SDK_VERSION: undefined,
+  CLAUDE_AGENT_SDK_MCP_NO_PREFIX: undefined,
+};
+
 function workDir() {
   const dir = path.join(os.tmpdir(), "career-os-claude");
   fs.mkdirSync(dir, { recursive: true });
@@ -71,6 +89,7 @@ export function runClaude(options) {
       cwd,
       env: {
         ...process.env,
+        ...PARENT_SESSION_ENV,
         ...env,
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         DISABLE_AUTOUPDATER: "1",
@@ -158,7 +177,7 @@ export function runClaude(options) {
 export function claudeVersion(bin) {
   return new Promise((resolve) => {
     try {
-      const child = spawn(/*turbopackIgnore: true*/ bin ?? resolveClaudeBin(), ["--version"], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+      const child = spawn(/*turbopackIgnore: true*/ bin ?? resolveClaudeBin(), ["--version"], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, ...PARENT_SESSION_ENV } });
       const out = [];
       const timer = setTimeout(() => {
         child.kill("SIGKILL");
@@ -180,25 +199,14 @@ export function claudeVersion(bin) {
 }
 
 /**
- * Agent mode for the in-app chat: Claude Code with ONLY the Career OS MCP tools + WebSearch/WebFetch (no shell,
- * no file access), streamed as normalized events. Resumes a previous Claude session when `sessionId` is given.
+ * Command-line arguments of a chat turn: only the Career OS MCP server (given inline, the user's own MCP servers and
+ * settings ignored), WebSearch / WebFetch, no other tool.
  *
- * Events: { type: "session", sessionId } · { type: "text", delta } · { type: "tool", name, input }
- *         · { type: "done", text, sessionId, model, costUsd, durationMs } · { type: "error", message }
- *
- * @param {{ system: string, prompt: string, mcpUrl: string, mcpHeaders?: Record<string, string>, model?: string | null,
- *           sessionId?: string | null, maxTurns?: number, timeoutMs?: number, bin?: string,
- *           env?: Record<string, string | undefined>, webTools?: boolean }} options
- * @param {(event: Record<string, unknown>) => void} onEvent
- * @returns {{ done: Promise<void>, cancel: () => void }}
+ * @param {{ mcpUrl: string, mcpHeaders?: Record<string, string>, model?: string | null, sessionId?: string | null,
+ *           maxTurns?: number, webTools?: boolean, systemFile: string }} options
+ * @returns {string[]}
  */
-export function streamClaude(options, onEvent) {
-  // Long requests (« ajoute ces 17 annonces ») need many tool calls: 80 turns, 15 minutes.
-  const { system, prompt, mcpUrl, mcpHeaders, model, sessionId, maxTurns = 80, timeoutMs = 900_000, bin, env, webTools = true } = options;
-  const cwd = path.join(workDir(), "chat");
-  fs.mkdirSync(cwd, { recursive: true });
-  const systemFile = path.join(cwd, `system-${crypto.randomUUID()}.txt`);
-  fs.writeFileSync(systemFile, system, "utf8");
+export function claudeChatArgs({ mcpUrl, mcpHeaders, model, sessionId, maxTurns = 80, webTools = true, systemFile }) {
   const mcpConfig = JSON.stringify({ mcpServers: { "career-os": { type: "http", url: mcpUrl, ...(mcpHeaders ? { headers: mcpHeaders } : {}) } } });
   const args = [
     "-p",
@@ -222,6 +230,30 @@ export function streamClaude(options, onEvent) {
   ];
   if (model) args.push("--model", model);
   if (sessionId) args.push("--resume", sessionId);
+  return args;
+}
+
+/**
+ * Agent mode for the in-app chat: Claude Code with ONLY the Career OS MCP tools + WebSearch/WebFetch (no shell,
+ * no file access), streamed as normalized events. Resumes a previous Claude session when `sessionId` is given.
+ *
+ * Events: { type: "session", sessionId } · { type: "text", delta } · { type: "tool", name, input }
+ *         · { type: "done", text, sessionId, model, costUsd, durationMs } · { type: "error", message }
+ *
+ * @param {{ system: string, prompt: string, mcpUrl: string, mcpHeaders?: Record<string, string>, model?: string | null,
+ *           sessionId?: string | null, maxTurns?: number, timeoutMs?: number, bin?: string,
+ *           env?: Record<string, string | undefined>, webTools?: boolean }} options
+ * @param {(event: Record<string, unknown>) => void} onEvent
+ * @returns {{ done: Promise<void>, cancel: () => void }}
+ */
+export function streamClaude(options, onEvent) {
+  // Long requests (« ajoute ces 17 annonces ») need many tool calls: 80 turns, 15 minutes.
+  const { system, prompt, mcpUrl, mcpHeaders, model, sessionId, maxTurns = 80, timeoutMs = 900_000, bin, env, webTools = true } = options;
+  const cwd = path.join(workDir(), "chat");
+  fs.mkdirSync(cwd, { recursive: true });
+  const systemFile = path.join(cwd, `system-${crypto.randomUUID()}.txt`);
+  fs.writeFileSync(systemFile, system, "utf8");
+  const args = claudeChatArgs({ mcpUrl, mcpHeaders, model, sessionId, maxTurns, webTools, systemFile });
 
   let child;
   let cancelled = false;
@@ -241,7 +273,7 @@ export function streamClaude(options, onEvent) {
     };
     child = spawn(/*turbopackIgnore: true*/ bin ?? resolveClaudeBin(), args, {
       cwd,
-      env: { ...process.env, ...env, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" },
+      env: { ...process.env, ...PARENT_SESSION_ENV, ...env, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" },
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });

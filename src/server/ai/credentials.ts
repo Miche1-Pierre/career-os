@@ -1,10 +1,10 @@
 /**
- * Anthropic API key pasted in the app (Settings → IA, or the welcome wizard), so nobody has to edit `.env`.
+ * API keys pasted in the app (Settings → Assistant IA, or the welcome wizard), so nobody has to edit `.env`:
+ * Claude (Anthropic), OpenAI, and the key of an OpenAI-compatible service.
  *
  * Stored in `<APP_DATA_DIR>/secrets.json` (owner-only permissions where the OS supports it): outside the database,
- * so it never ends up in exports, automatic backups or share links. The key is never sent back to the browser, only a
- * hint (sk-ant-…abcd). When present, it is used for every Claude call: the in-app chat, web research and analyses
- * (passed to Claude Code as ANTHROPIC_API_KEY), and the direct API provider.
+ * so they never end up in exports, automatic backups or share links. A key is never sent back to the browser, only a
+ * hint (sk-ant-…abcd).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +15,12 @@ import { storageConfig } from "@/server/storage";
 interface SecretsFile {
   anthropicApiKey?: string;
   savedAt?: string;
+  openaiApiKey?: string;
+  compatibleApiKey?: string;
 }
+
+/** Keys other than the Claude one (which keeps its historical field names). */
+export type SecretName = "openaiApiKey" | "compatibleApiKey";
 
 const FILE = "secrets.json";
 const KEY_PATTERN = /^sk-ant-[A-Za-z0-9_-]{20,300}$/;
@@ -54,6 +59,21 @@ function writeSecrets(value: SecretsFile) {
   delete cache.__careerOsSecrets;
 }
 
+/** A key pasted in the app (OpenAI, compatible service), if any. */
+export function storedSecret(name: SecretName): string | null {
+  return readSecrets()[name]?.trim() || null;
+}
+
+export function saveSecret(name: SecretName, value: string) {
+  writeSecrets({ ...readSecrets(), [name]: value });
+}
+
+export function removeSecret(name: SecretName) {
+  const rest = { ...readSecrets() };
+  delete rest[name];
+  writeSecrets(rest);
+}
+
 /** Key pasted in the app, if any. */
 export function storedAnthropicKey(): string | null {
   const key = readSecrets().anthropicApiKey?.trim();
@@ -79,7 +99,7 @@ export function claudeKeyEnv(): Record<string, string | undefined> | undefined {
 }
 
 /** Message shown wherever the assistant is needed but no key was pasted yet (Windows install). */
-export const NEEDS_KEY_MESSAGE = "Pour activer l'assistant, colle ta clé Claude dans Paramètres → IA.";
+export const NEEDS_KEY_MESSAGE = "Pour activer l'assistant, connecte-le dans Paramètres → Assistant IA.";
 
 /**
  * Installs made with the Windows command ship their own Claude Code, logged in to no account (CLAUDE_REQUIRES_KEY=true):
@@ -163,10 +183,13 @@ export function removeAnthropicKey() {
 /** Plain-French version of the errors Claude reports when the API key is the problem; other messages pass through. */
 export function explainClaudeError(message: string): string {
   if (/invalid (x-)?api[ -]?key|authentication_error|fix external api key/i.test(message)) {
-    return "Ta clé Claude ne fonctionne pas (refusée par Anthropic). Remplace-la dans Paramètres → IA.";
+    return "Ta clé Claude ne fonctionne pas (refusée par Anthropic). Remplace-la dans Paramètres → Assistant IA.";
   }
   if (/credit balance is too low|insufficient.?credit|billing/i.test(message)) {
-    return "Plus de crédit sur le compte Anthropic de cette clé. Ajoute du crédit sur console.anthropic.com, ou colle une autre clé dans Paramètres → IA.";
+    return "Plus de crédit sur le compte Anthropic de cette clé. Ajoute du crédit sur console.anthropic.com, ou colle une autre clé dans Paramètres → Assistant IA.";
+  }
+  if (/oauth session expired|could not be refreshed|not logged in|please run \/login|invalid bearer token|oauth token has expired/i.test(message)) {
+    return "Claude n'est plus connecté sur cet ordinateur. Dans Paramètres → Assistant IA, clique sur « Se connecter » dans la carte Claude.";
   }
   if (/rate.?limit|overloaded|\b529\b|\b429\b/i.test(message)) {
     return "Claude est très sollicité en ce moment : réessaie dans une minute.";

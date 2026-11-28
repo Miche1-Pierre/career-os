@@ -161,7 +161,7 @@ export async function importProfileFromCv(buffer: Buffer, fileName: string, mime
   if (!status.available) {
     throw new AppError(
       "UNAVAILABLE",
-      `L’IA intégrée n’est pas disponible (${status.detail.replace(/\.$/, "")}). Configurez-la dans Paramètres → IA et Claude, ou demandez à Claude Code : « Lis mon CV et remplis mon profil ».`,
+      `Pour lire ton CV, il faut un assistant connecté. ${status.detail} ${status.setup ?? "Connecte-en un dans Paramètres → Assistant IA."}`,
     );
   }
   const extraction = await extractCvText(buffer, fileName, mimeType);

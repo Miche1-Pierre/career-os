@@ -1,15 +1,34 @@
 /**
- * Microsoft Store version: Career OS does not ship Claude Code (Anthropic's program that runs the assistant). When it
- * is missing, the user can install it with one click: a window opens with Windows' own package manager (winget), which
- * shows Anthropic's terms and asks for consent before installing. Elsewhere (install command, Docker), nothing here runs.
+ * One-click installation of the programs that run a subscription assistant: Claude Code (Anthropic) and Codex
+ * (OpenAI). On Windows a window opens with Windows' own package manager (winget), which shows the publisher's terms and
+ * asks for consent before installing; Career OS never installs anything silently. Elsewhere (Docker, macOS, Linux)
+ * the user gets the publisher's install page.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { inDocker, openConsoleWindow } from "./runtime";
+
+export type InstallableCli = "claude-code" | "codex";
 
 export const CLAUDE_CODE_SETUP_URL = "https://code.claude.com/docs/en/setup";
+export const CODEX_SETUP_URL = "https://github.com/openai/codex#installing-and-running-codex-cli";
 export const WINGET_ID = "Anthropic.ClaudeCode";
 
+const CLI = {
+  "claude-code": { wingetId: "Anthropic.ClaudeCode", name: "Claude Code", url: CLAUDE_CODE_SETUP_URL },
+  // Published to winget by OpenAI's release workflow (see github.com/openai/codex releases).
+  codex: { wingetId: "OpenAI.Codex", name: "Codex", url: CODEX_SETUP_URL },
+} as const;
+
+export const cliSetupUrl = (cli: InstallableCli) => CLI[cli].url;
+
+/** Windows, outside Docker: the app can open the install window. */
+export function cliInstallOffered(): boolean {
+  return process.platform === "win32" && !inDocker();
+}
+
+/** Kept for the Microsoft Store wording (the Store version does not ship Claude Code). */
 export function claudeInstallOffered(): boolean {
-  return process.platform === "win32" && process.env.CAREER_OS_DISTRIBUTION?.trim() === "store";
+  return cliInstallOffered();
 }
 
 function wingetAvailable(): boolean {
@@ -20,18 +39,14 @@ function wingetAvailable(): boolean {
   }
 }
 
-/** Opens the install window; false when winget is missing (the caller then shows Anthropic's install page). */
+/** Opens the install window; false when winget is missing (the caller then shows the publisher's install page). */
+export function startCliInstall(cli: InstallableCli): boolean {
+  if (!cliInstallOffered() || !wingetAvailable()) return false;
+  const { wingetId, name } = CLI[cli];
+  const done = `${name} est installé. Tu peux fermer cette fenêtre et revenir dans Career OS.`;
+  return openConsoleWindow(`Installer ${name}`, `winget install --id ${wingetId} --exact --source winget`, done);
+}
+
 export function startClaudeCodeInstall(): boolean {
-  if (!claudeInstallOffered() || !wingetAvailable()) return false;
-  const done = "Claude Code est installé. Tu peux fermer cette fenêtre, puis cliquer sur « Vérifier » dans Career OS.";
-  // The console window shows Unicode text as is (cmd writes to it with the wide API).
-  const command = `winget install --id ${WINGET_ID} --exact --source winget && (echo. & echo ${done})`;
-  const child = spawn("cmd.exe", ["/d", "/c", `start "Installer Claude Code" cmd.exe /d /k "${command}"`], {
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-    windowsVerbatimArguments: true,
-  });
-  child.unref();
-  return true;
+  return startCliInstall("claude-code");
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropicKey, apiKeyState, checkAnthropicKey, claudeKeyEnv, keyHint, normalizeApiKey, removeAnthropicKey, saveAnthropicKey, storedAnthropicKey } from "@/server/ai/credentials";
-import { chatAvailable, currentProvider } from "@/server/ai";
+import { currentProvider } from "@/server/ai";
 
 const KEY = "sk-ant-api03-" + "a".repeat(40) + "WXYZ";
 const saved = { ...process.env };
@@ -61,13 +61,11 @@ describe("Claude API key pasted in the app", () => {
     await expect(checkAnthropicKey(KEY, { models: { list: async () => ({ data: [] }) } } as unknown as Pick<Anthropic, "models">)).resolves.toBeUndefined();
   });
 
-  it("keeps the subscription when no key is pasted, and turns the assistant on when one is", async () => {
+  it("keeps the installation choice when no key is pasted, and turns Claude (API) on when one is", async () => {
     process.env.AI_PROVIDER = "none";
     expect(currentProvider().name).toBe("none");
-    expect(chatAvailable()).toBe(false);
     await saveAnthropicKey(KEY, { check: ok });
-    expect(currentProvider().name).toBe("claude-code");
-    expect(chatAvailable()).toBe(true);
+    expect(currentProvider().name).toBe("anthropic");
   });
 
   it("uses a .env key for Claude Code only when the install chose the API", () => {
@@ -83,7 +81,7 @@ describe("Claude API key pasted in the app", () => {
 describe("Claude errors in plain French", () => {
   it("explains key and credit problems, and leaves other messages alone", async () => {
     const { explainClaudeError } = await import("@/server/ai/credentials");
-    expect(explainClaudeError("Invalid API key · Fix external API key")).toMatch(/Remplace-la dans Paramètres → IA/);
+    expect(explainClaudeError("Invalid API key · Fix external API key")).toMatch(/Remplace-la dans Paramètres → Assistant IA/);
     expect(explainClaudeError("400 invalid_request_error: Your credit balance is too low to access the Anthropic API")).toMatch(/Plus de crédit/);
     expect(explainClaudeError("API Error: 529 overloaded")).toMatch(/très sollicité/);
     expect(explainClaudeError("Timeout after 600000 ms")).toBe("Timeout after 600000 ms");
