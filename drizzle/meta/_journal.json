@@ -64,6 +64,13 @@
       "when": 1795429472968,
       "tag": "0008_cv_design",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795896669955,
+      "tag": "0009_trusted_sources",
+      "breakpoints": true
     }
   ]
 }

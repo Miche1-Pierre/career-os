@@ -9,6 +9,7 @@ import { AppError, type Ctx } from "@/server/context";
 import { listSnapshotKeys, snapshotPath, statSafe, storageConfig } from "@/server/storage";
 import { logAudit } from "./audit";
 import { invalidateSettingsCache } from "./settings";
+import { forgetTrustedSourcesState } from "./trusted-sources";
 
 /** Insertion order (dependencies first). Deletion uses the reverse order. */
 const TABLES: [string, Table][] = [
@@ -40,14 +41,15 @@ const TABLES: [string, Table][] = [
   ["cvVariants", s.cvVariants],
   ["chatThreads", s.chatThreads],
   ["chatMessages", s.chatMessages],
+  ["trustedSources", s.trustedSources],
   // share_links are deliberately left out: a link is a secret, a new one is made after a restore.
 ];
 
 /**
- * Tables that exports made before schema v6 never carried although the app already had them (the conversations with
- * the assistant): such a file says nothing about them, so restoring it ("replace") keeps the ones already here.
+ * Tables that older exports never carried: such a file says nothing about them, so restoring it ("replace") keeps the
+ * ones already here. Conversations with the assistant (before schema v6), trusted sources (before v7).
  */
-const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages"]);
+const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages", "trustedSources"]);
 
 export interface ExportFile {
   app: string;
@@ -116,6 +118,8 @@ function upgradeExport(file: ExportFile): ExportFile {
   // v5 → v6: the assistant's conversations (chatThreads, chatMessages) added. Left absent, not emptied: see
   // KEPT_WHEN_ABSENT.
   if (file.schemaVersion === 5) file.schemaVersion = 6;
+  // v6 → v7: trusted sources per country (trustedSources) added. Left absent, not emptied: see KEPT_WHEN_ABSENT.
+  if (file.schemaVersion === 6) file.schemaVersion = 7;
   return file;
 }
 
@@ -154,6 +158,7 @@ export async function importAll(raw: unknown, mode: "replace" | "merge", ctx: Ct
     }
   });
   invalidateSettingsCache();
+  forgetTrustedSourcesState();
   await logAudit(db, { entityType: "settings", entityId: "00000000-0000-0000-0000-000000000000", action: `IMPORT_${mode.toUpperCase()}`, summary: JSON.stringify(counts) }, ctx);
   return counts;
 }
