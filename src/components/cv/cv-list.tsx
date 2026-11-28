@@ -77,7 +77,7 @@ export function CvList({ cards, entries }: { cards: CvCard[]; entries: CvEntryVi
         }
       />
       {cards.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun CV" description="Crée un CV vierge, ou demande à Claude d’importer ton CV actuel depuis le chat.">
+        <EmptyState icon={FileText} title="Aucun CV pour l’instant" description="Crée ton CV ici, ou demande à Claude de reprendre ton CV actuel dans le chat.">
           <Button variant="outline" onClick={createBlank}>
             <Plus /> Nouveau CV
           </Button>

@@ -42,8 +42,8 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
         </Button>
       </div>
       {opp.documents.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun document joint" description="Choisissez le CV et la lettre envoyés : Career OS retient la version exacte.">
-          <Button size="sm" onClick={() => setOpen(true)}>
+        <EmptyState icon={FileText} title="Aucun document joint" description="Joins le CV et la lettre envoyés : Career OS garde la version exacte.">
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
             <Plus /> Joindre un document
           </Button>
         </EmptyState>

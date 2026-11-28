@@ -69,7 +69,19 @@ export function ContactsList({ rows, openNew }: { rows: ContactListItem[]; openN
         <MultiSelect label="Relation" value={relationships} onChange={setRelationships} options={RELATIONSHIPS.map((r) => ({ value: r, label: RELATIONSHIP_LABEL[r] }))} />
       </div>
       {filtered.length === 0 ? (
-        <EmptyState icon={Users} title={rows.length ? "Aucun résultat" : "Aucun contact pour l’instant"} description="Des contacts sont aussi créés à partir des offres et des e-mails importés." />
+        rows.length ? (
+          <EmptyState icon={Users} title="Aucun résultat" description="Aucun contact ne correspond à ta recherche.">
+            <Button variant="outline" onClick={() => (setQ(""), setRelationships([]))}>
+              Tout afficher
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Users} title="Aucun contact pour l’instant" description="Les recruteurs trouvés dans tes offres et tes e-mails arrivent ici tout seuls.">
+            <Button variant="outline" onClick={() => setCreating(true)}>
+              <Plus /> Nouveau contact
+            </Button>
+          </EmptyState>
+        )
       ) : (
         <div className="@container min-w-0">
           <Table>

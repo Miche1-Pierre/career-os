@@ -5,7 +5,8 @@ import { AlertTriangle, CalendarClock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { tagColorClass } from "@/components/app/badges";
 import { useAppData } from "@/components/app/app-data";
-import { STAGE_CATEGORY_META, type StageCategory } from "@/lib/constants";
+import type { StageCategory } from "@/lib/constants";
+import { stageTone } from "@/lib/stage-colors";
 import { formatISODate, type DueKind } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { nextActionOf, type NextActionSource } from "./applications-params";
@@ -39,8 +40,8 @@ export function TruncatedChip({ text, details, icon, className }: { text: string
   );
 }
 
-export function StageChip({ label, category, className }: { label: string; category: StageCategory; className?: string }) {
-  const meta = STAGE_CATEGORY_META[category];
+export function StageChip({ label, category, color, className }: { label: string; category: StageCategory; color?: string | null; className?: string }) {
+  const meta = stageTone({ category, color });
   return <TruncatedChip text={label} icon={<span className={cn("size-1.5 shrink-0 rounded-full", meta.dot)} />} className={cn("gap-1.5", meta.badge, className)} />;
 }
 

@@ -16,6 +16,7 @@ export const savedViewFiltersSchema = z
     sources: z.array(z.string().max(60)).max(30).optional(),
     priorities: z.array(z.string().max(20)).max(10).optional(),
     countries: z.array(z.string().max(100)).max(30).optional(),
+    cities: z.array(z.string().max(100)).max(30).optional(),
     includeClosed: z.boolean().optional(),
     sort: z.string().max(30).optional(),
   })

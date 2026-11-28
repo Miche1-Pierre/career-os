@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Folder, Loader2, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Files, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { CareerOsMark } from "@/components/app/logo";
 import { PlaceInput } from "@/components/app/place-input";
 import { AiProviderPicker } from "@/components/settings/ai-providers";
+import { DocumentDropImport } from "@/components/documents/document-drop-import";
 import { completeOnboardingAction } from "@/app/actions/settings";
 import type { AiOverview } from "@/server/ai/overview";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,8 @@ interface Props {
   location: string;
   followUpDays: number;
   businessDays: boolean;
-  library: { hostRoot: string; exists: boolean; writable: boolean; folders: string[] };
+  /** Largest file the documents step accepts. */
+  maxUploadMb: number;
   ai: AiOverview;
   hasDemo: boolean;
 }
@@ -66,7 +68,7 @@ function ChipsInput({ value, onChange, placeholder, id }: { value: string[]; onC
 }
 
 export function WelcomeWizard(props: Props) {
-  const { library, ai, hasDemo } = props;
+  const { maxUploadMb, ai, hasDemo } = props;
   const [step, setStep] = useState(0);
   const [aiState, setAiState] = useState<AiOverview>(ai);
   const activeAi = aiState.active === "none" ? null : aiState.providers[aiState.active];
@@ -83,6 +85,7 @@ export function WelcomeWizard(props: Props) {
   const [days, setDays] = useState(props.followUpDays);
   const [business, setBusiness] = useState(props.businessDays);
   const [start, setStart] = useState<"demo" | "empty">(hasDemo ? "empty" : "empty");
+  const [docsAdded, setDocsAdded] = useState(0);
   const [pending, startTransition] = useTransition();
 
   const emailOk = !email.trim() || /^\S+@\S+\.\S+$/.test(email.trim());
@@ -204,34 +207,6 @@ export function WelcomeWizard(props: Props) {
                   </div>
                 )}
               </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <h2 className="flex items-center gap-2 heading-xl text-foreground">
-                  <Folder className="size-5 text-highlight-500" /> Tes documents
-                </h2>
-                <p className="copy-sm text-muted-foreground">
-                  Tes CV, lettres et diplômes sont rangés dans un dossier normal de ton ordinateur. Rien à faire maintenant : Claude pourra récupérer tes CV et les ranger ici pour toi.
-                </p>
-              </div>
-              <div className="rounded-2xl bg-muted-background p-4">
-                <p className="truncate text-sm font-medium text-foreground" title={library.hostRoot}>
-                  {library.hostRoot}
-                </p>
-                <p className={cn("mt-1 flex items-center gap-1.5 text-xs", library.exists ? "text-success-700" : "text-muted-foreground")}>
-                  <CheckCircle2 className="size-3.5" /> {library.exists ? "Dossier prêt" : "Le dossier sera créé"}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {library.folders.map((f) => (
-                    <span key={f} className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-                      {f}
-                    </span>
-                  ))}
-                </div>
-              </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-foreground">Relancer un recruteur sans réponse après</p>
                 <div className="flex flex-wrap gap-2">
@@ -247,6 +222,22 @@ export function WelcomeWizard(props: Props) {
               </div>
             </div>
           )}
+
+          {/* Kept mounted (hidden on other steps) so files still being added keep their result list. */}
+          <div className={cn("space-y-5", step !== 2 && "hidden")}>
+            <div className="space-y-1.5">
+              <h2 className="flex items-center gap-2 heading-xl text-foreground">
+                <Files className="size-5 text-highlight-500" /> Tes documents
+              </h2>
+              <p className="copy-sm text-muted-foreground">Ajoute-les une fois : tu les retrouveras ensuite pour chaque candidature.</p>
+            </div>
+            <DocumentDropImport maxUploadMb={maxUploadMb} onAdded={(n) => setDocsAdded((c) => c + n)} />
+            {docsAdded === 0 && (
+              <button type="button" onClick={() => setStep(3)} className="copy-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                Je n&apos;en ai pas pour l&apos;instant, on verra plus tard
+              </button>
+            )}
+          </div>
 
           {step === 3 && (
             <div className="space-y-5">

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./accents.css";
 
 /*
  * Career OS visual language = Dust's "Sparkle" design system.
@@ -215,31 +216,31 @@
   /* Type: Geist, readability-first scale (Sparkle theme.css). */
   --font-weight-medium: 450;
   --font-weight-semibold: 550;
-  --text-xs: 12px;
+  --text-xs: calc(12px * var(--text-scale, 1));
   --text-xs--line-height: 1.333333;
   --text-xs--letter-spacing: 0;
-  --text-sm: 14px;
+  --text-sm: calc(14px * var(--text-scale, 1));
   --text-sm--line-height: 1.428571;
   --text-sm--letter-spacing: 0;
-  --text-base: 16px;
+  --text-base: calc(16px * var(--text-scale, 1));
   --text-base--line-height: 1.5;
   --text-base--letter-spacing: 0;
-  --text-lg: 18px;
+  --text-lg: calc(18px * var(--text-scale, 1));
   --text-lg--line-height: 1.444444;
   --text-lg--letter-spacing: -0.01em;
-  --text-xl: 20px;
+  --text-xl: calc(20px * var(--text-scale, 1));
   --text-xl--line-height: 1.4;
   --text-xl--letter-spacing: -0.015em;
-  --text-2xl: 24px;
+  --text-2xl: calc(24px * var(--text-scale, 1));
   --text-2xl--line-height: 1.333333;
   --text-2xl--letter-spacing: -0.015em;
-  --text-3xl: 32px;
+  --text-3xl: calc(32px * var(--text-scale, 1));
   --text-3xl--line-height: 1.25;
   --text-3xl--letter-spacing: -0.02em;
-  --text-4xl: 40px;
+  --text-4xl: calc(40px * var(--text-scale, 1));
   --text-4xl--line-height: 1.1;
   --text-4xl--letter-spacing: -0.025em;
-  --text-5xl: 48px;
+  --text-5xl: calc(48px * var(--text-scale, 1));
   --text-5xl--line-height: 1.166667;
   --text-5xl--letter-spacing: -0.029em;
 
@@ -266,7 +267,7 @@
 
 @media (min-width: 48rem) {
   :root {
-    --text-2xl: 28px;
+    --text-2xl: calc(28px * var(--text-scale, 1));
     --text-2xl--line-height: 1.285714;
     --text-2xl--letter-spacing: -0.0175em;
     --text-4xl--line-height: 1.2;
@@ -300,6 +301,9 @@
   --sp-highlight-800: var(--color-blue-800);
   --sp-highlight-900: var(--color-blue-900);
   --sp-highlight-950: var(--color-blue-950);
+  /* Filled accent button (white label): top and bottom of its gradient. Remapped per accent in accents.css. */
+  --sp-highlight-solid-from: var(--color-blue-400);
+  --sp-highlight-solid-to: var(--color-blue-500);
 
   --sp-success-50: var(--color-green-50);
   --sp-success-100: var(--color-green-100);
@@ -408,6 +412,8 @@
   --sp-highlight-800: var(--color-blue-200);
   --sp-highlight-900: var(--color-blue-100);
   --sp-highlight-950: var(--color-blue-50);
+  --sp-highlight-solid-from: var(--color-blue-500);
+  --sp-highlight-solid-to: var(--color-blue-600);
 
   --sp-success-50: var(--color-green-950);
   --sp-success-100: var(--color-green-900);
@@ -483,10 +489,81 @@
   --sidebar-ring: var(--ring);
 }
 
+/* ── Display preferences (Paramètres → Apparence, applied as attributes on <html> before the first paint) ───── */
+:root {
+  --app-font-sans: var(--font-geist-sans), Geist, sans-serif;
+}
+:root[data-font="readable"] {
+  --app-font-sans: "Atkinson Hyperlegible Next Variable", var(--font-geist-sans), sans-serif;
+}
+:root[data-font="dyslexic"] {
+  --app-font-sans: "OpenDyslexic", var(--font-geist-sans), sans-serif;
+}
+:root[data-text-size="large"] {
+  --text-scale: 1.125;
+}
+:root[data-text-size="xlarge"] {
+  --text-scale: 1.25;
+}
+/* High contrast: darker text and hairlines (the accent ramp is darkened in accents.css). Also turned on, until the
+   person chooses, when the system asks for more contrast. */
+:root[data-contrast="high"] {
+  --foreground: var(--color-stone-950);
+  --muted-foreground: var(--color-stone-800);
+  --faint: var(--color-stone-700);
+  --border: var(--color-stone-400);
+  --separator: var(--color-stone-300);
+  --input: var(--color-stone-600);
+  --border-form-active: var(--color-stone-800);
+  --hover: rgba(0, 0, 0, 0.05);
+  --selected: rgba(0, 0, 0, 0.1);
+  --sp-primary-500: var(--color-stone-700);
+  --sp-primary-600: var(--color-stone-800);
+  --sp-primary-700: var(--color-stone-900);
+}
+:root.dark[data-contrast="high"] {
+  --background: var(--color-stone-950);
+  --foreground: var(--color-stone-50);
+  --muted-foreground: var(--color-stone-200);
+  --faint: var(--color-stone-300);
+  --border: var(--color-stone-500);
+  --separator: var(--color-stone-600);
+  --input: var(--color-stone-400);
+  --border-form-active: var(--color-stone-200);
+  --hover: rgba(255, 255, 255, 0.08);
+  --selected: rgba(255, 255, 255, 0.14);
+  --sp-primary-500: var(--color-stone-300);
+  --sp-primary-600: var(--color-stone-200);
+  --sp-primary-700: var(--color-stone-100);
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Fewer animations: when chosen here or asked by the system. Loading spinners keep turning (they say "wait"). */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduce"] *:not(.animate-spin),
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans), Geist, sans-serif;
+  --font-sans: var(--app-font-sans);
   --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
-  --font-heading: var(--font-geist-sans), Geist, sans-serif;
+  --font-heading: var(--app-font-sans);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -558,6 +635,8 @@
   --color-highlight-800: var(--sp-highlight-800);
   --color-highlight-900: var(--sp-highlight-900);
   --color-highlight-950: var(--sp-highlight-950);
+  --color-highlight-solid-from: var(--sp-highlight-solid-from);
+  --color-highlight-solid-to: var(--sp-highlight-solid-to);
 
   --color-success: var(--sp-success-500);
   --color-success-50: var(--sp-success-50);
@@ -760,7 +839,7 @@
     color-scheme: dark;
   }
   ::selection {
-    background: color-mix(in oklch, var(--color-blue-400) 30%, transparent);
+    background: color-mix(in oklch, var(--sp-highlight-400) 30%, transparent);
   }
 }
 

@@ -7,7 +7,6 @@ import {
   ListChecks,
   Mail,
   Palette,
-  Plug,
   SlidersHorizontal,
   Sparkles,
   Tags,
@@ -25,7 +24,7 @@ export const SETTINGS_NAV: readonly { key: string; label: string; group: string;
   { key: "profile", label: "Profil", group: "Préférences", icon: UserRound },
   { key: "follow-ups", label: "Relances", group: "Préférences", icon: CalendarClock },
   { key: "appearance", label: "Apparence", group: "Préférences", icon: Palette },
-  { key: "pipelines", label: "Statuts et pipelines", group: "Suivi", icon: Workflow },
+  { key: "pipelines", label: "Statuts", group: "Suivi", icon: Workflow },
   { key: "templates", label: "Modèles de checklist", group: "Suivi", icon: ListChecks },
   { key: "emails", label: "Modèles d’e-mails", group: "Suivi", icon: Mail },
   { key: "automation", label: "Automatisations", group: "Suivi", icon: Zap },
@@ -35,7 +34,7 @@ export const SETTINGS_NAV: readonly { key: string; label: string; group: string;
   { key: "ai", label: "Assistant IA", group: "Système", icon: Sparkles },
   { key: "documents", label: "Documents", group: "Système", icon: FolderOpen },
   { key: "data", label: "Données et sauvegardes", group: "Système", icon: DatabaseBackup },
-  { key: "integrations", label: "Intégrations et API", group: "Système", icon: Plug },
+  // « Intégrations et API » lives under Données et sauvegardes → Options avancées (/settings/integrations redirects).
 ];
 
 export function SettingsShell({ section, children }: { section: string; children: React.ReactNode }) {

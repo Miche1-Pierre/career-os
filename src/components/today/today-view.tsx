@@ -113,7 +113,7 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
       )}
 
       {nothing && (
-        <EmptyState icon={PartyPopper} title="Tout est à jour" description="Aucune relance, date limite ni entretien ne vous attend. Capturez une nouvelle opportunité pour faire avancer le pipeline.">
+        <EmptyState icon={PartyPopper} title="Tout est à jour" description="Aucune relance, date limite ni entretien ne t’attend. Ajoute une offre pour avancer.">
           <Button variant="highlight" onClick={() => quickImport.open()}>
             <Inbox /> Import rapide
           </Button>

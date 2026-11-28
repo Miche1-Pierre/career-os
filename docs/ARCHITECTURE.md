@@ -88,6 +88,10 @@ moves (projet d'installation : destination, dates, lieu de travail géocodé, bu
 
 La logique de relocalisation (coût total, trajet, compatibilité, épargne, brouillon de message) est pure et testée
 dans `src/lib/relocation.ts`. Géocodage OpenStreetMap Nominatim (best effort, 1 req/s, cache, `GEOCODING=off`).
+La carte « Tes lieux » du tableau de bord (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) regroupe par
+ville les candidatures envoyées et au-delà (Envoyée, Entretiens, Offre, Acceptée) et les installations ; les
+coordonnées des villes sont cherchées en arrière-plan par la carte elle-même, quelques-unes à la fois, puis gardées
+dans `settings` (clé `geoCities`, comme `fxRates`) : la page n'attend jamais le géocodage.
 
 Décisions notables :
 
@@ -95,7 +99,12 @@ Décisions notables :
   « Aujourd'hui » est calculé dans le fuseau de l'utilisateur (`Europe/Paris` par défaut).
 - **Statuts = étapes de pipeline en base**, regroupées en 8 catégories stables (`BACKLOG`, `TO_APPLY`, `PREPARING`,
   `APPLIED`, `INTERVIEW`, `OFFER`, `WON`, `LOST`). Les règles métier et le Kanban s'appuient sur les catégories,
-  l'utilisateur peut renommer/ajouter/réordonner les étapes librement.
+  l'utilisateur peut renommer/ajouter/réordonner les étapes librement. Dans l'interface, une catégorie s'appelle un
+  « moment » de la candidature ; une étape peut avoir sa propre couleur (`pipeline_stages.color`, `src/lib/stage-colors.ts`).
+- **Apparence par navigateur** (`src/lib/appearance.ts`) : thème, couleur d'accent, police, taille du texte, contraste
+  élevé et animations réduites vivent dans `localStorage` (comme le thème) et deviennent des attributs `data-*` sur
+  `<html>`, posés par un script en ligne avant le premier affichage. Les rampes d'accent (`src/app/accents.css`) sont
+  générées par `scripts/gen-accent-css.ts` et leurs contrastes vérifiés par `tests/appearance.test.ts`.
 - **Tags en `text[]`** + registre `tags` (couleurs) : filtres rapides (`&&`), export lisible, renommage transactionnel.
 - **Soft delete** (`deleted_at`) + archive (`archived_at`) sur les entités importantes ; corbeille restaurable.
 
@@ -182,6 +191,24 @@ statut, échéance, lien officiel, sources, étapes à cocher (le statut suit le
 - saisie à la main.
 Les échéances ouvertes apparaissent dans Aujourd'hui. Export : `EXPORT_SCHEMA_VERSION` 4 (les exports plus anciens s'importent).
 
+### Calendrier et autres agendas
+
+Aucune connexion de compte (pas d'OAuth Google / Microsoft) : l'app tourne sur l'ordinateur de l'utilisateur, Google et
+Outlook ne peuvent donc pas s'abonner à une adresse `localhost`.
+- **Vers son agenda** : « Ajouter à mon agenda » télécharge `career-os-agenda.ics` (`src/lib/ics.ts`, une photo à
+  réimporter pour mettre à jour) avec les étapes de Google, Outlook et Apple ; un entretien, une date limite ou une
+  visite s'ajoute aussi en un clic par les pages publiques « créer un événement » de Google et d'Outlook, ou un petit
+  fichier .ics (`src/lib/calendar-links.ts`, heures en UTC, journées entières avec fin exclusive).
+- **Depuis ses agendas** : `calendar_sources` (adresse secrète iCal, lien ICS publié, `webcal://` changé en `https://`,
+  ou fichier importé une fois) ; la dernière copie téléchargée est dans `calendar_source_cache` (hors export). Lecture
+  par ical.js (`src/lib/ics-import.ts` : RRULE/EXDATE/RECURRENCE-ID, TZID IANA, noms Windows d'Outlook, VTIMEZONE,
+  événements annulés), dépliée sur la plage affichée, dans le fuseau de l'utilisateur. Téléchargement borné (5 Mo,
+  15 s, http(s), adresses publiques seulement) ; à l'ouverture du calendrier, une copie de plus de 30 minutes est
+  retéléchargée, et un échec garde la dernière copie avec un message calme. L'adresse est un secret : jamais dans les
+  journaux, jamais renvoyée au navigateur (seul son site), seulement dans le corps des requêtes.
+- Afficher / masquer : catégories de Career OS dans le réglage `calendar.hiddenKinds`, agendas dans
+  `calendar_sources.visible`. Export : `EXPORT_SCHEMA_VERSION` 7 (sources et fichiers importés, pas les copies).
+
 ### Moteur de découverte (recherches)
 
 `src/server/services/discovery.ts` + `src/lib/discovery.ts`. Une recherche sauvegardée (`saved_searches`) porte sur des
@@ -197,6 +224,25 @@ pourquoi, suggestions, nombre de résultats et de nouveaux.
 - Résultats : offres → Inbox (non analysées, aucun quota consommé) ; logements → annonces « Nouveau » de l'installation.
   Doublons écartés par URL canonique et par entreprise + titre + ville.
 - Planification quotidienne ou hebdomadaire : la tâche de fond lance au plus une recherche à la fois.
+
+### Sources fiables (par pays)
+
+`src/lib/trusted-sources.ts` (règles pures), `src/server/services/trusted-sources.ts`, table `trusted_sources`, page
+`/sources` (menu Préparer). Pour chaque pays (code ISO, `EU` = UE + EEE + Suisse, `INT` = partout), une liste courte
+et ordonnée de sites : usage (emplois, stages et alternance, études et formations, logement, visas et démarches, autre),
+nature (officiel, organisme reconnu, plateforme connue, autre), note, origine (`SEED` suggéré par Career OS, `USER`,
+`ASSISTANT`). Limite douce de 12 par pays (message calme ; l'assistant ne peut pas la dépasser, 5 ajouts par jour au
+plus), limite technique de 30.
+- **Suggestions** : `src/lib/trusted-sources-seed.ts` (3 à 6 sites officiels par pays couvert par les démarches, adresses
+  ouvertes le `TRUSTED_SEED_CHECKED_AT`). Ajoutées au premier accès (état dans `settings.trustedSources`), idempotentes ;
+  une suggestion retirée garde sa ligne supprimée et ne revient jamais seule (bouton « Remettre » sur la page).
+- **Utilisées d'abord** : recherches d'offres et de logement (bloc `TRUSTED SOURCES` dans la consigne de l'agent,
+  résultats d'une source fiable placés en premier, nommés d'après elle et comptés dans le rapport, liens pré-remplis en
+  tête), recherche de démarches (pays de destination, puis UE, puis France ; sources renommées), outils MCP
+  `trusted_sources`, `source_add`, `list_sources` (champ `trusted`) et `procedures_list` (champ `trustedSources`).
+- L'ancien réglage `customSources` (liste de textes) reste lisible ; ses adresses et domaines sont repris une fois
+  (pays déduit de l'extension, sinon `INT`). Export : `EXPORT_SCHEMA_VERSION` 7 (un export v6 restauré garde les
+  sources actuelles).
 
 ### CV structurés et kit de candidature
 
@@ -237,7 +283,11 @@ Solution : **un dossier bibliothèque monté dans le conteneur** (`DOCUMENTS_DIR
   snapshot adressé par empreinte** (`data/snapshots`) : modifier ou supprimer le fichier plus tard ne détruit jamais
   ce qui a été réellement envoyé.
 - Détection des fichiers modifiés depuis la dernière version → « créer v4 ».
-- Upload (glisser-déposer) possible, écrit dans la bibliothèque sans jamais écraser un fichier existant.
+- Upload (glisser-déposer) possible, écrit dans la bibliothèque sans jamais écraser un fichier existant ; le fichier écrit
+  est relu et comparé (taille + SHA-256) avant d'être enregistré.
+- Zone de dépôt (accueil, profil) : fichiers ou dossier entier, un fichier à la fois (`POST /api/v1/documents/import`) ;
+  type et nom devinés d'après le nom et les dossiers (`src/lib/document-guess.ts`), rangement dans le sous-dossier du
+  type, même contenu déjà présent → « déjà présent », fichier identique déjà dans le dossier → simplement enregistré.
 - Chemins externes (hors bibliothèque) acceptés comme simple référence (bouton « copier le chemin »).
 
 ## 6. Sécurité
@@ -254,7 +304,8 @@ dans un répertoire vide · HTTPS en production via Caddy.
 - **Local** : `docker compose up -d` → http://localhost:3000 (port lié à 127.0.0.1). Migrations au démarrage.
 - **VPS** : `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` → Caddy (HTTPS Let's Encrypt
   automatique) → app → PostgreSQL. `APP_ACCESS_TOKEN` obligatoire en production.
-- **Sauvegardes** : JSON automatique quotidien (`./backups`, rotation), export JSON/CSV/ZIP depuis l'UI,
+- **Sauvegardes** : JSON automatique quotidien (`./backups`, rotation), « Exporter pour Excel » (CSV), « Tout exporter »
+  (ZIP avec les documents) et import depuis Paramètres → Données et sauvegardes (API et MCP sous « Options avancées »),
   `scripts/backup.(ps1|sh)` pour un `pg_dump` natif, restauration depuis l'UI ou `scripts/restore.*`.
 
 ## 8. Périmètre par phase

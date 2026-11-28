@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { STAGE_CATEGORIES, STAGE_CATEGORY_META, type PipelineKey } from "@/lib/constants";
 import { useStages } from "@/components/app/app-data";
 import { cn } from "@/lib/utils";
+import { stageTone } from "@/lib/stage-colors";
 
 export function StageSelect({
   pipeline,
@@ -28,7 +29,7 @@ export function StageSelect({
         <SelectValue placeholder="Statut">
           {current && (
             <span className="flex items-center gap-2">
-              <span className={cn("size-2 rounded-full", STAGE_CATEGORY_META[current.category].dot)} />
+              <span className={cn("size-2 rounded-full", stageTone(current).dot)} />
               {current.label}
             </span>
           )}
@@ -44,7 +45,7 @@ export function StageSelect({
               <SelectLabel className="text-xs">{STAGE_CATEGORY_META[category].label}</SelectLabel>
               {items.map((s) => (
                 <SelectItem key={s.id} value={s.key}>
-                  <span className={cn("size-2 rounded-full", STAGE_CATEGORY_META[s.category].dot)} />
+                  <span className={cn("size-2 rounded-full", stageTone(s).dot)} />
                   {s.label}
                 </SelectItem>
               ))}

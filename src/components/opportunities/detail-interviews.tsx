@@ -20,11 +20,30 @@ import { formatInstant, instantToZonedParts, zonedTimeToInstant } from "@/lib/da
 import type { InterviewQuestion } from "@/lib/schemas";
 import type { OpportunityDetail } from "@/server/services/opportunities";
 import { cn } from "@/lib/utils";
+import type { CalendarLinkEvent } from "@/lib/calendar-links";
+import { AddToCalendarMenu } from "@/components/calendar/add-to-calendar-menu";
 
 type InterviewRow = OpportunityDetail["interviews"][number];
 
 const OUTCOME_LABEL: Record<InterviewOutcome, string> = { PENDING: "En attente", PASSED: "Réussi", FAILED: "Non retenu", UNKNOWN: "Inconnu" };
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** A scheduled interview as an event to add to the user's own calendar (Google Agenda, Outlook, Apple…). */
+function interviewLinkEvent(opp: OpportunityDetail, iv: InterviewRow): CalendarLinkEvent {
+  const start = new Date(iv.scheduledAt!);
+  const end = new Date(start.getTime() + (iv.durationMinutes ?? 60) * 60_000);
+  // Unknown during the server render: the menu's links are only built in the browser, when it opens.
+  const appLink = typeof window === "undefined" ? null : `${window.location.origin}/applications/${opp.id}?tab=interviews`;
+  return {
+    title: `${iv.title || interviewKindTitle(iv.kind)} · ${opp.organization?.name ?? opp.title}`,
+    allDay: false,
+    date: start.toISOString().slice(0, 10),
+    start,
+    end,
+    location: iv.location || iv.meetingUrl || null,
+    details: [opp.title, iv.meetingUrl, appLink ? `Dans Career OS : ${appLink}` : null].filter(Boolean).join("\n"),
+  };
+}
 
 export function DetailInterviews({ opp }: { opp: OpportunityDetail }) {
   const { timezone, dateLocale } = useAppData();
@@ -40,7 +59,18 @@ export function DetailInterviews({ opp }: { opp: OpportunityDetail }) {
         </Button>
       </div>
       {[...upcoming, ...past].map((iv) => (
-        <button key={iv.id} type="button" onClick={() => setEditing(iv)} className="block w-full surface p-4 text-left transition-colors hover:bg-muted-background">
+        <div
+          key={iv.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => setEditing(iv)}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+            e.preventDefault();
+            setEditing(iv);
+          }}
+          className="block w-full cursor-pointer surface p-4 text-left transition-colors outline-none hover:bg-muted-background focus-visible:ring-2 focus-visible:ring-highlight-400"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -75,12 +105,17 @@ export function DetailInterviews({ opp }: { opp: OpportunityDetail }) {
                 )}
               </div>
             </div>
-            {iv.meetingUrl && iv.status === "SCHEDULED" && (
-              <Button size="sm" variant="outline" asChild onClick={(e) => e.stopPropagation()}>
-                <a href={iv.meetingUrl} target="_blank" rel="noopener noreferrer">
-                  <Video /> Rejoindre
-                </a>
-              </Button>
+            {iv.status === "SCHEDULED" && (iv.meetingUrl || iv.scheduledAt) && (
+              <div className="flex items-center gap-1">
+                {iv.meetingUrl && (
+                  <Button size="sm" variant="outline" asChild onClick={(e) => e.stopPropagation()}>
+                    <a href={iv.meetingUrl} target="_blank" rel="noopener noreferrer">
+                      <Video /> Rejoindre
+                    </a>
+                  </Button>
+                )}
+                {iv.scheduledAt && <AddToCalendarMenu uid={`interview:${iv.id}@career-os`} event={interviewLinkEvent(opp, iv)} />}
+              </div>
             )}
           </div>
           {(iv.preparation || iv.questions.length > 0) && (
@@ -89,7 +124,7 @@ export function DetailInterviews({ opp }: { opp: OpportunityDetail }) {
               {iv.preparation ? " · notes" : ""}
             </p>
           )}
-        </button>
+        </div>
       ))}
       {editing && <InterviewDialog opp={opp} interview={editing === "new" ? null : editing} onClose={() => setEditing(null)} timezone={timezone} />}
     </div>

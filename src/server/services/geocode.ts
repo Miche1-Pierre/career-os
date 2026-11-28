@@ -58,3 +58,27 @@ export async function geocode(address: string, city?: string | null, country?: s
   }
   return null;
 }
+
+/**
+ * A city (and its country) → its centre, for the dashboard map. `undefined` when the question could not be asked
+ * (geocoding off, offline, service error: try again later); `null` when OpenStreetMap does not know the place.
+ */
+export async function geocodeCity(city: string, country?: string | null): Promise<{ lat: number; lng: number } | null | undefined> {
+  if (!city.trim() || !geocodingEnabled()) return undefined;
+  const params = new URLSearchParams({ format: "jsonv2", limit: "1", city: city.trim() });
+  if (country?.trim()) params.set("country", country.trim());
+  const wait = lastCall + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastCall = Date.now();
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+      headers: { "User-Agent": "CareerOS/0.1 (self-hosted personal app)", "Accept-Language": "en" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return undefined;
+    const body = (await res.json()) as { lat?: string; lon?: string }[];
+    return body[0]?.lat && body[0]?.lon ? { lat: Number(body[0].lat), lng: Number(body[0].lon) } : null;
+  } catch {
+    return undefined;
+  }
+}

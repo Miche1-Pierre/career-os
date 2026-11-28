@@ -23,8 +23,8 @@ const buttonVariants = cva(
         highlight: cn(
           OVERLAY,
           TEXT_SHADOW,
-          "bg-linear-to-b from-highlight-400 to-highlight-500 text-white shadow-raised hover:after:bg-white/10",
-          "dark:from-blue-500 dark:to-blue-600"
+          // Shades follow the accent colour and the contrast setting (Paramètres → Apparence).
+          "bg-linear-to-b from-highlight-solid-from to-highlight-solid-to text-white shadow-raised hover:after:bg-white/10"
         ),
         destructive: cn(
           OVERLAY,

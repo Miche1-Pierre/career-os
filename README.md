@@ -248,7 +248,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 - REST : `http://localhost:3000/api/v1/*` (ex. `GET /api/v1/today`, `POST /api/v1/capture`, `GET /api/v1/export?format=json`),
   réponses `{ data }` / `{ error }`. Base pour une future extension navigateur ou une CLI.
 - MCP : `http://localhost:3000/api/mcp` (Streamable HTTP, 39 outils).
-- Calendrier : `http://localhost:3000/api/v1/calendar.ics`.
+- Calendrier : `http://localhost:3000/api/v1/calendar.ics` (photo à importer dans un agenda) ; autres agendas affichés
+  dans Career OS : `GET/POST /api/v1/calendars` (l’adresse d’un agenda n’est jamais renvoyée).
 - Si `APP_ACCESS_TOKEN` est défini, les clients envoient `Authorization: Bearer <jeton>` ; pour Claude Code, ajoutez
   `"headers": { "Authorization": "Bearer <jeton>" }` au serveur `career-os` de `.mcp.json`.
 

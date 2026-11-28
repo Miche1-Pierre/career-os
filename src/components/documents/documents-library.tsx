@@ -88,13 +88,22 @@ export function DocumentsLibrary({ docs, library, openNew, showArchived }: { doc
         </div>
       </div>
       {docs.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun document pour l’instant" description="Ajoutez vos CV et lettres, ou analysez votre dossier de documents pour enregistrer ce qui s’y trouve déjà.">
-          <div className="flex gap-2">
-            <Button onClick={() => setAdding(true)}>Ajouter un document</Button>
-            <Button variant="outline" onClick={() => setScanning(true)} disabled={!library.exists}>
-              Analyser le dossier
+        <EmptyState icon={FileText} title={showArchived ? "Aucun document archivé" : "Aucun document pour l’instant"} description={showArchived ? "Les documents que tu archives apparaissent ici." : "Ajoute tes CV, lettres et diplômes pour les joindre à tes candidatures."}>
+          {showArchived ? (
+            <Button variant="outline" onClick={() => router.push("/documents")}>
+              Voir mes documents
             </Button>
-          </div>
+          ) : (
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <Plus /> Ajouter un document
+            </Button>
+          )}
+        </EmptyState>
+      ) : filtered.length === 0 ? (
+        <EmptyState icon={FileText} title="Aucun résultat" description="Aucun document ne correspond à ta recherche.">
+          <Button variant="outline" onClick={() => setQ("")}>
+            Tout afficher
+          </Button>
         </EmptyState>
       ) : (
         <div className="space-y-6">

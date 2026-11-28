@@ -65,6 +65,8 @@ import { DetailKit } from "./detail-kit";
 import { parseKit } from "@/lib/kit";
 import { reviewProgress } from "@/lib/offer";
 import { DetailSidebar } from "./detail-sidebar";
+import { AddToCalendarMenu } from "@/components/calendar/add-to-calendar-menu";
+import { toCalendarLinkEvent } from "@/lib/calendar-links";
 
 const PERIOD_LABEL: Record<string, string> = { YEAR: "an", MONTH: "mois", DAY: "jour", HOUR: "heure" };
 
@@ -93,7 +95,7 @@ export function OpportunityDetailView({
   const pathname = usePathname();
   const confirm = useConfirm();
   const { run, pending } = useAction();
-  const { today, dateLocale } = useAppData();
+  const { today, dateLocale, timezone } = useAppData();
   const [tab, setTab] = useState(initialTab);
   const family = familyOf(opp.type);
   const closed = opp.stage.category === "WON" || opp.stage.category === "LOST";
@@ -144,7 +146,7 @@ export function OpportunityDetailView({
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <TypeBadge type={opp.type} />
-              <StageBadge label={opp.stage.label} category={opp.stage.category} />
+              <StageBadge label={opp.stage.label} category={opp.stage.category} color={opp.stage.color} />
               {opp.archivedAt && <Badge size="sm">Archivée</Badge>}
               {opp.deletedAt && (
                 <Badge size="sm" variant="destructive">
@@ -257,6 +259,16 @@ export function OpportunityDetailView({
               {formatISODate(opp.deadline, "medium", dateLocale)}
               {opp.deadlineTime && <span className="text-xs text-muted-foreground">{opp.deadlineTime}</span>}
               {preSubmit && <DueBadge date={opp.deadline} time={opp.deadlineTime} />}
+              {preSubmit && opp.deadline >= today && (
+                <AddToCalendarMenu
+                  className="-my-1 ml-auto"
+                  uid={`deadline:${opp.id}@career-os`}
+                  event={toCalendarLinkEvent(
+                    { id: `deadline:${opp.id}`, kind: "DEADLINE", date: opp.deadline, time: opp.deadlineTime, title: `Date limite · ${opp.organization ? `${opp.organization.name} · ` : ""}${opp.title}`, subtitle: null, url: opp.url },
+                    { timeZone: timezone, appLink: typeof window === "undefined" ? null : `${window.location.origin}/applications/${opp.id}` },
+                  )}
+                />
+              )}
             </div>
           ) : (
             <UnknownValue label="Aucune date limite" />

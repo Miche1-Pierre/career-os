@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Plane,
   Settings,
+  ShieldCheck,
   Sun,
   Trash2,
   UserRound,
@@ -153,6 +154,7 @@ export function AppSidebar() {
             { href: "/settings/profile", label: "Profil", icon: UserRound },
             { href: "/cv", label: "CV", icon: FileUser },
             { href: "/documents", label: "Documents", icon: FileText },
+            { href: "/sources", label: "Sources fiables", icon: ShieldCheck },
           ]}
         />
         <NavGroup label="Candidater" items={apply} />

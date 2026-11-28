@@ -17,7 +17,7 @@ const counterVariants = cva("inline-flex shrink-0 items-center justify-center ro
     variant: {
       outline: cn("border border-border bg-linear-to-b from-background to-muted-background text-muted-foreground", PILL_SHADOW),
       primary: cn("bg-linear-to-b from-primary-700 to-primary-950 text-primary-50", PILL_SHADOW),
-      highlight: cn("bg-linear-to-b from-highlight-400 to-highlight-500 text-white", PILL_SHADOW),
+      highlight: cn("bg-linear-to-b from-highlight-solid-from to-highlight-solid-to text-white", PILL_SHADOW),
       warning: cn("bg-linear-to-b from-warning-400 to-warning-500 text-white", PILL_SHADOW),
       info: cn("bg-linear-to-b from-info-400 to-info-500 text-white", PILL_SHADOW),
       ghost: "text-muted-foreground",

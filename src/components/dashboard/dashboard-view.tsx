@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Briefcase, CalendarClock, Flag, GraduationCap, Hourglass, MessageSquareReply, PartyPopper, Target, ThumbsDown, TimerOff } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Briefcase, CalendarClock, Flag, GraduationCap, Hourglass, LayoutDashboard, MessageSquareReply, PartyPopper, Plus, Target, ThumbsDown } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,10 @@ import { PageContainer, PageHeader } from "@/components/app/page-header";
 import { DueBadge } from "@/components/app/badges";
 import { ValueCard } from "@/components/app/sparkle";
 import { useAppData } from "@/components/app/app-data";
+import { EmptyState } from "@/components/app/empty-state";
+import { useQuickImport } from "@/components/app/quick-import";
+import type { MapPlacesResult } from "@/server/services/map-places";
+import { PlacesMap } from "./places-map";
 import { formatInstant } from "@/lib/dates";
 import type { getDashboard } from "@/server/services/analytics";
 import type { TodayItem } from "@/server/services/today";
@@ -22,15 +26,16 @@ const chartConfig = {
   education: { label: "Études", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
-export function DashboardView({ data, upcoming, overdue }: { data: Dashboard; upcoming: TodayItem[]; overdue: number }) {
+export function DashboardView({ data, upcoming, overdue, places }: { data: Dashboard; upcoming: TodayItem[]; overdue: number; places: MapPlacesResult }) {
   const { timezone, dateLocale } = useAppData();
+  const quickImport = useQuickImport();
   const k = data.kpis;
   const delta = k.appliedThisMonth - k.appliedLastMonth;
   return (
     <PageContainer wide>
       <PageHeader
         title="Tableau de bord"
-        description="Où vous en êtes — l’essentiel, sans le bruit."
+        description="Où tu en es, l’essentiel sans le bruit."
         actions={
           <Button variant="outline" asChild>
             <Link href="/analytics">
@@ -39,6 +44,14 @@ export function DashboardView({ data, upcoming, overdue }: { data: Dashboard; up
           </Button>
         }
       />
+
+      {data.total === 0 && (
+        <EmptyState icon={LayoutDashboard} title="Ton tableau de bord est encore vide" description="Il se remplit tout seul au fil de tes candidatures." className="mb-6 surface py-10">
+          <Button variant="highlight" onClick={() => quickImport.open()}>
+            <Plus /> Ajouter une offre
+          </Button>
+        </EmptyState>
+      )}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <ValueCard title="Actives" value={k.active} icon={Briefcase} href="/applications?closed=0" subtitle={`${k.jobsActive} emploi${k.jobsActive > 1 ? "s" : ""} · ${k.educationActive} études`} />
@@ -91,7 +104,7 @@ export function DashboardView({ data, upcoming, overdue }: { data: Dashboard; up
             <CardDescription>Entretiens et dates limites, 14 prochains jours{overdue ? ` · ${overdue} en retard dans Aujourd’hui` : ""}</CardDescription>
           </CardHeader>
           <CardContent className="px-2">
-            {upcoming.length === 0 && <p className="px-3 text-sm text-muted-foreground">Rien de prévu.</p>}
+            {upcoming.length === 0 && <p className="px-3 text-sm text-muted-foreground">Rien de prévu ces deux prochaines semaines.</p>}
             <div className="flex flex-col gap-0.5">
               {upcoming.map((i) => (
                 <Link
@@ -127,7 +140,7 @@ export function DashboardView({ data, upcoming, overdue }: { data: Dashboard; up
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-5">
-            {data.goals.length === 0 && <p className="text-sm text-muted-foreground">Aucun objectif pour l’instant — par exemple « 20 candidatures ce mois-ci ».</p>}
+            {data.goals.length === 0 && <p className="text-sm text-muted-foreground">Aucun objectif pour l’instant, par exemple « 20 candidatures envoyées par mois ».</p>}
             {data.goals.map((g) => (
               <div key={g.goal.id} className="space-y-2">
                 <div className="flex items-center justify-between gap-3 text-sm">
@@ -173,11 +186,7 @@ export function DashboardView({ data, upcoming, overdue }: { data: Dashboard; up
           </CardContent>
         </Card>
       </div>
-      {data.total === 0 && (
-        <div className="mt-6 flex items-center gap-2 rounded-2xl border border-separator bg-muted-background p-4 text-sm text-muted-foreground">
-          <TimerOff className="size-4" /> Aucune donnée pour l’instant — le tableau de bord se remplit au fil des opportunités capturées.
-        </div>
-      )}
+      <PlacesMap initial={places} />
       <p className="mt-6 flex items-center gap-1.5 text-xs text-faint">
         <GraduationCap className="size-3.5" /> Études et emplois sont comptés ensemble, sauf filtre.
       </p>

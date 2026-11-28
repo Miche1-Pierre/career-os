@@ -43,8 +43,10 @@ import type {
 import type { BudgetPlan, Furnished, HousingType, ListingContacts, ListingSource, ListingStatus, MoveStatus, ListingPick } from "@/lib/relocation";
 import type { ProcedureCategory, ProcedureSource, ProcedureStatus } from "@/lib/procedures";
 import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
+import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
 import type { CvBlock, CvHeader, CvLang, CvSection, CvStyle } from "@/lib/cv";
 import type { CvDesign } from "@/lib/cv-design";
+import type { CalendarErrorCode, CalendarSourceKind } from "@/lib/calendar-sync";
 
 // ---------------------------------------------------------------------------
 // Column helpers
@@ -514,6 +516,7 @@ export interface SavedViewFilters {
   sources?: string[];
   priorities?: string[];
   countries?: string[];
+  cities?: string[];
   includeClosed?: boolean;
   sort?: string;
 }
@@ -787,6 +790,8 @@ export interface RunSourceResult {
   ok: boolean;
   found: number;
   reason?: string | null;
+  /** One of the user's trusted sources (read first). */
+  trusted?: boolean;
 }
 
 export interface RunSuggestion {
@@ -820,6 +825,37 @@ export const researchRuns = pgTable(
 
 export type SavedSearch = typeof savedSearches.$inferSelect;
 export type ResearchRun = typeof researchRuns.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Trusted sources per country (searches, procedure research and the assistant look there first)
+// ---------------------------------------------------------------------------
+
+export const trustedSources = pgTable(
+  "trusted_sources",
+  {
+    id: pk(),
+    /** ISO 3166 alpha-2 code, "EU" (every EU/EEA country and Switzerland) or "INT" (everywhere). */
+    country: text("country").notNull(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    /** Host without "www.", deduced from the address: results are matched to their source by it. */
+    domain: text("domain").notNull(),
+    categories: text("categories").array().$type<SourceCategory[]>().notNull().default(sql`'{}'::text[]`),
+    nature: text("nature").$type<SourceNature>().notNull().default("OTHER"),
+    /** Priority inside the country (1 = first). */
+    position: integer("position").notNull().default(0),
+    note: text("note"),
+    origin: text("origin").$type<SourceOrigin>().notNull().default("USER"),
+    /** Key of the Career OS suggestion it came from: a removed suggestion keeps its row, so it is never re-added. */
+    seedKey: text("seed_key"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index("trusted_sources_country_idx").on(t.country, t.position), uniqueIndex("trusted_sources_seed_key_idx").on(t.seedKey)],
+);
+
+export type TrustedSource = typeof trustedSources.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // Structured CV (spec v2, P5): reusable entries and variants
@@ -911,6 +947,46 @@ export const chatMessages = pgTable(
   },
   (t) => [index("chat_messages_thread_idx").on(t.threadId, t.createdAt)],
 );
+
+// ---------------------------------------------------------------------------
+// Other calendars shown on the Calendar page (read-only)
+// ---------------------------------------------------------------------------
+
+/**
+ * A calendar the user added: an address that is downloaded again from time to time (Google « adresse secrète au
+ * format iCal », Outlook published calendar, iCloud public calendar…) or a file imported once.
+ */
+export const calendarSources = pgTable("calendar_sources", {
+  id: pk(),
+  name: text("name").notNull(),
+  color: text("color").notNull(),
+  kind: text("kind").$type<CalendarSourceKind>().notNull(),
+  /** Address of a subscribed calendar. A secret: never logged, never sent to the browser, never in a query string. */
+  url: text("url"),
+  /** Content of an imported file: the only copy (it cannot be downloaded again), exported with the source. */
+  fileContent: text("file_content"),
+  fileName: text("file_name"),
+  /** Shown on the Calendar page (the show / hide toggle, remembered). */
+  visible: boolean("visible").notNull().default(true),
+  position: integer("position").notNull().default(0),
+  eventCount: integer("event_count").notNull().default(0),
+  lastAttemptAt: ts("last_attempt_at"),
+  lastSuccessAt: ts("last_success_at"),
+  /** Why the last refresh failed (the last good copy is kept), null when it worked. */
+  lastError: text("last_error").$type<CalendarErrorCode>(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+export type CalendarSource = typeof calendarSources.$inferSelect;
+
+/** Last good copy of a subscribed calendar. Downloaded again when needed, so it is not part of exports. */
+export const calendarSourceCache = pgTable("calendar_source_cache", {
+  sourceId: uuid("source_id")
+    .primaryKey()
+    .references(() => calendarSources.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  fetchedAt: ts("fetched_at").notNull().defaultNow(),
+});
 
 // ---------------------------------------------------------------------------
 // Relations (relational query builder)

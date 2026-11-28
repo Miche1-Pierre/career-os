@@ -26,6 +26,7 @@ import { BOARD_COLUMNS, STAGE_CATEGORY_META, familyOf, type StageCategory } from
 import { changeStatusAction } from "@/app/actions/opportunities";
 import type { OpportunityListItem } from "@/server/services/opportunities";
 import { cn } from "@/lib/utils";
+import { stageTone } from "@/lib/stage-colors";
 import { NextActionChip, StageChip, TagChips } from "./chips";
 
 const PICK_COLUMNS = new Set(["INTERVIEW", "CLOSED"]);
@@ -119,7 +120,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
                   void move(p.row, s);
                 }}
               >
-                <span className={cn("size-2 rounded-full", STAGE_CATEGORY_META[s.category].dot)} />
+                <span className={cn("size-2 rounded-full", stageTone(s).dot)} />
                 <span className="min-w-0 truncate">{s.label}</span>
               </Button>
             ))}
@@ -192,7 +193,7 @@ function CardView({ row, dragging, showStage }: { row: OpportunityListItem; drag
       </div>
       {(showStage || row.deadline || row.nextFollowUpAt || row.expectedResponseAt) && (
         <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5">
-          {showStage && <StageChip label={row.stage.label} category={row.stage.category} />}
+          {showStage && <StageChip label={row.stage.label} category={row.stage.category} color={row.stage.color} />}
           <NextActionChip row={row} hideEmpty />
         </div>
       )}

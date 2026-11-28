@@ -356,8 +356,9 @@ const emptyProfile = (): Profile => profileSchema.parse({});
 
 describe("CV import", () => {
   it("uses exactly the keys of the profile", () => {
-    // skillGroups is only how the profile page arranges the skills, nothing to read in a CV.
-    expect(Object.keys(cvProfileExtractionSchema.shape).sort()).toEqual(Object.keys(profileSchema.shape).filter((k) => k !== "skillGroups").sort());
+    // skillGroups is only how the profile page arranges the skills, nothing to read in a CV; certifications are
+    // structured (organisme, numéro, dates, document) and filled on the profile page or by Claude (update_profile).
+    expect(Object.keys(cvProfileExtractionSchema.shape).sort()).toEqual(Object.keys(profileSchema.shape).filter((k) => k !== "skillGroups" && k !== "certifications").sort());
   });
 
   it("finds values in the CV text and flags the others", () => {
