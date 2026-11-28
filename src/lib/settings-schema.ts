@@ -9,6 +9,8 @@ import { profileSchema } from "./schemas";
 const days = (value: number) => z.number().int().min(0).max(365).default(value);
 
 export const generalSettingsSchema = z.object({
+  /** Interface language; absent until the person chooses (first launch: the browser's languages decide). */
+  language: z.enum(["fr", "en"]).optional(),
   userName: z.string().trim().max(100).default(""),
   timezone: z.string().max(60).default("Europe/Paris"),
   dateLocale: z.string().max(20).default("fr-FR"),

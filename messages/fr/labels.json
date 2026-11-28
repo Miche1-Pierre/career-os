@@ -1,0 +1,327 @@
+{
+  "opportunityType": {
+    "JOB": "Emploi",
+    "INTERNSHIP": "Stage",
+    "ALTERNANCE": "Alternance",
+    "VIE": "VIE",
+    "FORMATION": "Formation",
+    "PHD": "Doctorat",
+    "PROGRAM": "Programme",
+    "OTHER": "Autre"
+  },
+  "opportunityTypeDescription": {
+    "JOB": "CDI, CDD, freelance…",
+    "INTERNSHIP": "Stage en entreprise",
+    "ALTERNANCE": "Contrat d’apprentissage ou de professionnalisation",
+    "VIE": "Volontariat International en Entreprise",
+    "FORMATION": "Master, MSc, école…",
+    "PHD": "Thèse, poste de doctorant",
+    "PROGRAM": "Bootcamp, fellowship, programme international",
+    "OTHER": "Tout le reste"
+  },
+  "family": {
+    "JOB": "Emplois",
+    "EDUCATION": "Études"
+  },
+  "stageCategory": {
+    "BACKLOG": "Repéré",
+    "TO_APPLY": "À postuler",
+    "PREPARING": "En préparation",
+    "APPLIED": "Postulé",
+    "INTERVIEW": "Entretien",
+    "OFFER": "Offre",
+    "WON": "Accepté",
+    "LOST": "Clôturé"
+  },
+  "priority": {
+    "LOW": "Basse",
+    "NORMAL": "Normale",
+    "HIGH": "Haute",
+    "CRITICAL": "Critique"
+  },
+  "remote": {
+    "ONSITE": "Sur site",
+    "HYBRID": "Hybride",
+    "REMOTE": "Télétravail"
+  },
+  "contract": {
+    "CDI": "CDI",
+    "CDD": "CDD",
+    "FREELANCE": "Freelance",
+    "INTERNSHIP": "Stage",
+    "ALTERNANCE": "Alternance",
+    "VIE": "VIE",
+    "PART_TIME": "Temps partiel",
+    "TEMPORARY": "Intérim",
+    "OTHER": "Autre"
+  },
+  "educationFormat": {
+    "FULL_TIME": "Temps plein",
+    "PART_TIME": "Temps partiel",
+    "ONLINE": "En ligne",
+    "HYBRID": "Hybride",
+    "ALTERNANCE": "Alternance"
+  },
+  "source": {
+    "LINKEDIN": "LinkedIn",
+    "WELCOME_TO_THE_JUNGLE": "Welcome to the Jungle",
+    "INDEED": "Indeed",
+    "GLASSDOOR": "Glassdoor",
+    "MON_MASTER": "Mon Master",
+    "UNIVERSITY_WEBSITE": "Site de l’université",
+    "COMPANY_WEBSITE": "Site de l’entreprise",
+    "REFERRAL": "Cooptation",
+    "NETWORKING": "Réseau",
+    "RECRUITER": "Recruteur",
+    "REMOTE_PEOPLE": "Remote People",
+    "JOB_BOARD": "Autre job board",
+    "EMAIL": "E-mail",
+    "OTHER": "Autre"
+  },
+  "linkKind": {
+    "POSTING": "Page de l’offre",
+    "APPLICATION": "Portail de candidature",
+    "COMPANY": "Site de l’entreprise / de l’école",
+    "PROGRAM": "Page du programme",
+    "LINKEDIN": "LinkedIn",
+    "RECRUITER": "Profil du recruteur",
+    "INTERVIEW": "Lien de l’entretien",
+    "OTHER": "Autre"
+  },
+  "documentKind": {
+    "CV": "CV",
+    "COVER_LETTER": "Lettre de motivation",
+    "PORTFOLIO": "Portfolio",
+    "TRANSCRIPT": "Relevé de notes",
+    "DIPLOMA": "Diplôme",
+    "CERTIFICATE": "Certificat",
+    "RECOMMENDATION": "Lettre de recommandation",
+    "LANGUAGE_CERT": "Certificat de langue",
+    "PRESENTATION": "Présentation",
+    "ID_DOCUMENT": "Pièce d’identité",
+    "CONTRACT": "Contrat / convention",
+    "OTHER": "Autre"
+  },
+  "documentKindPlural": {
+    "CV": "CV",
+    "COVER_LETTER": "Lettres de motivation",
+    "PORTFOLIO": "Portfolios",
+    "TRANSCRIPT": "Relevés de notes",
+    "DIPLOMA": "Diplômes",
+    "CERTIFICATE": "Certificats",
+    "RECOMMENDATION": "Lettres de recommandation",
+    "LANGUAGE_CERT": "Certificats de langue",
+    "PRESENTATION": "Présentations",
+    "ID_DOCUMENT": "Pièces d’identité",
+    "CONTRACT": "Contrats et conventions",
+    "OTHER": "Autres documents"
+  },
+  "interviewKind": {
+    "HR": "RH",
+    "TECHNICAL": "Technique",
+    "MANAGER": "Manager",
+    "FOUNDER": "Fondateur",
+    "CULTURE": "Fit culturel",
+    "CASE_STUDY": "Étude de cas",
+    "ACADEMIC": "Académique",
+    "PANEL": "Jury",
+    "OTHER": "Autre"
+  },
+  "interviewStatus": {
+    "TO_SCHEDULE": "À planifier",
+    "SCHEDULED": "Planifié",
+    "COMPLETED": "Terminé",
+    "CANCELLED": "Annulé"
+  },
+  "relationship": {
+    "RECRUITER": "Recruteur",
+    "HIRING_MANAGER": "Manager recruteur",
+    "EMPLOYEE": "Salarié",
+    "FOUNDER": "Fondateur",
+    "REFERRAL": "Coopteur",
+    "ALUMNI": "Alumni",
+    "PROFESSOR": "Professeur",
+    "ADMISSIONS": "Service des admissions",
+    "MENTOR": "Mentor",
+    "FRIEND": "Ami",
+    "OTHER": "Autre"
+  },
+  "actor": {
+    "USER": "Vous",
+    "CLAUDE": "Claude",
+    "AI": "IA",
+    "RULE": "Automatisation",
+    "SYSTEM": "Système",
+    "IMPORT": "Import",
+    "API": "API"
+  },
+  "eventType": {
+    "CREATED": "Création",
+    "STATUS_CHANGED": "Changement de statut",
+    "APPLIED": "Candidature envoyée",
+    "FOLLOW_UP_SENT": "Relance envoyée",
+    "RESPONSE_RECEIVED": "Réponse reçue",
+    "EMAIL": "E-mail",
+    "MESSAGE": "Message",
+    "CALL": "Appel",
+    "MEETING": "Rendez-vous",
+    "INTERVIEW_SCHEDULED": "Entretien planifié",
+    "INTERVIEW_DONE": "Entretien passé",
+    "OFFER_RECEIVED": "Offre reçue",
+    "REJECTED": "Refus",
+    "DOCUMENT_ATTACHED": "Document joint",
+    "DEADLINE_CHANGED": "Date limite modifiée",
+    "NOTE": "Note",
+    "IMPORTED": "Import",
+    "OTHER": "Événement"
+  },
+  "channel": {
+    "EMAIL": "E-mail",
+    "LINKEDIN": "LinkedIn",
+    "PHONE": "Téléphone",
+    "VIDEO": "Visio",
+    "IN_PERSON": "En personne",
+    "PORTAL": "Portail",
+    "OTHER": "Autre"
+  },
+  "inboxKind": {
+    "UNKNOWN": "Non classé",
+    "JOB_POSTING": "Offre d’emploi",
+    "PROGRAM": "Programme / formation",
+    "EMAIL": "E-mail",
+    "MESSAGE": "Message",
+    "NOTE": "Note",
+    "OTHER": "Autre"
+  },
+  "cvSection": {
+    "EXPERIENCE": "Expérience",
+    "PROJECT": "Projets",
+    "EDUCATION": "Formation et certifications"
+  },
+  "schedule": {
+    "OFF": "Manuelle",
+    "DAILY": "Tous les jours",
+    "WEEKLY": "Chaque semaine"
+  },
+  "kitChannel": {
+    "EMAIL": "Email direct",
+    "LINKEDIN": "LinkedIn",
+    "SITE": "Site de l’entreprise",
+    "INDEED": "Indeed",
+    "HELLOWORK": "HelloWork",
+    "WTTJ": "Welcome to the Jungle",
+    "FRANCE_TRAVAIL": "France Travail",
+    "OTHER": "Autre"
+  },
+  "reviewStatus": {
+    "TODO": "À vérifier",
+    "OK": "OK",
+    "WARN": "Point d’attention",
+    "MISSING": "Absent du contrat",
+    "NA": "Non applicable"
+  },
+  "procedureCategory": {
+    "VISA": "Visa et permis",
+    "RESIDENCE": "Résidence",
+    "HEALTH": "Santé",
+    "TAX": "Impôts",
+    "BANK": "Banque",
+    "TRANSPORT": "Transport",
+    "INSURANCE": "Assurances",
+    "OTHER": "Autres"
+  },
+  "procedureStatus": {
+    "TODO": "À faire",
+    "IN_PROGRESS": "En cours",
+    "WAITING": "En attente",
+    "DONE": "Fait",
+    "NOT_NEEDED": "Pas nécessaire"
+  },
+  "moveStatus": {
+    "PLANNING": "En préparation",
+    "SEARCHING": "Recherche de logement",
+    "READY": "Prêt à partir",
+    "MOVED": "Installé",
+    "DONE": "Terminé"
+  },
+  "listingStatus": {
+    "NEW": "Nouveau",
+    "SHORTLISTED": "À contacter",
+    "CONTACTED": "Contacté",
+    "REPLIED": "Réponse reçue",
+    "VISIT_PLANNED": "Visite prévue",
+    "VISITED": "Visité",
+    "APPLIED": "Dossier envoyé",
+    "CHOSEN": "Choisi",
+    "DECLINED": "Refusé",
+    "GONE": "Plus disponible",
+    "EXCLUDED": "Écarté"
+  },
+  "housingType": {
+    "ROOM_COLIVING": "Chambre en coliving",
+    "ROOM_FLATSHARE": "Chambre en colocation",
+    "STUDIO": "Studio",
+    "APARTMENT": "Appartement",
+    "OTHER": "Autre"
+  },
+  "ruleTitle": {
+    "interview_prep_task": "Entretien planifié → tâche de préparation",
+    "post_interview_thanks": "Entretien passé → mot de remerciement",
+    "deadline_urgent": "Date limite proche → urgent",
+    "missing_documents": "Documents manquants avant la date limite",
+    "ghost_suggestion": "Aucune réponse après les relances → proposer « Sans réponse »",
+    "offer_decision": "Offre / admission → tâche de décision",
+    "stale_interview": "Entretien passé sans résultat"
+  },
+  "ruleDescription": {
+    "interview_prep_task": "Crée une tâche de préparation à échéance N jours avant chaque entretien planifié.",
+    "post_interview_thanks": "Crée une tâche pour envoyer un mot de remerciement le lendemain d’un entretien marqué comme passé.",
+    "deadline_urgent": "Signale les opportunités dont la date limite de candidature tombe dans les N jours (notification + Aujourd’hui).",
+    "missing_documents": "Avertit lorsque des documents requis manquent encore N jours avant la date limite.",
+    "ghost_suggestion": "Après le nombre maximal de relances sans réponse, propose de clôturer la candidature.",
+    "offer_decision": "Crée une tâche « Prendre une décision sur l’offre » à échéance N jours après une offre ou une admission.",
+    "stale_interview": "Rappelle de noter le compte rendu et le résultat des entretiens qui ont eu lieu."
+  },
+  "sourceCategory": {
+    "JOBS": "Emplois",
+    "INTERNSHIPS": "Stages et alternance",
+    "STUDIES": "Études et formations",
+    "HOUSING": "Logement",
+    "PROCEDURES": "Visas et démarches",
+    "OTHER": "Autre"
+  },
+  "sourceNature": {
+    "OFFICIAL": "Site officiel ou gouvernemental",
+    "RECOGNIZED": "Organisme reconnu",
+    "PLATFORM": "Plateforme connue",
+    "OTHER": "Autre"
+  },
+  "sort": {
+    "updated": "Récemment modifiées",
+    "created": "Récemment ajoutées",
+    "priority": "Priorité",
+    "deadline": "Date limite",
+    "followup": "Prochaine relance",
+    "applied": "Date de candidature",
+    "organization": "Organisation",
+    "title": "Intitulé"
+  },
+  "profileField": {
+    "fullName": "Nom complet",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "location": "Ville",
+    "headline": "Titre",
+    "summary": "Résumé",
+    "yearsOfExperience": "Années d’expérience",
+    "skills": "Compétences et technologies",
+    "skillGroups": "Catégories de compétences",
+    "languages": "Langues",
+    "education": "Formation (diplômes, écoles)",
+    "certifications": "Certifications",
+    "targetRoles": "Postes visés",
+    "targetDomains": "Domaines visés",
+    "preferredLocations": "Lieux souhaités",
+    "dealBreakers": "Critères rédhibitoires"
+  }
+}

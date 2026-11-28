@@ -14,6 +14,7 @@ import { DocumentDropImport } from "@/components/documents/document-drop-import"
 import { completeOnboardingAction } from "@/app/actions/settings";
 import type { AiOverview } from "@/server/ai/overview";
 import { cn } from "@/lib/utils";
+import { LanguagePicker } from "@/components/app/language-picker";
 
 interface Props {
   firstName: string;
@@ -121,6 +122,8 @@ export function WelcomeWizard(props: Props) {
               {step + 1} / {STEPS.length}
             </span>
           </div>
+          {/* First thing a newcomer may need: the app in their language. */}
+          {step === 0 && <LanguagePicker size="sm" className="mb-5" />}
           <div className="mb-7 flex gap-1.5">
             {STEPS.map((s, i) => (
               <div key={s} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-highlight-500" : "bg-muted")} />
