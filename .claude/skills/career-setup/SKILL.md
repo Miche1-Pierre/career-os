@@ -40,7 +40,7 @@ questions, never paste a wall of commands at them. Never invent data. Never prin
    - No Docker → local mode, without asking.
 6. L'IA dans l'application: **Claude Code** (ton abonnement, celui qui tourne ici : rien à configurer, default), or
    **une clé API Claude** (someone without a subscription, or a friend's key): nothing to write in `.env`, the user
-   pastes it in the app, at the last step of the first launch or in Paramètres → IA; the app checks it and every
+   pastes it in the app, at the last step of the first launch or in Paramètres → Assistant IA; the app checks it and every
    feature uses it (chat, web searches, analyses). Or **aucune** (the app works, Claude Code still drives it through MCP).
 
 ## 2. Create the folders (under the chosen root, written `<HOME>` below)

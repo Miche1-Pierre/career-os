@@ -71,8 +71,11 @@ Typical requests and the tools to use:
 - Architecture: `docs/ARCHITECTURE.md`. Single business layer in `src/server/services/*` used by Server Actions
   (`src/app/actions/*`), the REST API (`src/server/api/router.ts`, `/api/v1/*`) and the MCP server
   (`src/server/mcp/*`). Pure, client-safe logic lives in `src/lib/*` (dates, follow-ups, duplicates, schemas).
-- AI: `src/server/ai/*` — provider abstraction (claude-code CLI/bridge, anthropic, openai, none), versioned prompts,
-  deterministic verification of AI output (`verify.ts`).
+- AI: `src/server/ai/*` — one provider interface (`providers/`: claude-code, codex, anthropic, openai, ollama,
+  compatible), the active one chosen in Settings → Assistant IA (`connection.ts`, stored next to the keys, not in the
+  database), versioned prompts, deterministic verification of AI output (`verify.ts`). The in-app chat runs the CLIs
+  through `/api/mcp`, or its own agent loop (`src/server/chat/agent.ts`) on the same tool registry
+  (`src/server/mcp/registry.ts`): add a tool once in `src/server/mcp/tools.ts`.
 - Two runtimes, same code: Docker (PostgreSQL container) or local mode (`scripts/local-db.mjs`: PGlite stored in
   `CAREER_OS_DB_DIR`, served on 127.0.0.1:`DB_PORT` with the PostgreSQL protocol; `npm run local` starts it, migrates,
   then runs the app). One process owns the local database folder: never open it twice.
