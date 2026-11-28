@@ -515,6 +515,7 @@ export interface SavedViewFilters {
   sources?: string[];
   priorities?: string[];
   countries?: string[];
+  cities?: string[];
   includeClosed?: boolean;
   sort?: string;
 }

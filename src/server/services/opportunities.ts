@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, arrayOverlaps, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type DBOrTx } from "@/server/db";
 import {
   contacts,
@@ -42,7 +42,7 @@ import { parseOffer } from "@/lib/offer";
 import { provenanceKeyFor } from "@/lib/capture-schema";
 import { computeNextFollowUp, resolveFollowUpInterval } from "@/lib/followups";
 import { todayISO, type ISODate } from "@/lib/dates";
-import { normalizedContains } from "@/server/db/sql-helpers";
+import { normalizedContains, normalizedEquals } from "@/server/db/sql-helpers";
 import { AppError, notFound, type Ctx } from "@/server/context";
 import { diffFields, logAudit } from "./audit";
 import { businessCalendar, getSettings } from "./settings";
@@ -69,6 +69,8 @@ export interface OpportunityFilters {
   sources?: string[];
   priorities?: Priority[];
   countries?: string[];
+  /** Accent- and case-insensitive match on the city. */
+  cities?: string[];
   organizationId?: string;
   includeClosed?: boolean;
   archived?: "exclude" | "only" | "include";
@@ -219,6 +221,7 @@ export function buildOpportunityConditions(f: OpportunityFilters): (SQL | undefi
     f.sources?.length ? inArray(opportunities.source, f.sources) : undefined,
     f.priorities?.length ? inArray(opportunities.priority, f.priorities) : undefined,
     f.countries?.length ? inArray(opportunities.locationCountry, f.countries) : undefined,
+    f.cities?.length ? or(...f.cities.map((c) => normalizedEquals(opportunities.locationCity, c))) : undefined,
     f.organizationId ? eq(opportunities.organizationId, f.organizationId) : undefined,
     f.hasDeadline ? isNotNull(opportunities.deadline) : undefined,
     f.q

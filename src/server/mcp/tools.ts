@@ -641,6 +641,12 @@ export const TOOLS: McpTool[] = [
         appliedDate: opp.appliedAt ? formatISODate(opp.appliedAt, "long", template.language === "fr" ? "fr-FR" : "en-GB") : "",
         userName: settings.general.userName || settings.profile.fullName || "",
         today: formatISODate(todayISO(settings.general.timezone), "long", template.language === "fr" ? "fr-FR" : "en-GB"),
+        // Same information as the app's own rendering (Paramètres → Modèles d’e-mails offers all of them).
+        contactName: contact?.fullName ?? "",
+        userEmail: settings.profile.email || "",
+        userPhone: settings.profile.phone || "",
+        headline: settings.profile.headline || "",
+        applyUrl: opp.url ?? "",
       };
       return { template: template.name, to: contact?.email ?? null, subject: renderTemplate(template.subject, vars), body: renderTemplate(template.body, vars) };
     },

@@ -24,6 +24,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
     sources: filters.sources,
     priorities: filters.priorities,
     countries: filters.countries,
+    cities: filters.cities,
     includeClosed: filters.includeClosed,
     archived: filters.archived ? "only" : "exclude",
     sort: (filters.sort ?? defaultSort(layout)) as never,
