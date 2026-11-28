@@ -454,5 +454,8 @@ export const CONFIDENCES = ["HIGH", "MEDIUM", "LOW"] as const;
 export type Confidence = (typeof CONFIDENCES)[number];
 
 export const APP_NAME = "Career OS";
-/** v6: the assistant's conversations (chatThreads, chatMessages) are exported too. v7: trusted sources per country. */
-export const EXPORT_SCHEMA_VERSION = 7;
+/**
+ * v6: the assistant's conversations (chatThreads, chatMessages) are exported too. v7: other calendars
+ * (calendarSources). v8: trusted sources per country (trustedSources).
+ */
+export const EXPORT_SCHEMA_VERSION = 8;

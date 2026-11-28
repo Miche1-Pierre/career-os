@@ -22,7 +22,7 @@ import {
   opportunityPatchSchema,
   opportunityAnalysisSchema,
   organizationInputSchema,
-  profileSchema,
+  profilePatchSchema,
 } from "@/lib/schemas";
 import { captureAnalysisStrictSchema } from "@/lib/capture-schema";
 import { draftFromCapture } from "@/lib/capture-mapping";
@@ -62,6 +62,7 @@ import { getSettings, patchSettingsSection } from "@/server/services/settings";
 import { listStages } from "@/server/services/stages";
 import { listTags } from "@/server/services/tags";
 import { getCalendarEvents } from "@/server/services/calendar";
+import { getExternalEvents, listCalendarSources } from "@/server/services/calendar-sources";
 import { getAnalytics, SEGMENTS, type SegmentKey } from "@/server/services/analytics";
 import { db } from "@/server/db";
 import { budgetPlanSchema, listingInputSchema, LISTING_STATUSES, moveInputSchema, movePatchSchema, placeInputSchema, type MoveInput } from "@/lib/relocation";
@@ -587,7 +588,7 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "get_profile",
     title: "Get the user's profile",
-    description: "The user's profile used for matching (skills, experience, languages, education, targets) and preferences.",
+    description: "The user's profile used for matching (headline, summary, skills, experience, languages, education, certifications, targets) and preferences.",
     input: z.object({}),
     readOnly: true,
     handler: async () => {
@@ -598,8 +599,9 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "update_profile",
     title: "Update the user's profile",
-    description: "Merge fields into the profile (e.g. after reading the user's CV). Lists replace the previous lists — include existing items you want to keep.",
-    input: z.object({ patch: profileSchema.partial() }),
+    description:
+      "Merge fields into the profile (e.g. after reading the user's CV). Only the fields sent change. Lists replace the previous lists — include existing items you want to keep. certifications: [{ name, issuer, credentialId, issuedOn (YYYY-MM-DD or YYYY-MM), expiresOn (null if it never expires), documentId (a CERTIFICATE document of the library, or null) }] — from the source only.",
+    input: z.object({ patch: profilePatchSchema }),
     handler: async ({ patch }, ctx) => ({ profile: await patchSettingsSection("profile", patch, ctx) }),
   }),
   tool({
@@ -659,12 +661,27 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "get_calendar",
     title: "Calendar",
-    description: "Dated events between two dates: interviews, deadlines, follow-ups, tasks, application openings, expected answers.",
-    input: z.object({ from: z.string(), to: z.string() }),
+    description:
+      "Dated events between two dates: interviews, deadlines, follow-ups, tasks, application openings, expected answers. includeOtherCalendars adds the events of the user's other calendars shown on the Calendar page (read-only, kind OTHER_CALENDAR), e.g. to check availability.",
+    input: z.object({ from: z.string(), to: z.string(), includeOtherCalendars: z.boolean().optional() }),
     readOnly: true,
-    handler: async ({ from, to }) => {
+    handler: async ({ from, to, includeOtherCalendars }) => {
       if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
-      return (await getCalendarEvents(from, to)).map((e) => ({ ...e, url: `${appUrl()}${e.href}` }));
+      const own = (await getCalendarEvents(from, to)).map((e) => ({ ...e, url: `${appUrl()}${e.href}` }));
+      if (!includeOtherCalendars) return own;
+      const sources = new Map((await listCalendarSources()).map((c) => [c.id, c.name]));
+      const other = (await getExternalEvents(from, to)).map((e) => ({
+        kind: "OTHER_CALENDAR" as const,
+        calendar: sources.get(e.calendarId) ?? null,
+        title: e.title,
+        date: e.date,
+        endDate: e.endDate,
+        time: e.time,
+        endTime: e.endTime,
+        allDay: e.allDay,
+        location: e.location,
+      }));
+      return [...own, ...other];
     },
   }),
   tool({

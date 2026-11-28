@@ -13,8 +13,10 @@ import type { AppSettings } from "@/lib/settings-schema";
 import { PROFILE_FIELD_LABELS } from "@/lib/cv-import";
 import { categoryIcon, flattenSkillGroups, groupSkills, OTHER_GROUP, SKILL_CATEGORIES, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
 import type { SkillIcon } from "@/server/skill-icons";
+import type { DocumentCard } from "@/server/services/documents";
 import { SettingsCard } from "./settings-shell";
 import { CvImportDialog } from "./cv-import-dialog";
+import { CertificationsEditor, MyDocuments } from "./profile-documents";
 import { cn } from "@/lib/utils";
 
 type Profile = AppSettings["profile"];
@@ -48,8 +50,8 @@ export function BrandIcon({ icon, className }: { icon: SkillIcon; className?: st
   );
 }
 
-/** Profile page: identity, skills arranged by category (with brand icons), languages, education and search criteria. */
-export function ProfileSettings({ value, icons: initialIcons }: { value: Profile; icons: Record<string, SkillIcon> }) {
+/** Profile page: identity, skills arranged by category (with brand icons), languages, education, certifications, search criteria and the user's documents. */
+export function ProfileSettings({ value, icons: initialIcons, documents, maxUploadMb }: { value: Profile; icons: Record<string, SkillIcon>; documents: DocumentCard[]; maxUploadMb: number }) {
   const { run, pending } = useAction();
   const initial = useMemo(() => ({ ...value, skillGroups: groupSkills(value.skills, value.skillGroups) }), [value]);
   const [v, setV] = useState<Profile>(initial);
@@ -73,7 +75,12 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
   }, [v.skills]);
 
   const save = (next: Profile = v) => {
-    const cleaned = { ...next, skillGroups: next.skillGroups.filter((g) => g.skills.length > 0) };
+    const cleaned = {
+      ...next,
+      skillGroups: next.skillGroups.filter((g) => g.skills.length > 0),
+      // A certification row left without a name is dropped rather than refused.
+      certifications: next.certifications.map((c) => ({ ...c, name: c.name.trim() })).filter((c) => c.name),
+    };
     run(() => updateSettingsAction("profile", cleaned), { success: "Profil enregistré" });
   };
   const saveButton = (
@@ -125,10 +132,10 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
               <Input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} placeholder="Lyon, France" />
             </FormField>
           </div>
-          <FormField label={PROFILE_FIELD_LABELS.headline} className="@md:col-span-2">
-            <Input value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} placeholder="Ingénieur full-stack — HealthTech et IA" />
+          <FormField label={PROFILE_FIELD_LABELS.headline} className="@md:col-span-2" hint="Ton métier en une ligne, comme en haut de ton CV.">
+            <Input value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} placeholder="Ingénieure full-stack, santé et IA" />
           </FormField>
-          <FormField label={PROFILE_FIELD_LABELS.summary} className="@md:col-span-2">
+          <FormField label={PROFILE_FIELD_LABELS.summary} className="@md:col-span-2" hint="Quelques phrases sur ton parcours et ce que tu apportes.">
             <Textarea value={v.summary} onChange={(e) => setV({ ...v, summary: e.target.value })} rows={5} />
           </FormField>
         </div>
@@ -143,8 +150,12 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
           <ChipsInput value={v.languages} onChange={(items) => setV({ ...v, languages: items })} placeholder="Anglais (C1)…" icon={Languages} />
         </FormField>
         <FormField label={PROFILE_FIELD_LABELS.education}>
-          <RowsInput value={v.education} onChange={(items) => setV({ ...v, education: items })} placeholder="Diplôme, école, années…" icon={GraduationCap} />
+          <RowsInput value={v.education} onChange={(items) => setV({ ...v, education: items })} placeholder="Master Finance, Université de Lyon, 2022-2024" icon={GraduationCap} />
         </FormField>
+      </SettingsCard>
+
+      <SettingsCard title="Certifications" description="Avec l'organisme, le numéro et les dates : tout est prêt quand un formulaire les demande." footer={saveButton}>
+        <CertificationsEditor value={v.certifications} onChange={(certifications) => setV({ ...v, certifications })} documents={documents} />
       </SettingsCard>
 
       <SettingsCard title="Ce que tu cherches" footer={saveButton}>
@@ -154,6 +165,10 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
           {list("preferredLocations", "Bruxelles, Remote…")}
           {list("dealBreakers", "Pas de full présentiel…")}
         </div>
+      </SettingsCard>
+
+      <SettingsCard title="Mes documents" description="Tes CV, diplômes et certificats, à portée de main.">
+        <MyDocuments documents={documents} maxUploadMb={maxUploadMb} />
       </SettingsCard>
 
       {importing && (

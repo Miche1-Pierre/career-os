@@ -7,7 +7,6 @@ import {
   ListChecks,
   Mail,
   Palette,
-  Plug,
   SlidersHorizontal,
   Sparkles,
   Tags,
@@ -35,7 +34,7 @@ export const SETTINGS_NAV: readonly { key: string; label: string; group: string;
   { key: "ai", label: "IA et Claude", group: "Système", icon: Sparkles },
   { key: "documents", label: "Documents", group: "Système", icon: FolderOpen },
   { key: "data", label: "Données et sauvegardes", group: "Système", icon: DatabaseBackup },
-  { key: "integrations", label: "Intégrations et API", group: "Système", icon: Plug },
+  // « Intégrations et API » lives under Données et sauvegardes → Options avancées (/settings/integrations redirects).
 ];
 
 export function SettingsShell({ section, children }: { section: string; children: React.ReactNode }) {

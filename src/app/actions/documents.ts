@@ -1,11 +1,13 @@
 "use server";
 
+import { headers } from "next/headers";
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
 import type { DocumentInput } from "@/lib/schemas";
 import type { DocumentKind } from "@/lib/constants";
 import * as docs from "@/server/services/documents";
 import { storageConfig } from "@/server/storage";
+import { openLibraryFolder } from "@/server/open-folder";
 
 async function readUpload(formData: FormData) {
   const file = formData.get("file");
@@ -96,4 +98,12 @@ export async function scanLibraryAction() {
 
 export async function registerLibraryFilesAction(items: { relativePath: string; name: string; kind: DocumentKind; documentId?: string | null }[]) {
   return runAction(() => docs.registerLibraryFiles(items, USER));
+}
+
+/** Opens the documents library in the file explorer of this computer (local installs only, see open-folder.ts). */
+export async function openLibraryFolderAction() {
+  return runAction(async () => {
+    await openLibraryFolder((await headers()).get("host"));
+    return null;
+  }, { revalidate: false });
 }

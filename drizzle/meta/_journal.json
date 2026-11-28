@@ -68,8 +68,15 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1795896669955,
-      "tag": "0009_trusted_sources",
+      "when": 1795896398178,
+      "tag": "0009_calendar_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795898588485,
+      "tag": "0010_trusted_sources",
       "breakpoints": true
     }
   ]

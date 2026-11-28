@@ -32,15 +32,17 @@ import * as cv from "@/server/services/cv";
 import * as trusted from "@/server/services/trusted-sources";
 import { resolveCountry, type SourceCategory } from "@/lib/trusted-sources";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
+import { unsupportedReason } from "@/lib/document-guess";
 import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis";
 import { getToday } from "@/server/services/today";
 import { searchAll } from "@/server/services/search";
 import { eventsToICS, getCalendarEvents } from "@/server/services/calendar";
+import * as calendars from "@/server/services/calendar-sources";
+import { ICS_FILE_NAME } from "@/lib/ics";
 import { aiStatus } from "@/server/ai";
 import { getClaudeUsage } from "@/server/ai/usage";
 import { storageConfig } from "@/server/storage";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-schema";
-import { appUrl } from "@/server/mcp/tools";
 
 interface RouteContext {
   req: Request;
@@ -102,6 +104,39 @@ route("GET", "/calendar", async ({ query }) => {
   if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
   return getCalendarEvents(from, to);
 });
+route(
+  "GET",
+  "/calendar/other",
+  async ({ query }) => {
+    const from = query.get("from") ?? "";
+    const to = query.get("to") ?? "";
+    if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
+    return calendars.getExternalEvents(from, to);
+  },
+  "Events of the other calendars added on the Calendar page (saved copies), ?from=&to=",
+);
+// Other calendars. Addresses are secrets: they are only accepted in request bodies and never returned.
+route("GET", "/calendars", async () => calendars.listCalendarSources(), "Other calendars shown on the Calendar page (without their address)");
+route(
+  "POST",
+  "/calendars",
+  async ({ req, json, form, ctx }) => {
+    if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+      const data = await form();
+      const file = data.get("file");
+      if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisis un fichier d’agenda.");
+      const f = file as File;
+      if (f.size > 5 * 1024 * 1024) throw new AppError("VALIDATION", "Cet agenda est trop gros pour être affiché ici.");
+      return calendars.addCalendarFromFile({ content: await f.text(), fileName: f.name, name: (data.get("name") as string) || null, color: (data.get("color") as string) || null }, ctx);
+    }
+    return calendars.addCalendarFromUrl(await json(), ctx);
+  },
+  "Add a calendar: JSON { url, name?, color? } (webcal:// accepted) or multipart { file, name?, color? }",
+);
+route("PATCH", "/calendars/:id", async ({ params, json, ctx }) => calendars.updateCalendarSource(params.id, await json(), ctx), "{ name?, color?, visible? }");
+route("DELETE", "/calendars/:id", async ({ params, ctx }) => calendars.removeCalendarSource(params.id, ctx));
+route("POST", "/calendars/:id/refresh", async ({ params }) => calendars.refreshCalendarSource(params.id), "Download a subscribed calendar again");
+route("POST", "/calendars/refresh", async () => calendars.refreshStaleCalendars(), "Refresh the subscribed calendars older than 30 minutes");
 route("GET", "/ai/status", async () => aiStatus({ fresh: true }));
 route("GET", "/ai/usage", async ({ query }) => getClaudeUsage({ fresh: bool(query, "fresh") }), "Claude subscription usage (5-hour and weekly windows)");
 
@@ -180,6 +215,20 @@ route(
     return docs.createDocumentWithVersion(body, null, ctx);
   },
   "JSON {name, kind, path?} or multipart with file",
+);
+route(
+  "POST",
+  "/documents/import",
+  async ({ form, ctx }) => {
+    const f = await form();
+    const file = f.get("file");
+    if (!file || typeof file === "string") throw new AppError("VALIDATION", "file is required");
+    const upload = file as File;
+    // Too large: answered without reading the file.
+    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: unsupportedReason(upload, storageConfig.maxUploadBytes) };
+    return docs.importDocumentFile({ buffer: Buffer.from(await upload.arrayBuffer()), fileName: upload.name, relativePath: (f.get("relativePath") as string) || null }, ctx);
+  },
+  "multipart file (+ relativePath): adds one file to the library, kind and name guessed → added | duplicate | unsupported | failed",
 );
 route("GET", "/documents/scan", async () => docs.scanLibrary(), "Scan the documents library folder");
 route("POST", "/documents/register", async ({ json, ctx }) => docs.registerLibraryFiles(await json(), ctx));
@@ -282,6 +331,10 @@ route("GET", "/export", async ({ query }) => {
     const zip = await data.exportZip({ includeFiles: query.get("files") !== "0" });
     return new Response(Buffer.from(zip), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="career-os-${stamp}.zip"` } });
   }
+  if (format === "sheets") {
+    const zip = await data.exportSheetsZip();
+    return new Response(Buffer.from(zip), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="career-os-tableaux-${stamp}.zip"` } });
+  }
   if (format === "csv") {
     const files = await data.csvFiles();
     const name = query.get("table") ?? "opportunities";
@@ -291,19 +344,18 @@ route("GET", "/export", async ({ query }) => {
   }
   const file = await data.exportAll();
   return new Response(JSON.stringify(file, null, 1), { headers: { "content-type": "application/json", "content-disposition": `attachment; filename="career-os-${stamp}.json"` } });
-}, "?format=json|zip|csv&table=");
+}, "?format=json|zip|sheets|csv&table=");
 route("POST", "/import", async ({ req, json, form, query, ctx }) => {
   const mode = query.get("mode") === "merge" ? "merge" : "replace";
   if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
-    const upload = await fileFromForm(await form());
-    if (!upload) throw new AppError("VALIDATION", "file is required");
-    if (upload.fileName.endsWith(".zip")) return data.importZip(new Uint8Array(upload.buffer), mode, ctx);
-    await data.createBackup("pre-restore");
-    return data.importAll(JSON.parse(upload.buffer.toString("utf8")), mode, ctx);
+    const f = (await form()).get("file");
+    if (!f || typeof f === "string") throw new AppError("VALIDATION", "file is required");
+    const upload = f as File;
+    return data.importUpload(new Uint8Array(await upload.arrayBuffer()), upload.name, mode, ctx);
   }
   await data.createBackup("pre-restore");
   return data.importAll(await json(), mode, ctx);
-}, "?mode=replace|merge — JSON body or multipart file (.json/.zip)");
+}, "?mode=replace|merge — JSON body or multipart file (.json/.json.gz/.zip)");
 route("GET", "/backups", async () => data.listBackups());
 route("POST", "/backups", async () => data.createBackup("manual"));
 route("POST", "/backups/:name/restore", async ({ params, ctx }) => data.restoreBackup(params.name, ctx));
@@ -388,8 +440,12 @@ export async function dispatch(req: Request, segments: string[]): Promise<Respon
     const today = new Date();
     const from = url.searchParams.get("from") ?? new Date(today.getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
     const to = url.searchParams.get("to") ?? new Date(today.getTime() + 180 * 86_400_000).toISOString().slice(0, 10);
-    const ics = eventsToICS(await getCalendarEvents(from, to), { appUrl: appUrl() });
-    return new Response(ics, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="career-os.ics"' } });
+    // Links back to the app use the address the user opened it with (unless APP_URL says otherwise).
+    const ics = eventsToICS(await getCalendarEvents(from, to), { appUrl: process.env.APP_URL || url.origin });
+    const download = url.searchParams.get("download") === "1";
+    return new Response(ics, {
+      headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `${download ? "attachment" : "inline"}; filename="${ICS_FILE_NAME}"`, "cache-control": "no-store" },
+    });
   }
   const candidates = routes.filter((r) => r.regex.test(path));
   if (!candidates.length) return Response.json({ error: { code: "NOT_FOUND", message: `No route ${method} ${path}` } }, { status: 404 });

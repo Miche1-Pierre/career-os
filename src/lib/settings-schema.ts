@@ -291,6 +291,12 @@ export const onboardingSettingsSchema = z.object({
   demoLoaded: z.boolean().default(false),
 });
 
+/** Calendar page view preferences (remembered show / hide of Career OS's own categories). */
+export const calendarSettingsSchema = z.object({
+  /** Kinds of Career OS events hidden on the Calendar page (CalendarEventKind). « Postulé » is hidden at first. */
+  hiddenKinds: z.array(z.string().max(30)).max(30).default(["APPLIED"]),
+});
+
 export const settingsSchema = z.object({
   general: generalSettingsSchema.prefault({}),
   followUp: followUpSettingsSchema.prefault({}),
@@ -301,6 +307,7 @@ export const settingsSchema = z.object({
   emailTemplates: z.array(emailTemplateSchema).max(50).default([...DEFAULT_EMAIL_TEMPLATES, ...ADDED_EMAIL_TEMPLATES]),
   customSources: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   onboarding: onboardingSettingsSchema.prefault({}),
+  calendar: calendarSettingsSchema.prefault({}),
 });
 
 export type AppSettings = z.infer<typeof settingsSchema>;

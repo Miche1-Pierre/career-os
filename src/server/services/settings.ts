@@ -51,7 +51,8 @@ export async function updateSettingsSection<K extends SettingsSection>(
     .insert(settingsTable)
     .values({ key: section, value: parsed as unknown })
     .onConflictDoUpdate({ target: settingsTable.key, set: { value: parsed as unknown, updatedAt: new Date() } });
-  if (section !== "onboarding") {
+  // Onboarding progress and calendar view toggles are not changes worth an audit entry.
+  if (section !== "onboarding" && section !== "calendar") {
     await logAudit(tx, { entityType: "settings", entityId: "00000000-0000-0000-0000-000000000000", action: "UPDATE", summary: `Settings: ${section}` }, ctx);
   }
   invalidateSettingsCache();

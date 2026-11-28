@@ -46,6 +46,7 @@ import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
 import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
 import type { CvBlock, CvHeader, CvLang, CvSection, CvStyle } from "@/lib/cv";
 import type { CvDesign } from "@/lib/cv-design";
+import type { CalendarErrorCode, CalendarSourceKind } from "@/lib/calendar-sync";
 
 // ---------------------------------------------------------------------------
 // Column helpers
@@ -945,6 +946,46 @@ export const chatMessages = pgTable(
   },
   (t) => [index("chat_messages_thread_idx").on(t.threadId, t.createdAt)],
 );
+
+// ---------------------------------------------------------------------------
+// Other calendars shown on the Calendar page (read-only)
+// ---------------------------------------------------------------------------
+
+/**
+ * A calendar the user added: an address that is downloaded again from time to time (Google « adresse secrète au
+ * format iCal », Outlook published calendar, iCloud public calendar…) or a file imported once.
+ */
+export const calendarSources = pgTable("calendar_sources", {
+  id: pk(),
+  name: text("name").notNull(),
+  color: text("color").notNull(),
+  kind: text("kind").$type<CalendarSourceKind>().notNull(),
+  /** Address of a subscribed calendar. A secret: never logged, never sent to the browser, never in a query string. */
+  url: text("url"),
+  /** Content of an imported file: the only copy (it cannot be downloaded again), exported with the source. */
+  fileContent: text("file_content"),
+  fileName: text("file_name"),
+  /** Shown on the Calendar page (the show / hide toggle, remembered). */
+  visible: boolean("visible").notNull().default(true),
+  position: integer("position").notNull().default(0),
+  eventCount: integer("event_count").notNull().default(0),
+  lastAttemptAt: ts("last_attempt_at"),
+  lastSuccessAt: ts("last_success_at"),
+  /** Why the last refresh failed (the last good copy is kept), null when it worked. */
+  lastError: text("last_error").$type<CalendarErrorCode>(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+export type CalendarSource = typeof calendarSources.$inferSelect;
+
+/** Last good copy of a subscribed calendar. Downloaded again when needed, so it is not part of exports. */
+export const calendarSourceCache = pgTable("calendar_source_cache", {
+  sourceId: uuid("source_id")
+    .primaryKey()
+    .references(() => calendarSources.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  fetchedAt: ts("fetched_at").notNull().defaultNow(),
+});
 
 // ---------------------------------------------------------------------------
 // Relations (relational query builder)
