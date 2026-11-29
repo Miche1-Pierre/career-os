@@ -167,7 +167,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         kind: "FOLLOW_UP",
         date: o.nextFollowUpAt,
         title: t("followUp", { name: a.orgName ?? o.title }),
-        subtitle: [o.title, o.followUpCount ? t("followUpsSent", { count: o.followUpCount }) : null, o.appliedAt ? t("appliedDaysAgo", { days: diffDays(today, o.appliedAt) }) : null].filter(Boolean).join(" · "),
+        subtitle: [o.title, o.followUpCount ? t("followUpsSent", { count: o.followUpCount }) : null, o.appliedAt ? (diffDays(today, o.appliedAt) > 0 ? t("appliedDaysAgo", { days: diffDays(today, o.appliedAt) }) : t("appliedTodayShort")) : null].filter(Boolean).join(" · "),
         due: dueStatus(o.nextFollowUpAt, today),
         opportunity: refOf(a),
         contact: contactFor.get(o.id) ?? null,

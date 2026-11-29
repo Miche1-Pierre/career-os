@@ -21,7 +21,8 @@
       "appliedToday": "{name} — postulé aujourd’hui",
       "appliedYesterday": "{name} — postulé hier",
       "appliedAgo": "{name} — postulé il y a {days} jours",
-      "nextFollowUp": "prochaine relance le {date}"
+      "nextFollowUp": "prochaine relance le {date}",
+      "appliedTodayShort": "postulé aujourd’hui"
     },
     "rules": {
       "decideAdmission": "Prendre une décision sur l’admission",

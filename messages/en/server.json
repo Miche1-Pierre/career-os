@@ -21,7 +21,8 @@
       "appliedToday": "{name} — applied today",
       "appliedYesterday": "{name} — applied yesterday",
       "appliedAgo": "{name} — applied {days} days ago",
-      "nextFollowUp": "next follow-up on {date}"
+      "nextFollowUp": "next follow-up on {date}",
+      "appliedTodayShort": "applied today"
     },
     "rules": {
       "decideAdmission": "Decide on the admission",
