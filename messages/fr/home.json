@@ -15,6 +15,30 @@
     "today": "Qu'est-ce que je dois faire aujourd'hui ?",
     "interview": "Prépare mon entretien chez "
   },
+  "start": {
+    "title": "Par où commencer ?",
+    "hide": "Masquer",
+    "import": {
+      "title": "Ajoute une offre qui t'intéresse",
+      "text": "Colle son lien ou son texte : Career OS remplit la fiche pour toi.",
+      "action": "Importer une offre"
+    },
+    "documents": {
+      "title": "Ajoute ton CV",
+      "text": "Il sera prêt à joindre à chacune de tes candidatures.",
+      "action": "Ouvrir Documents"
+    },
+    "today": {
+      "title": "Passe sur Aujourd'hui chaque jour",
+      "text": "Les relances, entretiens et dates limites du jour, au même endroit.",
+      "action": "Voir Aujourd'hui"
+    },
+    "demo": {
+      "title": "Regarde les exemples",
+      "text": "Des candidatures fictives pour voir comment tout marche. Tu les supprimes quand tu veux dans Paramètres → Données et sauvegardes.",
+      "action": "Voir les candidatures"
+    }
+  },
   "searches": {
     "title": "Mes recherches",
     "all": "Toutes",

@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState } from "@/components/app/empty-state";
+import { BoardColumn, BoardScroller } from "@/components/app/board";
+import { Counter } from "@/components/app/sparkle";
 import { BOARD_STATUSES, LISTING_STATUSES, LISTING_STATUS_META, type FitIssue, type ListingStatus } from "@/lib/relocation";
 import type { ListingView, MoveView } from "@/server/services/moves";
 import { normalizeText } from "@/lib/text";
@@ -226,35 +228,36 @@ function Board({ listings, currency, onOpen, showClosed, issueLabel }: { listing
   const columns: { key: string; title: string; items: ListingView[] }[] = BOARD_STATUSES.map((s: ListingStatus) => ({ key: s, title: tl(`listingStatus.${s}`), items: listings.filter((l) => l.status === s) }));
   if (showClosed) columns.push({ key: "closed", title: t("closed"), items: listings.filter((l) => !l.open) });
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2">
-      <div className="flex min-w-max gap-3">
-        {columns
-          .filter((c) => c.items.length || ["NEW", "SHORTLISTED", "CONTACTED", "VISIT_PLANNED"].includes(c.key))
-          .map((c) => (
-            <div key={c.key} className="w-64 shrink-0 space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="heading-sm text-foreground">{c.title}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">{c.items.length}</span>
-              </div>
-              <div className="min-h-24 space-y-2 rounded-2xl bg-muted-background p-2">
-                {c.items.map((l) => (
-                  <button key={l.id} type="button" onClick={() => onOpen(l.id)} className="block w-full rounded-xl border border-border bg-background p-2.5 text-left shadow-card transition-colors hover:bg-hover dark:shadow-none">
-                    <div className="flex items-start gap-1.5">
-                      {l.pick === "YES" && <Star className="mt-0.5 size-3.5 shrink-0 fill-warning-400 text-warning-500" />}
-                      <span className="line-clamp-2 text-sm font-medium">{l.title}</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs">
-                      <span className="tabular-nums">{money(l.total, currency)}</span>
-                      <span className={cn("tabular-nums", savingsTone(l.budget?.savings))}>{l.budget ? signedMoney(l.budget.savings, currency) : ""}</span>
-                    </div>
-                    {l.walkMin !== null && <div className="text-xs text-muted-foreground">{t("walk", { minutes: l.walkMin })}</div>}
-                    <IssueChips l={l} max={1} issueLabel={issueLabel} />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-      </div>
-    </div>
+    <BoardScroller>
+      {columns
+        .filter((c) => c.items.length || ["NEW", "SHORTLISTED", "CONTACTED", "VISIT_PLANNED"].includes(c.key))
+        .map((c) => (
+          <BoardColumn
+            key={c.key}
+            className="w-64"
+            header={
+              <>
+                <span className="min-w-0 truncate heading-sm text-foreground">{c.title}</span>
+                <Counter value={c.items.length} />
+              </>
+            }
+          >
+            {c.items.map((l) => (
+              <button key={l.id} type="button" onClick={() => onOpen(l.id)} className="block w-full shrink-0 rounded-xl border border-border bg-background p-2.5 text-left shadow-card transition-colors hover:bg-hover dark:shadow-none">
+                <div className="flex items-start gap-1.5">
+                  {l.pick === "YES" && <Star className="mt-0.5 size-3.5 shrink-0 fill-warning-400 text-warning-500" />}
+                  <span className="line-clamp-2 text-sm font-medium">{l.title}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-xs">
+                  <span className="tabular-nums">{money(l.total, currency)}</span>
+                  <span className={cn("tabular-nums", savingsTone(l.budget?.savings))}>{l.budget ? signedMoney(l.budget.savings, currency) : ""}</span>
+                </div>
+                {l.walkMin !== null && <div className="text-xs text-muted-foreground">{t("walk", { minutes: l.walkMin })}</div>}
+                <IssueChips l={l} max={1} issueLabel={issueLabel} />
+              </button>
+            ))}
+          </BoardColumn>
+        ))}
+    </BoardScroller>
   );
 }

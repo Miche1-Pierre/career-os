@@ -13,7 +13,7 @@ How it works: CareerOS.exe (no window) starts a bundled Node.js server and a loc
 
 Suggested test path:
 1. Launch Career OS from the Start menu. The welcome wizard opens in the browser.
-2. Enter a first name, click "Continuer" three times, then choose "Découvrir avec des exemples" to load sample data (applications, interviews, documents, housing comparison). These can be deleted later in Settings.
+2. Enter a first name, click "Continue" twice, then "Skip this step", choose "With examples" and click "Open Career OS" to load sample data (applications, interviews, documents, housing comparison). These can be deleted later in Settings. (In French: "Continuer", "Passer cette étape", "Avec des exemples", "Ouvrir Career OS".)
 3. Browse "Aujourd'hui", "Candidatures", "Installation", "Documents", "CV".
 
 Optional AI assistant (disclosed in the description): it uses Anthropic's Claude Code, which is NOT bundled. If missing, the app shows an "Installer Claude Code" button that opens Windows Package Manager (winget install Anthropic.ClaudeCode) in a visible console, where the user accepts Anthropic's terms. The assistant also needs the user's own Claude API key or Claude subscription. Every other feature works without it; testing the assistant is not required. Each assistant answer has a "Signaler" (report) link.

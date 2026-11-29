@@ -12,6 +12,7 @@ import { useAction } from "@/hooks/use-action";
 import { runSearchAction } from "@/app/actions/discovery";
 import { formatRelativeInstant } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { StartHint, type StartState } from "./start-hint";
 
 export interface HubSearch {
   id: string;
@@ -30,7 +31,7 @@ export interface HubThread {
  * Home page, where everything starts: the chat bar in the middle (the same bar that sits at the bottom of every other
  * page), quick actions that open a ready-to-fill form in the conversation, the saved searches and recent chats.
  */
-export function HomeHub({ name, searches, threads, moveId }: { name: string | null; searches: HubSearch[]; threads: HubThread[]; moveId: string | null }) {
+export function HomeHub({ name, searches, threads, moveId, start = null }: { name: string | null; searches: HubSearch[]; threads: HubThread[]; moveId: string | null; start?: StartState | null }) {
   const t = useTranslations("home");
   const { showForm, openThread, focus, send, prefill, heroSlot } = useChat();
   const { open: openImport } = useQuickImport();
@@ -77,7 +78,13 @@ export function HomeHub({ name, searches, threads, moveId }: { name: string | nu
         ))}
       </div>
 
-      <div className="mt-12 grid gap-4 md:grid-cols-2">
+      {start && (
+        <div className="mt-10">
+          <StartHint state={start} />
+        </div>
+      )}
+
+      <div className={cn("grid gap-4 md:grid-cols-2", start ? "mt-4" : "mt-12")}>
         <SearchesCard searches={searches} onNew={() => showForm({ form: "search", domain: "JOBS" })} />
         <ThreadsCard threads={threads} onOpen={(id) => openThread(id)} onNew={() => focus()} />
       </div>
