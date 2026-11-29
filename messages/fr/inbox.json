@@ -109,6 +109,48 @@
       "completed": "Déjà connue : sa fiche a été complétée",
       "validateCompany": "Valider et ranger l’entreprise",
       "validateSchool": "Valider et ranger l’école"
+    },
+    "procedure": {
+      "title": "Démarche",
+      "description": "Un e-mail, un courrier ou un document reçu pour une démarche de ton installation : l’étape avance et le document est rangé.",
+      "none": "Aucune démarche en cours avec des étapes. Ajoute-les dans l’onglet Démarches de ton installation.",
+      "openMove": "Ouvrir les démarches de « {move} »",
+      "validate": "Valider et ranger",
+      "validateStep": "Valider l’étape {position} : {title}",
+      "question": "C’est pour une de tes démarches ?",
+      "found": "Ça concerne sans doute ta démarche « {procedure} »",
+      "move": "Installation : {move}",
+      "byAssistant": "trouvé par l’assistant",
+      "reason": {
+        "SAME_SITE": "même site officiel",
+        "KEYWORDS": "mots en commun : {words}",
+        "WAITING_STEP": "cette étape attend une réponse",
+        "CURRENT_STEP": "c’est l’étape en cours"
+      },
+      "effect": {
+        "COMPLETES": "Ce message semble valider l’étape.",
+        "WAITING": "Ce message confirme que ta demande est en cours de traitement.",
+        "REQUEST": "Ce message te demande quelque chose de plus : lis-le bien avant de valider."
+      },
+      "step": "Étape concernée",
+      "pick": "Choisir l’étape",
+      "stepOption": "Étape {position} : {title}",
+      "whatToDo": "Ce que ça change pour l’étape",
+      "markWaiting": "Noter qu’elle est en cours de traitement",
+      "keep": "Ne rien changer à l’étape",
+      "saveDocument": "Ranger ce document dans tes documents et le lier à l’étape",
+      "documentName": "Nom du document",
+      "addNote": "Garder une trace dans les notes de l’étape",
+      "noteEmail": "E-mail reçu le {date} : {subject}",
+      "noteFile": "Document reçu le {date} : {name}",
+      "noteOther": "Reçu le {date} : {title}",
+      "applied": "C’est rangé dans ta démarche",
+      "appliedNext": "Rangé. Prochaine étape : {title}",
+      "appliedDone": "Rangé. La démarche « {procedure} » est terminée",
+      "askAssistant": "Demander à l’assistant",
+      "asking": "L’assistant cherche l’étape concernée…",
+      "assistantNone": "L’assistant n’a pas trouvé d’étape qui corresponde.",
+      "noCandidate": "Aucune étape ne ressort. Si ce message concerne une démarche, choisis l’étape."
     }
   },
   "list": {
@@ -181,7 +223,8 @@
         "listing": "Voir le logement",
         "contact": "Voir le contact",
         "organization": "Voir la fiche",
-        "other": "Voir où c’est rangé"
+        "other": "Voir où c’est rangé",
+        "procedure_step": "Voir la démarche"
       },
       "done": "Ce contenu a été rangé."
     }

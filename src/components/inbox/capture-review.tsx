@@ -20,6 +20,7 @@ import {
   NotebookPen,
   RefreshCw,
   Sparkles,
+  Stamp,
   Trash2,
   TriangleAlert,
   UserPlus,
@@ -42,6 +43,7 @@ import { InboxKindBadge, InboxStatusBadge } from "./inbox-bits";
 import { PipelineSteps } from "./pipeline-steps";
 import { AttachToApplication, DestinationPicker, type DestinationContext, type DestinationKey, type InboxDestination, type MoveOption } from "./destinations";
 import { HousingDestination } from "./housing-destination";
+import { InboxProcedureStep } from "@/components/moves/inbox-procedure-step";
 import { ContactsDestination, OrganizationDestination } from "./people-destinations";
 import { CAPTURE_SOURCES, CONFIDENCES, INBOX_KINDS, INTERVIEW_KINDS, STAGE_CATEGORY_META, type InboxKind, type InterviewKind } from "@/lib/constants";
 import { coerceISODate, formatRelativeInstant, instantToZonedParts } from "@/lib/dates";
@@ -71,7 +73,7 @@ const INBOX_DESTINATIONS: InboxDestination[] = [
   {
     key: "timeline",
     icon: History,
-    suggested: (ctx) => ["EMAIL", "MESSAGE", "NOTE"].includes(kindOf(ctx)),
+    suggested: (ctx) => ["EMAIL", "MESSAGE", "NOTE"].includes(kindOf(ctx)) && !ctx.result?.procedureStep?.procedureId,
     render: (ctx) => {
       const { item, result, opportunities } = ctx;
       if (result?.communication && (result.kind === "EMAIL" || result.kind === "MESSAGE"))
@@ -81,6 +83,8 @@ const INBOX_DESTINATIONS: InboxDestination[] = [
     },
   },
   { key: "housing", icon: Home, suggested: (ctx) => kindOf(ctx) === "HOUSING", render: (ctx) => <HousingDestination {...ctx} /> },
+  // A step of an administrative procedure (letter, approval, card…): see components/moves/inbox-procedure-step.tsx.
+  { key: "procedure", icon: Stamp, suggested: (ctx) => !!ctx.result?.procedureStep?.procedureId, hidden: (ctx) => !ctx.moves.length, render: (ctx) => <InboxProcedureStep item={ctx.item} moves={ctx.moves} /> },
   { key: "contact", icon: Users, suggested: (ctx) => kindOf(ctx) === "CONTACT", render: (ctx) => <ContactsDestination {...ctx} /> },
   { key: "organization", icon: Building2, suggested: (ctx) => kindOf(ctx) === "ORGANIZATION", render: (ctx) => <OrganizationDestination {...ctx} /> },
 ];
@@ -239,7 +243,7 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
   );
 }
 
-const FILED_TYPES = ["opportunity", "listing", "contact", "organization"] as const;
+const FILED_TYPES = ["opportunity", "listing", "contact", "organization", "procedure_step"] as const;
 
 function pipelineHint(status: InboxItem["status"], analyzed: boolean, aiAvailable: boolean) {
   if (status === "CONVERTED") return "filed";

@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { contacts as contactsTable, housingListings, inboxItems, moves, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxItem } from "@/server/db/schema";
+import { contacts as contactsTable, housingListings, inboxItems, moves, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxExtras, type InboxItem } from "@/server/db/schema";
+import { snapshotBuffer, snapshotPath } from "@/server/storage";
 import { captureAnalysisLenientSchema, type CaptureAnalysis, type StoredCaptureResult } from "@/lib/capture-schema";
 import { CHANNELS, EVENT_TYPES, INTERVIEW_KINDS, ORG_KINDS, PRIORITIES, RELATIONSHIPS, familyOf, type InboxKind } from "@/lib/constants";
 import { opportunityContactRefSchema, opportunityInputSchema, contactInputSchema, organizationInputSchema, type OpportunityInput } from "@/lib/schemas";
@@ -15,6 +16,7 @@ import { aiStatus, generateStructured } from "@/server/ai";
 import { captureSystemPrompt, capturePrompt, captureTask } from "@/server/ai/prompts";
 import { verifyCaptureAnalysis } from "@/server/ai/verify";
 import { logAudit } from "./audit";
+import { activeProcedures, getStepContext } from "./procedures";
 import { getSettings } from "./settings";
 import { listStages } from "./stages";
 import { createOpportunity, changeStatus, updateOpportunity, getOpportunity } from "./opportunities";
@@ -28,6 +30,17 @@ import { markFollowUpDone, scheduleFollowUp } from "./followups";
 import { enqueueAnalysis } from "@/server/jobs";
 
 const ACTIVE_STATUSES = ["NEW", "QUEUED", "PROCESSING", "READY", "FAILED"] as const;
+
+/** Content-addressed copy of an imported file (null when it cannot be kept: the capture goes on without it). */
+async function keepCaptureFile(file: NonNullable<CaptureInput["file"]>): Promise<InboxExtras["file"]> {
+  try {
+    const { key } = await snapshotBuffer(file.buffer, file.fileName);
+    snapshotPath(key); // a key the store can serve back (odd extensions are refused)
+    return { snapshotKey: key, fileName: file.fileName, mimeType: file.mimeType ?? null, sizeBytes: file.buffer.byteLength };
+  } catch {
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Capture
@@ -44,6 +57,8 @@ export async function createCapture(input: CaptureInput, ctx: Ctx, options: { an
   if (existing) {
     return { item: existing, duplicate: true as const };
   }
+  // A copy of the imported file, so it can be filed in the documents later (a letter received for a procedure…).
+  if (input.file) built.extras.file = await keepCaptureFile(input.file);
   const [item] = await db
     .insert(inboxItems)
     .values({
@@ -145,7 +160,7 @@ export async function deleteInboxItem(id: string, ctx: Ctx) {
 
 export async function analysisContext() {
   const settings = await getSettings();
-  const [stages, tagRows, candidates, moveRows] = await Promise.all([
+  const [stages, tagRows, candidates, moveRows, openSteps] = await Promise.all([
     listStages(),
     db.select({ name: tagsTable.name }).from(tagsTable),
     db
@@ -162,6 +177,7 @@ export async function analysisContext() {
       .where(and(isNull(moves.deletedAt), isNull(moves.archivedAt)))
       .orderBy(desc(moves.updatedAt))
       .limit(30),
+    activeProcedures().then((list) => list.filter((p) => p.steps.length).slice(0, 20)),
   ]);
   return {
     settings,
@@ -171,6 +187,7 @@ export async function analysisContext() {
     existingTags: tagRows.map((t) => t.name),
     candidates,
     moves: moveRows,
+    procedureSteps: openSteps.flatMap((p) => p.steps.map((s, i) => ({ id: s.id, procedureId: p.id, procedure: p.title, position: i + 1, total: p.steps.length, title: s.title, status: s.status }))),
   };
 }
 
@@ -197,6 +214,7 @@ export async function runCaptureAnalysis(id: string) {
         stageKeys: ctx.stageKeys,
         candidates: ctx.candidates,
         moves: ctx.moves,
+        procedureSteps: ctx.procedureSteps,
         content,
         truncated: item.rawText.length > MAX_AI_CHARS || !!item.extras?.truncated,
       }),
@@ -209,6 +227,7 @@ export async function runCaptureAnalysis(id: string) {
       stageKeys: [...ctx.stageKeys.JOB, ...ctx.stageKeys.EDUCATION],
       sourceUrl: item.sourceUrl,
       moveIds: ctx.moves.map((m) => m.id),
+      procedureStepIds: new Map(ctx.procedureSteps.map((s) => [s.id, s.procedureId])),
     });
     const [row] = await db
       .update(inboxItems)
@@ -251,6 +270,7 @@ export async function submitAnalysis(id: string, raw: unknown, ctx: Ctx, meta: {
     stageKeys: [...c.stageKeys.JOB, ...c.stageKeys.EDUCATION],
     sourceUrl: item.sourceUrl,
     moveIds: c.moves.map((m) => m.id),
+    procedureStepIds: new Map(c.procedureSteps.map((s) => [s.id, s.procedureId])),
   });
   const [row] = await db
     .update(inboxItems)
@@ -433,6 +453,10 @@ export async function convertedTarget(item: Pick<InboxItem, "convertedType" | "c
     case "listing": {
       const [row] = await db.select({ moveId: housingListings.moveId }).from(housingListings).where(eq(housingListings.id, id));
       return row ? { type: "listing", href: `/moves/${row.moveId}?listing=${id}` } : null;
+    }
+    case "procedure_step": {
+      const step = await getStepContext(id).catch(() => null);
+      return step ? { type: "procedure_step", href: `/moves/${step.move.id}?tab=procedures&step=${id}` } : null;
     }
     default:
       // A note is kept on an opportunity, an organization or a contact: the id says which.

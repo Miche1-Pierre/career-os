@@ -109,6 +109,48 @@
       "completed": "Already known: its record was completed",
       "validateCompany": "Confirm and file the company",
       "validateSchool": "Confirm and file the school"
+    },
+    "procedure": {
+      "title": "Paperwork",
+      "description": "An e-mail, a letter or a document received for a procedure of your move: the step moves on and the document is filed.",
+      "none": "No procedure with steps under way. Add them in the Paperwork tab of your move.",
+      "openMove": "Open the paperwork of “{move}”",
+      "validate": "Confirm and file",
+      "validateStep": "Complete step {position}: {title}",
+      "question": "Is this for one of your procedures?",
+      "found": "This is probably about your procedure “{procedure}”",
+      "move": "Move: {move}",
+      "byAssistant": "found by the assistant",
+      "reason": {
+        "SAME_SITE": "same official site",
+        "KEYWORDS": "words in common: {words}",
+        "WAITING_STEP": "this step is waiting for a reply",
+        "CURRENT_STEP": "it's the current step"
+      },
+      "effect": {
+        "COMPLETES": "This message seems to complete the step.",
+        "WAITING": "This message confirms your request is being processed.",
+        "REQUEST": "This message asks you for something more: read it carefully before completing the step."
+      },
+      "step": "Step concerned",
+      "pick": "Choose the step",
+      "stepOption": "Step {position}: {title}",
+      "whatToDo": "What it changes for the step",
+      "markWaiting": "Note that it's being processed",
+      "keep": "Leave the step as it is",
+      "saveDocument": "Put this document in your documents and link it to the step",
+      "documentName": "Document name",
+      "addNote": "Keep a note of it on the step",
+      "noteEmail": "E-mail received on {date}: {subject}",
+      "noteFile": "Document received on {date}: {name}",
+      "noteOther": "Received on {date}: {title}",
+      "applied": "It's filed in your procedure",
+      "appliedNext": "Filed. Next step: {title}",
+      "appliedDone": "Filed. The procedure “{procedure}” is done",
+      "askAssistant": "Ask the assistant",
+      "asking": "The assistant is looking for the step…",
+      "assistantNone": "The assistant found no matching step.",
+      "noCandidate": "No step stands out. If this message is about a procedure, choose the step."
     }
   },
   "list": {
@@ -181,7 +223,8 @@
         "listing": "View the housing",
         "contact": "View the contact",
         "organization": "View the record",
-        "other": "See where it was filed"
+        "other": "See where it was filed",
+        "procedure_step": "View the procedure"
       },
       "done": "This was filed."
     }

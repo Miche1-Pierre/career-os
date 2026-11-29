@@ -35,7 +35,8 @@
     "upcoming": "Next 7 days",
     "waiting": "Waiting for a reply",
     "documents": "Missing documents",
-    "suggestions": "Suggestions"
+    "suggestions": "Suggestions",
+    "procedures": "Paperwork"
   },
   "move": {
     "chosen": "Chosen place: {title}",
@@ -46,7 +47,10 @@
     "noHousing": "No housing tracked yet",
     "countdown": "{days, plural, one {# day} other {# days}}",
     "dDay": "D-day",
-    "arrived": "Arrived"
+    "arrived": "Arrived",
+    "procedures": "{count, plural, one {# procedure under way} other {# procedures under way}}",
+    "proceduresWaiting": "{count} waiting for a reply",
+    "nextStep": "Next step: {title}"
   },
   "row": {
     "markDone": "Mark as done",
@@ -84,5 +88,12 @@
     "none": "No open tasks.",
     "added": "Task added",
     "done": "Task done"
+  },
+  "procedureStep": {
+    "next": "{procedure} · step {position} of {total}",
+    "waitingTitle": "Still no reply: {title}",
+    "waitingSub": "{procedure} · waiting for {days, plural, one {# day} other {# days}}",
+    "waitingSubExpected": "{procedure} · waiting for {days, plural, one {# day} other {# days}}, usually {expected, plural, one {# day} other {# days}}",
+    "more": "See {count, plural, one {# more step} other {# more steps}} in your paperwork"
   }
 }

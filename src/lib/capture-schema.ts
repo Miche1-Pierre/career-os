@@ -19,11 +19,12 @@ import {
   SALARY_PERIODS,
 } from "./constants";
 import { FURNISHED, HOUSING_TYPES } from "./relocation";
+import { STEP_MATCH_EFFECTS } from "./procedures";
 
 export const CAPTURE_KINDS = ["JOB_POSTING", "PROGRAM", "HOUSING", "EMAIL", "MESSAGE", "NOTE", "CONTACT", "ORGANIZATION", "OTHER"] as const;
 export type CaptureKind = (typeof CAPTURE_KINDS)[number];
 /** Parts of the analysis added in capture_analysis_v2: optional when an older client submits an analysis. */
-export const CAPTURE_V2_FIELDS = ["housing", "organization", "tips"] as const;
+export const CAPTURE_V2_FIELDS = ["housing", "organization", "tips", "procedureStep"] as const;
 export const COMMUNICATION_INTENTS = [
   "INTERVIEW_INVITATION",
   "INTERVIEW_CONFIRMATION",
@@ -200,6 +201,15 @@ function build(lenient: boolean) {
     description: str(),
   });
 
+  /** The step of an open administrative procedure the item is about (an acknowledgement, an approval, a card…). */
+  const procedureStep = obj({
+    stepId: str(),
+    effect: oneOf(STEP_MATCH_EFFECTS),
+    confidence: oneOf(CONFIDENCES),
+    evidence: str(),
+    documentLabel: str(),
+  });
+
   const contact = z.object({
     fullName: lenient ? z.string().catch("") : z.string(),
     role: str(),
@@ -223,6 +233,7 @@ function build(lenient: boolean) {
     housing,
     organization,
     contacts: arrayOf(contact),
+    procedureStep,
     tips: list(),
     warnings: list(),
   });
@@ -231,7 +242,7 @@ function build(lenient: boolean) {
 export const captureAnalysisStrictSchema = build(false);
 export const captureAnalysisLenientSchema = build(true);
 /** What an outside client (Claude via MCP, the REST API) may submit: the v2 parts can be left out. */
-export const captureAnalysisSubmitSchema = captureAnalysisStrictSchema.partial({ housing: true, organization: true, tips: true });
+export const captureAnalysisSubmitSchema = captureAnalysisStrictSchema.partial({ housing: true, organization: true, tips: true, procedureStep: true });
 export type CaptureAnalysis = z.infer<typeof captureAnalysisStrictSchema>;
 export type ExtractedOpportunity = NonNullable<CaptureAnalysis["opportunity"]>;
 export type ExtractedCommunication = NonNullable<CaptureAnalysis["communication"]>;
@@ -239,6 +250,7 @@ export type ExtractedNote = NonNullable<CaptureAnalysis["note"]>;
 export type ExtractedContact = CaptureAnalysis["contacts"][number];
 export type ExtractedHousing = NonNullable<CaptureAnalysis["housing"]>;
 export type ExtractedOrganization = NonNullable<CaptureAnalysis["organization"]>;
+export type ExtractedProcedureStep = NonNullable<CaptureAnalysis["procedureStep"]>;
 
 /** Stored result = analysis + verification flags added by the server. */
 export interface VerifiedFieldSource {
@@ -254,8 +266,10 @@ export interface VerifiedFieldSource {
  * Analyses stored before capture_analysis_v2 have no `housing`, `organization` or `tips`: readers treat them as
  * null / empty.
  */
-export type StoredCaptureResult = Omit<CaptureAnalysis, "fieldSources" | "housing" | "organization" | "tips"> & {
+export type StoredCaptureResult = Omit<CaptureAnalysis, "fieldSources" | "housing" | "organization" | "tips" | "procedureStep"> & {
   housing?: ExtractedHousing | null;
+  /** Checked against the open steps (and its procedure added); absent in analyses made before it existed. */
+  procedureStep?: (ExtractedProcedureStep & { procedureId?: string }) | null;
   organization?: ExtractedOrganization | null;
   tips?: string[];
   fieldSources: VerifiedFieldSource[];

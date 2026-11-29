@@ -18,7 +18,9 @@
           "title": "Faire établir une convention de stage",
           "detail": "Selon le portail officiel des entreprises néerlandaises, l'entreprise doit fournir une convention de stage (stageovereenkomst) qui précise les activités, les horaires et l'indemnité. Gardez aussi la convention signée avec votre école.",
           "officialUrl": "https://business.gov.nl/regulation/work-placement-interns/",
-          "requiredDocuments": ["Convention de stage signée"]
+          "requiredDocuments": ["Convention de stage signée"],
+          "outcome": "L'entreprise fournit une convention de stage (stageovereenkomst) qui précise les activités, les horaires et l'indemnité.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier qu'aucun permis de travail n'est nécessaire",
@@ -59,12 +61,16 @@
         {
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Ameli conseille de la demander au moins 15 jours avant le départ, sur votre compte ameli, au 36 46 ou auprès de votre caisse. Elle est valable 2 ans au maximum, sans dépasser la durée de vos droits.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "Une CEAM valable 2 ans au maximum, sans dépasser la durée des droits.",
+          "outcomeKinds": ["CARD"]
         },
         {
           "title": "Utiliser le certificat provisoire si le départ est proche",
           "detail": "Si vous partez dans moins de 15 jours, votre caisse vous délivre un certificat provisoire de remplacement valable 3 mois, qui s'utilise comme la CEAM.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "La caisse délivre un certificat provisoire de remplacement valable 3 mois, qui s'utilise comme la CEAM.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier que la CEAM convient à votre séjour",
@@ -91,7 +97,9 @@
           "title": "Obtenir un bail écrit",
           "detail": "Pour un bail daté du 1er juillet 2023 ou après, le contrat doit être écrit ; un accord oral doit être confirmé par écrit par le bailleur. Celui-ci doit aussi vous informer par écrit des différents types de bail et des protections associées.",
           "officialUrl": "https://www.government.nl/topics/housing/rented-housing/step-by-step-plan-for-tenants",
-          "requiredDocuments": ["Contrat de bail (huurcontract)"]
+          "requiredDocuments": ["Contrat de bail (huurcontract)"],
+          "outcome": "Un bail écrit, et une information écrite du bailleur sur les types de bail et les protections associées.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier le montant de la caution",
@@ -151,7 +159,9 @@
         {
           "title": "Prendre rendez-vous à la commune",
           "detail": "L'inscription se fait en personne, et dans la plupart des cas sur rendez-vous. Contactez la commune bien à l'avance, car les délais d'attente peuvent être longs, et demandez-lui la liste des documents à apporter.",
-          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/when-register"
+          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/when-register",
+          "outcome": "Un rendez-vous à la commune, et la liste des documents à apporter.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Apporter les pièces demandées",
@@ -161,12 +171,16 @@
             "Passeport ou carte d'identité en cours de validité",
             "Acte de naissance (original)",
             "Bail original, ou consentement de l'occupant principal avec la copie de sa pièce d'identité"
-          ]
+          ],
+          "outcome": "L'inscription au BRP, lors de laquelle le BSN est attribué.",
+          "outcomeKinds": ["NUMBER"]
         },
         {
           "title": "Récupérer votre BSN",
           "detail": "Le BSN vous est attribué lors de l'inscription au BRP. Il vous sert pour tous vos contacts avec l'administration néerlandaise, y compris pour les impôts.",
-          "officialUrl": "https://sdg.government.nl/government-services-in-the-netherlands/registering-with-the-municipality-in-the-netherlands"
+          "officialUrl": "https://sdg.government.nl/government-services-in-the-netherlands/registering-with-the-municipality-in-the-netherlands",
+          "outcome": "Le BSN, attribué lors de l'inscription au BRP, qui sert pour tous les contacts avec l'administration néerlandaise, impôts compris.",
+          "outcomeKinds": ["NUMBER"]
         }
       ]
     },
@@ -182,18 +196,23 @@
         {
           "title": "Choisir un guichet RNI et prendre rendez-vous",
           "detail": "Les ressortissants de l'UE peuvent choisir n'importe lequel des 19 guichets RNI, par exemple à Amsterdam, Rotterdam, La Haye, Utrecht ou Groningue. Le rendez-vous se prend directement auprès de la commune.",
-          "officialUrl": "https://www.netherlandsworldwide.nl/bsn/how-to-get"
+          "officialUrl": "https://www.netherlandsworldwide.nl/bsn/how-to-get",
+          "outcome": "Un rendez-vous au guichet RNI choisi, pris directement auprès de la commune.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Remplir le formulaire en ligne (facultatif)",
           "detail": "Pour gagner du temps, remplissez d'abord le formulaire RNI en ligne : vous recevez un QR code personnel à présenter au guichet.",
-          "officialUrl": "https://www.netherlandsworldwide.nl/non-residents-records-database/register"
+          "officialUrl": "https://www.netherlandsworldwide.nl/non-residents-records-database/register",
+          "outcome": "Un QR code personnel, à présenter au guichet."
         },
         {
           "title": "Se présenter en personne au guichet",
           "detail": "L'inscription se fait en personne pour vérifier votre identité. Vous repartez avec un récapitulatif de vos données dans le RNI et une lettre indiquant votre BSN.",
           "officialUrl": "https://www.netherlandsworldwide.nl/non-residents-records-database/register",
-          "requiredDocuments": ["Passeport ou carte d'identité en cours de validité"]
+          "requiredDocuments": ["Passeport ou carte d'identité en cours de validité"],
+          "outcome": "Un récapitulatif des données inscrites au RNI et une lettre indiquant le BSN, remis au guichet.",
+          "outcomeKinds": ["DOCUMENT", "NUMBER"]
         }
       ]
     },
@@ -219,7 +238,10 @@
         {
           "title": "Demander l'avis de la SVB en cas de doute",
           "detail": "Si la SVB constate que vous êtes assuré à la Wlz, vous devez souscrire une assurance santé néerlandaise. La demande se fait en ligne sur My SVB ou par formulaire papier, avec des justificatifs ; le traitement peut prendre jusqu'à 8 semaines. Si vous avez reçu une lettre du CAK, envoyez la demande immédiatement.",
-          "officialUrl": "https://www.svb.nl/en/the-wlz-scheme/assessment-of-your-wlz-insurance-position/apply-for-an-assessment-of-your-wlz-insurance-position"
+          "officialUrl": "https://www.svb.nl/en/the-wlz-scheme/assessment-of-your-wlz-insurance-position/apply-for-an-assessment-of-your-wlz-insurance-position",
+          "expectedDays": 56,
+          "outcome": "La SVB indique si la personne est assurée à la Wlz : si c'est le cas, l'assurance santé néerlandaise est obligatoire.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Souscrire l'assurance de base dans les 4 mois",
@@ -270,12 +292,15 @@
         {
           "title": "Faire la demande en ligne",
           "detail": "Il vous faut votre BSN, une adresse d'inscription dans une commune néerlandaise et un téléphone mobile. Retenez le nom d'utilisateur et le mot de passe choisis : ils servent à l'activation.",
-          "officialUrl": "https://www.digid.nl/en/apply-and-activate/apply-digid"
+          "officialUrl": "https://www.digid.nl/en/apply-and-activate/apply-digid",
+          "outcome": "Le code d'activation est envoyé par la poste à l'adresse enregistrée dans le BRP.",
+          "outcomeKinds": ["LETTER"]
         },
         {
           "title": "Activer DigiD avec le code reçu par courrier",
           "detail": "Le code d'activation est envoyé par la poste à votre adresse enregistrée dans le BRP. digid.nl annonce un délai de 3 jours ouvrables, et au maximum 5 jours ouvrables selon votre région.",
-          "officialUrl": "https://www.digid.nl/en/apply-and-activate/apply-digid"
+          "officialUrl": "https://www.digid.nl/en/apply-and-activate/apply-digid",
+          "expectedDays": 7
         },
         {
           "title": "Utiliser DigiD pour vos démarches",
@@ -312,7 +337,8 @@
         {
           "title": "Communiquer votre numéro de compte à la Belastingdienst",
           "detail": "L'administration fiscale a besoin de votre numéro de compte pour vous verser les remboursements d'impôt. Le formulaire existe en néerlandais seulement.",
-          "officialUrl": "https://www.belastingdienst.nl/wps/wcm/connect/en/individuals/content/immigration-checklist-what-do-i-need-to-know"
+          "officialUrl": "https://www.belastingdienst.nl/wps/wcm/connect/en/individuals/content/immigration-checklist-what-do-i-need-to-know",
+          "outcome": "La Belastingdienst peut verser les remboursements d'impôt sur ce compte."
         }
       ]
     },
@@ -405,7 +431,10 @@
         {
           "title": "Faire la demande avec votre employeur",
           "detail": "Remplissez le formulaire de demande avec votre employeur. La Belastingdienst répond dans les 8 semaines ; la décision vaut 5 ans au maximum, moins si vous avez déjà travaillé ou vécu aux Pays-Bas.",
-          "officialUrl": "https://www.belastingdienst.nl/wps/wcm/connect/en/individuals/content/coming-to-work-in-the-netherlands-30-percent-facility"
+          "officialUrl": "https://www.belastingdienst.nl/wps/wcm/connect/en/individuals/content/coming-to-work-in-the-netherlands-30-percent-facility",
+          "expectedDays": 56,
+          "outcome": "La Belastingdienst répond dans les 8 semaines : la décision vaut 5 ans au maximum, moins après un travail ou un séjour antérieur aux Pays-Bas.",
+          "outcomeKinds": ["DECISION"]
         }
       ]
     },
@@ -447,7 +476,9 @@
             "Carte nationale d'identité ou passeport français en cours de validité",
             "Justificatif de résidence aux Pays-Bas",
             "Photo d'identité récente"
-          ]
+          ],
+          "outcome": "Le consulat général de France à Amsterdam prend contact pour valider l'inscription, puis les attestations sont disponibles sur service-public.fr.",
+          "outcomeKinds": ["DECISION", "DOCUMENT"]
         },
         {
           "title": "Choisir où voter (facultatif)",
@@ -473,17 +504,22 @@
         {
           "title": "Déclarer votre départ à la commune",
           "detail": "La démarche se fait entre 5 jours avant le départ et le jour du départ. Elle varie selon les communes et se fait en personne si toutes les personnes de votre adresse ne partent pas avec vous.",
-          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/how-deregister-brp"
+          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/how-deregister-brp",
+          "outcome": "Les données passent au RNI et le BSN reste valable."
         },
         {
           "title": "Demander une preuve de radiation si besoin",
           "detail": "Une attestation internationale de radiation peut vous être utile pour vous inscrire ailleurs. Elle n'est délivrée que si la date de radiation est la même que la date de votre départ.",
-          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/how-deregister-brp"
+          "officialUrl": "https://www.netherlandsworldwide.nl/personal-records-database-brp/how-deregister-brp",
+          "outcome": "Une attestation internationale de radiation, délivrée seulement si la date de radiation est celle du départ.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Récupérer la caution",
           "detail": "En fin de bail, la caution doit en principe être rendue dans les 14 jours. Si vous devez encore de l'argent au bailleur, il peut le déduire mais doit rendre le reste dans les 30 jours.",
-          "officialUrl": "https://www.government.nl/topics/housing/rented-housing/step-by-step-plan-for-tenants"
+          "officialUrl": "https://www.government.nl/topics/housing/rented-housing/step-by-step-plan-for-tenants",
+          "expectedDays": 14,
+          "outcome": "La caution est rendue en principe dans les 14 jours, ou le reste dans les 30 jours après déduction des sommes dues."
         },
         {
           "title": "Résilier l'assurance santé néerlandaise",

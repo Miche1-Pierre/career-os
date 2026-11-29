@@ -1,23 +1,32 @@
 /**
  * Administrative procedures of an installation project (spec v2, P3): from versioned templates (FR → BE…), from a
- * Claude research on official sources (any country, marked "à vérifier"), or typed by hand. Steps are ticked; the
- * procedure status follows them.
+ * Claude research on official sources (any country, marked "à vérifier"), or typed by hand. Each step has its own
+ * status (to do, in progress, waiting for an answer, done, not needed), the documents it needs (linked to the library)
+ * and what it brings (an e-mail, a letter, a card…); the procedure status follows the steps.
  */
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/server/db";
 import { moves, opportunities, procedures, procedureSteps, type Procedure, type ProcedureStep } from "@/server/db/schema";
 import {
   countryCode,
+  isResolved,
+  keepLinksFor,
   OPEN_PROCEDURE_STATUSES,
   procedureInputSchema,
   procedurePatchSchema,
+  procedureProgress,
   proceduresFromResearch,
   proceduresFromTemplate,
+  procedureTodayEntries,
   statusFromSteps,
   stepInputSchema,
   stepPatchSchema,
+  stepStatusChange,
   templatesFor,
   type NewProcedure,
+  type NewStep,
+  type ProcedureStatus,
 } from "@/lib/procedures";
 import { parseOffer } from "@/lib/offer";
 import { CONTRACT_LABEL } from "@/lib/constants";
@@ -72,6 +81,15 @@ export async function procedureTemplatesFor(moveId: string) {
   };
 }
 
+function stepColumns(s: NewStep) {
+  return { title: s.title, detail: s.detail, officialUrl: s.officialUrl, requiredDocuments: s.requiredDocuments, expectedDays: s.expectedDays, outcome: s.outcome, outcomeKinds: [...new Set(s.outcomeKinds)] };
+}
+
+/** A step given by Claude (MCP) or typed by hand, with only the fields a new step takes. */
+function newStepFrom(s: z.infer<typeof stepInputSchema>): NewStep {
+  return { title: s.title, detail: s.detail ?? null, officialUrl: s.officialUrl ?? null, requiredDocuments: s.requiredDocuments ?? [], expectedDays: s.expectedDays ?? null, outcome: s.outcome ?? null, outcomeKinds: s.outcomeKinds ?? [] };
+}
+
 async function insertProcedures(moveId: string, list: (NewProcedure & { sources?: { label: string; url: string }[] })[], ctx: Ctx) {
   const existing = await db.select({ templateKey: procedures.templateKey, key: procedures.key, title: procedures.title }).from(procedures).where(and(eq(procedures.moveId, moveId), isNull(procedures.deletedAt)));
   const seen = new Set(existing.flatMap((e) => [e.templateKey && e.key ? `${e.templateKey}:${e.key}` : null, normalizeText(e.title)]).filter(Boolean) as string[]);
@@ -101,7 +119,7 @@ async function insertProcedures(moveId: string, list: (NewProcedure & { sources?
         position: ++position,
       })
       .returning();
-    if (p.steps.length) await db.insert(procedureSteps).values(p.steps.map((s, i) => ({ procedureId: row.id, position: i + 1, title: s.title, detail: s.detail, officialUrl: s.officialUrl, requiredDocuments: s.requiredDocuments })));
+    if (p.steps.length) await db.insert(procedureSteps).values(p.steps.map((s, i) => ({ procedureId: row.id, position: i + 1, ...stepColumns(s) })));
     created.push(row.id);
   }
   if (created.length) await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: `${created.length} démarche(s) ajoutée(s)` }, ctx);
@@ -200,7 +218,7 @@ export async function addProcedures(moveId: string, list: unknown[], ctx: Ctx, s
       source,
       checkedAt: source === "AI" ? new Date().toISOString().slice(0, 10) : null,
       sources,
-      steps: steps.map((s) => ({ title: s.title, detail: s.detail ?? null, officialUrl: s.officialUrl ?? null, requiredDocuments: s.requiredDocuments ?? [] })),
+      steps: steps.map(newStepFrom),
     } satisfies NewProcedure & { sources: { label: string; url: string }[] };
   });
   const created = await insertProcedures(moveId, parsed, ctx);
@@ -228,30 +246,84 @@ export async function deleteProcedure(id: string, ctx: Ctx) {
 async function syncStatus(procedureId: string) {
   const [p] = await db.select().from(procedures).where(eq(procedures.id, procedureId));
   if (!p) return;
-  const steps = await db.select({ done: procedureSteps.done }).from(procedureSteps).where(eq(procedureSteps.procedureId, procedureId));
+  const steps = await db.select({ status: procedureSteps.status, done: procedureSteps.done }).from(procedureSteps).where(eq(procedureSteps.procedureId, procedureId));
   const next = statusFromSteps(p.status, steps);
   if (next !== p.status) await db.update(procedures).set({ status: next }).where(eq(procedures.id, procedureId));
 }
 
+async function assertProcedure(procedureId: string) {
+  const [p] = await db.select().from(procedures).where(and(eq(procedures.id, procedureId), isNull(procedures.deletedAt)));
+  if (!p) throw notFound("Procedure");
+  return p;
+}
+
 export async function addStep(procedureId: string, raw: unknown) {
+  await assertProcedure(procedureId);
   const input = stepInputSchema.parse(raw);
   const [{ max }] = await db.select({ max: sql<number>`coalesce(max(${procedureSteps.position}), 0)::int` }).from(procedureSteps).where(eq(procedureSteps.procedureId, procedureId));
+  const status: ProcedureStatus = input.status ?? (input.done ? "DONE" : "TODO");
+  const change = stepStatusChange({ status: "TODO", waitingSince: null }, status, await todayForUser());
   const [row] = await db
     .insert(procedureSteps)
-    .values({ procedureId, position: max + 1, title: input.title, detail: input.detail ?? null, done: input.done ?? false, dueDate: input.dueDate ?? null, officialUrl: input.officialUrl ?? null, requiredDocuments: input.requiredDocuments ?? [], documentVersionIds: input.documentVersionIds ?? [] })
+    .values({
+      procedureId,
+      position: max + 1,
+      ...stepColumns(newStepFrom(input)),
+      ...change,
+      doneAt: change.done ? new Date() : null,
+      dueDate: input.dueDate ?? null,
+      documentVersionIds: input.documentVersionIds ?? [],
+      documentLinks: keepLinksFor(input.requiredDocuments ?? [], input.documentLinks ?? []),
+      receivedDocumentIds: input.receivedDocumentIds ?? [],
+      notes: input.notes ?? null,
+    })
     .returning();
   await syncStatus(procedureId);
   return row;
 }
 
+/**
+ * Changes a step. `status` moves it along (waiting day and `done` follow); the older `done` flag still works
+ * (true = done, false = back to do). Links to library documents are kept only for documents still required.
+ */
 export async function updateStep(stepId: string, raw: unknown) {
-  const patch = stepPatchSchema.parse(raw);
+  const { done, status, ...patch } = stepPatchSchema.parse(raw);
+  const [before] = await db.select().from(procedureSteps).where(eq(procedureSteps.id, stepId));
+  if (!before) throw notFound("Step");
   const values: Partial<typeof procedureSteps.$inferInsert> = { ...patch };
-  if (patch.done !== undefined) values.doneAt = patch.done ? new Date() : null;
+  if (patch.outcomeKinds) values.outcomeKinds = [...new Set(patch.outcomeKinds)];
+  const next: ProcedureStatus | undefined = status ?? (done === undefined ? undefined : done ? "DONE" : isResolved(before.status) ? "TODO" : before.status);
+  if (next && next !== before.status) {
+    Object.assign(values, stepStatusChange(before, next, await todayForUser()));
+    values.doneAt = isResolved(next) ? (isResolved(before.status) ? before.doneAt : new Date()) : null;
+  }
+  if (patch.requiredDocuments || patch.documentLinks) values.documentLinks = keepLinksFor(patch.requiredDocuments ?? before.requiredDocuments, patch.documentLinks ?? before.documentLinks);
   const [row] = await db.update(procedureSteps).set(values).where(eq(procedureSteps.id, stepId)).returning();
-  if (!row) throw notFound("Step");
   await syncStatus(row.procedureId);
   return row;
+}
+
+/** Puts the steps of a procedure in the given order (ids missing from the list keep their place after). */
+export async function reorderSteps(procedureId: string, stepIds: string[]) {
+  const steps = await db.select({ id: procedureSteps.id }).from(procedureSteps).where(eq(procedureSteps.procedureId, procedureId)).orderBy(asc(procedureSteps.position));
+  if (!steps.length) throw notFound("Procedure");
+  const known = new Set(steps.map((s) => s.id));
+  const order = [...new Set(stepIds.filter((id) => known.has(id))), ...steps.map((s) => s.id).filter((id) => !stepIds.includes(id))];
+  for (const [i, id] of order.entries()) await db.update(procedureSteps).set({ position: i + 1 }).where(eq(procedureSteps.id, id));
+  await syncStatus(procedureId);
+  return { order };
+}
+
+/** Moves a step one place up (-1) or down (+1). */
+export async function moveStep(stepId: string, direction: -1 | 1) {
+  const [step] = await db.select().from(procedureSteps).where(eq(procedureSteps.id, stepId));
+  if (!step) throw notFound("Step");
+  const ids = (await db.select({ id: procedureSteps.id }).from(procedureSteps).where(eq(procedureSteps.procedureId, step.procedureId)).orderBy(asc(procedureSteps.position))).map((s) => s.id);
+  const i = ids.indexOf(stepId);
+  const j = i + direction;
+  if (j < 0 || j >= ids.length) return { order: ids };
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return reorderSteps(step.procedureId, ids);
 }
 
 export async function deleteStep(stepId: string) {
@@ -261,12 +333,85 @@ export async function deleteStep(stepId: string) {
   return { deleted: true };
 }
 
-/** Open procedures with a due date, across active moves (for Today). */
+/** Step with its procedure and move (inbox, MCP). */
+export async function getStepContext(stepId: string) {
+  const [row] = await db
+    .select({ step: procedureSteps, procedure: procedures, move: { id: moves.id, title: moves.title } })
+    .from(procedureSteps)
+    .innerJoin(procedures, eq(procedures.id, procedureSteps.procedureId))
+    .innerJoin(moves, eq(moves.id, procedures.moveId))
+    .where(and(eq(procedureSteps.id, stepId), isNull(procedures.deletedAt), isNull(moves.deletedAt)));
+  if (!row) throw notFound("Step");
+  return row;
+}
+
+/** Adds a received document (library) to a step, once. */
+export async function addReceivedDocument(stepId: string, documentId: string) {
+  const { step } = await getStepContext(stepId);
+  if (step.receivedDocumentIds.includes(documentId)) return step;
+  return updateStep(stepId, { receivedDocumentIds: [...step.receivedDocumentIds, documentId].slice(-15) });
+}
+
+/** Appends a line to the notes of a step. */
+export async function appendStepNote(stepId: string, line: string) {
+  const { step } = await getStepContext(stepId);
+  const text = line.trim();
+  if (!text) return step;
+  return updateStep(stepId, { notes: [step.notes?.trim(), text].filter(Boolean).join("\n").slice(-10_000) });
+}
+
+export type ActiveProcedure = ProcedureView & { moveTitle: string };
+
+/**
+ * Open procedures of the moves still under way (not archived, not finished), with their steps: Today, the inbox.
+ * A move already "installé" keeps its paperwork (registration, bank…).
+ */
+export async function activeProcedures(): Promise<ActiveProcedure[]> {
+  const rows = await db
+    .select({ procedure: procedures, moveTitle: moves.title })
+    .from(procedures)
+    .innerJoin(moves, eq(moves.id, procedures.moveId))
+    .where(and(isNull(procedures.deletedAt), isNull(moves.deletedAt), isNull(moves.archivedAt), ne(moves.status, "DONE"), inArray(procedures.status, OPEN_PROCEDURE_STATUSES)))
+    .orderBy(asc(moves.createdAt), sql`${procedures.dueDate} asc nulls last`, asc(procedures.position), asc(procedures.createdAt));
+  if (!rows.length) return [];
+  const steps = await db.select().from(procedureSteps).where(inArray(procedureSteps.procedureId, rows.map((r) => r.procedure.id))).orderBy(asc(procedureSteps.position));
+  return rows.map(({ procedure: p, moveTitle }) => ({ ...p, moveTitle, steps: steps.filter((s) => s.procedureId === p.id), toCheck: p.source === "AI" && !p.verifiedAt }));
+}
+
+/** Today: the next step of each open procedure, and the steps waiting longer than expected for an answer. */
+export async function procedureStepsForToday(today: string) {
+  return procedureTodayEntries(await activeProcedures(), today);
+}
+
+/** Short "where it stands" of a procedure for Claude (MCP): current step, next one, waiting days. */
+export function progressForAssistant(p: ProcedureView, today: string) {
+  const progress = procedureProgress(p, today);
+  return {
+    state: progress.state,
+    stepsDone: progress.resolved,
+    stepsTotal: progress.total,
+    currentStep: progress.current ? { stepId: progress.current.step.id, position: progress.current.index + 1, title: progress.current.step.title, status: progress.current.status, waitingDays: progress.current.waitingDays, waitingTooLong: progress.current.waitingTooLong } : null,
+  };
+}
+
+/**
+ * Open procedures without steps that have a due date, across active moves (for Today). Procedures with steps show
+ * their next step instead (`procedureStepsForToday`).
+ */
 export async function dueProcedures(until: string) {
   return db
     .select({ procedure: procedures, moveTitle: moves.title })
     .from(procedures)
     .innerJoin(moves, eq(moves.id, procedures.moveId))
-    .where(and(isNull(procedures.deletedAt), isNull(moves.deletedAt), isNull(moves.archivedAt), inArray(procedures.status, OPEN_PROCEDURE_STATUSES), sql`${procedures.dueDate} is not null and ${procedures.dueDate} <= ${until}`))
+    .where(
+      and(
+        isNull(procedures.deletedAt),
+        isNull(moves.deletedAt),
+        isNull(moves.archivedAt),
+        inArray(procedures.status, OPEN_PROCEDURE_STATUSES),
+        sql`${procedures.dueDate} is not null and ${procedures.dueDate} <= ${until}`,
+        sql`not exists (select 1 from ${procedureSteps} where ${procedureSteps.procedureId} = ${procedures.id})`,
+      ),
+    )
     .orderBy(asc(procedures.dueDate));
 }

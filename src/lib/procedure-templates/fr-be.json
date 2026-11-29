@@ -17,7 +17,10 @@
         {
           "title": "Vérifier la validation du plan de formation",
           "detail": "Le plan de formation doit être validé par Bruxelles Formation (ou le VDAB pour un stage en néerlandais) avant le début du stage. La réponse arrive dans les 10 jours ouvrables suivant la réception d'un dossier complet.",
-          "officialUrl": "https://www.actiris.brussels/fr/employeurs/convention-d-immersion-professionnelle/"
+          "officialUrl": "https://www.actiris.brussels/fr/employeurs/convention-d-immersion-professionnelle/",
+          "expectedDays": 14,
+          "outcome": "Bruxelles Formation (ou le VDAB) répond dans les 10 jours ouvrables suivant la réception d'un dossier complet.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Contrôler la durée et l'indemnité",
@@ -49,12 +52,16 @@
         {
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Ameli conseille de la demander au moins 15 jours avant le départ, en ligne, au 36 46 ou en point d'accueil. Elle est valable 2 ans au maximum, sans dépasser la durée de vos droits.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "Une CEAM valable 2 ans au maximum, sans dépasser la durée des droits.",
+          "outcomeKinds": ["CARD"]
         },
         {
           "title": "Utiliser le certificat provisoire si le départ est proche",
           "detail": "Si vous partez dans moins de 15 jours, vous recevez un certificat provisoire de remplacement valable 3 mois.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "Un certificat provisoire de remplacement, valable 3 mois.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier que la CEAM convient à votre séjour",
@@ -116,7 +123,9 @@
         {
           "title": "Faire l'état des lieux d'entrée",
           "detail": "Ce document est obligatoire. Il se fait avant d'occuper le logement ou pendant le premier mois du bail.",
-          "officialUrl": "https://be.brussels/fr/logement/location/bail-dhabitation/etat-des-lieux"
+          "officialUrl": "https://be.brussels/fr/logement/location/bail-dhabitation/etat-des-lieux",
+          "outcome": "Un état des lieux d'entrée, document obligatoire.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier l'enregistrement du bail",
@@ -171,17 +180,23 @@
             "Preuve d'assurance maladie",
             "Photos d'identité récentes",
             "Contrat de travail, convention de stage ou preuve de moyens suffisants selon votre statut"
-          ]
+          ],
+          "outcome": "La commune remet une annexe 19 (demande d'attestation d'enregistrement).",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Être joignable pour le contrôle de résidence",
           "detail": "L'agent de quartier passe vérifier que vous habitez à l'adresse, parfois le soir ou le week-end. S'il ne vous rencontre jamais, un rapport négatif peut bloquer le dossier.",
-          "officialUrl": "https://www.commissioner.brussels/i-am-an-expat/residence-formalities-eu/more-than-90-days"
+          "officialUrl": "https://www.commissioner.brussels/i-am-an-expat/residence-formalities-eu/more-than-90-days",
+          "outcome": "L'agent de quartier vérifie la résidence à l'adresse : après un contrôle positif, une attestation provisoire (annexe 8 ter) est remise.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Retirer votre carte EU",
           "detail": "Après un contrôle positif, vous recevez une attestation provisoire (annexe 8 ter) puis la commune vous convoque pour commander la carte de séjour électronique EU, à retirer en personne.",
-          "officialUrl": "https://www.ixelles.be/site/686-Attestation-d-enregistrement-carte-EU"
+          "officialUrl": "https://www.ixelles.be/site/686-Attestation-d-enregistrement-carte-EU",
+          "outcome": "Une attestation provisoire (annexe 8 ter), puis une convocation pour commander la carte de séjour électronique EU, à retirer en personne.",
+          "outcomeKinds": ["DOCUMENT", "APPOINTMENT", "CARD"]
         },
         {
           "title": "Vous faire aider gratuitement si besoin",
@@ -255,7 +270,9 @@
         {
           "title": "Commander une carte MOBIB personnelle",
           "detail": "La carte coûte 6 € et reste valable 5 ans. La carte MOBIB basic, anonyme, ne permet de charger que des tickets.",
-          "officialUrl": "https://www.stib-mivb.be/acheter/tous-vos-deplacements-avec-la-carte-mobib"
+          "officialUrl": "https://www.stib-mivb.be/acheter/tous-vos-deplacements-avec-la-carte-mobib",
+          "outcome": "Une carte MOBIB personnelle, valable 5 ans.",
+          "outcomeKinds": ["CARD"]
         },
         {
           "title": "Choisir et charger votre abonnement",
@@ -281,7 +298,9 @@
             "Carte nationale d'identité ou passeport français",
             "Justificatif de résidence en Belgique (bail, facture récente)",
             "Photo d'identité de moins de 6 mois"
-          ]
+          ],
+          "outcome": "Le consulat général de France à Bruxelles valide ensuite l'inscription.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Choisir où voter (facultatif)",
@@ -339,12 +358,15 @@
           "title": "Déclarer votre départ à la commune",
           "detail": "Présentez-vous en personne au plus tard la veille du départ et rendez votre titre de séjour. La commune vous radie des registres de la population.",
           "officialUrl": "https://ibz.be/fr/single-digital-gateway/radiation-obligatoire-lors-du-depart-des-citoyens-de-lunion-et-des-membres",
-          "requiredDocuments": ["Carte de séjour EU"]
+          "requiredDocuments": ["Carte de séjour EU"],
+          "outcome": "La commune procède à la radiation des registres de la population."
         },
         {
           "title": "Récupérer la garantie locative",
           "detail": "Faites l'état des lieux de sortie avec le bailleur. La garantie et ses intérêts vous sont rendus dans les deux mois suivant votre départ si vous avez respecté vos obligations.",
-          "officialUrl": "https://be.brussels/fr/logement/location/bail-dhabitation/garantie-locative"
+          "officialUrl": "https://be.brussels/fr/logement/location/bail-dhabitation/garantie-locative",
+          "expectedDays": 60,
+          "outcome": "La garantie et ses intérêts sont rendus dans les deux mois suivant le départ, si les obligations ont été respectées."
         },
         {
           "title": "Rouvrir vos droits à l'Assurance Maladie au retour",

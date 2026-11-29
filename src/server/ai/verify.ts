@@ -88,6 +88,8 @@ export function verifyCaptureAnalysis(
     sourceUrl?: string | null;
     /** Installation projects the housing part may be matched to. */
     moveIds?: string[];
+    /** Open procedure steps (id → procedure id) the procedureStep part may point to. */
+    procedureStepIds?: Map<string, string>;
   },
 ): StoredCaptureResult {
   const source = normalizeForMatch(`${context.sourceText}\n${context.hints ? JSON.stringify(context.hints) : ""}`);
@@ -235,6 +237,15 @@ export function verifyCaptureAnalysis(
       linkedinUrl: c.linkedinUrl && /^https?:\/\//.test(c.linkedinUrl) ? c.linkedinUrl : null,
     }));
 
+  // A procedure step only when it is one of the open ones; a quote not found in the source is dropped.
+  const step = analysis.procedureStep;
+  const procedureId = step?.stepId ? context.procedureStepIds?.get(step.stepId) : undefined;
+  const quoted = !!step?.evidence && evidenceFound(step.evidence, source);
+  const procedureStep =
+    step && procedureId && step.effect
+      ? { ...step, procedureId, evidence: quoted ? step.evidence : null, confidence: quoted ? (step.confidence ?? "MEDIUM") : ("LOW" as const), documentLabel: step.documentLabel?.trim() || null }
+      : null;
+
   const unverified = [...byField.values()].filter((f) => !f.verified).length;
   if (unverified > 0) warnings.push(`${unverified} field${unverified > 1 ? "s" : ""} could not be verified against the source — review them.`);
 
@@ -246,6 +257,7 @@ export function verifyCaptureAnalysis(
     housing,
     organization,
     contacts,
+    procedureStep,
     tips: [...new Set((analysis.tips ?? []).map((t) => t.trim()).filter(Boolean))].slice(0, 8),
     fieldSources: [...byField.values()],
     warnings: [...new Set(warnings)],

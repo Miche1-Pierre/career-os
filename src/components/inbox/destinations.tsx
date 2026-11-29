@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
  * files the item. A new destination plugs in by adding its key here, its entry there, and its texts under
  * `inbox.destinations.<key>` in both languages.
  */
-export const DESTINATION_KEYS = ["application", "timeline", "housing", "contact", "organization"] as const;
+export const DESTINATION_KEYS = ["application", "timeline", "housing", "procedure", "contact", "organization"] as const;
 export type DestinationKey = (typeof DESTINATION_KEYS)[number];
 
 export interface MoveOption {
@@ -50,6 +50,8 @@ export interface InboxDestination {
   icon: LucideIcon;
   /** True when the analysis says the item belongs here (pre-selected, marked « Suggéré »). */
   suggested: (ctx: DestinationContext) => boolean;
+  /** True when the place makes no sense for this person (e.g. paperwork without any installation). */
+  hidden?: (ctx: DestinationContext) => boolean;
   render: (ctx: DestinationContext) => React.ReactNode;
 }
 
@@ -69,7 +71,7 @@ export function DestinationPicker({
     <section className="space-y-2">
       <h2 className="heading-sm text-foreground">{t("title")}</h2>
       <div role="radiogroup" aria-label={t("title")} className="flex flex-wrap gap-2">
-        {destinations.map((d) => {
+        {destinations.filter((d) => !d.hidden?.(ctx)).map((d) => {
           const active = value === d.key;
           const suggested = d.suggested(ctx);
           return (

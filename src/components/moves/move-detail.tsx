@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Sparkles, Stamp, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,14 +26,31 @@ import { HousingView } from "./housing-view";
 import { BudgetView } from "./budget-view";
 import { ProceduresView, type ProcedureTemplatesInfo } from "./procedures-view";
 import type { ProcedureView } from "@/server/services/procedures";
-import { OPEN_PROCEDURE_STATUSES } from "@/lib/procedures";
+import { moveProceduresOverview, OPEN_PROCEDURE_STATUSES } from "@/lib/procedures";
+import type { LibraryDocument } from "./procedure-stepper";
 import { ListingSheet } from "./listing-sheet";
 import { ListingFormDialog } from "./listing-form";
 import { MoveFormDialog } from "./move-form";
 import { savingsTone } from "./format";
 import { useMoney } from "./use-money";
 
-export function MoveDetail({ move, procedures, templates, initialTab, initialListing }: { move: MoveView; procedures: ProcedureView[]; templates: ProcedureTemplatesInfo; initialTab: string; initialListing: string | null }) {
+export function MoveDetail({
+  move,
+  procedures,
+  templates,
+  documents,
+  initialTab,
+  initialListing,
+  initialStep,
+}: {
+  move: MoveView;
+  procedures: ProcedureView[];
+  templates: ProcedureTemplatesInfo;
+  documents: LibraryDocument[];
+  initialTab: string;
+  initialListing: string | null;
+  initialStep?: string | null;
+}) {
   const t = useTranslations("moves");
   const tl = useTranslations("labels");
   const tc = useTranslations("common");
@@ -175,7 +192,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
           </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="pt-5">
-          <Overview move={move} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
+          <Overview move={move} procedures={procedures} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
         </TabsContent>
         <TabsContent value="housing" className="pt-5">
           <HousingView move={move} onOpenListing={openListing} onAdd={addListing} />
@@ -184,7 +201,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
           <BudgetView move={move} />
         </TabsContent>
         <TabsContent value="procedures" className="pt-5">
-          <ProceduresView moveId={move.id} country={move.country} procedures={procedures} templates={templates} />
+          <ProceduresView moveId={move.id} country={move.country} procedures={procedures} templates={templates} documents={documents} initialStepId={initialStep} />
         </TabsContent>
       </Tabs>
 
@@ -214,7 +231,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
   );
 }
 
-function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTab: (tab: string) => void; onOpenListing: (id: string) => void; onEdit: () => void }) {
+function Overview({ move, procedures, onTab, onOpenListing, onEdit }: { move: MoveView; procedures: ProcedureView[]; onTab: (tab: string) => void; onOpenListing: (id: string) => void; onEdit: () => void }) {
   const t = useTranslations("moves.overview");
   const { today, dateLocale } = useAppData();
   const { money, signedMoney } = useMoney();
@@ -245,6 +262,10 @@ function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTa
     if (l.status === "CONTACTED" && l.contactedAt && l.contactedAt <= addDays(today, -3))
       actions.push({ key: `f${l.id}`, icon: Home, title: t("followUpTitle", { title: l.title }), sub: t("followUpSub", { date: formatISODate(l.contactedAt, "dayMonth", dateLocale) }), onClick: () => onOpenListing(l.id) });
   }
+  // Paperwork: the next step to do, and the steps waiting longer than expected for a reply.
+  const paperwork = moveProceduresOverview(procedures, today);
+  if (paperwork.waitingTooLong) actions.push({ key: "proc-late", icon: Stamp, tone: "warning", title: t("procedureLate", { count: paperwork.waitingTooLong }), sub: t("procedureLateSub"), onClick: () => onTab("procedures") });
+  if (paperwork.next) actions.push({ key: "proc-next", icon: Stamp, tone: "info", title: t("procedureNext", { title: paperwork.next.step.title }), sub: paperwork.next.procedure.title, onClick: () => onTab("procedures") });
   const fresh = move.listings.filter((l) => l.status === "NEW");
   if (fresh.length)
     actions.push({

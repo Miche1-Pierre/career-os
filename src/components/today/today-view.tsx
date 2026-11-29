@@ -35,7 +35,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { formatISODate } from "@/lib/dates";
-import type { TodayData, TodayItem, TodayMove } from "@/server/services/today";
+import type { TodayData, TodayItem, TodayMove, TodayProcedureStep } from "@/server/services/today";
 import { PageContainer } from "@/components/app/page-header";
 import { DueBadge, StageBadge } from "@/components/app/badges";
 import { EmptyState } from "@/components/app/empty-state";
@@ -85,7 +85,7 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
     { key: "waiting", n: c.waiting, label: t("stats.waiting"), href: "#waiting", icon: Clock },
     { key: "inbox", n: c.inbox, label: t("stats.inbox"), href: "/inbox", icon: Inbox },
   ].filter((x) => x.n > 0);
-  const nothing = !data.overdue.length && !data.dueToday.length && !data.upcoming.length && !data.waiting.length && !data.missingDocuments.length && !data.suggestions.length && !data.moves.length;
+  const nothing = !data.overdue.length && !data.dueToday.length && !data.upcoming.length && !data.waiting.length && !data.missingDocuments.length && !data.procedures.length && !data.suggestions.length && !data.moves.length;
 
   return (
     <PageContainer>
@@ -128,6 +128,7 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
         <TodaySection id="upcoming" title={t("sections.upcoming")} items={data.upcoming} />
         <TodaySection id="waiting" title={t("sections.waiting")} items={data.waiting} compact />
         <TodaySection id="documents" title={t("sections.documents")} items={data.missingDocuments} compact />
+        <ProceduresSection items={data.procedures} />
       </div>
         </div>
         <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
@@ -150,6 +151,8 @@ function MoveCard({ move }: { move: TodayMove }) {
     !move.chosen && move.waitingReply ? t("waitingReply", { count: move.waitingReply }) : null,
     move.visitsPlanned ? t("visits", { count: move.visitsPlanned }) : null,
     !move.chosen && move.bestSavings !== null ? t("bestSavings", { amount: money(move.bestSavings) }) : null,
+    move.procedures?.open ? t("procedures", { count: move.procedures.open }) : null,
+    move.procedures?.waiting ? t("proceduresWaiting", { count: move.procedures.waiting }) : null,
   ].filter(Boolean);
   return (
     <Link href={`/moves/${move.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-background px-4 py-3.5 transition-colors hover:bg-muted-background">
@@ -159,6 +162,7 @@ function MoveCard({ move }: { move: TodayMove }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{move.title}</p>
         <p className="truncate text-xs text-muted-foreground">{facts.length ? facts.join(" · ") : t("noHousing")}</p>
+        {move.procedures?.next && <p className="truncate text-xs text-muted-foreground">{t("nextStep", { title: move.procedures.next.title })}</p>}
       </div>
       {d !== null && (
         <div className="shrink-0 text-right">
@@ -170,11 +174,47 @@ function MoveCard({ move }: { move: TodayMove }) {
   );
 }
 
-function TodaySection({ id, title, items, tone, empty, compact }: { id: string; title: string; items: TodayItem[]; tone?: "danger" | "warning"; empty?: string; compact?: boolean }) {
+/** Paperwork: the first next steps (waiting too long first); the others are one click away, in the move. */
+function ProceduresSection({ items }: { items: TodayItem[] }) {
+  const t = useTranslations("today");
+  const SHOWN = 5;
+  const moveIds = [...new Set(items.map((i) => (i.meta?.procedureStep as TodayProcedureStep | undefined)?.moveId).filter(Boolean))];
+  const more = items.length - SHOWN;
+  return (
+    <TodaySection id="procedures" title={t("sections.procedures")} items={items.slice(0, SHOWN)} count={items.length} compact>
+      {more > 0 && (
+        <Link href={moveIds.length === 1 ? `/moves/${moveIds[0]}?tab=procedures` : "/moves"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
+          {t("procedureStep.more", { count: more })}
+        </Link>
+      )}
+    </TodaySection>
+  );
+}
+
+function TodaySection({
+  id,
+  title,
+  items,
+  tone,
+  empty,
+  compact,
+  count,
+  children,
+}: {
+  id: string;
+  title: string;
+  items: TodayItem[];
+  tone?: "danger" | "warning";
+  empty?: string;
+  compact?: boolean;
+  /** When only some of the items are shown. */
+  count?: number;
+  children?: React.ReactNode;
+}) {
   if (!items.length && !empty) return null;
   return (
     <section id={id} className="scroll-mt-20 space-y-3">
-      <SectionHeader title={title} count={items.length} tone={tone === "danger" ? "warning" : undefined} />
+      <SectionHeader title={title} count={count ?? items.length} tone={tone === "danger" ? "warning" : undefined} />
       {items.length ? (
         <List tone={tone === "danger" ? "warning" : undefined}>
           {items.map((item) => (
@@ -184,6 +224,7 @@ function TodaySection({ id, title, items, tone, empty, compact }: { id: string; 
       ) : (
         <p className="copy-sm text-muted-foreground">{empty}</p>
       )}
+      {children}
     </section>
   );
 }
@@ -191,8 +232,19 @@ function TodaySection({ id, title, items, tone, empty, compact }: { id: string; 
 function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
   const t = useTranslations("today.row");
   const tc = useTranslations("common");
+  const tp = useTranslations("today.procedureStep");
   const Icon = KIND_ICON[item.kind];
   const { run, pending } = useAction();
+  // A step of an administrative procedure: the sentence is written here, in the interface language.
+  const step = item.kind === "PROCEDURE" ? (item.meta?.procedureStep as TodayProcedureStep | undefined) : undefined;
+  const title = step?.kind === "WAITING_TOO_LONG" ? tp("waitingTitle", { title: step.stepTitle }) : item.title;
+  const subtitle = !step
+    ? item.subtitle
+    : step.kind === "WAITING_TOO_LONG"
+      ? step.expectedDays
+        ? tp("waitingSubExpected", { procedure: step.procedureTitle, days: step.waitingDays ?? 0, expected: step.expectedDays })
+        : tp("waitingSub", { procedure: step.procedureTitle, days: step.waitingDays ?? 0 })
+      : tp("next", { procedure: step.procedureTitle, position: step.position, total: step.total });
   const [emailOpen, setEmailOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const opp = item.opportunity;
@@ -215,13 +267,13 @@ function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link href={href} className="truncate text-sm font-medium text-foreground hover:underline">
-            {item.title}
+            {title}
           </Link>
           {item.time && <span className="text-xs font-medium text-muted-foreground tabular-nums">{item.time}</span>}
           {!compact && <DueBadge date={item.date} time={item.time} />}
           {opp && !compact && item.kind !== "WAITING" && <StageBadge label={opp.stageLabel} category={opp.stageCategory} className="hidden sm:inline-flex" />}
         </div>
-        {item.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.subtitle}</p>}
+        {subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>}
       </div>
       {opp && (item.kind === "FOLLOW_UP" || item.kind === "WAITING") && emailOpen && (
         <EmailDialog opportunityId={opp.id} open={emailOpen} onOpenChange={setEmailOpen} onSent={() => done(() => followUpAction(opp.id, { action: "done", channel: "EMAIL" }), t("followUpLogged"))} />

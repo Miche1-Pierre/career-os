@@ -92,12 +92,16 @@
         {
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Ameli conseille de la demander au moins 15 jours avant le départ, en ligne, au 36 46 ou en point d'accueil. Elle est valable 2 ans au maximum, sans dépasser la durée de vos droits.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "Une CEAM valable 2 ans au maximum, sans dépasser la durée des droits.",
+          "outcomeKinds": ["CARD"]
         },
         {
           "title": "Utiliser le certificat provisoire si le départ est proche",
           "detail": "Si vous partez dans moins de 15 jours, votre caisse vous délivre un certificat provisoire de remplacement valable 3 mois.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "La caisse délivre un certificat provisoire de remplacement valable 3 mois.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier que la CEAM convient à votre séjour",
@@ -145,7 +149,9 @@
             "Copie de la carte d'identité ou du passeport valable",
             "Salarié : contrat de travail conforme au droit luxembourgeois, daté et signé par les 2 parties, ou promesse d'embauche datée et signée",
             "Inactif : justificatif de ressources suffisantes et d'une assurance maladie couvrant tous les risques au Luxembourg"
-          ]
+          ],
+          "outcome": "L'attestation d'enregistrement est remise immédiatement lors de la déclaration.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Stagiaire : vérifier votre catégorie avec la commune",
@@ -155,7 +161,9 @@
         {
           "title": "Recevoir l'attestation d'enregistrement",
           "detail": "Elle vous est remise immédiatement lors de la déclaration. Elle indique vos nom, prénoms et adresse, la date et le numéro de l'enregistrement, et sa durée de validité n'est pas limitée.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/immigration/vivre/non-luxembourg/immigration/union-euro/travail/sejour-travail.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/immigration/vivre/non-luxembourg/immigration/union-euro/travail/sejour-travail.html",
+          "outcome": "Une attestation d'enregistrement remise immédiatement, avec la date et le numéro de l'enregistrement, sans limite de validité.",
+          "outcomeKinds": ["DOCUMENT", "NUMBER"]
         },
         {
           "title": "Faire traduire les documents si besoin",
@@ -218,17 +226,23 @@
         {
           "title": "Vérifier la déclaration d'entrée faite par l'employeur",
           "detail": "C'est l'employeur qui déclare votre entrée au CCSS : les déclarations d'entrée et de sortie doivent parvenir au CCSS dans les 8 jours suivant l'événement.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/travail/conditions-travail/types-contrat-travail/declaration-ccss-amendes.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/travail/conditions-travail/types-contrat-travail/declaration-ccss-amendes.html",
+          "outcome": "Après la déclaration d'entrée, la carte de sécurité sociale est envoyée par la poste dans un délai de 3 semaines.",
+          "outcomeKinds": ["CARD", "LETTER"]
         },
         {
           "title": "Recevoir la carte de sécurité sociale",
           "detail": "Gratuite, elle est éditée lors de l'affiliation et envoyée par la poste à votre adresse de résidence officielle, dans un délai de 3 semaines après la déclaration d'entrée. Sa face européenne sert de carte européenne d'assurance maladie.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/sante/affiliation-securite-sociale/salarie-independant-famille/carte-securite-sociale-resident.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/sante/affiliation-securite-sociale/salarie-independant-famille/carte-securite-sociale-resident.html",
+          "expectedDays": 21,
+          "outcome": "Une carte de sécurité sociale gratuite, envoyée par la poste à l'adresse de résidence officielle, dont la face européenne sert de CEAM.",
+          "outcomeKinds": ["CARD", "LETTER"]
         },
         {
           "title": "Enregistrer votre compte bancaire auprès de la CNS",
           "detail": "Les remboursements se font par virement. Vos coordonnées bancaires s'enregistrent une fois via MyGuichet.lu (demande de changement de compte bancaire auprès d'une caisse de maladie).",
-          "officialUrl": "https://cns.public.lu/fr/assure/remboursements/demarches-frequentes/remboursement-en-pratique.html"
+          "officialUrl": "https://cns.public.lu/fr/assure/remboursements/demarches-frequentes/remboursement-en-pratique.html",
+          "outcome": "Les remboursements de la CNS se font par virement."
         },
         {
           "title": "Demander à votre médecin s'il utilise le PID",
@@ -260,7 +274,10 @@
         {
           "title": "Attendre l'émission automatique de la fiche",
           "detail": "Elle arrive en moyenne dans les 30 jours ouvrables qui suivent l'affiliation au CCSS. L'employeur en reçoit une version électronique de l'ACD.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/fiscalite/declaration-impot-decompte/fiche-retenue-impot/demander-modifier-fiche-impot.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/fiscalite/declaration-impot-decompte/fiche-retenue-impot/demander-modifier-fiche-impot.html",
+          "expectedDays": 42,
+          "outcome": "L'ACD émet la fiche de retenue d'impôt, en moyenne dans les 30 jours ouvrables après l'affiliation : l'employeur en reçoit une version électronique.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Relancer le bureau RTS si elle n'arrive pas",
@@ -270,7 +287,9 @@
         {
           "title": "Activer eDelivery sur MyGuichet.lu (facultatif)",
           "detail": "Abonnez-vous aux courriers de l'ACD pour recevoir la fiche dans votre espace privé. Seuls les documents envoyés après l'abonnement y sont disponibles.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/fiscalite/declaration-impot-decompte/fiche-retenue-impot/demander-modifier-fiche-impot.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/fiscalite/declaration-impot-decompte/fiche-retenue-impot/demander-modifier-fiche-impot.html",
+          "outcome": "Les courriers de l'ACD envoyés après l'abonnement, dont la fiche, arrivent dans l'espace privé MyGuichet.lu.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Régulariser l'année suivante si besoin",
@@ -338,7 +357,10 @@
           "title": "Demander un compte de paiement de base en cas de besoin",
           "detail": "Tout consommateur résidant légalement dans l'UE y a droit. La Banque et Caisse d'Épargne de l'État, la Banque Raiffeisen, BGL BNP Paribas et POST Luxembourg doivent le proposer. La banque accepte ou refuse au plus tard 10 jours ouvrables après réception d'une demande complète.",
           "officialUrl": "https://www.cssf.lu/fr/comptes-de-paiement/",
-          "requiredDocuments": ["Carte d'identité ou passeport"]
+          "requiredDocuments": ["Carte d'identité ou passeport"],
+          "expectedDays": 14,
+          "outcome": "La banque accepte ou refuse au plus tard 10 jours ouvrables après réception d'une demande complète.",
+          "outcomeKinds": ["DECISION"]
         }
       ]
     },
@@ -380,7 +402,9 @@
         {
           "title": "Suivre les démarches dans l'ordre",
           "detail": "Demande d'un numéro d'immatriculation si nécessaire, assurance responsabilité civile, paiement du timbre fiscal, dédouanement du véhicule (vignette 705), puis rendez-vous à la SNCA pour obtenir le certificat d'immatriculation.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/transport/transports-individuels/vehicule-motorise/immatriculer-vehicule/vehicule-demenagement-transfrontalier.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/transport/transports-individuels/vehicule-motorise/immatriculer-vehicule/vehicule-demenagement-transfrontalier.html",
+          "outcome": "Le certificat d'immatriculation, obtenu lors du rendez-vous à la SNCA.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier le contrôle technique",
@@ -411,7 +435,9 @@
             "Carte nationale d'identité ou passeport français",
             "Justificatif de résidence au Luxembourg",
             "Photo d'identité récente"
-          ]
+          ],
+          "outcome": "Le consulat de rattachement prend contact pour valider l'inscription.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Choisir où voter (facultatif)",
@@ -448,12 +474,15 @@
         {
           "title": "Récupérer la garantie locative",
           "detail": "Si l'état des lieux de sortie est conforme à celui d'entrée, la moitié de la garantie est rendue au plus tard un mois après la remise des clés, le solde après la régularisation des charges.",
-          "officialUrl": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html"
+          "officialUrl": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html",
+          "outcome": "Si l'état des lieux est conforme, la moitié de la garantie est rendue sous un mois après la remise des clés, le solde après régularisation des charges."
         },
         {
           "title": "Demander le document U1 si vous comptez toucher le chômage en France",
           "detail": "Demandez le document portable U1, qui récapitule vos périodes d'emploi, à l'institution compétente de votre ancien État d'emploi. France Travail en tient compte seulement si vous avez retravaillé en France ensuite.",
-          "officialUrl": "https://www.francetravail.fr/faq/candidat/ma-situation-change/travail-ou-recherche-demploi-a-l/retour-en-france/je-rentre-en-france-apres-avoir.html"
+          "officialUrl": "https://www.francetravail.fr/faq/candidat/ma-situation-change/travail-ou-recherche-demploi-a-l/retour-en-france/je-rentre-en-france-apres-avoir.html",
+          "outcome": "Le document portable U1, qui récapitule les périodes d'emploi.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Rouvrir vos droits à l'Assurance Maladie au retour",
