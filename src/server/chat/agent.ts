@@ -4,11 +4,12 @@
  * MCP server) and sends the results back, until the model gives its final answer.
  *
  * Limits: a maximum number of tool rounds, one deadline for the whole turn, tool results cut to a size the model can
- * read. Errors are plain French (AppError) so the chat can show them as they are.
+ * read. Errors are plain words in the user's language (AppError) so the chat can show them as they are.
  */
 import { AppError, type Ctx } from "@/server/context";
 import { executeTool, toolDefinitions, type ToolOutcome } from "@/server/mcp/registry";
 import type { AgentMessage, ChatModel, ToolSpec } from "@/server/ai/providers/types";
+import { serverT, type ServerT } from "@/server/i18n";
 import { readWebPageTool } from "./web-tools";
 
 export interface AgentTool extends ToolSpec {
@@ -69,6 +70,8 @@ export interface AgentRunOptions {
   timeoutMs?: number;
   /** Size of a tool result given back to the model. */
   maxToolResultChars?: number;
+  /** Texts shown in the chat (notes, errors); the user's language by default. */
+  t?: ServerT<"server.chat">;
 }
 
 export interface AgentRunResult {
@@ -78,8 +81,8 @@ export interface AgentRunResult {
   stopped: "done" | "max_steps";
 }
 
-export const MAX_STEPS_NOTE = "J'ai dû m'arrêter là : cette demande demande beaucoup d'étapes d'un coup. Dis-moi « continue » pour que je reprenne.";
-const TRUNCATED_NOTE = "\n… (résultat coupé : demande moins d'éléments à la fois, ou utilise un filtre)";
+/** Told to the model when a tool result is cut (instructions for the model, not shown to the user). */
+const TRUNCATED_NOTE = "\n… (résultat coupé : demande moins d'éléments à la fois, ou utilise un filtre)"; // i18n-ignore: for the model
 
 function truncate(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max)}${TRUNCATED_NOTE}` : text;
@@ -99,6 +102,7 @@ function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
 
 export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult> {
   const { model, system, tools, onEvent } = options;
+  const t = options.t ?? (await serverT("server.chat"));
   const maxSteps = options.maxSteps ?? (model.local ? 12 : 24);
   const timeoutMs = options.timeoutMs ?? 900_000;
   const maxChars = options.maxToolResultChars ?? (model.local ? 12_000 : 40_000);
@@ -122,8 +126,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
     onEvent({ type: "text", delta });
   };
   const fail = (error: unknown): never => {
-    if (options.signal?.aborted) throw new AppError("UNAVAILABLE", "Arrêté.");
-    if (deadline.aborted) throw new AppError("UNAVAILABLE", `La réponse a pris trop de temps (plus de ${Math.round(timeoutMs / 60_000)} minutes) : elle a été arrêtée.`);
+    if (options.signal?.aborted) throw new AppError("UNAVAILABLE", t("agent.stopped"));
+    if (deadline.aborted) throw new AppError("UNAVAILABLE", t("agent.timeout", { minutes: Math.max(1, Math.round(timeoutMs / 60_000)) }));
     throw error instanceof AppError ? error : new AppError("UNAVAILABLE", error instanceof Error ? error.message : String(error));
   };
 
@@ -136,17 +140,17 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
     }
     lastModel = turn.model ?? lastModel;
     for (const s of turn.serverTools ?? []) onEvent({ type: "tool", name: s.name, input: s.input });
-    if (turn.stop === "refusal") throw new AppError("UNAVAILABLE", "L'assistant a refusé de répondre à cette demande.");
+    if (turn.stop === "refusal") throw new AppError("UNAVAILABLE", t("agent.refused"));
     messages.push({ role: "assistant", content: turn.text, toolCalls: turn.toolCalls, raw: turn.raw });
 
     const pending = turn.stop === "pause" || turn.toolCalls.length > 0;
     if (!pending) {
-      if (turn.stop === "max_tokens") emitText("\n\n(Réponse coupée : elle était trop longue.)");
+      if (turn.stop === "max_tokens") emitText(`\n\n${t("agent.cutOff")}`);
       return { text, model: lastModel, steps: step, stopped: "done" };
     }
     if (step >= maxSteps) {
       afterTool = true;
-      emitText(MAX_STEPS_NOTE);
+      emitText(t("agent.maxSteps"));
       return { text, model: lastModel, steps: step, stopped: "max_steps" };
     }
     // Tools run one after the other: they write to the same records, in the order the model asked.

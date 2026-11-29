@@ -30,7 +30,7 @@ export async function readWebPage(url: string): Promise<ToolOutcome> {
       url: page.finalUrl,
       title,
       ...(loginWall ? { warning: "This page seems to require a login or blocks robots: tell the user and ask them to paste the text of the page." } : {}),
-      text: cut ? `${text.slice(0, MAX_CHARS)}\n… (page coupée)` : text,
+      text: cut ? `${text.slice(0, MAX_CHARS)}\n… (page coupée)` : text, // i18n-ignore: for the model
     };
     return { text: JSON.stringify(result, null, 1), structured: result, isError: false };
   } catch (error) {
@@ -38,6 +38,7 @@ export async function readWebPage(url: string): Promise<ToolOutcome> {
   }
 }
 
+// i18n-ignore-start: tool description for the model
 export const readWebPageTool = {
   name: "read_web_page",
   description:
@@ -45,3 +46,4 @@ export const readWebPageTool = {
   parameters: { type: "object", properties: { url: { type: "string", description: "Full address, starting with https://" } }, required: ["url"], additionalProperties: false },
   run: (args: Record<string, unknown>) => readWebPage(String(args.url ?? "")),
 };
+// i18n-ignore-end

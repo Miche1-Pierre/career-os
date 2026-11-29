@@ -7,7 +7,10 @@ import { gzipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import { createTestDb, useTempStorage } from "./helpers/db";
 import { USER } from "@/server/context";
 import * as s from "@/server/db/schema";
-import { guessKindFromPath, isSystemFile, isSupportedFile, suggestedNameFromPath, unsupportedReason } from "@/lib/document-guess";
+import { createTranslator } from "next-intl";
+import messagesFr from "../messages/fr/index";
+import messagesEn from "../messages/en/index";
+import { describeUnsupported, guessKindFromPath, isSystemFile, isSupportedFile, suggestedNameFromPath, unsupportedReason } from "@/lib/document-guess";
 import { importDocumentFile, listDocumentCards } from "@/server/services/documents";
 import { createBackup, exportAll, exportSheetsZip, importAll, importUpload, listBackups } from "@/server/services/data-transfer";
 import { getSettings, invalidateSettingsCache, patchSettingsSection } from "@/server/services/settings";
@@ -15,7 +18,7 @@ import { certificationSchema, profilePatchSchema, profileSchema } from "@/lib/sc
 import { handleMcpPayload } from "@/server/mcp/server";
 import { dispatch } from "@/server/api/router";
 import { canOpenLibraryFolder, isLoopbackHost, libraryLocation, openFolderCommand } from "@/server/open-folder";
-import { backupDateText, backupKindOf, backupLabel, backupScheduleText, restorableBackups } from "@/lib/backups";
+import { backupKindOf, restorableBackups } from "@/lib/backups";
 
 let db: Awaited<ReturnType<typeof createTestDb>>["db"];
 let root: string;
@@ -68,10 +71,16 @@ describe("guessing a document from its file name", () => {
   it("explains in plain words why a file is refused", () => {
     const max = 25 * 1048576;
     expect(unsupportedReason({ name: "cv.pdf", size: 1000 }, max)).toBeNull();
-    expect(unsupportedReason({ name: "setup.exe", size: 1000 }, max)).toMatch(/pas pris en charge/);
-    expect(unsupportedReason({ name: "README", size: 1000 }, max)).toMatch(/pas d'extension/);
-    expect(unsupportedReason({ name: "vide.pdf", size: 0 }, max)).toBe("Ce fichier est vide.");
-    expect(unsupportedReason({ name: "scan.pdf", size: max + 1 }, max)).toBe("Ce fichier est trop lourd (25 Mo au maximum).");
+    expect(unsupportedReason({ name: "setup.exe", size: 1000 }, max)).toBe("unsupportedType");
+    expect(unsupportedReason({ name: "README", size: 1000 }, max)).toBe("noExtension");
+    expect(unsupportedReason({ name: "vide.pdf", size: 0 }, max)).toBe("empty");
+    expect(unsupportedReason({ name: "scan.pdf", size: max + 1 }, max)).toBe("tooBig");
+    const fr = createTranslator({ locale: "fr", messages: messagesFr, namespace: "server.lib.documentGuess" });
+    const en = createTranslator({ locale: "en", messages: messagesEn as typeof messagesFr, namespace: "server.lib.documentGuess" });
+    expect(describeUnsupported({ name: "cv.pdf", size: 1000 }, max, fr)).toBeNull();
+    expect(describeUnsupported({ name: "vide.pdf", size: 0 }, max, fr)).toBe("Ce fichier est vide.");
+    expect(describeUnsupported({ name: "scan.pdf", size: max + 1 }, max, fr)).toBe("Ce fichier est trop lourd (25 Mo au maximum).");
+    expect(describeUnsupported({ name: "scan.pdf", size: max + 1 }, max, en)).toBe("This file is too large (25 MB at most).");
     expect(isSupportedFile("photo.JPEG")).toBe(true);
     expect(isSystemFile("desktop.ini")).toBe(true);
     expect(isSystemFile("Thumbs.db")).toBe(true);
@@ -244,19 +253,7 @@ describe("backups in plain words", () => {
     expect(backupKindOf("career-os-manual-20261128-140500.json.gz")).toBe("manual");
     expect(backupKindOf("career-os-pre-restore-20261128-140500.json.gz")).toBe("pre-restore");
     expect(backupKindOf("careeros-20261128.dump")).toBeNull();
-    expect(backupLabel("auto")).toBe("automatique");
-    expect(backupLabel("manual")).toBe("faite par toi");
-    expect(backupLabel("pre-restore")).toBe("avant une restauration");
-    expect(backupLabel("pre")).toBe("avant une restauration");
-    expect(restorableBackups([{ name: "a", size: 1, createdAt: "", kind: "auto" }, { name: "b.dump", size: 1, createdAt: "", kind: "pg_dump" }]).map((b) => b.name)).toEqual(["a"]);
-  });
-
-  it("describes the schedule and the date simply", () => {
-    expect(backupScheduleText(24)).toBe("Career OS sauvegarde automatiquement toutes tes données chaque jour.");
-    expect(backupScheduleText(12)).toBe("Career OS sauvegarde automatiquement toutes tes données toutes les 12 heures.");
-    expect(backupScheduleText(48)).toBe("Career OS sauvegarde automatiquement toutes tes données tous les 2 jours.");
-    expect(backupScheduleText(0)).toBe("Les sauvegardes automatiques sont désactivées sur cet ordinateur.");
-    expect(backupDateText("2026-11-28T13:05:00.000Z", "Europe/Paris")).toBe("28 novembre 2026 à 14:05");
+    expect(restorableBackups([{ name: "a", size: 1, createdAt: "", kind: "auto" }, { name: "b.dump", size: 1, createdAt: "", kind: "pg_dump" }, { name: "c", size: 1, createdAt: "", kind: "pre" }]).map((b) => b.name)).toEqual(["a", "c"]);
   });
 
   it("lists the files with a clean kind", async () => {

@@ -29,6 +29,7 @@ export function languageInstruction(outputLanguage: string) {
 // ---------------------------------------------------------------------------
 
 export function captureSystemPrompt(outputLanguage: string) {
+  // i18n-ignore: instructions for the model (the language it writes in is the parameter)
   return `You are the extraction engine of Career OS, a personal tracker for job applications, higher-education applications and the move that follows (housing, paperwork).
 You receive raw content captured by the user — a job posting, a university/school program page, a rental listing, an email, a LinkedIn or chat message, someone's contact details, a company or school presentation, or the user's own free notes — and you return ONLY data that follows the provided JSON schema. The user reviews your result before anything is saved.
 
@@ -179,6 +180,7 @@ export const commandResultSchema = z.object({
 export type CommandResult = z.infer<typeof commandResultSchema>;
 
 export function commandSystemPrompt(outputLanguage: string) {
+  // i18n-ignore: instructions for the model (the language it writes in is the parameter)
   return `You are the command interpreter of Career OS. The user types a short request in natural language (French or English).
 You receive a snapshot of the user's data (opportunities with ids, statuses, dates, documents, upcoming events) and today's date.
 
@@ -203,6 +205,7 @@ export const commandTask = {
 // contract_analysis_v1 — employment / internship contract review (descriptive, every point cites the contract)
 // ---------------------------------------------------------------------------
 
+// i18n-ignore-start: instructions for the model (the language it writes in is the parameter)
 export function contractSystemPrompt(outputLanguage: string) {
   return `You are the contract review module of Career OS. You read ONE employment, internship or training contract (or convention) that the user received, and you produce a DESCRIPTIVE review that helps the user understand it and prepare questions.
 You never tell the user to sign or not to sign. No verdicts.
@@ -223,6 +226,7 @@ ${REVIEW_ITEMS.map((i) => `    ${i.key} = ${i.label} (${i.hint})`).join("\n")}
 - caveats: limits of this review (scanned or partial text, annexes not provided, legal context not covered).
 - Write every free-text field in ${languageInstruction(outputLanguage)}. Keep quotes in the language of the contract.`;
 }
+// i18n-ignore-end
 
 export const contractTask = {
   task: "contract_analysis",
@@ -236,6 +240,7 @@ export const contractTask = {
 // ---------------------------------------------------------------------------
 
 export function proceduresResearchSystemPrompt(outputLanguage: string) {
+  // i18n-ignore: instructions for the model (the language it writes in is the parameter)
   return `You are the research module of Career OS. The user, a French citizen, is moving abroad for an internship or a job. You list the administrative procedures to plan for this move, using OFFICIAL sources only, and you return them as structured data.
 
 RULES

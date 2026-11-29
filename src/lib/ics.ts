@@ -2,11 +2,18 @@
  * iCalendar (.ics) files written by Career OS: the whole agenda (Calendar page) or a single event (one interview).
  * Pure and client-safe: the browser builds the file of a single event itself.
  */
+import type { Locale } from "@/i18n/locales";
 import { addDays, type ISODate } from "./dates";
 
 /** Name of the downloaded agenda file, and how it appears on Windows (extensions are hidden by default). */
-export const ICS_FILE_NAME = "career-os-agenda.ics";
-export const ICS_FILE_LABEL = "career-os-agenda";
+/** Name of the downloaded calendar file, without its extension, in the user's language (cited in the export steps). */
+export function icsFileLabel(locale: Locale): string {
+  return locale === "en" ? "career-os-calendar" : "career-os-agenda";
+}
+export const icsFileName = (locale: Locale) => `${icsFileLabel(locale)}.ics`;
+/** French names, kept for older callers. */
+export const ICS_FILE_NAME = icsFileName("fr");
+export const ICS_FILE_LABEL = icsFileLabel("fr");
 
 export interface IcsEvent {
   uid: string;

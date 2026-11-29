@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CalendarDays, ExternalLink, Footprints, Heart, House, MapPin, ShieldCheck, Star } from "lucide-react";
 import { getSharedMove, type SharedListing } from "@/server/services/shares";
-import type { Furnished } from "@/lib/relocation";
+import { fitIssueText, type Furnished } from "@/lib/relocation";
 import { formatISODate } from "@/lib/dates";
 import { DATE_LOCALE } from "@/i18n/locales";
 import { money, signedMoney, savingsTone } from "@/components/moves/format";
@@ -96,6 +96,7 @@ function ListingCard({ l, currency, showSavings }: { l: SharedListing; currency:
   const furnished = (f: Furnished) => (f === "YES" || f === "SEMI" || f === "NO" ? t(`furnished.${f}`) : null);
   const breakdown = l.allInclusive ? t("allInclusive") : l.rent !== null && l.charges !== null ? t("breakdown", { rent: money(l.rent, currency), charges: money(l.charges, currency) }) : null;
   const available = l.availableFrom ? t("availableFrom", { date: formatISODate(l.availableFrom, "medium", dateLocale) }) : l.availableText;
+  const ti = useTranslations("moves.issues");
   const shownIssues = l.issues.filter((i) => i.level === "ko" || i.level === "warn");
   return (
     <article className="surface-list break-inside-avoid space-y-3 rounded-2xl border border-border p-4">
@@ -163,8 +164,8 @@ function ListingCard({ l, currency, showSavings }: { l: SharedListing; currency:
       {shownIssues.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {shownIssues.map((i) => (
-            <Badge key={i.key + i.label} size="sm" variant={i.level === "ko" ? "destructive" : "outline"}>
-              {i.label}
+            <Badge key={i.key + i.level} size="sm" variant={i.level === "ko" ? "destructive" : "outline"}>
+              {fitIssueText(i, ti)}
             </Badge>
           ))}
         </div>

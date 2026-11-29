@@ -5,6 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AppError } from "@/server/context";
 import { explainClaudeError } from "../credentials";
+import { aiT, type AiT } from "../text";
 import { parseJsonLoose, type FetchLike } from "./http";
 import type { AgentMessage, ChatModel, ModelTurn, ProviderCall, ProviderResult, ToolCall, ToolSpec } from "./types";
 
@@ -34,23 +35,24 @@ function client(apiKey: string, timeoutMs: number, doFetch?: FetchLike) {
   return new Anthropic({ apiKey, maxRetries: 2, timeout: timeoutMs, ...(doFetch ? { fetch: doFetch as typeof fetch } : {}) });
 }
 
-/** Plain-French version of an Anthropic API error. */
-export function explainAnthropicError(error: unknown): AppError {
+/** Plain words (in the user's language) for an Anthropic API error. */
+export function explainAnthropicError(error: unknown, t: AiT): AppError {
   if (error instanceof AppError) return error;
-  if (error instanceof Anthropic.AuthenticationError) return new AppError("UNAVAILABLE", "Anthropic refuse ta clé Claude : vérifie qu'elle est complète et toujours active, puis colle-la à nouveau dans Paramètres → Assistant IA.");
-  if (error instanceof Anthropic.PermissionDeniedError) return new AppError("UNAVAILABLE", "Cette clé n'a pas accès à ce modèle Claude. Vérifie ton compte sur console.anthropic.com.");
-  if (error instanceof Anthropic.NotFoundError) return new AppError("UNAVAILABLE", "Ce modèle Claude n'est pas disponible avec ta clé : choisis-en un autre dans Paramètres → Assistant IA.");
-  if (error instanceof Anthropic.RateLimitError) return new AppError("UNAVAILABLE", "Claude est très sollicité ou ta limite est atteinte : réessaie dans une minute.");
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return new AppError("UNAVAILABLE", "Claude met trop de temps à répondre. Réessaie dans un instant.");
-  if (error instanceof Anthropic.APIUserAbortError) return new AppError("UNAVAILABLE", "Arrêté.");
-  if (error instanceof Anthropic.APIConnectionError) return new AppError("UNAVAILABLE", "Impossible de joindre Anthropic : vérifie ta connexion internet.");
+  const fail = (message: string) => new AppError("UNAVAILABLE", message);
+  if (error instanceof Anthropic.AuthenticationError) return fail(t("errors.anthropic.keyRefused"));
+  if (error instanceof Anthropic.PermissionDeniedError) return fail(t("errors.anthropic.noModelAccess"));
+  if (error instanceof Anthropic.NotFoundError) return fail(t("errors.anthropic.modelUnavailable"));
+  if (error instanceof Anthropic.RateLimitError) return fail(t("errors.anthropic.rateLimited"));
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return fail(t("errors.anthropic.timeout"));
+  if (error instanceof Anthropic.APIUserAbortError) return fail(t("errors.stopped"));
+  if (error instanceof Anthropic.APIConnectionError) return fail(t("errors.anthropic.unreachable"));
   if (error instanceof Anthropic.APIError) {
-    const explained = explainClaudeError(error.message);
-    if (explained !== error.message) return new AppError("UNAVAILABLE", explained);
-    if ((error.status ?? 0) >= 500) return new AppError("UNAVAILABLE", `Anthropic a un souci de son côté (erreur ${error.status}). Réessaie dans un instant.`);
-    return new AppError("UNAVAILABLE", `Anthropic a refusé la demande (erreur ${error.status}).`);
+    const explained = explainClaudeError(error.message, t);
+    if (explained !== error.message) return fail(explained);
+    const status = String(error.status ?? "?");
+    return fail((error.status ?? 0) >= 500 ? t("errors.anthropic.serverError", { status }) : t("errors.anthropic.refused", { status }));
   }
-  return new AppError("UNAVAILABLE", error instanceof Error ? error.message : String(error));
+  return fail(error instanceof Error ? error.message : String(error));
 }
 
 /** A one-token call: proves the key is accepted and that the account has credit (listing models would not show that). */
@@ -58,7 +60,7 @@ export async function checkAnthropicAccess(apiKey: string, doFetch?: FetchLike) 
   try {
     await client(apiKey, 20_000, doFetch).messages.create({ model: CHECK_MODEL, max_tokens: 16, messages: [{ role: "user", content: "ok" }] });
   } catch (error) {
-    throw explainAnthropicError(error);
+    throw explainAnthropicError(error, await aiT());
   }
 }
 
@@ -67,6 +69,7 @@ export async function checkAnthropicAccess(apiKey: string, doFetch?: FetchLike) 
 // ---------------------------------------------------------------------------
 
 export async function anthropicGenerate(apiKey: string, input: ProviderCall, options: { fetch?: FetchLike } = {}): Promise<ProviderResult> {
+  const t = await aiT();
   const api = client(apiKey, input.timeoutMs, options.fetch);
   const model = anthropicModelId(input.model);
   const effort = input.effort ? { effort: input.effort as "low" | "medium" | "high" | "xhigh" | "max" } : {};
@@ -92,7 +95,7 @@ ${JSON.stringify(input.jsonSchema)}`;
       if (response.stop_reason !== "pause_turn") return response;
       messages.push({ role: "assistant", content: response.content as Anthropic.Beta.BetaContentBlockParam[] });
     }
-    throw new AppError("UNAVAILABLE", "La recherche de Claude a pris trop d'étapes. Réessaie avec une demande plus précise.");
+    throw new AppError("UNAVAILABLE", t("errors.anthropic.tooManySteps"));
   };
   try {
     let response: Anthropic.Beta.BetaMessage;
@@ -103,15 +106,15 @@ ${JSON.stringify(input.jsonSchema)}`;
       if (!(input.webTools && error instanceof Anthropic.BadRequestError)) throw error;
       response = await run(false);
     }
-    if (response.stop_reason === "refusal") throw new AppError("UNAVAILABLE", "Claude a refusé cette demande.");
-    if (response.stop_reason === "max_tokens") throw new AppError("UNAVAILABLE", "La réponse de Claude a été coupée (trop longue). Réessaie avec moins de contenu.");
+    if (response.stop_reason === "refusal") throw new AppError("UNAVAILABLE", t("errors.anthropic.refusal"));
+    if (response.stop_reason === "max_tokens") throw new AppError("UNAVAILABLE", t("errors.anthropic.cutOff"));
     const text = response.content
       .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
       .map((b) => b.text)
       .join("");
-    return { value: parseJsonLoose(text), model: response.model, costUsd: null };
+    return { value: parseJsonLoose(text, t), model: response.model, costUsd: null };
   } catch (error) {
-    throw explainAnthropicError(error);
+    throw explainAnthropicError(error, t);
   }
 }
 
@@ -190,7 +193,7 @@ export function anthropicChatModel(cfg: { apiKey: string; model: string; effort?
           model: message.model,
         };
       } catch (error) {
-        throw explainAnthropicError(error);
+        throw explainAnthropicError(error, await aiT());
       }
     },
   };

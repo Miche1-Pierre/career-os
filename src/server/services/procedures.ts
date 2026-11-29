@@ -42,6 +42,7 @@ import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { trustedSourcesFor } from "./trusted-sources";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 export type ProcedureView = Procedure & { steps: ProcedureStep[]; toCheck: boolean };
 
@@ -199,7 +200,7 @@ export async function researchProcedures(moveId: string, ctx: Ctx, options: { ag
     .filter(Boolean)
     .join("\n\n");
   const agent = options.agent ?? generateStructured;
-  const { data } = await agent({ ...proceduresResearchTask, system: proceduresResearchSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true });
+  const { data } = await agent({ ...proceduresResearchTask, system: proceduresResearchSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 900_000, webTools: true });
   const today = new Date().toISOString().slice(0, 10);
   const { procedures: list, used } = labelTrustedSources(proceduresFromResearch(data, move, today), trusted);
   const created = await insertProcedures(moveId, list, ctx);

@@ -1,14 +1,21 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropicKey, apiKeyState, checkAnthropicKey, claudeKeyEnv, keyHint, normalizeApiKey, removeAnthropicKey, saveAnthropicKey, storedAnthropicKey } from "@/server/ai/credentials";
 import { currentProvider } from "@/server/ai";
+import { aiT, type AiT } from "@/server/ai/text";
+
+vi.mock("@/server/i18n", async (importOriginal) => (await import("./helpers/locale")).frenchByDefault(importOriginal));
 
 const KEY = "sk-ant-api03-" + "a".repeat(40) + "WXYZ";
 const saved = { ...process.env };
 let dir = "";
+let t: AiT;
+beforeAll(async () => {
+  t = await aiT("fr");
+});
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "career-os-key-"));
@@ -24,11 +31,11 @@ const ok = async () => {};
 
 describe("Claude API key pasted in the app", () => {
   it("cleans what people paste and rejects what is not a key", () => {
-    expect(normalizeApiKey(`  "${KEY}"  `)).toBe(KEY);
-    expect(normalizeApiKey(`ANTHROPIC_API_KEY=${KEY}`)).toBe(KEY);
-    expect(normalizeApiKey(`${KEY.slice(0, 20)}\n${KEY.slice(20)}`)).toBe(KEY);
-    expect(() => normalizeApiKey("sk-proj-abcdef")).toThrow(/sk-ant-/);
-    expect(() => normalizeApiKey("")).toThrow();
+    expect(normalizeApiKey(`  "${KEY}"  `, t)).toBe(KEY);
+    expect(normalizeApiKey(`ANTHROPIC_API_KEY=${KEY}`, t)).toBe(KEY);
+    expect(normalizeApiKey(`${KEY.slice(0, 20)}\n${KEY.slice(20)}`, t)).toBe(KEY);
+    expect(() => normalizeApiKey("sk-proj-abcdef", t)).toThrow(/sk-ant-/);
+    expect(() => normalizeApiKey("", t)).toThrow();
     expect(keyHint(KEY)).toBe("sk-ant-…WXYZ");
   });
 
@@ -81,10 +88,10 @@ describe("Claude API key pasted in the app", () => {
 describe("Claude errors in plain French", () => {
   it("explains key and credit problems, and leaves other messages alone", async () => {
     const { explainClaudeError } = await import("@/server/ai/credentials");
-    expect(explainClaudeError("Invalid API key · Fix external API key")).toMatch(/Remplace-la dans Paramètres → Assistant IA/);
-    expect(explainClaudeError("400 invalid_request_error: Your credit balance is too low to access the Anthropic API")).toMatch(/Plus de crédit/);
-    expect(explainClaudeError("API Error: 529 overloaded")).toMatch(/très sollicité/);
-    expect(explainClaudeError("Timeout after 600000 ms")).toBe("Timeout after 600000 ms");
+    expect(explainClaudeError("Invalid API key · Fix external API key", t)).toMatch(/Remplace-la dans Paramètres → Assistant IA/);
+    expect(explainClaudeError("400 invalid_request_error: Your credit balance is too low to access the Anthropic API", t)).toMatch(/Plus de crédit/);
+    expect(explainClaudeError("API Error: 529 overloaded", t)).toMatch(/très sollicité/);
+    expect(explainClaudeError("Timeout after 600000 ms", t)).toBe("Timeout after 600000 ms");
   });
 });
 

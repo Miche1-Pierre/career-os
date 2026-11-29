@@ -12,6 +12,7 @@ import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { getOpportunity } from "./opportunities";
 import { listStages } from "./stages";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 export async function analyzeOpportunity(id: string, ctx: Ctx) {
   const opp = await getOpportunity(id);
@@ -39,7 +40,7 @@ export async function analyzeOpportunity(id: string, ctx: Ctx) {
     `USER PROFILE:\n${JSON.stringify(settings.profile, null, 1)}`,
     `USER DOCUMENTS: ${docs.map((d) => `${d.name} (${d.kind})`).join("; ") || "(none)"}`,
   ].join("\n\n");
-  const { data, meta } = await generateStructured({ ...matchingTask, system: matchingSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 240_000 });
+  const { data, meta } = await generateStructured({ ...matchingTask, system: matchingSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 240_000 });
   return saveAnalysis(id, data, ctx, { model: meta.model, by: "AI" });
 }
 
@@ -110,7 +111,7 @@ export async function interpretCommand(text: string): Promise<CommandResult & { 
   const settings = await getSettings();
   const snapshot = await commandSnapshot();
   const prompt = `TODAY: ${snapshot.today} (${snapshot.timezone})\n\nSNAPSHOT:\n${JSON.stringify(snapshot)}\n\nUSER REQUEST:\n<request>${text.slice(0, 2000)}</request>`;
-  const { data, meta } = await generateStructured({ ...commandTask, system: commandSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 120_000 });
+  const { data, meta } = await generateStructured({ ...commandTask, system: commandSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 120_000 });
   const ids = new Set(snapshot.opportunities.map((o) => o.id));
   return {
     ...data,

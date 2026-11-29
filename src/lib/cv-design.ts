@@ -453,14 +453,21 @@ export function designText(design: CvDesign): string {
   return design.pages.flatMap((p) => p.elements.flatMap((e) => (e.type === "text" ? [plainText(e.text)] : []))).join("\n");
 }
 
+/** A change of Claude's left out: a new text, or an edit of the text starting with `excerpt`, with numbers found nowhere in the CV. */
+export interface RefusedOp {
+  kind: "add" | "text";
+  excerpt: string | null;
+  numbers: string[];
+}
+
 /**
  * Applies Claude's operations. A text that brings a number found neither in the CV nor in the profile is refused
  * (« never invent data »); unknown ids are skipped. Pure.
  */
-export function applyOps(design: CvDesign, ops: DesignOp[], knownText: string): { design: CvDesign; applied: number; refused: string[] } {
+export function applyOps(design: CvDesign, ops: DesignOp[], knownText: string): { design: CvDesign; applied: number; refused: RefusedOp[] } {
   let next = design;
   let applied = 0;
-  const refused: string[] = [];
+  const refused: RefusedOp[] = [];
   const known = `${designText(design)}\n${knownText}`;
   for (const op of ops) {
     if (op.op === "add") {
@@ -469,7 +476,7 @@ export function applyOps(design: CvDesign, ops: DesignOp[], knownText: string): 
       if (parsed.data.type === "text") {
         const bad = unknownNumbers(parsed.data.text, known);
         if (bad.length) {
-          refused.push(`ajout refusé : chiffres absents de ton CV (${bad.join(", ")})`);
+          refused.push({ kind: "add", excerpt: null, numbers: bad });
           continue;
         }
       }
@@ -487,7 +494,7 @@ export function applyOps(design: CvDesign, ops: DesignOp[], knownText: string): 
       if (at.el.type !== "text") continue;
       const bad = unknownNumbers(op.text, known);
       if (bad.length) {
-        refused.push(`« ${plainText(at.el.text).slice(0, 40)}… » : chiffres absents de ton CV (${bad.join(", ")})`);
+        refused.push({ kind: "text", excerpt: plainText(at.el.text).slice(0, 40), numbers: bad });
         continue;
       }
       next = updateElements(next, [op.id], (el) => ({ ...el, text: op.text }) as DesignElement);

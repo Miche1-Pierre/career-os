@@ -11,8 +11,9 @@
  * Heuristic, on the TypeScript syntax tree: JSX text, user-facing JSX attributes (placeholder, title, aria-label,
  * label, description, tooltip, alt, hint…), toast messages and `success`/`error` options. Technical strings (class
  * names, URLs, keys) are ignored. A line can be silenced with an `// i18n-ignore` comment on it or just above it; a
- * data file holding the text of every language side by side (demo content, seeded suggestions) with a line
- * `// i18n-ignore-file`.
+ * block (a French data table kept as the fallback or as one language's content) between `// i18n-ignore-start: <why>`
+ * and `// i18n-ignore-end`; a data file holding the text of every language side by side (demo content, seeded
+ * suggestions) with a line `// i18n-ignore-file`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -46,7 +47,13 @@ for (const file of files) {
   const text = fs.readFileSync(file, "utf8");
   if (/^\s*\/\/ i18n-ignore-file\b/m.test(text)) continue;
   const lines = text.split(/\r?\n/);
-  const ignored = (line) => /i18n-ignore/.test(lines[line] ?? "") || /i18n-ignore/.test(lines[line - 1] ?? "");
+  const inBlock = [];
+  for (let i = 0, on = false; i < lines.length; i++) {
+    if (/i18n-ignore-start/.test(lines[i])) on = true;
+    inBlock[i] = on;
+    if (/i18n-ignore-end/.test(lines[i])) on = false;
+  }
+  const ignored = (line) => inBlock[line] || /i18n-ignore/.test(lines[line] ?? "") || /i18n-ignore/.test(lines[line - 1] ?? "");
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const report = (node, value) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;

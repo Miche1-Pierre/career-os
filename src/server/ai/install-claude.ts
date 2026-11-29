@@ -6,6 +6,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { inDocker, openConsoleWindow } from "./runtime";
+import { aiT } from "./text";
 
 export type InstallableCli = "claude-code" | "codex";
 
@@ -40,13 +41,13 @@ function wingetAvailable(): boolean {
 }
 
 /** Opens the install window; false when winget is missing (the caller then shows the publisher's install page). */
-export function startCliInstall(cli: InstallableCli): boolean {
+export async function startCliInstall(cli: InstallableCli): Promise<boolean> {
   if (!cliInstallOffered() || !wingetAvailable()) return false;
   const { wingetId, name } = CLI[cli];
-  const done = `${name} est installé. Tu peux fermer cette fenêtre et revenir dans Career OS.`;
-  return openConsoleWindow(`Installer ${name}`, `winget install --id ${wingetId} --exact --source winget`, done);
+  const t = await aiT();
+  return openConsoleWindow(t("window.install", { name }), `winget install --id ${wingetId} --exact --source winget`, t("window.installDone", { name }));
 }
 
-export function startClaudeCodeInstall(): boolean {
+export function startClaudeCodeInstall(): Promise<boolean> {
   return startCliInstall("claude-code");
 }

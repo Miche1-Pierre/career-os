@@ -47,7 +47,7 @@ describe("accent palette", () => {
     for (const a of ACCENTS) for (const step of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const) expect(() => color(a, step)).not.toThrow();
   });
 
-  it.each(ACCENTS.map((a) => [a.label, a] as const))("%s stays legible in light and dark mode", (_label, a) => {
+  it.each(ACCENTS.map((a) => [a.key, a] as const))("%s stays legible in light and dark mode", (_label, a) => {
     // Normal: the filled button keeps Sparkle's look (≥ 3:1, large/bold UI text), chips and links are readable.
     const light = accentRamp(a, { dark: false, highContrast: false });
     const [from, to] = accentSolid(a, { dark: false, highContrast: false });
@@ -63,7 +63,7 @@ describe("accent palette", () => {
     expect(contrastRatio(color(a, dark[500]), darkBackground)).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(ACCENTS.map((a) => [a.label, a] as const))("%s reaches WCAG AA (4.5:1) in high contrast", (_label, a) => {
+  it.each(ACCENTS.map((a) => [a.key, a] as const))("%s reaches WCAG AA (4.5:1) in high contrast", (_label, a) => {
     for (const dark of [false, true]) {
       const ramp = accentRamp(a, { dark, highContrast: true });
       const [from, to] = accentSolid(a, { dark, highContrast: true });

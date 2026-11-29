@@ -28,7 +28,7 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE`;
 
-const expand = (text: string, from: string, to: string, timeZone = "Europe/Paris") => expandCalendar(readCalendar(text), { from, to, timeZone });
+const expand = (text: string, from: string, to: string, timeZone = "Europe/Paris") => expandCalendar(readCalendar(text), { from, to, timeZone, untitled: "Sans titre" });
 
 describe("reading other calendars (.ics)", () => {
   it("reads the calendar's name and counts its events", () => {

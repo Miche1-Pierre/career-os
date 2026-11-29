@@ -149,7 +149,7 @@ describe("Claude's edits", () => {
     expect(unknownNumbers("SaaS de 13 000 utilisateurs, 40 % de croissance", "SaaS de 13 000 utilisateurs")).toEqual(["40"]);
     const r = applyOps(design, [{ op: "text", id: "s", text: "SaaS de 50 000 utilisateurs" }], "profil : 3 ans d'expérience");
     expect(r.applied).toBe(0);
-    expect(r.refused[0]).toMatch(/50/);
+    expect(r.refused[0]).toEqual({ kind: "text", excerpt: "SaaS de 13 000 utilisateurs, MRR de 12 k", numbers: ["50"] });
     // A number known from the profile is fine.
     expect(applyOps(design, [{ op: "text", id: "s", text: "3 ans d'expérience" }], "3 ans d'expérience").applied).toBe(1);
   });

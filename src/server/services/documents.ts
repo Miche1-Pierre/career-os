@@ -13,7 +13,8 @@ import {
 } from "@/server/db/schema";
 import { attachDocumentSchema, documentInputSchema, documentPatchSchema, type DocumentInput } from "@/lib/schemas";
 import { DOCUMENT_KIND_META, DOCUMENT_KINDS, type DocumentKind } from "@/lib/constants";
-import { folderForKind, guessKindFromPath, isSystemFile, suggestedNameFromPath, unsupportedReason } from "@/lib/document-guess";
+import { describeUnsupported, folderForKind, guessKindFromPath, isSystemFile, suggestedNameFromPath } from "@/lib/document-guess";
+import { serverT } from "@/server/i18n";
 import { normalizedContains } from "@/server/db/sql-helpers";
 import { AppError, notFound, type Ctx } from "@/server/context";
 import {
@@ -34,7 +35,6 @@ import {
   uploadPath,
   versionDisplayPath,
 } from "@/server/storage";
-import { serverT } from "@/server/i18n";
 import { diffFields, logAudit } from "./audit";
 import { canonicalizeTags } from "./tags";
 import { addEvent } from "./timeline";
@@ -549,7 +549,7 @@ async function importOne(input: { buffer: Buffer; fileName: string; relativePath
   const fileName = (input.fileName.replace(/\\/g, "/").split("/").pop() ?? "").trim();
   const t = await serverT("server.services.documents");
   if (isSystemFile(fileName)) return { status: "unsupported", reason: t("systemFile") };
-  const reason = unsupportedReason({ name: fileName, size: input.buffer.byteLength }, storageConfig.maxUploadBytes);
+  const reason = describeUnsupported({ name: fileName, size: input.buffer.byteLength }, storageConfig.maxUploadBytes, await serverT("server.lib.documentGuess"));
   if (reason) return { status: "unsupported", reason };
 
   const checksum = sha256Buffer(input.buffer);

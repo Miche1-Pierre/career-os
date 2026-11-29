@@ -79,8 +79,8 @@ describe("cv logic", () => {
   }, 60_000);
 
   it("lists what the kit still misses", () => {
-    expect(kitMissing(null)).toEqual(["CV", "canal"]);
-    expect(kitMissing({ cvVersionId: "00000000-0000-4000-8000-000000000001", channel: "SITE" })).toEqual(["lien"]);
+    expect(kitMissing(null)).toEqual(["cv", "channel"]);
+    expect(kitMissing({ cvVersionId: "00000000-0000-4000-8000-000000000001", channel: "SITE" })).toEqual(["link"]);
     expect(kitMissing({ cvVersionId: "00000000-0000-4000-8000-000000000001", channel: "LINKEDIN" })).toEqual([]);
   });
 });

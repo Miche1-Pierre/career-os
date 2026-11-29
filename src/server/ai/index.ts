@@ -18,7 +18,7 @@ import { AppError } from "@/server/context";
 import { getSettings } from "@/server/services/settings";
 import { toStructuredOutputSchema } from "./json-schema";
 import { anthropicKey, apiKeyState, keyHint } from "./credentials";
-import { activeProviderId, chosenModel, compatibleConfig, isLocalUrl, OPENAI_BASE_URL, ollamaBaseUrl, openaiKey, PROVIDER_LABEL, providerChosen, type ProviderId } from "./connection";
+import { activeProviderId, chosenModel, compatibleConfig, isLocalUrl, OPENAI_BASE_URL, ollamaBaseUrl, openaiKey, providerChosen, providerLabel, type ProviderId } from "./connection";
 import { env, inDocker } from "./runtime";
 import { claudeCodeGenerate, claudeCodeStatus, claudeMode, invalidateClaudeCache } from "./providers/claude-code";
 import { codexGenerate, codexStatus, invalidateCodexCache } from "./providers/codex";
@@ -26,6 +26,8 @@ import { anthropicChatModel, anthropicGenerate, anthropicModelId, ANTHROPIC_CHAT
 import { openAiChatModel, openAiGenerate } from "./providers/openai";
 import { listOllamaModels, ollamaChatModel, ollamaGenerate, ollamaVersion, pickOllamaModel, type OllamaModel } from "./providers/ollama";
 import type { AIStatus, ChatEngine, ProviderCall, ProviderResult } from "./providers/types";
+import { aiT } from "./text";
+import { userLocale } from "@/server/i18n";
 
 export type { AIStatus, ProviderId };
 export { claudeMode, inDocker };
@@ -108,7 +110,8 @@ async function ollamaPick() {
 // ---------------------------------------------------------------------------
 
 export async function providerStatus(id: ProviderId): Promise<AIStatus> {
-  const label = PROVIDER_LABEL[id];
+  const t = await aiT();
+  const label = providerLabel(id, t);
   switch (id) {
     case "claude-code":
       return claudeCodeStatus(chosenModel(id) || env("AI_MODEL") || "opus");
@@ -117,57 +120,58 @@ export async function providerStatus(id: ProviderId): Promise<AIStatus> {
     case "anthropic": {
       const state = apiKeyState();
       const model = anthropicModelId(chosenModel(id) || env("AI_MODEL") || null);
-      if (!anthropicKey()) return { provider: id, label, available: false, mode: null, model, detail: "Aucune clé Claude n'est enregistrée.", setup: "Colle ta clé Claude (elle commence par « sk-ant- »).", apiKey: null, webSearch: true };
-      return { provider: id, label, available: true, mode: "api", model, detail: state.source === "app" ? "Clé Claude enregistrée sur cet ordinateur." : "Clé Claude définie à l'installation.", setup: null, apiKey: state.source ? { source: state.source, hint: state.hint } : null, webSearch: true };
+      if (!anthropicKey()) return { provider: id, label, available: false, mode: null, model, detail: t("status.anthropic.noKey"), setup: t("status.anthropic.noKeySetup"), apiKey: null, webSearch: true };
+      return { provider: id, label, available: true, mode: "api", model, detail: state.source === "app" ? t("status.anthropic.keyApp") : t("status.anthropic.keyEnv"), setup: null, apiKey: state.source ? { source: state.source, hint: state.hint } : null, webSearch: true };
     }
     case "openai": {
       const key = openaiKey();
       const model = chosenModel(id) || env("AI_MODEL") || DEFAULT_OPENAI_MODEL;
-      if (!key) return { provider: id, label, available: false, mode: null, model, detail: "Aucune clé OpenAI n'est enregistrée.", setup: "Colle ta clé OpenAI (elle commence par « sk- »).", apiKey: null, webSearch: false };
-      return { provider: id, label, available: true, mode: "api", model, detail: key.source === "app" ? "Clé OpenAI enregistrée sur cet ordinateur." : "Clé OpenAI définie à l'installation.", setup: null, apiKey: { source: key.source, hint: keyHint(key.key) }, webSearch: false };
+      if (!key) return { provider: id, label, available: false, mode: null, model, detail: t("status.openai.noKey"), setup: t("status.openai.noKeySetup"), apiKey: null, webSearch: false };
+      return { provider: id, label, available: true, mode: "api", model, detail: key.source === "app" ? t("status.openai.keyApp") : t("status.openai.keyEnv"), setup: null, apiKey: { source: key.source, hint: keyHint(key.key) }, webSearch: false };
     }
     case "ollama": {
       const { state, name, info } = await ollamaPick();
       const common = { provider: id, label, mode: "local", model: name, webSearch: false } as const;
       if (state.version === null) {
-        return { ...common, available: false, installed: false, detail: "Ollama ne répond pas : il n'est pas installé, ou pas lancé.", setup: "Installe Ollama (gratuit) depuis son site, ou lance-le s'il est déjà installé, puis clique sur « Vérifier »." };
+        return { ...common, available: false, installed: false, detail: t("status.ollama.notRunning"), setup: t("status.ollama.notRunningSetup") };
       }
       if (!state.models.length) {
-        return { ...common, available: false, installed: true, detail: "Ollama tourne sur cet ordinateur, mais aucun modèle n'est installé.", setup: "Dans Ollama, télécharge un modèle (par exemple Qwen 3), puis clique sur « Vérifier »." };
+        return { ...common, available: false, installed: true, detail: t("status.ollama.noModel"), setup: t("status.ollama.noModelSetup") };
       }
       const picked = chosenModel(id);
       if (picked && !state.models.some((m) => m.name === picked)) {
-        return { ...common, available: false, installed: true, detail: `Le modèle « ${picked} » n'est plus installé dans Ollama.`, setup: "Choisis un autre modèle." };
+        return { ...common, available: false, installed: true, detail: t("status.ollama.modelGone", { model: picked }), setup: t("status.ollama.chooseOther") };
       }
       return {
         ...common,
         available: true,
         installed: true,
-        detail: info && !info.tools ? `Ollama tourne · modèle ${name}. Ce modèle ne peut pas agir dans Career OS depuis le chat : choisis un modèle recommandé.` : `Ollama tourne sur cet ordinateur · modèle ${name}.`,
+        detail: info && !info.tools ? t("status.ollama.runningNoTools", { model: name ?? "" }) : t("status.ollama.running", { model: name ?? "" }),
         setup: null,
       };
     }
     case "compatible": {
       const cfg = compatibleConfig();
-      if (!cfg) return { provider: id, label, available: false, mode: null, model: null, detail: "Aucun service n'est configuré.", setup: "Choisis le service, colle sa clé, puis choisis un modèle.", webSearch: false };
-      const name = cfg.name || "Service compatible";
-      if (!cfg.model) return { provider: id, label: name, available: false, mode: isLocalUrl(cfg.baseUrl) ? "local" : "api", model: null, detail: `${name} est configuré, mais aucun modèle n'est choisi.`, setup: "Choisis un modèle.", webSearch: false };
-      return { provider: id, label: name, available: true, mode: isLocalUrl(cfg.baseUrl) ? "local" : "api", model: cfg.model, detail: `${name} · modèle ${cfg.model}.`, setup: null, apiKey: cfg.apiKey ? { source: cfg.keySource ?? "app", hint: keyHint(cfg.apiKey) } : null, webSearch: false };
+      if (!cfg) return { provider: id, label, available: false, mode: null, model: null, detail: t("status.compatible.none"), setup: t("status.compatible.noneSetup"), webSearch: false };
+      const name = cfg.name || label;
+      if (!cfg.model) return { provider: id, label: name, available: false, mode: isLocalUrl(cfg.baseUrl) ? "local" : "api", model: null, detail: t("status.compatible.noModel", { name }), setup: t("status.compatible.chooseModel"), webSearch: false };
+      return { provider: id, label: name, available: true, mode: isLocalUrl(cfg.baseUrl) ? "local" : "api", model: cfg.model, detail: t("status.compatible.ready", { name, model: cfg.model }), setup: null, apiKey: cfg.apiKey ? { source: cfg.keySource ?? "app", hint: keyHint(cfg.apiKey) } : null, webSearch: false };
     }
     case "none":
-      return { provider: id, label, available: false, mode: null, model: null, detail: "Aucun assistant n'est connecté.", setup: "Choisis un assistant dans Paramètres → Assistant IA. Tout le reste de Career OS marche sans." };
+      return { provider: id, label, available: false, mode: null, model: null, detail: t("status.none.detail"), setup: t("status.none.setup") };
   }
 }
 
-const statusCache = globalThis as unknown as { __careerOsAiStatus?: { value: AIStatus; at: number } };
+const statusCache = globalThis as unknown as { __careerOsAiStatus?: { value: AIStatus; at: number; locale: string } };
 
-/** State of the active assistant (cached 30 s). */
+/** State of the active assistant (cached 30 s, per language: its texts are shown as they are). */
 export async function aiStatus(options: { fresh?: boolean } = {}): Promise<AIStatus> {
   const cached = statusCache.__careerOsAiStatus;
   const id = activeProviderId();
-  if (!options.fresh && cached && cached.value.provider === id && Date.now() - cached.at < 30_000) return cached.value;
+  const locale = await userLocale();
+  if (!options.fresh && cached && cached.value.provider === id && cached.locale === locale && Date.now() - cached.at < 30_000) return cached.value;
   const value = { ...(await providerStatus(id)), chosen: providerChosen() };
-  statusCache.__careerOsAiStatus = { value, at: Date.now() };
+  statusCache.__careerOsAiStatus = { value, at: Date.now(), locale };
   return value;
 }
 
@@ -191,6 +195,7 @@ export function invalidateAiStatus() {
 
 /** Runs one structured call with an assistant (the active one by default). */
 export async function providerGenerate(id: ProviderId, input: ProviderCall): Promise<ProviderResult> {
+  const t = await aiT();
   switch (id) {
     case "claude-code":
       return claudeCodeGenerate(input, input.model || "opus");
@@ -198,26 +203,26 @@ export async function providerGenerate(id: ProviderId, input: ProviderCall): Pro
       return codexGenerate(input, input.model);
     case "anthropic": {
       const key = anthropicKey();
-      if (!key) throw new AppError("UNAVAILABLE", "Aucune clé Claude n'est enregistrée : colle-la dans Paramètres → Assistant IA.");
+      if (!key) throw new AppError("UNAVAILABLE", t("errors.noClaudeKey"));
       return anthropicGenerate(key, input);
     }
     case "openai": {
       const key = openaiKey();
-      if (!key) throw new AppError("UNAVAILABLE", "Aucune clé OpenAI n'est enregistrée : colle-la dans Paramètres → Assistant IA.");
+      if (!key) throw new AppError("UNAVAILABLE", t("errors.noOpenAiKey"));
       return openAiGenerate({ provider: "openai", service: "OpenAI", baseUrl: env("OPENAI_BASE_URL") || OPENAI_BASE_URL, apiKey: key.key, model: input.model || DEFAULT_OPENAI_MODEL, local: false }, input);
     }
     case "ollama": {
       const { state, name, info } = await ollamaPick();
-      if (!name) throw new AppError("UNAVAILABLE", state.version === null ? "Ollama ne répond pas : lance-le, puis réessaie." : "Aucun modèle n'est installé dans Ollama.");
+      if (!name) throw new AppError("UNAVAILABLE", state.version === null ? t("errors.ollamaDown") : t("errors.ollamaNoModel"));
       return ollamaGenerate({ baseUrl: state.baseUrl, model: name }, input, info);
     }
     case "compatible": {
       const cfg = compatibleConfig();
-      if (!cfg?.model) throw new AppError("UNAVAILABLE", "Le service compatible n'est pas configuré : termine sa configuration dans Paramètres → Assistant IA.");
-      return openAiGenerate({ provider: "compatible", service: cfg.name || "ce service", baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, local: isLocalUrl(cfg.baseUrl) }, input);
+      if (!cfg?.model) throw new AppError("UNAVAILABLE", t("errors.compatibleNotConfigured"));
+      return openAiGenerate({ provider: "compatible", service: cfg.name || t("labels.thisService"), baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, local: isLocalUrl(cfg.baseUrl) }, input);
     }
     case "none":
-      throw new AppError("UNAVAILABLE", "Aucun assistant n'est connecté : choisis-en un dans Paramètres → Assistant IA.");
+      throw new AppError("UNAVAILABLE", t("errors.noAssistant"));
   }
 }
 
@@ -252,7 +257,7 @@ export async function generateStructured<T>(request: StructuredRequest<T>): Prom
     timeoutMs: request.timeoutMs ?? 240_000,
     webTools: request.webTools ?? false,
   });
-  if (result.value == null) throw new AppError("UNAVAILABLE", "L'assistant n'a renvoyé aucun résultat exploitable. Réessaie.");
+  if (result.value == null) throw new AppError("UNAVAILABLE", (await aiT())("errors.noUsableResult"));
   const data = request.parse(result.value);
   return {
     data,
@@ -289,7 +294,7 @@ export async function chatEngine(): Promise<{ status: AIStatus; engine: ChatEngi
     case "compatible": {
       const cfg = compatibleConfig();
       if (!cfg?.model) return { status, engine: null };
-      return { status, engine: { kind: "agent", model: openAiChatModel({ provider: "compatible", service: cfg.name || "ce service", baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, local: isLocalUrl(cfg.baseUrl) }) } };
+      return { status, engine: { kind: "agent", model: openAiChatModel({ provider: "compatible", service: cfg.name || (await aiT())("labels.thisService"), baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, local: isLocalUrl(cfg.baseUrl) }) } };
     }
     default:
       return { status, engine: null };

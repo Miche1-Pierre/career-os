@@ -33,17 +33,17 @@ import * as cv from "@/server/services/cv";
 import * as trusted from "@/server/services/trusted-sources";
 import { resolveCountry, type SourceCategory } from "@/lib/trusted-sources";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
-import { unsupportedReason } from "@/lib/document-guess";
+import { describeUnsupported } from "@/lib/document-guess";
+import { serverT, userLocale } from "@/server/i18n";
 import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis";
 import { getToday } from "@/server/services/today";
 import { searchAll } from "@/server/services/search";
 import { eventsToICS, getCalendarEvents } from "@/server/services/calendar";
 import * as calendars from "@/server/services/calendar-sources";
-import { ICS_FILE_NAME } from "@/lib/ics";
+import { icsFileName } from "@/lib/ics";
 import { aiStatus } from "@/server/ai";
 import { getClaudeUsage } from "@/server/ai/usage";
 import { storageConfig } from "@/server/storage";
-import { serverT } from "@/server/i18n";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-schema";
 
 interface RouteContext {
@@ -229,7 +229,7 @@ route(
     if (!file || typeof file === "string") throw new AppError("VALIDATION", "file is required");
     const upload = file as File;
     // Too large: answered without reading the file.
-    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: unsupportedReason(upload, storageConfig.maxUploadBytes) };
+    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: describeUnsupported(upload, storageConfig.maxUploadBytes, await serverT("server.lib.documentGuess")) };
     return docs.importDocumentFile({ buffer: Buffer.from(await upload.arrayBuffer()), fileName: upload.name, relativePath: (f.get("relativePath") as string) || null }, ctx);
   },
   "multipart file (+ relativePath): adds one file to the library, kind and name guessed → added | duplicate | unsupported | failed",
@@ -451,7 +451,7 @@ export async function dispatch(req: Request, segments: string[]): Promise<Respon
     const ics = await eventsToICS(await getCalendarEvents(from, to), { appUrl: process.env.APP_URL || url.origin });
     const download = url.searchParams.get("download") === "1";
     return new Response(ics, {
-      headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `${download ? "attachment" : "inline"}; filename="${ICS_FILE_NAME}"`, "cache-control": "no-store" },
+      headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `${download ? "attachment" : "inline"}; filename="${icsFileName(await userLocale())}"`, "cache-control": "no-store" },
     });
   }
   const candidates = routes.filter((r) => r.regex.test(path));

@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { ADDED_EMAIL_TEMPLATES, LEGACY_TEMPLATE_SUBJECTS } from "@/lib/settings-schema";
+import { addedEmailTemplates, LEGACY_TEMPLATE_SUBJECTS } from "@/lib/settings-schema";
 import type { DBOrTx } from "@/server/db";
 import { goals, opportunities, pipelineStages, savedViews, settings, tags, tasks } from "@/server/db/schema";
 import { DEFAULT_PIPELINES, type PipelineKey } from "@/lib/constants";
@@ -57,7 +57,7 @@ export async function bootstrapDefaults(tx: DBOrTx, options: { locale?: Locale }
   let labelsTranslated = 0;
   // Databases from the English-only era get the French names once; a database created just now is already right.
   if (!state.frLabels && !stagesCreated && locale === "fr") labelsTranslated = await translateLegacyDefaults(tx);
-  if (!state.messageTemplates) await addMessageTemplates(tx);
+  if (!state.messageTemplates) await addMessageTemplates(tx, state.locale ?? "fr");
   if (!state.tags) {
     const inserted = await tx
       .insert(tags)
@@ -118,7 +118,7 @@ export async function relocalizeDefaults(tx: DBOrTx, to: Locale): Promise<number
  * Saved template lists (customized by the user) get the templates added later, and the old long-dash subjects of the
  * French defaults when they were never edited. Lists never saved use the defaults directly.
  */
-async function addMessageTemplates(tx: DBOrTx) {
+async function addMessageTemplates(tx: DBOrTx, locale: Locale) {
   const [row] = await tx.select().from(settings).where(eq(settings.key, "emailTemplates"));
   if (!row || !Array.isArray(row.value)) return;
   const list = row.value as { id: string; subject?: string }[];
@@ -126,7 +126,7 @@ async function addMessageTemplates(tx: DBOrTx) {
     const legacy = LEGACY_TEMPLATE_SUBJECTS[t.id];
     return legacy && t.subject === legacy[0] ? { ...t, subject: legacy[1] } : t;
   });
-  for (const t of ADDED_EMAIL_TEMPLATES) if (!next.some((x) => x.id === t.id) && next.length < 50) next.push(t);
+  for (const t of addedEmailTemplates(locale)) if (!next.some((x) => x.id === t.id) && next.length < 50) next.push(t);
   await tx.update(settings).set({ value: next }).where(eq(settings.key, "emailTemplates"));
 }
 

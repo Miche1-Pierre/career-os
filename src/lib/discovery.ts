@@ -12,13 +12,17 @@ import { z } from "zod";
 import { isISODate } from "./dates";
 import { normalizeText } from "./text";
 import { hostMatches, type TrustedSourceLike } from "./trusted-sources";
+import { DATE_LOCALE, type Locale } from "@/i18n/locales";
+import type { Translator } from "./translator";
+
+/** Note of a trusted site added without one (worded by `sourceNote`). */
+const TRUSTED_NOTE = "Trusted source";
 
 export const DISCOVERY_DOMAINS = ["JOBS", "HOUSING"] as const;
 export type DiscoveryDomain = (typeof DISCOVERY_DOMAINS)[number];
 
 export const SCHEDULES = ["OFF", "DAILY", "WEEKLY"] as const;
 export type Schedule = (typeof SCHEDULES)[number];
-export const SCHEDULE_LABEL: Record<Schedule, string> = { OFF: "Manuelle", DAILY: "Tous les jours", WEEKLY: "Chaque semaine" };
 
 export const SOURCE_ACCESS = ["API", "AGENT", "LINK"] as const;
 export type SourceAccess = (typeof SOURCE_ACCESS)[number];
@@ -34,6 +38,7 @@ export interface DiscoverySource {
   access: SourceAccess;
   /** Countries it covers (ISO codes), empty = any. */
   countries: string[];
+  /** What it is, in English (API, assistant); the screens show `sourceNote` in the user's language. */
   note: string;
   /** Environment variables needed by the connector (free developer keys). */
   needsKeys?: string[];
@@ -43,50 +48,57 @@ export interface DiscoverySource {
   site?: string;
 }
 
-/** Registry of sources (versioned with the code). */
+/** Registry of sources (versioned with the code). Names are brands, the same in every language. */
 export const DISCOVERY_SOURCES: DiscoverySource[] = [
   // Jobs: connectors
-  { key: "greenhouse", domain: "JOBS", name: "Greenhouse (pages carrières)", baseUrl: "https://boards.greenhouse.io", access: "API", countries: [], note: "API publique des pages carrières : indique les entreprises et leur identifiant Greenhouse." },
-  { key: "lever", domain: "JOBS", name: "Lever (pages carrières)", baseUrl: "https://jobs.lever.co", access: "API", countries: [], note: "API publique des pages carrières Lever, par entreprise." },
-  { key: "ashby", domain: "JOBS", name: "Ashby (pages carrières)", baseUrl: "https://jobs.ashbyhq.com", access: "API", countries: [], note: "API publique des pages carrières Ashby, par entreprise." },
-  { key: "remotive", domain: "JOBS", name: "Remotive", baseUrl: "https://remotive.com", access: "API", countries: [], note: "Offres en télétravail. API publique, à interroger peu souvent (quelques fois par jour au plus)." },
-  { key: "arbeitnow", domain: "JOBS", name: "Arbeitnow", baseUrl: "https://www.arbeitnow.com", access: "API", countries: ["DE", "NL", "AT", "CH", "BE", "FR"], note: "Offres en Europe (surtout Allemagne), API publique." },
-  { key: "adzuna", domain: "JOBS", name: "Adzuna", baseUrl: "https://www.adzuna.fr", access: "API", countries: ["FR", "BE", "CA", "US", "GB", "DE", "NL", "CH", "AT", "IT", "ES", "PL", "AU", "SG"], note: "Agrégateur. Clé gratuite sur developer.adzuna.com.", needsKeys: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"] },
-  { key: "claude-jobs", domain: "JOBS", name: "Claude (recherche web)", baseUrl: "https://claude.ai", access: "AGENT", countries: [], note: "Cherche sur les pages carrières et sites publics ; signale ce qu'il n'a pas pu lire." },
+  { key: "greenhouse", domain: "JOBS", name: "Greenhouse", baseUrl: "https://boards.greenhouse.io", access: "API", countries: [], note: "Public API of career pages: give the companies and their Greenhouse identifier." },
+  { key: "lever", domain: "JOBS", name: "Lever", baseUrl: "https://jobs.lever.co", access: "API", countries: [], note: "Public API of Lever career pages, per company." },
+  { key: "ashby", domain: "JOBS", name: "Ashby", baseUrl: "https://jobs.ashbyhq.com", access: "API", countries: [], note: "Public API of Ashby career pages, per company." },
+  { key: "remotive", domain: "JOBS", name: "Remotive", baseUrl: "https://remotive.com", access: "API", countries: [], note: "Remote jobs. Public API, to call rarely (a few times a day at most)." },
+  { key: "arbeitnow", domain: "JOBS", name: "Arbeitnow", baseUrl: "https://www.arbeitnow.com", access: "API", countries: ["DE", "NL", "AT", "CH", "BE", "FR"], note: "Jobs in Europe (mostly Germany), public API." },
+  { key: "adzuna", domain: "JOBS", name: "Adzuna", baseUrl: "https://www.adzuna.fr", access: "API", countries: ["FR", "BE", "CA", "US", "GB", "DE", "NL", "CH", "AT", "IT", "ES", "PL", "AU", "SG"], note: "Aggregator. Free key on developer.adzuna.com.", needsKeys: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"] },
+  { key: "claude-jobs", domain: "JOBS", name: "Claude", baseUrl: "https://claude.ai", access: "AGENT", countries: [], note: "Searches career pages and public sites; reports what it could not read." },
   // Jobs: links only (login or terms that forbid scraping)
-  { key: "linkedin", domain: "JOBS", name: "LinkedIn", baseUrl: "https://www.linkedin.com/jobs", access: "LINK", countries: [], note: "Connexion requise, scraping interdit : ouvre la recherche puis importe les offres.", searchUrl: "https://www.linkedin.com/jobs/search/?keywords={q}&location={l}" },
-  { key: "indeed", domain: "JOBS", name: "Indeed", baseUrl: "https://www.indeed.com", access: "LINK", countries: [], note: "Anti-robot, scraping interdit : lien de recherche.", searchUrl: "https://www.indeed.com/jobs?q={q}&l={l}" },
-  { key: "wttj", domain: "JOBS", name: "Welcome to the Jungle", baseUrl: "https://www.welcometothejungle.com", access: "LINK", countries: ["FR", "BE", "ES", "CZ", "SK"], note: "Lien de recherche.", searchUrl: "https://www.welcometothejungle.com/fr/jobs?query={q}" },
-  { key: "hellowork", domain: "JOBS", name: "HelloWork", baseUrl: "https://www.hellowork.com", access: "LINK", countries: ["FR"], note: "Lien de recherche.", searchUrl: "https://www.hellowork.com/fr-fr/emploi/recherche.html?k={q}&l={l}" },
-  { key: "francetravail", domain: "JOBS", name: "France Travail", baseUrl: "https://candidat.francetravail.fr", access: "LINK", countries: ["FR"], note: "Lien de recherche (une API existe, avec compte développeur).", searchUrl: "https://candidat.francetravail.fr/offres/recherche?motsCles={q}" },
-  { key: "jobat", domain: "JOBS", name: "Jobat", baseUrl: "https://www.jobat.be", access: "LINK", countries: ["BE"], note: "Offres en Belgique : lien de recherche.", site: "jobat.be" },
-  { key: "moovijob", domain: "JOBS", name: "Moovijob", baseUrl: "https://www.moovijob.com", access: "LINK", countries: ["LU"], note: "Offres au Luxembourg : lien de recherche.", site: "moovijob.com" },
-  { key: "jobsch", domain: "JOBS", name: "jobs.ch", baseUrl: "https://www.jobs.ch", access: "LINK", countries: ["CH"], note: "Offres en Suisse : lien de recherche.", site: "jobs.ch" },
-  { key: "stepstone", domain: "JOBS", name: "StepStone", baseUrl: "https://www.stepstone.de", access: "LINK", countries: ["DE"], note: "Offres en Allemagne : lien de recherche.", site: "stepstone.de" },
-  { key: "totaljobs", domain: "JOBS", name: "Totaljobs", baseUrl: "https://www.totaljobs.com", access: "LINK", countries: ["GB"], note: "Offres au Royaume-Uni : lien de recherche.", site: "totaljobs.com" },
+  { key: "linkedin", domain: "JOBS", name: "LinkedIn", baseUrl: "https://www.linkedin.com/jobs", access: "LINK", countries: [], note: "Login required, scraping forbidden: open the search, then import the jobs.", searchUrl: "https://www.linkedin.com/jobs/search/?keywords={q}&location={l}" },
+  { key: "indeed", domain: "JOBS", name: "Indeed", baseUrl: "https://www.indeed.com", access: "LINK", countries: [], note: "Anti-robot, scraping forbidden: search link.", searchUrl: "https://www.indeed.com/jobs?q={q}&l={l}" },
+  { key: "wttj", domain: "JOBS", name: "Welcome to the Jungle", baseUrl: "https://www.welcometothejungle.com", access: "LINK", countries: ["FR", "BE", "ES", "CZ", "SK"], note: "Search link.", searchUrl: "https://www.welcometothejungle.com/fr/jobs?query={q}" },
+  { key: "hellowork", domain: "JOBS", name: "HelloWork", baseUrl: "https://www.hellowork.com", access: "LINK", countries: ["FR"], note: "Search link.", searchUrl: "https://www.hellowork.com/fr-fr/emploi/recherche.html?k={q}&l={l}" },
+  { key: "francetravail", domain: "JOBS", name: "France Travail", baseUrl: "https://candidat.francetravail.fr", access: "LINK", countries: ["FR"], note: "Search link (an API exists, with a developer account).", searchUrl: "https://candidat.francetravail.fr/offres/recherche?motsCles={q}" },
+  { key: "jobat", domain: "JOBS", name: "Jobat", baseUrl: "https://www.jobat.be", access: "LINK", countries: ["BE"], note: "Jobs in Belgium: search link.", site: "jobat.be" },
+  { key: "moovijob", domain: "JOBS", name: "Moovijob", baseUrl: "https://www.moovijob.com", access: "LINK", countries: ["LU"], note: "Jobs in Luxembourg: search link.", site: "moovijob.com" },
+  { key: "jobsch", domain: "JOBS", name: "jobs.ch", baseUrl: "https://www.jobs.ch", access: "LINK", countries: ["CH"], note: "Jobs in Switzerland: search link.", site: "jobs.ch" },
+  { key: "stepstone", domain: "JOBS", name: "StepStone", baseUrl: "https://www.stepstone.de", access: "LINK", countries: ["DE"], note: "Jobs in Germany: search link.", site: "stepstone.de" },
+  { key: "totaljobs", domain: "JOBS", name: "Totaljobs", baseUrl: "https://www.totaljobs.com", access: "LINK", countries: ["GB"], note: "Jobs in the United Kingdom: search link.", site: "totaljobs.com" },
   // Housing (Brussels first; the agent covers other cities)
-  { key: "claude-housing", domain: "HOUSING", name: "Claude (recherche web)", baseUrl: "https://claude.ai", access: "AGENT", countries: [], note: "Lit les annonces publiques (colivings, agences) et sépare loyer, charges, garantie." },
-  { key: "immoweb", domain: "HOUSING", name: "Immoweb", baseUrl: "https://www.immoweb.be", access: "LINK", countries: ["BE"], note: "Anti-robot : ouvre la recherche dans ton navigateur.", site: "immoweb.be" },
-  { key: "zimmo", domain: "HOUSING", name: "Zimmo", baseUrl: "https://www.zimmo.be", access: "LINK", countries: ["BE"], note: "Favoris derrière connexion : recherche dans ton navigateur.", site: "zimmo.be" },
-  { key: "spotahome", domain: "HOUSING", name: "Spotahome", baseUrl: "https://www.spotahome.com", access: "LINK", countries: [], note: "Location meublée moyenne durée.", site: "spotahome.com" },
-  { key: "cohabs", domain: "HOUSING", name: "Cohabs", baseUrl: "https://www.cohabs.com", access: "LINK", countries: ["BE", "FR", "US", "LU", "ES"], note: "Coliving meublé, tout compris.", site: "cohabs.com" },
-  { key: "ikoab", domain: "HOUSING", name: "Ikoab", baseUrl: "https://www.ikoab.com", access: "LINK", countries: ["BE"], note: "Coliving à Bruxelles.", site: "ikoab.com" },
-  { key: "kijiji", domain: "HOUSING", name: "Kijiji", baseUrl: "https://www.kijiji.ca", access: "LINK", countries: ["CA"], note: "Annonces au Canada.", site: "kijiji.ca" },
-  { key: "housinganywhere", domain: "HOUSING", name: "HousingAnywhere", baseUrl: "https://housinganywhere.com", access: "LINK", countries: [], note: "Location meublée moyenne durée (stages, études), surtout en Europe.", site: "housinganywhere.com" },
-  { key: "leboncoin", domain: "HOUSING", name: "Leboncoin", baseUrl: "https://www.leboncoin.fr", access: "LINK", countries: ["FR"], note: "Anti-robot : recherche dans ton navigateur.", site: "leboncoin.fr" },
-  { key: "lacartedescolocs", domain: "HOUSING", name: "La Carte des Colocs", baseUrl: "https://www.lacartedescolocs.fr", access: "LINK", countries: ["FR"], note: "Colocations en France.", site: "lacartedescolocs.fr" },
-  { key: "pap", domain: "HOUSING", name: "PAP", baseUrl: "https://www.pap.fr", access: "LINK", countries: ["FR"], note: "Annonces de particulier à particulier.", site: "pap.fr" },
-  { key: "athome", domain: "HOUSING", name: "atHome", baseUrl: "https://www.athome.lu", access: "LINK", countries: ["LU"], note: "Annonces au Luxembourg.", site: "athome.lu" },
-  { key: "homegate", domain: "HOUSING", name: "Homegate", baseUrl: "https://www.homegate.ch", access: "LINK", countries: ["CH"], note: "Annonces en Suisse.", site: "homegate.ch" },
-  { key: "wgzimmer", domain: "HOUSING", name: "WGZimmer", baseUrl: "https://www.wgzimmer.ch", access: "LINK", countries: ["CH"], note: "Colocations en Suisse.", site: "wgzimmer.ch" },
-  { key: "pararius", domain: "HOUSING", name: "Pararius", baseUrl: "https://www.pararius.com", access: "LINK", countries: ["NL"], note: "Locations aux Pays-Bas (en anglais).", site: "pararius.com" },
-  { key: "kamernet", domain: "HOUSING", name: "Kamernet", baseUrl: "https://kamernet.nl", access: "LINK", countries: ["NL"], note: "Chambres et studios aux Pays-Bas.", site: "kamernet.nl" },
-  { key: "wggesucht", domain: "HOUSING", name: "WG-Gesucht", baseUrl: "https://www.wg-gesucht.de", access: "LINK", countries: ["DE"], note: "Colocations en Allemagne.", site: "wg-gesucht.de" },
-  { key: "immoscout24", domain: "HOUSING", name: "ImmoScout24", baseUrl: "https://www.immobilienscout24.de", access: "LINK", countries: ["DE"], note: "Anti-robot : recherche dans ton navigateur.", site: "immobilienscout24.de" },
-  { key: "spareroom", domain: "HOUSING", name: "SpareRoom", baseUrl: "https://www.spareroom.co.uk", access: "LINK", countries: ["GB"], note: "Colocations au Royaume-Uni.", site: "spareroom.co.uk" },
-  { key: "rightmove", domain: "HOUSING", name: "Rightmove", baseUrl: "https://www.rightmove.co.uk", access: "LINK", countries: ["GB"], note: "Locations au Royaume-Uni.", site: "rightmove.co.uk" },
-  { key: "idealista", domain: "HOUSING", name: "Idealista", baseUrl: "https://www.idealista.com", access: "LINK", countries: ["ES", "PT", "IT"], note: "Espagne, Portugal, Italie.", site: "idealista.com" },
+  { key: "claude-housing", domain: "HOUSING", name: "Claude", baseUrl: "https://claude.ai", access: "AGENT", countries: [], note: "Reads public listings (colivings, agencies) and separates rent, charges and deposit." },
+  { key: "immoweb", domain: "HOUSING", name: "Immoweb", baseUrl: "https://www.immoweb.be", access: "LINK", countries: ["BE"], note: "Anti-robot: open the search in your browser.", site: "immoweb.be" },
+  { key: "zimmo", domain: "HOUSING", name: "Zimmo", baseUrl: "https://www.zimmo.be", access: "LINK", countries: ["BE"], note: "Favorites behind a login: search in your browser.", site: "zimmo.be" },
+  { key: "spotahome", domain: "HOUSING", name: "Spotahome", baseUrl: "https://www.spotahome.com", access: "LINK", countries: [], note: "Furnished mid-term rentals.", site: "spotahome.com" },
+  { key: "cohabs", domain: "HOUSING", name: "Cohabs", baseUrl: "https://www.cohabs.com", access: "LINK", countries: ["BE", "FR", "US", "LU", "ES"], note: "Furnished coliving, all included.", site: "cohabs.com" },
+  { key: "ikoab", domain: "HOUSING", name: "Ikoab", baseUrl: "https://www.ikoab.com", access: "LINK", countries: ["BE"], note: "Coliving in Brussels.", site: "ikoab.com" },
+  { key: "kijiji", domain: "HOUSING", name: "Kijiji", baseUrl: "https://www.kijiji.ca", access: "LINK", countries: ["CA"], note: "Listings in Canada.", site: "kijiji.ca" },
+  { key: "housinganywhere", domain: "HOUSING", name: "HousingAnywhere", baseUrl: "https://housinganywhere.com", access: "LINK", countries: [], note: "Furnished mid-term rentals (internships, studies), mostly in Europe.", site: "housinganywhere.com" },
+  { key: "leboncoin", domain: "HOUSING", name: "Leboncoin", baseUrl: "https://www.leboncoin.fr", access: "LINK", countries: ["FR"], note: "Anti-robot: search in your browser.", site: "leboncoin.fr" },
+  // i18n-ignore: brand name
+  { key: "lacartedescolocs", domain: "HOUSING", name: "La Carte des Colocs", baseUrl: "https://www.lacartedescolocs.fr", access: "LINK", countries: ["FR"], note: "Flatshares in France.", site: "lacartedescolocs.fr" },
+  { key: "pap", domain: "HOUSING", name: "PAP", baseUrl: "https://www.pap.fr", access: "LINK", countries: ["FR"], note: "Listings from private owners.", site: "pap.fr" },
+  { key: "athome", domain: "HOUSING", name: "atHome", baseUrl: "https://www.athome.lu", access: "LINK", countries: ["LU"], note: "Listings in Luxembourg.", site: "athome.lu" },
+  { key: "homegate", domain: "HOUSING", name: "Homegate", baseUrl: "https://www.homegate.ch", access: "LINK", countries: ["CH"], note: "Listings in Switzerland.", site: "homegate.ch" },
+  { key: "wgzimmer", domain: "HOUSING", name: "WGZimmer", baseUrl: "https://www.wgzimmer.ch", access: "LINK", countries: ["CH"], note: "Flatshares in Switzerland.", site: "wgzimmer.ch" },
+  { key: "pararius", domain: "HOUSING", name: "Pararius", baseUrl: "https://www.pararius.com", access: "LINK", countries: ["NL"], note: "Rentals in the Netherlands (in English).", site: "pararius.com" },
+  { key: "kamernet", domain: "HOUSING", name: "Kamernet", baseUrl: "https://kamernet.nl", access: "LINK", countries: ["NL"], note: "Rooms and studios in the Netherlands.", site: "kamernet.nl" },
+  { key: "wggesucht", domain: "HOUSING", name: "WG-Gesucht", baseUrl: "https://www.wg-gesucht.de", access: "LINK", countries: ["DE"], note: "Flatshares in Germany.", site: "wg-gesucht.de" },
+  { key: "immoscout24", domain: "HOUSING", name: "ImmoScout24", baseUrl: "https://www.immobilienscout24.de", access: "LINK", countries: ["DE"], note: "Anti-robot: search in your browser.", site: "immobilienscout24.de" },
+  { key: "spareroom", domain: "HOUSING", name: "SpareRoom", baseUrl: "https://www.spareroom.co.uk", access: "LINK", countries: ["GB"], note: "Flatshares in the United Kingdom.", site: "spareroom.co.uk" },
+  { key: "rightmove", domain: "HOUSING", name: "Rightmove", baseUrl: "https://www.rightmove.co.uk", access: "LINK", countries: ["GB"], note: "Rentals in the United Kingdom.", site: "rightmove.co.uk" },
+  { key: "idealista", domain: "HOUSING", name: "Idealista", baseUrl: "https://www.idealista.com", access: "LINK", countries: ["ES", "PT", "IT"], note: "Spain, Portugal, Italy.", site: "idealista.com" },
 ];
+
+/** What a source (or a search link) is, in the user's language (messages `server.lib.discovery.notes`). */
+export function sourceNote(source: { key: string; note: string; trusted?: boolean }, t: Translator<"server.lib.discovery">): string {
+  if (source.key.startsWith("trusted:")) return source.note === TRUSTED_NOTE ? t("trustedNote") : source.note;
+  return t.has(`notes.${source.key}` as never) ? t(`notes.${source.key}` as never) : source.note;
+}
 
 export function sourceByKey(key: string) {
   return DISCOVERY_SOURCES.find((s) => s.key === key) ?? null;
@@ -108,7 +120,7 @@ export const companyBoardSchema = z.object({
   name: z.string().trim().min(1).max(120),
   ats: z.enum(ATS),
   /** Board identifier: boards.greenhouse.io/<slug>, jobs.lever.co/<slug>, jobs.ashbyhq.com/<slug>. */
-  slug: z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9._-]+$/, "Identifiant de page carrières invalide"),
+  slug: z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9._-]+$/, "Invalid career page identifier"),
 });
 export type CompanyBoard = z.infer<typeof companyBoardSchema>;
 
@@ -145,30 +157,34 @@ export const savedSearchInputSchema = z.discriminatedUnion("domain", [
 ]);
 export type SavedSearchInput = z.input<typeof savedSearchInputSchema>;
 
-const HOUSING_SHORT: Record<(typeof HOUSING_TYPES_SEARCH)[number], string> = { ROOM_COLIVING: "Coliving", ROOM_FLATSHARE: "Coloc", STUDIO: "Studio", APARTMENT: "Appartement" };
-
 /**
- * Name of a search derived from its filters, so the user never has to type one:
- * "AI engineer, full-stack · Bruxelles, Paris" or "Coloc, studio · Bruxelles · max 800 €". Pure.
+ * Name of a search derived from its filters, so the user never has to type one, in the user's language (`t`, and
+ * `locale` for the amount): "AI engineer, full-stack · Bruxelles, Paris" or "Coloc, studio · Bruxelles · max 800 €". Pure.
  */
-export function searchName(input: { domain: "JOBS"; criteria: Pick<JobsCriteria, "keywords" | "locations" | "remoteOk" | "companies"> } | { domain: "HOUSING"; criteria: Pick<HousingCriteria, "city" | "types" | "maxTotalMonthly" | "currency"> }): string {
+export function searchName(
+  input: { domain: "JOBS"; criteria: Pick<JobsCriteria, "keywords" | "locations" | "remoteOk" | "companies"> } | { domain: "HOUSING"; criteria: Pick<HousingCriteria, "city" | "types" | "maxTotalMonthly" | "currency"> },
+  t: Translator<"server.lib.discovery">,
+  locale: Locale,
+): string {
   const cut = (items: string[], n: number) => (items.length > n ? `${items.slice(0, n).join(", ")} +${items.length - n}` : items.join(", "));
   if (input.domain === "JOBS") {
     const c = input.criteria;
-    const where = c.locations.length ? cut(c.locations, 2) : c.remoteOk ? "télétravail" : null;
+    const where = c.locations.length ? cut(c.locations, 2) : c.remoteOk ? t("name.remote") : null;
     const followed = !c.keywords.length && c.companies.length ? cut(c.companies.map((x) => x.name), 2) : null;
-    return [c.keywords.length ? cut(c.keywords, 3) : followed ?? "Offres", where].filter(Boolean).join(" · ").slice(0, 200);
+    return [c.keywords.length ? cut(c.keywords, 3) : (followed ?? t("name.jobs")), where].filter(Boolean).join(" · ").slice(0, 200);
   }
   const c = input.criteria;
-  const types = c.types.length && c.types.length < HOUSING_TYPES_SEARCH.length ? c.types.map((t) => HOUSING_SHORT[t]) : ["Logement"];
-  const kinds = types.map((t, i) => (i ? t.toLowerCase() : t)).join(", ");
+  const types = c.types.length && c.types.length < HOUSING_TYPES_SEARCH.length ? c.types.map((type) => t(`name.types.${type}`)) : [t("name.housing")];
+  const kinds = types.map((x, i) => (i ? x.toLowerCase() : x)).join(", ");
   let max: string | null = null;
   if (c.maxTotalMonthly) {
+    let amount: string;
     try {
-      max = `max ${new Intl.NumberFormat("fr-FR", { style: "currency", currency: c.currency || "EUR", maximumFractionDigits: 0 }).format(c.maxTotalMonthly)}`;
+      amount = new Intl.NumberFormat(DATE_LOCALE[locale], { style: "currency", currency: c.currency || "EUR", maximumFractionDigits: 0 }).format(c.maxTotalMonthly);
     } catch {
-      max = `max ${c.maxTotalMonthly} ${c.currency}`;
+      amount = `${c.maxTotalMonthly} ${c.currency}`;
     }
+    max = t("name.max", { amount });
   }
   return [kinds, c.city, max].filter(Boolean).join(" · ").slice(0, 200);
 }
@@ -323,7 +339,7 @@ export function linksWithTrusted(links: SearchLink[], trusted: TrustedSourceLike
     if (domains.includes(t.domain)) continue;
     domains.push(t.domain);
     const known = DISCOVERY_SOURCES.find((s) => s.searchUrl && hostMatches(hostOf(s.searchUrl), t.domain));
-    out.push({ key: `trusted:${t.id}`, name: t.name, note: t.note || "Source fiable", url: known ? linkUrl(known, input) : siteSearch(t.domain, input), trusted: true });
+    out.push({ key: `trusted:${t.id}`, name: t.name, note: t.note || TRUSTED_NOTE, url: known ? linkUrl(known, input) : siteSearch(t.domain, input), trusted: true });
   }
   for (const l of links) {
     const s = sourceByKey(l.key);

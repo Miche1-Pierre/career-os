@@ -430,8 +430,8 @@ function ViewRow({ view }: { view: SavedView }) {
   const { stages, tags } = useAppData();
   const [name, setName] = useSyncedState(view.name);
   const filters = (view.filters ?? {}) as ListFilters;
-  const chips = describeViewFilters(filters, stages);
-  /** The chip in the interface language (the French text of `describeViewFilters` stays the fallback). */
+  const chips = describeViewFilters(filters);
+  /** The chip in the interface language (an unknown value shows as it is). */
   const chipLabel = (c: FilterChip): string => {
     const v = c.value ?? "";
     const known = <T extends string>(list: readonly T[], value: string): value is T => (list as readonly string[]).includes(value);
@@ -439,19 +439,19 @@ function ViewRow({ view }: { view: SavedView }) {
       case "q":
         return t("chips.search", { query: filters.q?.trim() ?? "" });
       case "family":
-        return filters.family ? tl(`family.${filters.family}`) : c.label;
+        return filters.family ? tl(`family.${filters.family}`) : v;
       case "categories":
-        return known(STAGE_CATEGORIES, v) ? t("chips.status", { value: tl(`stageCategory.${v}`) }) : c.label;
+        return t("chips.status", { value: known(STAGE_CATEGORIES, v) ? tl(`stageCategory.${v}`) : v });
       case "stages":
         return t("chips.stage", { value: stages.find((s) => s.key === v)?.label ?? v });
       case "types":
-        return known(OPPORTUNITY_TYPES, v) ? t("chips.type", { value: tl(`opportunityType.${v}`) }) : c.label;
+        return t("chips.type", { value: known(OPPORTUNITY_TYPES, v) ? tl(`opportunityType.${v}`) : v });
       case "tags":
         return t("chips.tag", { value: v });
       case "sources":
         return t("chips.source", { value: known(SOURCES, v) ? tl(`source.${v}`) : (SOURCE_LABEL[v] ?? v) });
       case "priorities":
-        return known(PRIORITIES, v) ? t("chips.priority", { value: tl(`priority.${v}`) }) : c.label;
+        return t("chips.priority", { value: known(PRIORITIES, v) ? tl(`priority.${v}`) : v });
       case "countries":
         return t("chips.country", { value: v });
       case "cities":
@@ -461,9 +461,9 @@ function ViewRow({ view }: { view: SavedView }) {
       case "archived":
         return t("chips.archived");
       case "sort":
-        return filters.sort && known(SORT_KEYS, filters.sort) ? t("chips.sort", { value: tl(`sort.${filters.sort}`) }) : c.label;
+        return t("chips.sort", { value: filters.sort && known(SORT_KEYS, filters.sort) ? tl(`sort.${filters.sort}`) : v });
       default:
-        return c.label;
+        return v;
     }
   };
   const commit = () => {

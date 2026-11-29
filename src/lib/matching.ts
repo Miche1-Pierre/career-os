@@ -41,6 +41,7 @@ const ALIASES: Record<string, string> = {
   cicd: "ci/cd",
   "product owner": "product ownership",
   po: "product ownership",
+  // i18n-ignore: matching data (French and English words)
   "gestion de produit": "product management",
   "bio informatique": "bioinformatics",
   bioinformatique: "bioinformatics",

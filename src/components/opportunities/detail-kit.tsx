@@ -18,8 +18,6 @@ import { EmailDialog } from "./email-dialog";
 import { CV_SECTION_HREF } from "@/lib/documents-catalog";
 
 const NONE = "__none__";
-// kitMissing() names the missing parts in French: map them to their translated words.
-const MISSING_KEY: Record<string, "cv" | "channel" | "link"> = { CV: "cv", canal: "channel", lien: "link" };
 
 /** Application kit: CV version, letter, channel and link, message, then "J'ai postulé". */
 export function DetailKit({ opp, versions }: { opp: OpportunityDetail; versions: VersionOption[] }) {
@@ -39,7 +37,7 @@ export function DetailKit({ opp, versions }: { opp: OpportunityDetail; versions:
       <SectionHeader
         title={t("applications.kit.title")}
         icon={PackageCheck}
-        description={missing.length ? t("applications.kit.missing", { items: missing.map((m) => (MISSING_KEY[m] ? t(`applications.kit.missingItem.${MISSING_KEY[m]}`) : m)).join(", ") }) : t("applications.kit.ready")}
+        description={missing.length ? t("applications.kit.missing", { items: missing.map((m) => t(`applications.kit.missingItem.${m}`)).join(", ") }) : t("applications.kit.ready")}
       />
       <div className="@container surface space-y-3 px-4 py-4">
         <div className="grid gap-3 @xl:grid-cols-2">

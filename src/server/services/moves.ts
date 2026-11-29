@@ -12,6 +12,7 @@ import {
   fitLevel,
   LISTING_STATUS_META,
   listingFit,
+  fitIssueText,
   listingInputSchema,
   listingPatchSchema,
   listingTotal,
@@ -35,7 +36,7 @@ import {
 } from "@/lib/relocation";
 import { badRequest, notFound, type Ctx } from "@/server/context";
 import { moveFromOffer, parseOffer } from "@/lib/offer";
-import { serverT, type ServerT } from "@/server/i18n";
+import { serverT, type ServerT, userLocale } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { geocode } from "./geocode";
@@ -204,6 +205,7 @@ export interface ListingLine {
  */
 export async function listListingLines(moveId: string, options: { status?: "open" | "excluded" | "all"; offset?: number; limit?: number } = {}) {
   const m = await getMove(moveId);
+  const issuesT = await serverT("moves.issues");
   const status = options.status ?? "all";
   const rows = m.listings.filter((l) => status === "all" || (status === "open" ? l.open : l.status === "EXCLUDED"));
   const offset = Math.max(0, options.offset ?? 0);
@@ -228,7 +230,7 @@ export async function listListingLines(moveId: string, options: { status?: "open
         minLeaseMonths: l.minLeaseMonths,
         furnished: l.furnished,
         pick: l.pick,
-        issues: l.issues.map((i) => i.label),
+        issues: l.issues.map((i) => fitIssueText(i, issuesT)),
       }),
     ),
   };
@@ -243,7 +245,7 @@ async function locateWork(values:{ workAddress?: string | null; workLat?: number
 export async function createMove(raw: MoveInput, ctx: Ctx) {
   const input = moveInputSchema.parse(raw);
   const settings = await getSettings();
-  const budget = normalizeBudget(input.budget ?? {}, input.budget?.income ?? 0);
+  const budget = normalizeBudget(input.budget ?? {}, input.budget?.income ?? 0, await userLocale());
   const [row] = await db
     .insert(moves)
     .values({
@@ -273,12 +275,12 @@ export async function createMoveFromOpportunity(opportunityId: string, ctx: Ctx)
   const [existing] = await db.select().from(moves).where(and(eq(moves.opportunityId, opportunityId), isNull(moves.deletedAt)));
   if (existing) {
     const budget = normalizeBudget(existing.budget);
-    const patch = moveFromOffer(offer, { ...existing, budget });
+    const patch = moveFromOffer(offer, { ...existing, budget }, await userLocale());
     if (!Object.keys(patch).length) return existing;
     return updateMove(existing.id, patch, ctx);
   }
   const place = opp.opp.locationCity ?? opp.opp.locationText ?? null;
-  const fromOffer = moveFromOffer(offer);
+  const fromOffer = moveFromOffer(offer, {}, await userLocale());
   return createMove(
     {
       title: [opp.org ?? opp.opp.title, place].filter(Boolean).join(" · "),

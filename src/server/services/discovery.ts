@@ -39,13 +39,14 @@ import { AppError, notFound, CLAUDE, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { discoveryHousingSystemPrompt, discoveryHousingTask, discoveryJobsSystemPrompt, discoveryJobsTask } from "@/server/ai/prompts";
 import { ConnectorError, defaultFetchJson, fetchBoard, runJobConnector, type ConnectorDeps } from "@/server/discovery/connectors";
-import { serverT, type ServerT } from "@/server/i18n";
+import { serverT, userLocale, type ServerT } from "@/server/i18n";
 import { safeFetch } from "@/server/capture/safe-fetch";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { createCapture } from "./inbox";
 import { upsertListing } from "./moves";
 import { emitNotification } from "./notifications";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 const MAX_NEW_PER_RUN = 40;
 
@@ -183,7 +184,7 @@ export async function createSearch(raw: unknown, ctx: Ctx) {
     .insert(savedSearches)
     .values({
       domain: input.domain,
-      name: input.name?.trim() || searchName(input),
+      name: input.name?.trim() || searchName(input, await serverT("server.lib.discovery"), await userLocale()),
       moveId: input.domain === "HOUSING" ? input.moveId : null,
       criteria: input.criteria as Record<string, unknown>,
       sources: input.sources ?? [],
@@ -313,7 +314,7 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
     const settings = await getSettings();
     try {
       const prompt = [`CRITERIA:\n${JSON.stringify(c, null, 1)}`, trustedPromptBlock(trusted, "job and internship searches"), `ALREADY KNOWN (skip):\n${[...knownUrls].slice(0, 150).join("\n") || "(none)"}`].filter(Boolean).join("\n\n");
-      const { data, meta } = await deps.agent({ ...discoveryJobsTask, system: discoveryJobsSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
+      const { data, meta } = await deps.agent({ ...discoveryJobsTask, system: discoveryJobsSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
       model = meta.model;
       const results = data.results.filter((r) => isHttps(r.url));
       found.push(...results.map((r) => ({ source: r.source || "Claude", url: r.url.trim(), title: r.title, company: r.company, location: r.location, remote: r.remote, postedAt: r.postedAt && isISODate(r.postedAt.slice(0, 10)) ? r.postedAt.slice(0, 10) : null, description: r.summary, salaryText: r.salaryText, contractType: r.contractType })));
@@ -382,7 +383,7 @@ async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise
   const criteria = { ...c, country: c.country ?? countryCode(move.country), workplace: move.workAddress, stay: { from: c.from ?? move.arrivalDate, to: c.to ?? move.departureDate } };
   const trusted = pickTrusted(await listTrustedSources(), { countries: [criteria.country], categories: TRUSTED_CATEGORIES.HOUSING });
   const prompt = [`CRITERIA:\n${JSON.stringify(criteria, null, 1)}`, trustedPromptBlock(trusted, "housing"), `ALREADY KNOWN (skip):\n${known.map((k) => k.url).join("\n") || "(none)"}`].filter(Boolean).join("\n\n");
-  const { data, meta } = await deps.agent({ ...discoveryHousingTask, system: discoveryHousingSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
+  const { data, meta } = await deps.agent({ ...discoveryHousingTask, system: discoveryHousingSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 900_000, webTools: true, model: "sonnet" });
   const preferred = preferTrusted(
     data.results.filter((x) => isHttps(x.url)),
     trusted,

@@ -19,6 +19,7 @@ import { AppError } from "@/server/context";
 import { cliInstallOffered } from "../install-claude";
 import { env, inDocker, openConsoleWindow, PARENT_SESSION_ENV, quoteArg, runCommand } from "../runtime";
 import { parseJsonLoose } from "./http";
+import { aiT, type AiT } from "../text";
 import type { AIStatus, CliChatEvent, CliChatOptions, ProviderCall, ProviderResult } from "./types";
 
 export interface CodexBin {
@@ -98,7 +99,8 @@ async function codexState() {
 const base = (model: string | null): Omit<AIStatus, "available" | "detail" | "setup"> => ({ provider: "codex", label: "ChatGPT", mode: "cli", model, webSearch: true });
 
 export async function codexStatus(model: string | null): Promise<AIStatus> {
-  if (inDocker()) return { ...base(model), available: false, detail: "L'abonnement ChatGPT n'est pas disponible dans un conteneur Docker.", setup: "Utilise une clé OpenAI, Ollama ou un service compatible." };
+  const t = await aiT();
+  if (inDocker()) return { ...base(model), available: false, detail: t("status.codex.docker"), setup: t("status.codex.dockerSetup") };
   const { version, login } = await codexState();
   if (!version) {
     return {
@@ -106,8 +108,8 @@ export async function codexStatus(model: string | null): Promise<AIStatus> {
       available: false,
       installed: false,
       install: cliInstallOffered() ? "codex" : null,
-      detail: "Codex n'est pas installé sur cet ordinateur. C'est le programme gratuit d'OpenAI qui utilise ton abonnement ChatGPT.",
-      setup: cliInstallOffered() ? "Clique sur « Installer Codex » : une fenêtre s'ouvre, accepte les conditions, puis reviens ici." : "Installe Codex depuis le site d'OpenAI, puis reviens ici.",
+      detail: t("status.codex.notInstalled"),
+      setup: cliInstallOffered() ? t("status.codex.setupInstall") : t("status.codex.setupManual"),
     };
   }
   if (login && !login.loggedIn) {
@@ -117,18 +119,19 @@ export async function codexStatus(model: string | null): Promise<AIStatus> {
       installed: true,
       signedIn: false,
       login: process.platform === "win32" || process.platform === "darwin",
-      detail: "Codex est installé, mais pas connecté à ton compte ChatGPT.",
-      setup: "Clique sur « Se connecter » : une fenêtre s'ouvre, puis ton navigateur pour te connecter avec ton compte ChatGPT.",
+      detail: t("status.codex.notSignedIn"),
+      setup: t("status.codex.notSignedInSetup"),
     };
   }
-  return { ...base(model), available: true, installed: true, signedIn: true, detail: login?.method === "api-key" ? "Codex est connecté avec une clé OpenAI." : "Connecté à ton compte ChatGPT.", setup: null };
+  return { ...base(model), available: true, installed: true, signedIn: true, detail: login?.method === "api-key" ? t("status.codex.apiKey") : t("status.codex.connected"), setup: null };
 }
 
 /** Opens the sign-in window (`codex login`, which opens the browser). */
-export function startCodexLogin(): boolean {
+export async function startCodexLogin(): Promise<boolean> {
   invalidateCodexCache();
   const bin = resolveCodexBin();
-  return openConsoleWindow("Connexion à ChatGPT", [bin.command, ...bin.prefix].map(quoteArg).join(" ") + " login", "C'est fait : tu peux fermer cette fenêtre et revenir dans Career OS.");
+  const t = await aiT();
+  return openConsoleWindow(t("window.chatgptLogin"), [bin.command, ...bin.prefix].map(quoteArg).join(" ") + " login", t("window.loginDone"));
 }
 
 /** A string as a TOML value for `-c key=value` (TOML basic strings use JSON's escapes). */
@@ -192,15 +195,13 @@ export function codexExecArgs(input: CodexArgsInput): string[] {
   return args;
 }
 
-/** Plain French for what Codex reports. */
-export function explainCodexError(message: string): string {
-  if (/ENOENT|not recognized|no such file/i.test(message)) return "Codex n'est pas installé sur cet ordinateur : installe-le depuis Paramètres → Assistant IA.";
-  if (/not logged in|login required|unauthorized|\b401\b|sign in again|token.{0,20}(expired|invalid)|refresh token/i.test(message)) {
-    return "ChatGPT n'est plus connecté sur cet ordinateur. Dans Paramètres → Assistant IA, clique sur « Se connecter » dans la carte ChatGPT.";
-  }
-  if (/usage limit|rate.?limit|\b429\b|quota|too many requests/i.test(message)) return "Tu as atteint la limite d'utilisation de ton abonnement ChatGPT pour le moment : réessaie plus tard.";
-  if (/mcp/i.test(message) && /(fail|error|connect|start)/i.test(message)) return "Codex n'a pas pu joindre Career OS. Réessaie ; si ça continue, redémarre Career OS.";
-  return message.slice(0, 600);
+/** Plain words (in the user's language) for what Codex reports; an empty message means Codex just stopped. */
+export function explainCodexError(message: string, t: AiT): string {
+  if (/ENOENT|not recognized|no such file/i.test(message)) return t("errors.codex.notInstalled");
+  if (/not logged in|login required|unauthorized|\b401\b|sign in again|token.{0,20}(expired|invalid)|refresh token/i.test(message)) return t("errors.codex.signedOut");
+  if (/usage limit|rate.?limit|\b429\b|quota|too many requests/i.test(message)) return t("errors.codex.limit");
+  if (/mcp/i.test(message) && /(fail|error|connect|start)/i.test(message)) return t("errors.codex.mcp");
+  return message.trim() ? message.slice(0, 600) : t("errors.codex.stopped");
 }
 
 function workDir(sub: string) {
@@ -210,6 +211,8 @@ function workDir(sub: string) {
 }
 
 export interface CodexEventState {
+  /** Translator for the errors Codex reports. */
+  t: AiT;
   text: string;
   sessionId: string | null;
   announced: Set<string>;
@@ -255,11 +258,11 @@ export function codexLineEvents(line: string, state: CodexEventState): CliChatEv
       break;
     case "turn.failed":
       state.finished = true;
-      out.push({ type: "error", message: explainCodexError(msg.error?.message ?? "Codex s'est arrêté."), sessionId: state.sessionId });
+      out.push({ type: "error", message: explainCodexError(msg.error?.message ?? "", state.t), sessionId: state.sessionId });
       break;
     case "error":
       state.finished = true;
-      out.push({ type: "error", message: explainCodexError(msg.message ?? "Codex s'est arrêté."), sessionId: state.sessionId });
+      out.push({ type: "error", message: explainCodexError(msg.message ?? "", state.t), sessionId: state.sessionId });
       break;
   }
   return out;
@@ -271,14 +274,15 @@ function spawnCodex(args: string[], extraEnv: Record<string, string | undefined>
 }
 
 /** In-app chat turn with Codex. Same events as streamClaude (bridge/claude-runner.mjs). */
-export function streamCodex(options: CliChatOptions & { webSearch?: boolean; timeoutMs?: number }, onEvent: (event: CliChatEvent) => void): { done: Promise<void>; cancel: () => void } {
+export function streamCodex(options: CliChatOptions & { webSearch?: boolean; timeoutMs?: number; t: AiT }, onEvent: (event: CliChatEvent) => void): { done: Promise<void>; cancel: () => void } {
+  const { t } = options;
   const started = Date.now();
   const token = options.mcpHeaders?.Authorization?.replace(/^Bearer\s+/i, "") ?? null;
   const args = codexExecArgs({ system: options.system, model: options.model, webSearch: options.webSearch ?? true, mcpUrl: options.mcpUrl, bearerEnv: token ? "CAREER_OS_MCP_TOKEN" : null, sessionId: options.sessionId });
   let child: ReturnType<typeof spawn> | null = null;
   let cancelled = false;
   const done = new Promise<void>((resolve) => {
-    const state: CodexEventState = { text: "", sessionId: options.sessionId ?? null, announced: new Set(), finished: false };
+    const state: CodexEventState = { t, text: "", sessionId: options.sessionId ?? null, announced: new Set(), finished: false };
     let settled = false;
     const finish = (event?: CliChatEvent) => {
       if (settled) return;
@@ -290,12 +294,12 @@ export function streamCodex(options: CliChatOptions & { webSearch?: boolean; tim
     try {
       child = spawnCodex(args, { ...options.env, ...(token ? { CAREER_OS_MCP_TOKEN: token } : {}) }, workDir("chat"));
     } catch (error) {
-      finish({ type: "error", message: explainCodexError(error instanceof Error ? error.message : String(error)) });
+      finish({ type: "error", message: explainCodexError(error instanceof Error ? error.message : String(error), t) });
       return;
     }
     const timer = setTimeout(() => {
       child?.kill("SIGKILL");
-      finish({ type: "error", message: "Codex a mis trop de temps à répondre (15 minutes) : la demande a été arrêtée." });
+      finish({ type: "error", message: t("errors.codex.tooLongChat") });
     }, options.timeoutMs ?? 900_000);
     const err: Buffer[] = [];
     let buffer = "";
@@ -313,11 +317,11 @@ export function streamCodex(options: CliChatOptions & { webSearch?: boolean; tim
         }
       }
     });
-    child.on("error", (error) => finish({ type: "error", message: explainCodexError(`${(error as NodeJS.ErrnoException).code ?? ""} ${error.message}`) }));
+    child.on("error", (error) => finish({ type: "error", message: explainCodexError(`${(error as NodeJS.ErrnoException).code ?? ""} ${error.message}`, t) }));
     child.on("close", (code) => {
-      if (cancelled) return finish({ type: "error", message: "Arrêté." });
+      if (cancelled) return finish({ type: "error", message: t("errors.stopped") });
       const stderr = Buffer.concat(err).toString("utf8").trim();
-      finish({ type: "error", message: explainCodexError(stderr.slice(-600) || `Codex s'est arrêté (code ${code}).`), sessionId: state.sessionId });
+      finish({ type: "error", message: explainCodexError(stderr.slice(-600) || t("errors.codex.stoppedCode", { code: String(code) }), t), sessionId: state.sessionId });
     });
     child.stdin?.on("error", () => {});
     child.stdin?.end(options.prompt, "utf8");
@@ -337,13 +341,14 @@ export function streamCodex(options: CliChatOptions & { webSearch?: boolean; tim
 
 /** Structured answer with Codex (`--output-schema`). */
 export async function codexGenerate(input: ProviderCall, model: string | null): Promise<ProviderResult> {
+  const t = await aiT();
   const dir = workDir("run");
   const schemaFile = path.join(dir, `schema-${crypto.randomUUID()}.json`);
   fs.writeFileSync(schemaFile, JSON.stringify(input.jsonSchema), "utf8");
   try {
     const result = await run(codexExecArgs({ system: input.system, model, webSearch: Boolean(input.webTools), outputSchemaFile: schemaFile }), { input: input.prompt, timeoutMs: input.timeoutMs });
-    if (result.code === null) throw new AppError("UNAVAILABLE", "Codex a mis trop de temps à répondre. Réessaie.");
-    const state: CodexEventState = { text: "", sessionId: null, announced: new Set(), finished: false };
+    if (result.code === null) throw new AppError("UNAVAILABLE", t("errors.codex.tooLong"));
+    const state: CodexEventState = { t, text: "", sessionId: null, announced: new Set(), finished: false };
     let failure: string | null = null;
     let last = "";
     for (const line of result.stdout.split("\n")) {
@@ -353,8 +358,8 @@ export async function codexGenerate(input: ProviderCall, model: string | null): 
       }
     }
     if (failure) throw new AppError("UNAVAILABLE", failure);
-    if (!last) throw new AppError("UNAVAILABLE", explainCodexError(result.stderr.slice(-600) || "Codex n'a renvoyé aucun résultat."));
-    return { value: parseJsonLoose(last), model, costUsd: null };
+    if (!last) throw new AppError("UNAVAILABLE", explainCodexError(result.stderr.slice(-600) || t("errors.codex.noResult"), t));
+    return { value: parseJsonLoose(last, t), model, costUsd: null };
   } finally {
     fs.rm(schemaFile, { force: true }, () => {});
   }

@@ -4,6 +4,7 @@
  * event there. Timed events are written in UTC (…Z), so the provider shows them at the right time in any timezone;
  * all-day events are plain dates with an exclusive end day. Pure and client-safe.
  */
+import type { Translator } from "./translator";
 import { addDays, zonedTimeToInstant, type ISODate } from "./dates";
 import type { IcsEvent } from "./ics";
 
@@ -110,14 +111,16 @@ export function isLinkableEvent(e: { kind: string }) {
 
 /**
  * Interviews keep their start and duration; a housing visit with a time lasts an hour (its time is a wall-clock time
- * in the user's timezone); deadlines are all-day reminders (the closing time goes in the notes).
+ * in the user's timezone); deadlines are all-day reminders (the closing time goes in the notes, in the user's
+ * language: `t` is `useTranslations("server.lib.calendarLinks")`).
  */
-export function toCalendarLinkEvent(e: LinkableCalendarEvent, options: { timeZone: string; appLink?: string | null }): CalendarLinkEvent {
+export function toCalendarLinkEvent(e: LinkableCalendarEvent, options: { timeZone: string; appLink?: string | null; t: Translator<"server.lib.calendarLinks"> }): CalendarLinkEvent {
+  const { t } = options;
   const notes: string[] = [];
   if (e.subtitle && e.kind !== "DEADLINE") notes.push(e.subtitle);
-  if (e.kind === "DEADLINE" && e.time) notes.push(`Jusqu’à ${e.time}`);
+  if (e.kind === "DEADLINE" && e.time) notes.push(t("until", { time: e.time }));
   if (e.url) notes.push(e.url);
-  if (options.appLink) notes.push(`Dans Career OS : ${options.appLink}`);
+  if (options.appLink) notes.push(t("inApp", { url: options.appLink }));
   const details = notes.join("\n") || null;
   const base = { title: e.title, date: e.date, location: e.location ?? null, details };
   if (e.kind === "INTERVIEW" && e.start) return { ...base, allDay: false, start: e.start, end: e.end ?? e.start };

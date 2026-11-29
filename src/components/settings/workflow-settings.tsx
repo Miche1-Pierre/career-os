@@ -14,7 +14,7 @@ import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { createGoalAction, deleteGoalAction, runRulesAction, updateGoalAction, updateSettingsAction } from "@/app/actions/settings";
 import { OPPORTUNITY_TYPES, TASK_KINDS, type OpportunityType } from "@/lib/constants";
-import { DEFAULT_CHECKLISTS, DEFAULT_EMAIL_TEMPLATES, ADDED_EMAIL_TEMPLATES, RULE_KEYS, type AppSettings, type ChecklistTemplateItem, type EmailTemplate, type RuleKey } from "@/lib/settings-schema";
+import { defaultChecklists, defaultEmailTemplates, RULE_KEYS, type AppSettings, type ChecklistTemplateItem, type EmailTemplate, type RuleKey } from "@/lib/settings-schema";
 import { previewTemplate } from "@/lib/template-tokens";
 import { GOAL_METRICS as METRICS, GOAL_PERIODS as PERIODS } from "@/lib/goal-labels";
 import type { Goal } from "@/server/db/schema";
@@ -46,6 +46,7 @@ export function TemplateSettings({ value }: { value: AppSettings["templates"] })
   const t = useTranslations("settings.checklists");
   const tc = useTranslations("common");
   const tl = useTranslations("labels");
+  const locale = useLocale();
   const { run, pending } = useAction();
   const [type, setType] = useState<OpportunityType>("JOB");
   const [v, setV] = useState(value);
@@ -60,7 +61,7 @@ export function TemplateSettings({ value }: { value: AppSettings["templates"] })
       description={t("description")}
       footer={
         <>
-          <Button variant="ghost" onClick={() => setItems(DEFAULT_CHECKLISTS[type])}>
+          <Button variant="ghost" onClick={() => setItems(defaultChecklists(locale)[type])}>
             <RotateCcw /> {t("reset")}
           </Button>
           <Button disabled={!dirty || invalid || pending} onClick={() => run(() => updateSettingsAction("templates", v), { success: t("saved") })}>
@@ -166,7 +167,7 @@ export function EmailTemplateSettings({ value }: { value: AppSettings["emailTemp
             variant="ghost"
             onClick={async () => {
               if (await confirm({ title: t("resetTitle"), description: t("resetDescription"), confirmLabel: t("resetConfirm") })) {
-                const defaults = [...DEFAULT_EMAIL_TEMPLATES, ...ADDED_EMAIL_TEMPLATES];
+                const defaults = defaultEmailTemplates(locale);
                 setList(defaults);
                 setSelected(defaults[0].id);
               }
@@ -289,8 +290,9 @@ function TemplatePreview({ template }: { template: EmailTemplate }) {
   const values = { userName: userName || undefined };
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-border bg-background p-4">
-      {template.subject && <p className="heading-sm text-foreground">{previewTemplate(template.subject, values)}</p>}
-      <p className="copy-sm whitespace-pre-wrap text-foreground">{previewTemplate(template.body, values)}</p>
+      {/* Example values in the template's own language (the email's content), like the real draft. */}
+      {template.subject && <p className="heading-sm text-foreground">{previewTemplate(template.subject, values, template.language)}</p>}
+      <p className="copy-sm whitespace-pre-wrap text-foreground">{previewTemplate(template.body, values, template.language)}</p>
       <p className="copy-xs text-faint">{t("exampleNote")}</p>
     </div>
   );

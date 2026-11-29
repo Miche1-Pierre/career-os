@@ -16,7 +16,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { deleteSearchAction, runSearchAction, updateSearchAction } from "@/app/actions/discovery";
-import { SCHEDULES, type DiscoverySource, type Schedule } from "@/lib/discovery";
+import { SCHEDULES, sourceNote, type DiscoverySource, type Schedule } from "@/lib/discovery";
 import { SearchForm, type SearchMoveOption } from "./search-form";
 import type { SearchView } from "@/server/services/discovery";
 import { cn } from "@/lib/utils";
@@ -58,6 +58,7 @@ export function SearchesView({ searches, moves, sources, adzunaReady, openNew }:
 function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
   const t = useTranslations("searches");
   const tl = useTranslations("labels");
+  const td = useTranslations("server.lib.discovery");
   const { dateLocale } = useAppData();
   const { run, pending } = useAction();
   const confirm = useConfirm();
@@ -189,7 +190,7 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
               .filter((l) => l.trusted)
               .map((l) => (
                 <Button key={l.key} size="xs" variant="outline" asChild>
-                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={sourceNote(l, td)}>
                     <ShieldCheck className="text-success-600" /> {l.name}
                   </a>
                 </Button>
@@ -207,7 +208,7 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
               .filter((l) => !l.trusted)
               .map((l) => (
                 <Button key={l.key} size="xs" variant="outline" asChild>
-                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={sourceNote(l, td)}>
                     <ExternalLink /> {l.name}
                   </a>
                 </Button>

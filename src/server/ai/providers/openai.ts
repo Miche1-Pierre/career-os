@@ -7,10 +7,11 @@ import { AppError } from "@/server/context";
 import { explainHttpError, explainNetworkError, parseJsonLoose, parseToolArguments, readLines, withTimeout, type FetchLike } from "./http";
 import type { AgentMessage, ChatModel, ModelTurn, ProviderCall, ProviderResult, ToolCall, ToolSpec } from "./types";
 import type { ProviderId } from "../connection";
+import { aiT, type AiT } from "../text";
 
 export interface OpenAiCompatibleConfig {
   provider: Extract<ProviderId, "openai" | "compatible">;
-  /** Shown in messages: « OpenAI », « Mistral », « ce service »… */
+  /** Shown in messages: « OpenAI », « Mistral », « ce service » (in the user's language)… */
   service: string;
   baseUrl: string;
   apiKey: string | null;
@@ -28,21 +29,22 @@ const base = (cfg: Pick<OpenAiCompatibleConfig, "baseUrl">) => cfg.baseUrl.repla
 
 /** Models offered by the service (GET /models). Also proves that the address and the key work. */
 export async function listOpenAiModels(cfg: Pick<OpenAiCompatibleConfig, "baseUrl" | "apiKey" | "service" | "local" | "fetch">): Promise<string[]> {
+  const t = await aiT();
   const doFetch = cfg.fetch ?? fetch;
   let res: Response;
   try {
     res = await doFetch(`${base(cfg)}/models`, { headers: headers(cfg), signal: AbortSignal.timeout(15_000) });
   } catch (error) {
-    throw explainNetworkError(cfg.service, error, cfg.local);
+    throw explainNetworkError(t, cfg.service, error, cfg.local);
   }
   const text = await res.text();
-  if (!res.ok) throw explainHttpError(cfg.service, res.status, text);
+  if (!res.ok) throw explainHttpError(t, cfg.service, res.status, text);
   try {
     const body = JSON.parse(text) as { data?: { id?: string }[]; models?: { id?: string; name?: string }[] };
     const list = body.data ?? body.models ?? [];
     return [...new Set(list.map((m) => String((m as { id?: string }).id ?? (m as { name?: string }).name ?? "")).filter(Boolean))].sort();
   } catch {
-    throw new AppError("UNAVAILABLE", `${cfg.service} a répondu, mais pas comme un service compatible OpenAI : vérifie l'adresse.`);
+    throw new AppError("UNAVAILABLE", t("errors.http.notCompatible", { service: cfg.service }));
   }
 }
 
@@ -68,7 +70,8 @@ export function pickOpenAiModel(ids: string[]): string {
 // ---------------------------------------------------------------------------
 
 export async function openAiGenerate(cfg: OpenAiCompatibleConfig, input: ProviderCall): Promise<ProviderResult> {
-  if (input.webTools) throw new AppError("UNAVAILABLE", WEB_UNSUPPORTED(cfg.service));
+  const t = await aiT();
+  if (input.webTools) throw new AppError("UNAVAILABLE", webUnsupported(t, cfg.service));
   const doFetch = cfg.fetch ?? fetch;
   const model = input.model || cfg.model;
   const request = (system: string, responseFormat: unknown) =>
@@ -93,18 +96,17 @@ export async function openAiGenerate(cfg: OpenAiCompatibleConfig, input: Provide
     if (res.status === 400 || res.status === 422) res = await request(withSchema, { type: "json_object" });
     if (res.status === 400 || res.status === 422) res = await request(withSchema, null);
   } catch (error) {
-    throw explainNetworkError(cfg.service, error, cfg.local);
+    throw explainNetworkError(t, cfg.service, error, cfg.local);
   }
   const text = await res.text();
-  if (!res.ok) throw explainHttpError(cfg.service, res.status, text, model);
+  if (!res.ok) throw explainHttpError(t, cfg.service, res.status, text, model);
   const body = JSON.parse(text) as { choices?: { message?: { content?: string; refusal?: string | null } }[]; model?: string };
   const message = body.choices?.[0]?.message;
-  if (message?.refusal) throw new AppError("UNAVAILABLE", "L'assistant a refusé cette demande.");
-  return { value: parseJsonLoose(message?.content ?? ""), model: body.model ?? model, costUsd: null };
+  if (message?.refusal) throw new AppError("UNAVAILABLE", t("errors.http.refusal"));
+  return { value: parseJsonLoose(message?.content ?? "", t), model: body.model ?? model, costUsd: null };
 }
 
-export const WEB_UNSUPPORTED = (service: string) =>
-  `La recherche sur internet n'est pas possible avec ${service}. Elle marche avec Claude (abonnement ou clé) ou ChatGPT (abonnement) : choisis-en un dans Paramètres → Assistant IA.`;
+export const webUnsupported = (t: AiT, service: string) => t("errors.http.webUnsupported", { service });
 
 // ---------------------------------------------------------------------------
 // Chat model (agent loop)
@@ -139,6 +141,7 @@ export function openAiChatModel(cfg: OpenAiCompatibleConfig, options: { requestT
     local: cfg.local,
     serverWebTools: false,
     async turn({ system, messages, tools, signal, onText }): Promise<ModelTurn> {
+      const t = await aiT();
       let res: Response;
       try {
         res = await doFetch(`${base(cfg)}/chat/completions`, {
@@ -148,9 +151,9 @@ export function openAiChatModel(cfg: OpenAiCompatibleConfig, options: { requestT
           signal: withTimeout(signal, timeoutMs),
         });
       } catch (error) {
-        throw explainNetworkError(cfg.service, error, cfg.local);
+        throw explainNetworkError(t, cfg.service, error, cfg.local);
       }
-      if (!res.ok || !res.body) throw explainHttpError(cfg.service, res.status, await res.text().catch(() => ""), cfg.model);
+      if (!res.ok || !res.body) throw explainHttpError(t, cfg.service, res.status, await res.text().catch(() => ""), cfg.model);
       let text = "";
       let finish: string | null = null;
       let model: string | null = null;
@@ -170,7 +173,7 @@ export function openAiChatModel(cfg: OpenAiCompatibleConfig, options: { requestT
           } catch {
             continue;
           }
-          if (chunk.error) throw explainHttpError(cfg.service, 400, JSON.stringify({ error: chunk.error }), cfg.model);
+          if (chunk.error) throw explainHttpError(t, cfg.service, 400, JSON.stringify({ error: chunk.error }), cfg.model);
           model = chunk.model ?? model;
           const choice = chunk.choices?.[0];
           if (!choice) continue;
@@ -191,7 +194,7 @@ export function openAiChatModel(cfg: OpenAiCompatibleConfig, options: { requestT
         }
       } catch (error) {
         if (error instanceof AppError) throw error;
-        throw explainNetworkError(cfg.service, error, cfg.local);
+        throw explainNetworkError(t, cfg.service, error, cfg.local);
       }
       const toolCalls: ToolCall[] = [...calls.entries()]
         .sort(([a], [b]) => a - b)

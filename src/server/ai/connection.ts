@@ -12,19 +12,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { storageConfig } from "@/server/storage";
 import { storedAnthropicKey, storedSecret } from "./credentials";
+import type { AiT } from "./text";
 
 export const PROVIDER_IDS = ["claude-code", "anthropic", "codex", "openai", "ollama", "compatible", "none"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
-export const PROVIDER_LABEL: Record<ProviderId, string> = {
+const BRAND: Partial<Record<ProviderId, string>> = {
   "claude-code": "Claude",
   anthropic: "Claude",
   codex: "ChatGPT",
   openai: "ChatGPT",
   ollama: "Ollama",
-  compatible: "Service compatible",
-  none: "Aucun assistant",
 };
+
+/** « Claude », « ChatGPT », « Ollama », or « Service compatible » / « Aucun assistant » in the user's language. */
+export function providerLabel(id: ProviderId, t: AiT): string {
+  return BRAND[id] ?? (id === "compatible" ? t("labels.compatible") : t("labels.none"));
+}
 
 export interface ConnectionFile {
   provider?: ProviderId | null;

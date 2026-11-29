@@ -19,7 +19,6 @@ import { describeViewFilters } from "@/lib/view-filters";
 import { filtersToSearch, parseListFilters } from "@/lib/filters";
 import { stageKeyFromLabel, stageTone, STAGE_COLORS } from "@/lib/stage-colors";
 import { STAGE_CATEGORY_META } from "@/lib/constants";
-import { goalTitle } from "@/lib/goal-labels";
 
 const chip = (label: string) => `${TOKEN_START}${label}${TOKEN_END}`;
 
@@ -88,12 +87,7 @@ describe("email template chips", () => {
 });
 
 describe("saved view filters in words", () => {
-  const stages = [
-    { key: "REJECTED", label: "Refusé" },
-    { key: "HR_INTERVIEW", label: "Entretien RH" },
-  ];
-
-  it("reads every filter as a human chip, never a raw key", () => {
+  it("lists every filter value as a chip, in the order of the toolbar", () => {
     const chips = describeViewFilters(
       {
         q: " data ",
@@ -109,25 +103,23 @@ describe("saved view filters in words", () => {
         includeClosed: false,
         sort: "deadline",
       },
-      stages,
-    ).map((c) => c.label);
+    ).map((c) => [c.field, c.value ?? null]);
     expect(chips).toEqual([
-      "Recherche : « data »",
-      "Études",
-      "Statut : Postulé",
-      "Étape : Refusé",
-      "Étape : Gone stage",
-      "Type : Stage",
-      "Tag : International",
-      "Source : LinkedIn",
-      "Source : custom-board",
-      "Priorité : Haute",
-      "Pays : Suisse",
-      "Ville : Genève",
-      "Sans les clôturées",
-      "Tri : Date limite",
+      ["q", "data"],
+      ["family", "EDUCATION"],
+      ["categories", "APPLIED"],
+      ["stages", "REJECTED"],
+      ["stages", "GONE_STAGE"],
+      ["types", "INTERNSHIP"],
+      ["tags", "International"],
+      ["sources", "LINKEDIN"],
+      ["sources", "custom-board"],
+      ["priorities", "HIGH"],
+      ["countries", "Suisse"],
+      ["cities", "Genève"],
+      ["includeClosed", null],
+      ["sort", "deadline"],
     ]);
-    for (const label of chips) expect(label).not.toMatch(/^[a-z]+:[A-Za-z_]/);
   });
 
   it("an empty view has no chips", () => {
@@ -152,12 +144,5 @@ describe("statuses", () => {
     expect(stageTone({ category: "APPLIED", color: "pink" })).toBe(STAGE_COLORS.pink);
     expect(stageTone({ category: "APPLIED", color: null }).dot).toBe(STAGE_CATEGORY_META.APPLIED.dot);
     expect(stageTone({ category: "OFFER", color: "#ff0000" }).badge).toBe(STAGE_CATEGORY_META.OFFER.badge);
-  });
-});
-
-describe("goals", () => {
-  it("get a readable title when none is typed", () => {
-    expect(goalTitle("APPLICATIONS_SENT", 20, "MONTH")).toBe("20 candidatures envoyées par mois");
-    expect(goalTitle("INTERVIEWS", 1, "WEEK")).toBe("1 entretien par semaine");
   });
 });

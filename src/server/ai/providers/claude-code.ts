@@ -12,6 +12,7 @@ import { AppError } from "@/server/context";
 import { explainClaudeError } from "../credentials";
 import { cliInstallOffered } from "../install-claude";
 import { env, inDocker, openConsoleWindow, quoteArg, runCommand } from "../runtime";
+import { aiT } from "../text";
 import type { AIStatus, ProviderCall, ProviderResult } from "./types";
 
 type ClaudeMode = "cli" | "bridge" | null;
@@ -79,6 +80,7 @@ async function claudeAuth(): Promise<ClaudeAuth | null> {
 const base = (model: string | null): Omit<AIStatus, "available" | "detail" | "setup"> => ({ provider: "claude-code", label: "Claude", mode: claudeMode(), model, webSearch: true });
 
 export async function claudeCodeStatus(model: string | null): Promise<AIStatus> {
+  const t = await aiT();
   const mode = claudeMode();
   if (mode === "cli") {
     const version = await cachedVersion();
@@ -87,18 +89,14 @@ export async function claudeCodeStatus(model: string | null): Promise<AIStatus> 
         ...base(model),
         available: false,
         installed: false,
-        detail: "Claude Code n'est pas installé sur cet ordinateur. C'est le programme gratuit d'Anthropic qui utilise ton abonnement Claude.",
+        detail: t("status.claude.notInstalled"),
         install: cliInstallOffered() ? "claude-code" : null,
-        setup: inDocker()
-          ? "Pour le développement : reconstruis l'image avec INSTALL_CLAUDE_CLI=true, ou utilise le pont hôte."
-          : cliInstallOffered()
-            ? "Clique sur « Installer Claude Code » : une fenêtre s'ouvre, accepte les conditions d'Anthropic, puis reviens ici."
-            : "Installe Claude Code depuis le site d'Anthropic, puis reviens ici.",
+        setup: inDocker() ? t("status.claude.setupDocker") : cliInstallOffered() ? t("status.claude.setupInstall") : t("status.claude.setupManual"),
       };
     }
     // A token or key given to the container is the account.
     if (env("CLAUDE_CODE_OAUTH_TOKEN") || (inDocker() && env("ANTHROPIC_API_KEY"))) {
-      return { ...base(model), available: true, installed: true, signedIn: true, usage: false, detail: "Connecté à ton compte Claude.", setup: null };
+      return { ...base(model), available: true, installed: true, signedIn: true, usage: false, detail: t("status.claude.connected"), setup: null };
     }
     const auth = await claudeAuth();
     if (auth && !auth.loggedIn) {
@@ -108,12 +106,12 @@ export async function claudeCodeStatus(model: string | null): Promise<AIStatus> 
         installed: true,
         signedIn: false,
         login: !inDocker() && (process.platform === "win32" || process.platform === "darwin"),
-        detail: "Claude Code est installé, mais pas connecté à ton compte Claude.",
-        setup: "Clique sur « Se connecter » : une fenêtre s'ouvre, puis ton navigateur pour te connecter avec ton compte Claude (Pro ou Max).",
+        detail: t("status.claude.notSignedIn"),
+        setup: t("status.claude.notSignedInSetup"),
       };
     }
     const apiBilling = auth?.method ? /api|console/i.test(auth.method) : false;
-    return { ...base(model), available: true, installed: true, signedIn: true, usage: !inDocker() && !apiBilling, detail: "Connecté à ton compte Claude.", setup: null };
+    return { ...base(model), available: true, installed: true, signedIn: true, usage: !inDocker() && !apiBilling, detail: t("status.claude.connected"), setup: null };
   }
   if (mode === "bridge") {
     const url = env("CLAUDE_BRIDGE_URL").replace(/\/$/, "");
@@ -121,24 +119,27 @@ export async function claudeCodeStatus(model: string | null): Promise<AIStatus> 
       const res = await fetch(`${url}/health`, { headers: { authorization: `Bearer ${env("CLAUDE_BRIDGE_TOKEN")}` }, signal: AbortSignal.timeout(2500) });
       const body = (await res.json()) as { ok?: boolean; authorized?: boolean; claude?: string | null };
       if (!body.ok) throw new Error("bridge not ready");
-      if (!body.authorized) return { ...base(model), available: false, detail: "Le pont hôte répond, mais son jeton ne correspond pas.", setup: "Pour le développement : utilise le même CLAUDE_BRIDGE_TOKEN pour l'app et le pont." };
-      if (!body.claude) return { ...base(model), available: false, detail: "Le pont hôte répond, mais Claude Code n'est pas installé sur l'ordinateur.", setup: "Installe Claude Code sur l'ordinateur hôte." };
-      return { ...base(model), available: true, installed: true, signedIn: true, usage: true, detail: `Claude Code ${String(body.claude ?? "").replace(/\s*\(Claude Code\)\s*$/i, "")} via le pont hôte.`, setup: null };
+      if (!body.authorized) return { ...base(model), available: false, detail: t("status.claude.bridgeToken"), setup: t("status.claude.bridgeTokenSetup") };
+      if (!body.claude) return { ...base(model), available: false, detail: t("status.claude.bridgeNoClaude"), setup: t("status.claude.bridgeNoClaudeSetup") };
+      const version = String(body.claude ?? "").replace(/\s*\(Claude Code\)\s*$/i, "");
+      return { ...base(model), available: true, installed: true, signedIn: true, usage: true, detail: t("status.claude.bridgeReady", { version }), setup: null };
     } catch {
-      return { ...base(model), available: false, detail: "Le pont hôte ne répond pas.", setup: "Pour le développement : lance `npm run bridge` sur l'ordinateur hôte, ou configure CLAUDE_CODE_OAUTH_TOKEN." };
+      return { ...base(model), available: false, detail: t("status.claude.bridgeDown"), setup: t("status.claude.bridgeDownSetup") };
     }
   }
-  return { ...base(model), available: false, detail: "Claude Code n'est pas configuré dans ce conteneur.", setup: "Pour le développement : configure CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) ou CLAUDE_BRIDGE_URL." };
+  return { ...base(model), available: false, detail: t("status.claude.notConfigured"), setup: t("status.claude.notConfiguredSetup") };
 }
 
 /** Opens the sign-in window (`claude auth login`, which opens the browser). */
-export function startClaudeLogin(): boolean {
+export async function startClaudeLogin(): Promise<boolean> {
   if (claudeMode() !== "cli" || inDocker()) return false;
   invalidateClaudeCache();
-  return openConsoleWindow("Connexion à Claude", `${quoteArg(resolveClaudeBin())} auth login`, "C'est fait : tu peux fermer cette fenêtre et revenir dans Career OS.");
+  const t = await aiT();
+  return openConsoleWindow(t("window.claudeLogin"), `${quoteArg(resolveClaudeBin())} auth login`, t("window.loginDone"));
 }
 
 export async function claudeCodeGenerate(input: ProviderCall, model: string): Promise<ProviderResult> {
+  const t = await aiT();
   const mode = claudeMode();
   const fallbackModel = model === "opus" ? "sonnet" : null;
   if (mode === "bridge") {
@@ -149,19 +150,19 @@ export async function claudeCodeGenerate(input: ProviderCall, model: string): Pr
       body: JSON.stringify({ system: input.system, prompt: input.prompt, schema: input.jsonSchema, model, fallbackModel, effort: input.effort, timeoutMs: input.timeoutMs, webTools: input.webTools }),
       signal: AbortSignal.timeout(input.timeoutMs + 15_000),
     }).catch((error: unknown) => {
-      throw new AppError("UNAVAILABLE", `Le pont hôte ne répond pas : ${error instanceof Error ? error.message : error}`);
+      throw new AppError("UNAVAILABLE", t("errors.claude.bridgeDown", { error: error instanceof Error ? error.message : String(error) }));
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; structured?: unknown; model?: string | null; costUsd?: number | null };
-    if (!res.ok || !body.ok) throw new AppError("UNAVAILABLE", explainClaudeError(body.error ?? `Erreur du pont hôte (${res.status})`));
+    if (!res.ok || !body.ok) throw new AppError("UNAVAILABLE", explainClaudeError(body.error ?? t("errors.claude.bridgeError", { status: res.status }), t));
     return { value: body.structured, model: body.model ?? model, costUsd: body.costUsd ?? null };
   }
   if (mode === "cli") {
     const result = await runClaude({ system: input.system, prompt: input.prompt, schema: input.jsonSchema, model, fallbackModel, effort: input.effort, timeoutMs: input.timeoutMs, webTools: input.webTools }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
-      const explained = explainClaudeError(message);
+      const explained = explainClaudeError(message, t);
       throw explained === message ? error : new AppError("UNAVAILABLE", explained);
     });
     return { value: result.structured, model: result.model ?? model, costUsd: result.costUsd };
   }
-  throw new AppError("UNAVAILABLE", "Claude Code n'est pas configuré.");
+  throw new AppError("UNAVAILABLE", t("errors.claude.notConfigured"));
 }

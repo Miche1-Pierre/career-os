@@ -1,10 +1,12 @@
 /**
- * Other calendars shown in Career OS (read-only): addresses, refresh rule, colors and the calm messages shown when a
- * calendar cannot be read. Pure and client-safe.
+ * Other calendars shown in Career OS (read-only): addresses, refresh rule, colors and the codes of the calm messages
+ * shown when a calendar cannot be read (worded in messages `calendar.errors.<code>`). Pure and client-safe.
  *
  * A calendar address is a secret (whoever has it reads the calendar): it is never logged, never sent back to the
  * browser once saved (only its site is shown) and never put in a URL query string.
  */
+
+import type { Translator } from "./translator";
 
 export type CalendarSourceKind = "URL" | "FILE";
 
@@ -16,19 +18,6 @@ export const CALENDAR_FETCH_TIMEOUT_MS = 15_000;
 export type CalendarErrorCode = "INVALID_URL" | "BLOCKED" | "UNREACHABLE" | "TIMEOUT" | "NOT_FOUND" | "FORBIDDEN" | "NOT_CALENDAR" | "TOO_LARGE";
 
 export const CALENDAR_ERRORS: readonly CalendarErrorCode[] = ["INVALID_URL", "BLOCKED", "UNREACHABLE", "TIMEOUT", "NOT_FOUND", "FORBIDDEN", "NOT_CALENDAR", "TOO_LARGE"];
-
-export const CALENDAR_ERROR_MESSAGE: Record<CalendarErrorCode, string> = {
-  INVALID_URL: "Ce n’est pas une adresse d’agenda. Elle commence par https:// ou webcal://.",
-  BLOCKED: "Career OS ne lit que les agendas publiés sur internet.",
-  UNREACHABLE: "Le site de l’agenda ne répond pas pour l’instant.",
-  TIMEOUT: "L’agenda a mis trop de temps à répondre.",
-  NOT_FOUND: "Ce lien ne mène plus à un agenda. Si tu as changé l’adresse secrète, colle la nouvelle.",
-  FORBIDDEN: "L’accès à cet agenda est refusé. Vérifie que tu as copié l’adresse secrète ou le lien public.",
-  NOT_CALENDAR: "Ce lien n’ouvre pas un agenda. Copie l’adresse au format iCal (elle finit souvent par .ics).",
-  TOO_LARGE: "Cet agenda est trop gros pour être affiché ici.",
-};
-
-export const FILE_NOT_CALENDAR_MESSAGE = "Ce fichier n’est pas un agenda. Choisis un fichier qui finit par .ics.";
 
 export function isCalendarErrorCode(value: unknown): value is CalendarErrorCode {
   return typeof value === "string" && (CALENDAR_ERRORS as readonly string[]).includes(value);
@@ -65,14 +54,14 @@ export function calendarUrlLabel(url: string | null | undefined): string | null 
   }
 }
 
-/** A default name from the address when the calendar has none (« Agenda Google »…). */
-export function defaultCalendarName(url: string | null, fileName?: string | null): string {
+/** A default name from the address when the calendar has none (« Agenda Google »…), in the user's language. */
+export function defaultCalendarName(url: string | null, fileName: string | null | undefined, t: Translator<"server.lib.calendarSync">): string {
   const host = calendarUrlLabel(url) ?? "";
-  if (/google\./.test(host)) return "Agenda Google";
-  if (/outlook\.|office365\.|live\.com|hotmail\./.test(host)) return "Agenda Outlook";
-  if (/icloud\.com$/.test(host)) return "Agenda Apple";
-  if (fileName) return fileName.replace(/\.(ics|ical|ifb|icalendar)$/i, "").trim().slice(0, 80) || "Agenda importé";
-  return host ? `Agenda ${host}` : "Agenda importé";
+  if (/google\./.test(host)) return t("names.google");
+  if (/outlook\.|office365\.|live\.com|hotmail\./.test(host)) return t("names.outlook");
+  if (/icloud\.com$/.test(host)) return t("names.apple");
+  if (fileName) return fileName.replace(/\.(ics|ical|ifb|icalendar)$/i, "").trim().slice(0, 80) || t("names.imported");
+  return host ? t("names.site", { host }) : t("names.imported");
 }
 
 /**
@@ -98,17 +87,8 @@ export function needsRefresh(
   return age >= CALENDAR_REFRESH_AFTER_MS;
 }
 
-/** Colors offered for other calendars (readable on light and dark backgrounds). */
-export const CALENDAR_COLORS = [
-  { value: "#2563eb", label: "Bleu" },
-  { value: "#16a34a", label: "Vert" },
-  { value: "#dc2626", label: "Rouge" },
-  { value: "#d97706", label: "Orange" },
-  { value: "#7c3aed", label: "Violet" },
-  { value: "#db2777", label: "Rose" },
-  { value: "#0891b2", label: "Turquoise" },
-  { value: "#78716c", label: "Gris" },
-] as const;
+/** Colors offered for other calendars (readable on light and dark backgrounds; named in messages `calendar.colors`). */
+export const CALENDAR_COLORS = [{ value: "#2563eb" }, { value: "#16a34a" }, { value: "#dc2626" }, { value: "#d97706" }, { value: "#7c3aed" }, { value: "#db2777" }, { value: "#0891b2" }, { value: "#78716c" }] as const;
 
 export function isCalendarColor(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);

@@ -254,6 +254,8 @@ function instantOf(t: IcalTime, tzid: string | null, fallbackZone: string): numb
 // ---------------------------------------------------------------------------
 
 interface Range {
+  /** Title of an event that has none, in the user's language. */
+  untitled: string;
   from: ISODate;
   to: ISODate;
   timeZone: string;
@@ -265,8 +267,8 @@ function startOfDay(date: ISODate, timeZone: string) {
   return new TZDate(y, m - 1, d, 0, 0, 0, timeZone).getTime();
 }
 
-function occurrence(item: IcalEvent, key: string, allDay: boolean, start: { date: ISODate; ms: number | null }, end: { date: ISODate; ms: number | null }, timeZone: string): ImportedOccurrence {
-  const title = (item.summary ?? "").toString().trim().slice(0, 300) || "Sans titre";
+function occurrence(item: IcalEvent, key: string, allDay: boolean, start: { date: ISODate; ms: number | null }, end: { date: ISODate; ms: number | null }, timeZone: string, untitled: string): ImportedOccurrence {
+  const title = (item.summary ?? "").toString().trim().slice(0, 300) || untitled;
   const location = (item.location ?? "").toString().trim().slice(0, 300) || null;
   if (allDay || start.ms === null) {
     return { key, title, allDay: true, date: start.date, endDate: end.date < start.date ? start.date : end.date, time: null, endTime: null, location };
@@ -291,13 +293,13 @@ function single(item: IcalEvent, startTime: IcalTime, endTime: IcalTime | null, 
   if (startTime.isDate) {
     const date = dayOf(startTime);
     const last = endTime && endTime.isDate ? addDays(dayOf(endTime), -1) : date;
-    const occ = occurrence(item, key, true, { date, ms: null }, { date: last, ms: null }, range.timeZone);
+    const occ = occurrence(item, key, true, { date, ms: null }, { date: last, ms: null }, range.timeZone, range.untitled);
     return overlaps(occ, null, null, range, rangeStart, rangeEnd) ? { occ, startMs: null } : null;
   }
   const startTz = tzidOf(component, "dtstart");
   const startMs = instantOf(startTime, startTz, range.timeZone);
   const endMs = endTime ? instantOf(endTime, component.hasProperty("dtend") ? (tzidOf(component, "dtend") ?? startTz) : startTz, range.timeZone) : startMs;
-  const occ = occurrence(item, key, false, { date: "", ms: startMs }, { date: "", ms: endMs }, range.timeZone);
+  const occ = occurrence(item, key, false, { date: "", ms: startMs }, { date: "", ms: endMs }, range.timeZone, range.untitled);
   return overlaps(occ, startMs, endMs, range, rangeStart, rangeEnd) ? { occ, startMs } : null;
 }
 
@@ -354,12 +356,12 @@ export function expandCalendar(calendar: ParsedCalendar, range: Range, limit = 4
           const date = dayOf(next);
           const last = addDays(date, days - 1);
           if (last < range.from || date > range.to) continue;
-          push({ occ: occurrence(event, key, true, { date, ms: null }, { date: last, ms: null }, range.timeZone), startMs: null });
+          push({ occ: occurrence(event, key, true, { date, ms: null }, { date: last, ms: null }, range.timeZone, range.untitled), startMs: null });
         } else {
           const startMs = nextMs as number;
           const endMs = startMs + durationMs;
           if (startMs >= rangeEnd || (endMs <= rangeStart && !(endMs === startMs && startMs >= rangeStart))) continue;
-          push({ occ: occurrence(event, key, false, { date: "", ms: startMs }, { date: "", ms: endMs }, range.timeZone), startMs });
+          push({ occ: occurrence(event, key, false, { date: "", ms: startMs }, { date: "", ms: endMs }, range.timeZone, range.untitled), startMs });
         }
       }
     } catch {

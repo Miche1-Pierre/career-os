@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { activeProviderId, chosenModel, compatibleConfig, normalizeBaseUrl, ollamaBaseUrl, providerChosen, readConnection, writeConnection } from "@/server/ai/connection";
 import { saveAnthropicKey, storedSecret } from "@/server/ai/credentials";
 import { connectCompatible, connectWithKey, disconnect, normalizeOpenAiKey, normalizeServiceKey, activateProvider } from "@/server/ai/connect";
@@ -9,11 +9,18 @@ import { providerStatus } from "@/server/ai";
 import { codexExecArgs, codexLineEvents, explainCodexError, parseCodexLoginStatus, tomlString, type CodexEventState } from "@/server/ai/providers/codex";
 import { parseClaudeAuthStatus } from "@/server/ai/providers/claude-code";
 import { claudeChatArgs } from "../bridge/claude-runner.mjs";
+import { aiT, type AiT } from "@/server/ai/text";
+
+vi.mock("@/server/i18n", async (importOriginal) => (await import("./helpers/locale")).frenchByDefault(importOriginal));
 
 const KEY = "sk-ant-api03-" + "a".repeat(40) + "WXYZ";
 const OPENAI_KEY = "sk-proj-" + "b".repeat(40);
 const saved = { ...process.env };
 let dir = "";
+let t: AiT;
+beforeAll(async () => {
+  t = await aiT("fr");
+});
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "career-os-ai-"));
@@ -93,10 +100,10 @@ describe("connecting an assistant", () => {
   });
 
   it("recognizes keys pasted in the wrong place", () => {
-    expect(() => normalizeOpenAiKey(KEY)).toThrow(/clé Claude/);
-    expect(() => normalizeOpenAiKey("bonjour")).toThrow(/sk-/);
-    expect(normalizeServiceKey("  Bearer gsk_123  ")).toBe("gsk_123");
-    expect(normalizeServiceKey("")).toBeNull();
+    expect(() => normalizeOpenAiKey(KEY, t)).toThrow(/clé Claude/);
+    expect(() => normalizeOpenAiKey("bonjour", t)).toThrow(/sk-/);
+    expect(normalizeServiceKey("  Bearer gsk_123  ", t)).toBe("gsk_123");
+    expect(normalizeServiceKey("", t)).toBeNull();
   });
 
   it("connects a compatible service with the model the user picked, then forgets its key on disconnect", async () => {
@@ -165,7 +172,7 @@ describe("Claude Code and Codex on this computer", () => {
   });
 
   it("turns Codex's JSON events into chat events", () => {
-    const state: CodexEventState = { text: "", sessionId: null, announced: new Set(), finished: false };
+    const state: CodexEventState = { t, text: "", sessionId: null, announced: new Set(), finished: false };
     const lines = [
       '{"type":"thread.started","thread_id":"0199-a"}',
       '{"type":"turn.started"}',
@@ -192,7 +199,8 @@ describe("Claude Code and Codex on this computer", () => {
     expect(parseCodexLoginStatus(0, "Logged in using ChatGPT")).toEqual({ loggedIn: true, method: "chatgpt" });
     expect(parseCodexLoginStatus(1, "Not logged in")).toEqual({ loggedIn: false, method: null });
     expect(parseCodexLoginStatus(null, "")).toBeNull();
-    expect(explainCodexError("401 Unauthorized: token expired")).toMatch(/Se connecter/);
-    expect(explainCodexError("spawn codex.exe ENOENT")).toMatch(/pas installé/);
+    expect(explainCodexError("401 Unauthorized: token expired", t)).toMatch(/Se connecter/);
+    expect(explainCodexError("spawn codex.exe ENOENT", t)).toMatch(/pas installé/);
+    expect(explainCodexError("", t)).toBe("Codex s'est arrêté.");
   });
 });

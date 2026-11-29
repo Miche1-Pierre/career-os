@@ -4,6 +4,7 @@
  */
 import { DOCUMENT_KIND_META, type DocumentKind } from "./constants";
 import { normalizeText } from "./text";
+import type { Translator } from "./translator";
 
 /** File types the library accepts (documents, images, presentations, spreadsheets, e-mails). */
 export const SUPPORTED_EXTENSIONS = [
@@ -28,17 +29,23 @@ export function isSystemFile(fileName: string): boolean {
   return !base || base.startsWith(".") || base.startsWith("~$") || base === "desktop.ini" || base === "thumbs.db" || base === "icon\r";
 }
 
-/**
- * Why a file cannot be added, in plain words; null when it can. Same answer on both sides (the drop zone shows it
- * right away, the server checks again).
- */
-export function unsupportedReason(file: { name: string; size: number }, maxBytes: number): string | null {
+/** Why a file cannot be added (worded by `describeUnsupported`, or by the drop zone: documents.drop.reasons). */
+export type UnsupportedReason = "noExtension" | "unsupportedType" | "empty" | "tooBig";
+
+/** Why a file cannot be added; null when it can. Same answer on both sides (the drop zone right away, the server again). */
+export function unsupportedReason(file: { name: string; size: number }, maxBytes: number): UnsupportedReason | null {
   const ext = extensionOf(file.name);
-  if (!ext) return "Ce fichier n'a pas d'extension : impossible de savoir ce que c'est.";
-  if (!SUPPORTED.has(ext)) return "Ce type de fichier n'est pas pris en charge. Ajoute plutôt des PDF, des documents Word, des images ou des présentations.";
-  if (file.size === 0) return "Ce fichier est vide.";
-  if (file.size > maxBytes) return `Ce fichier est trop lourd (${Math.round(maxBytes / 1048576)} Mo au maximum).`;
+  if (!ext) return "noExtension";
+  if (!SUPPORTED.has(ext)) return "unsupportedType";
+  if (file.size === 0) return "empty";
+  if (file.size > maxBytes) return "tooBig";
   return null;
+}
+
+/** The same, in plain words in the translator's language (`server.lib.documentGuess`); null when the file can be added. */
+export function describeUnsupported(file: { name: string; size: number }, maxBytes: number, t: Translator<"server.lib.documentGuess">): string | null {
+  const reason = unsupportedReason(file, maxBytes);
+  return reason ? t(reason, { max: Math.round(maxBytes / 1048576) }) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -62,6 +69,7 @@ const RULES: [DocumentKind, RegExp][] = [
   ["CERTIFICATE", /(certif|attestation|badge)/],
   ["PORTFOLIO", /portfolio/],
   ["PRESENTATION", /(presentation|slides|pitch|deck)/],
+  // i18n-ignore: detection words (file names in French and English), not text shown to the user
   ["ID_DOCUMENT", new RegExp(`(passport|passeport|identite|identity|titre de sejour|carte de sejour|permis de conduire|driving licen|${word("cni")})`)],
 ];
 

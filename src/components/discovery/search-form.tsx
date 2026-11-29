@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Briefcase, Home, Plus, Radar, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import { PlaceInput } from "@/components/app/place-input";
 import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { createSearchAction, detectCareersBoardAction, runSearchAction } from "@/app/actions/discovery";
-import { HOUSING_TYPES_SEARCH, SCHEDULES, searchName, type Ats, type CompanyBoard, type DiscoverySource, type Schedule } from "@/lib/discovery";
+import { HOUSING_TYPES_SEARCH, SCHEDULES, searchName, sourceNote, type Ats, type CompanyBoard, type DiscoverySource, type Schedule } from "@/lib/discovery";
 import { cn } from "@/lib/utils";
 
 export interface SearchMoveOption {
@@ -71,6 +71,8 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
   const t = useTranslations("searches");
   const tl = useTranslations("labels");
   const tc = useTranslations("common");
+  const td = useTranslations("server.lib.discovery");
+  const locale = useLocale();
   const initialDomain = initial?.domain ?? "JOBS";
   const ic = (initial?.criteria ?? {}) as Record<string, unknown>;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -145,8 +147,8 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
   const boards = companies.map(({ name, ats, slug }) => ({ name, ats, slug }));
   const autoName =
     domain === "JOBS"
-      ? searchName({ domain, criteria: { keywords, locations, remoteOk, companies: boards } })
-      : searchName({ domain, criteria: { city: city.trim(), types: types as (typeof HOUSING_TYPES_SEARCH)[number][], maxTotalMonthly: maxTotal, currency: move?.currency ?? "EUR" } });
+      ? searchName({ domain, criteria: { keywords, locations, remoteOk, companies: boards } }, td, locale)
+      : searchName({ domain, criteria: { city: city.trim(), types: types as (typeof HOUSING_TYPES_SEARCH)[number][], maxTotalMonthly: maxTotal, currency: move?.currency ?? "EUR" } }, td, locale);
   const valid = domain === "JOBS" ? keywords.length > 0 : !!moveId && !!city.trim();
   const submit = () => {
     const payload =
@@ -271,7 +273,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
               {apiSources.map((s) => {
                 const disabled = s.key === "adzuna" && !adzunaReady;
                 return (
-                  <label key={s.key} className={cn("flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm", disabled && "opacity-60")} title={s.note}>
+                  <label key={s.key} className={cn("flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm", disabled && "opacity-60")} title={sourceNote(s, td)}>
                     <input
                       type="checkbox"
                       className="mt-0.5"

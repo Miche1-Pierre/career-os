@@ -37,6 +37,7 @@ export function decodeWav(input: ArrayBuffer | Uint8Array): { sampleRate: number
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const text = (offset: number, length: number) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+  // i18n-ignore: developer message (the app's own recorder always sends a valid file)
   if (bytes.byteLength < 44 || text(0, 4) !== "RIFF" || text(8, 4) !== "WAVE") return { error: "Not a WAV file" };
   let offset = 12;
   let format: { channels: number; sampleRate: number; bits: number; audioFormat: number } | null = null;
@@ -47,7 +48,9 @@ export function decodeWav(input: ArrayBuffer | Uint8Array): { sampleRate: number
     if (id === "fmt ") {
       format = { audioFormat: view.getUint16(body, true), channels: view.getUint16(body + 2, true), sampleRate: view.getUint32(body + 4, true), bits: view.getUint16(body + 14, true) };
     } else if (id === "data") {
+      // i18n-ignore: developer message
       if (!format) return { error: "WAV data before format" };
+      // i18n-ignore: developer message
       if (format.audioFormat !== 1 || format.bits !== 16 || format.channels < 1) return { error: "Only PCM 16-bit WAV is supported" };
       const end = Math.min(bytes.byteLength, body + size);
       const frames = Math.floor((end - body) / (2 * format.channels));
@@ -61,5 +64,6 @@ export function decodeWav(input: ArrayBuffer | Uint8Array): { sampleRate: number
     }
     offset = body + size + (size % 2);
   }
+  // i18n-ignore: developer message
   return { error: "WAV without data" };
 }

@@ -3,7 +3,7 @@
  * localStorage, like the light/dark theme: they depend on the screen and the person in front of it, not on the data,
  * and they must be known before the first paint (an inline script in the root layout applies them, see
  * `APPEARANCE_BOOT_SCRIPT`). They become `data-*` attributes on <html>; the CSS in `globals.css` and `accents.css`
- * does the rest. Pure and client-safe.
+ * does the rest. Pure and client-safe. The settings page names the choices (messages `settings.*`).
  */
 
 export const APPEARANCE_STORAGE_KEY = "careeros-appearance";
@@ -14,7 +14,6 @@ export type RampStep = (typeof RAMP_STEPS)[number];
 
 export interface AccentDef {
   key: string;
-  label: string;
   /** Primitive palette of globals.css used for the `highlight` ramp. */
   ramp: string;
   /**
@@ -25,28 +24,24 @@ export interface AccentDef {
 }
 
 export const ACCENTS = [
-  { key: "blue", label: "Bleu", ramp: "blue", shift: 0 },
-  { key: "violet", label: "Violet", ramp: "violet", shift: 0 },
-  { key: "green", label: "Vert", ramp: "emerald", shift: 1 },
-  { key: "pink", label: "Rose", ramp: "pink", shift: 0 },
-  { key: "orange", label: "Orange", ramp: "orange", shift: 1 },
-  { key: "wine", label: "Bordeaux", ramp: "wine", shift: 1 },
-  { key: "slate", label: "Ardoise", ramp: "gray", shift: 0 },
+  { key: "blue", ramp: "blue", shift: 0 },
+  { key: "violet", ramp: "violet", shift: 0 },
+  { key: "green", ramp: "emerald", shift: 1 },
+  { key: "pink", ramp: "pink", shift: 0 },
+  { key: "orange", ramp: "orange", shift: 1 },
+  { key: "wine", ramp: "wine", shift: 1 },
+  { key: "slate", ramp: "gray", shift: 0 },
 ] as const satisfies readonly AccentDef[];
 export type AccentKey = (typeof ACCENTS)[number]["key"];
 export const DEFAULT_ACCENT: AccentKey = "blue";
 
-export const FONTS = [
-  { key: "standard", label: "Standard", description: "La police habituelle de l’app." },
-  { key: "readable", label: "Lecture facilitée", description: "Des lettres plus distinctes (Atkinson Hyperlegible)." },
-  { key: "dyslexic", label: "Dyslexie", description: "Des lettres lestées pour moins les confondre (OpenDyslexic)." },
-] as const;
+export const FONTS = [{ key: "standard" }, { key: "readable" }, { key: "dyslexic" }] as const;
 export type FontKey = (typeof FONTS)[number]["key"];
 
 export const TEXT_SIZES = [
-  { key: "normal", label: "Standard", scale: 1 },
-  { key: "large", label: "Grand", scale: 1.125 },
-  { key: "xlarge", label: "Très grand", scale: 1.25 },
+  { key: "normal", scale: 1 },
+  { key: "large", scale: 1.125 },
+  { key: "xlarge", scale: 1.25 },
 ] as const;
 export type TextSizeKey = (typeof TEXT_SIZES)[number]["key"];
 

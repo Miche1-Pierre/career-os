@@ -11,6 +11,8 @@ import { normalizeText } from "./text";
 
 export const SOURCE_CATEGORIES = ["JOBS", "INTERNSHIPS", "STUDIES", "HOUSING", "PROCEDURES", "OTHER"] as const;
 export type SourceCategory = (typeof SOURCE_CATEGORIES)[number];
+/** Names given to the research agents in their prompt (the screens use messages `labels.sourceCategory`). */
+// i18n-ignore-start: given to the model
 export const SOURCE_CATEGORY_LABEL: Record<SourceCategory, string> = {
   JOBS: "Emplois",
   INTERNSHIPS: "Stages et alternance",
@@ -19,21 +21,10 @@ export const SOURCE_CATEGORY_LABEL: Record<SourceCategory, string> = {
   PROCEDURES: "Visas et démarches",
   OTHER: "Autre",
 };
+// i18n-ignore-end
 
 export const SOURCE_NATURES = ["OFFICIAL", "RECOGNIZED", "PLATFORM", "OTHER"] as const;
 export type SourceNature = (typeof SOURCE_NATURES)[number];
-export const SOURCE_NATURE_LABEL: Record<SourceNature, string> = {
-  OFFICIAL: "Site officiel ou gouvernemental",
-  RECOGNIZED: "Organisme reconnu",
-  PLATFORM: "Plateforme connue",
-  OTHER: "Autre",
-};
-export const SOURCE_NATURE_SHORT: Record<SourceNature, string> = {
-  OFFICIAL: "Officiel",
-  RECOGNIZED: "Organisme reconnu",
-  PLATFORM: "Plateforme connue",
-  OTHER: "Autre",
-};
 
 /** SEED = suggested by Career OS (removable), USER = added by the user, ASSISTANT = added by the assistant. */
 export const SOURCE_ORIGINS = ["SEED", "USER", "ASSISTANT"] as const;
@@ -78,12 +69,14 @@ function displayNames(locale: "fr" | "en") {
   }
 }
 
-/** "FR" → "France", "EU" → "Union européenne", "INT" → "International". */
-export function countryLabel(code: string): string {
+const EU_NAME: Record<"fr" | "en", string> = { fr: "Union européenne", en: "European Union" }; // i18n-ignore: one name per language
+
+/** "FR" → "France", "EU" → "Union européenne", "INT" → "International", in the given language (French by default). */
+export function countryLabel(code: string, locale: "fr" | "en" = "fr"): string {
   const c = code.toUpperCase();
-  if (c === EU_SCOPE) return "Union européenne";
+  if (c === EU_SCOPE) return EU_NAME[locale];
   if (c === INT_SCOPE) return "International";
-  return displayNames("fr")?.of(c) ?? c;
+  return displayNames(locale)?.of(c) ?? c;
 }
 
 let reverse: Map<string, string> | null = null;
@@ -270,17 +263,17 @@ const scope = z
   .min(2)
   .max(3)
   .transform((s) => s.toUpperCase())
-  .refine(isKnownScope, "Pays inconnu");
+  .refine(isKnownScope, "Unknown country");
 
 const categories = z
   .array(z.enum(SOURCE_CATEGORIES))
-  .min(1, "Choisis à quoi sert ce site")
+  .min(1, "Choose at least one category")
   .max(SOURCE_CATEGORIES.length)
   .transform((list) => [...new Set(list)]);
 
 export const trustedSourceInputSchema = z.object({
   country: scope,
-  name: z.string().trim().min(1, "Donne un nom à ce site").max(120),
+  name: z.string().trim().min(1, "Give this site a name").max(120),
   url: z.string().trim().min(3).max(2048),
   categories,
   nature: z.enum(SOURCE_NATURES).default("OTHER"),

@@ -1,20 +1,21 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarArrowUp, Download, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ICS_FILE_LABEL, ICS_FILE_NAME } from "@/lib/ics";
+import { icsFileLabel, icsFileName } from "@/lib/ics";
 import { UiLabel } from "./ui-label";
 
 const DOWNLOAD_HREF = "/api/v1/calendar.ics?download=1";
 
 function DownloadButton() {
   const t = useTranslations("calendar.export");
+  const locale = useLocale();
   return (
     <Button variant="highlight" size="sm" asChild className="mt-2">
-      <a href={DOWNLOAD_HREF} download={ICS_FILE_NAME}>
+      <a href={DOWNLOAD_HREF} download={icsFileName(locale)}>
         <Download /> {t("download")}
       </a>
     </Button>
@@ -44,7 +45,8 @@ const ui = (chunks: React.ReactNode) => <UiLabel>{chunks}</UiLabel>;
  */
 export function ExportCalendarDialog() {
   const t = useTranslations("calendar.export");
-  const file = ICS_FILE_LABEL;
+  const locale = useLocale();
+  const file = icsFileLabel(locale);
   return (
     <Dialog>
       <DialogTrigger asChild>
