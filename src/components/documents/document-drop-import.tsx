@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, CircleDashed, FileText, FolderUp, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DOCUMENT_KIND_META, type DocumentKind } from "@/lib/constants";
-import { isSystemFile, unsupportedReason } from "@/lib/document-guess";
+import type { DocumentKind } from "@/lib/constants";
+import { extensionOf, isSupportedFile, isSystemFile, unsupportedReason } from "@/lib/document-guess";
 import { cn } from "@/lib/utils";
 
 type ItemStatus = "waiting" | "sending" | "added" | "duplicate" | "unsupported" | "failed";
@@ -16,14 +17,26 @@ interface Item {
   /** Name given to the document (added) or of the document already there (duplicate). */
   name?: string;
   kind?: DocumentKind;
-  reason?: string;
+  /** Why the file was not added: a reason found here (translated), or the server's own words. */
+  reason?: LocalReason | { text: string };
+}
+
+/** Reasons the drop zone finds on its own, before sending (same checks as `unsupportedReason`). */
+type LocalReason = "noExtension" | "unsupportedType" | "empty" | "tooBig" | "tooLarge" | "sendFailed" | "offline";
+
+function localReason(file: File, maxBytes: number): LocalReason | null {
+  if (!unsupportedReason(file, maxBytes)) return null;
+  if (!extensionOf(file.name)) return "noExtension";
+  if (!isSupportedFile(file.name)) return "unsupportedType";
+  if (file.size === 0) return "empty";
+  return "tooBig";
 }
 
 type ImportResult =
   | { status: "added"; documentId: string; name: string; kind: DocumentKind }
   | { status: "duplicate"; documentId: string; name: string }
   | { status: "unsupported"; reason: string }
-  | { status: "failed"; reason: string };
+  | { status: "failed"; reason: string | LocalReason };
 
 interface Picked {
   file: File;
@@ -68,9 +81,9 @@ async function send(picked: Picked): Promise<ImportResult> {
     const res = await fetch("/api/v1/documents/import", { method: "POST", body: form });
     const body = (await res.json().catch(() => null)) as { data?: ImportResult } | null;
     if (res.ok && body?.data) return body.data;
-    return { status: "failed", reason: res.status === 413 ? "Ce fichier est trop lourd." : "Le fichier n'a pas pu être envoyé. Réessaie." };
+    return { status: "failed", reason: res.status === 413 ? "tooLarge" : "sendFailed" };
   } catch {
-    return { status: "failed", reason: "Le fichier n'a pas pu être envoyé. Vérifie que Career OS est bien ouvert, puis réessaie." };
+    return { status: "failed", reason: "offline" };
   }
 }
 
@@ -78,7 +91,11 @@ async function send(picked: Picked): Promise<ImportResult> {
  * Big drop zone + « Choisir des fichiers » / « Choisir un dossier ». Each file is sent on its own, saved in the right
  * place of the library, and gets a clear result: ajouté, déjà présent, non pris en charge (with the reason).
  */
+const LOCAL_REASONS = new Set<string>(["noExtension", "unsupportedType", "empty", "tooBig", "tooLarge", "sendFailed", "offline"]);
+
 export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUploadMb: number; onAdded?: (count: number) => void; className?: string }) {
+  const t = useTranslations("documents");
+  const tl = useTranslations("labels");
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,7 +118,7 @@ export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUpl
     const kept = picked.filter((p) => !isSystemFile(p.file.name));
     setCapped(kept.length > MAX_FILES);
     const batch = kept.slice(0, MAX_FILES).map((p) => {
-      const reason = unsupportedReason(p.file, maxBytes);
+      const reason = localReason(p.file, maxBytes);
       const item: Item = { key: `f${counter.current++}`, fileName: p.file.name, status: reason ? "unsupported" : "waiting", reason: reason ?? undefined };
       return { item, picked: p };
     });
@@ -120,7 +137,7 @@ export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUpl
           added++;
           update(item.key, { status: "added", name: r.name, kind: r.kind });
         } else if (r.status === "duplicate") update(item.key, { status: "duplicate", name: r.name });
-        else update(item.key, { status: r.status, reason: r.reason });
+        else update(item.key, { status: r.status, reason: LOCAL_REASONS.has(r.reason) ? (r.reason as LocalReason) : { text: r.reason } });
       }
       setBusy(false);
       if (added) onAdded?.(added);
@@ -157,16 +174,16 @@ export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUpl
         <span className="flex size-11 items-center justify-center rounded-full bg-background text-highlight-500 shadow-xs">
           <Upload className="size-5" aria-hidden />
         </span>
-        <p className="max-w-md copy-sm text-foreground">Dépose ton CV, tes lettres de motivation et tes autres documents utiles (diplômes, certificats, relevés…)</p>
+        <p className="max-w-md copy-sm text-foreground">{t("drop.prompt")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => filesRef.current?.click()}>
-            <FileText /> Choisir des fichiers
+            <FileText /> {t("drop.chooseFiles")}
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => folderRef.current?.click()}>
-            <FolderUp /> Choisir un dossier
+            <FolderUp /> {t("drop.chooseFolder")}
           </Button>
         </div>
-        <p className="copy-xs text-muted-foreground">Career OS les range tout seul : CV, lettres, diplômes, certificats… Tu pourras corriger leur nom ensuite.</p>
+        <p className="copy-xs text-muted-foreground">{t("drop.hint")}</p>
         <input
           ref={filesRef}
           type="file"
@@ -197,15 +214,9 @@ export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUpl
         <div className="space-y-2">
           <p className="flex items-center gap-2 copy-xs text-muted-foreground" aria-live="polite">
             {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-            {busy
-              ? "Ajout en cours…"
-              : counts.added === 0
-                ? "Aucun nouveau document ajouté."
-                : counts.added === 1
-                  ? "1 document ajouté."
-                  : `${counts.added} documents ajoutés.`}
+            {busy ? t("drop.adding") : counts.added === 0 ? t("drop.noneAdded") : t("drop.added", { count: counts.added })}
           </p>
-          {capped && <p className="copy-xs text-warning-700">Seuls les {MAX_FILES} premiers fichiers ont été pris. Ajoute les autres ensuite.</p>}
+          {capped && <p className="copy-xs text-warning-700">{t("drop.capped", { max: MAX_FILES })}</p>}
           <ul className="max-h-64 overflow-y-auto rounded-xl surface-list">
             {items.map((i) => (
               <li key={i.key} className="flex items-start gap-2.5 border-b border-separator px-3 py-2 last:border-b-0">
@@ -214,9 +225,9 @@ export function DocumentDropImport({ maxUploadMb, onAdded, className }: { maxUpl
                   <p className="truncate copy-sm text-foreground" title={i.fileName}>
                     {i.fileName}
                   </p>
-                  {i.status === "added" && i.kind && <p className="truncate copy-xs text-muted-foreground">Rangé dans {DOCUMENT_KIND_META[i.kind].plural}</p>}
-                  {i.status === "duplicate" && i.name && <p className="truncate copy-xs text-muted-foreground">Déjà dans tes documents : {i.name}</p>}
-                  {(i.status === "unsupported" || i.status === "failed") && i.reason && <p className="copy-xs text-muted-foreground">{i.reason}</p>}
+                  {i.status === "added" && i.kind && <p className="truncate copy-xs text-muted-foreground">{t("drop.filedIn", { kind: tl(`documentKindPlural.${i.kind}`) })}</p>}
+                  {i.status === "duplicate" && i.name && <p className="truncate copy-xs text-muted-foreground">{t("drop.duplicateOf", { name: i.name })}</p>}
+                  {(i.status === "unsupported" || i.status === "failed") && i.reason && <p className="copy-xs text-muted-foreground">{typeof i.reason === "string" ? t(`drop.reasons.${i.reason}`, { max: maxUploadMb }) : i.reason.text}</p>}
                 </div>
                 <StatusLabel status={i.status} />
               </li>
@@ -238,14 +249,7 @@ function StatusIcon({ status }: { status: ItemStatus }) {
 }
 
 function StatusLabel({ status }: { status: ItemStatus }) {
-  const label: Record<ItemStatus, string> = {
-    waiting: "en attente",
-    sending: "envoi…",
-    added: "ajouté ✓",
-    duplicate: "déjà présent",
-    unsupported: "non pris en charge",
-    failed: "pas ajouté",
-  };
+  const t = useTranslations("documents");
   const tone: Record<ItemStatus, string> = {
     waiting: "bg-muted-background text-muted-foreground",
     sending: "bg-highlight-50 text-highlight-700",
@@ -254,5 +258,5 @@ function StatusLabel({ status }: { status: ItemStatus }) {
     unsupported: "bg-warning-50 text-warning-700",
     failed: "bg-warning-50 text-warning-700",
   };
-  return <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs whitespace-nowrap", tone[status])}>{label[status]}</span>;
+  return <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs whitespace-nowrap", tone[status])}>{t(`drop.status.${status}`)}</span>;
 }

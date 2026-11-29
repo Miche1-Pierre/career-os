@@ -1,1 +1,212 @@
-{}
+{
+  "meta": {
+    "list": "Documents",
+    "detail": "Document"
+  },
+  "size": {
+    "kb": "{value} KB",
+    "mb": "{value} MB"
+  },
+  "fileStatus": {
+    "ok": {
+      "label": "File OK",
+      "hint": "The file matches the saved version."
+    },
+    "modified": {
+      "label": "Changed",
+      "hint": "The file has changed since this version was saved. Create a new version to keep both."
+    },
+    "missing": {
+      "label": "Missing",
+      "hint": "The file is no longer in the folder and there is no copy of it."
+    },
+    "external": {
+      "label": "Reference only",
+      "hint": "Outside your documents folder: Career OS only keeps where it is."
+    },
+    "snapshot_only": {
+      "label": "Copy only",
+      "hint": "The original file was moved or deleted. The frozen copy is still available."
+    }
+  },
+  "library": {
+    "title": "Documents",
+    "description": "Your CVs, letters and certificates, with every version kept and the exact one used for each application.",
+    "scan": "Scan the folder",
+    "add": "Add a document",
+    "readOnly": "Career OS can read your documents but can't add new ones: check that the Documents folder isn't read-only.",
+    "folderMissing": "Career OS can't find your documents folder. Restart the app.",
+    "filter": "Filter documents…",
+    "showArchived": "Show archived",
+    "empty": {
+      "title": "No documents yet",
+      "description": "Add your CVs, letters and diplomas to attach them to your applications."
+    },
+    "emptyArchived": {
+      "title": "No archived documents",
+      "description": "Documents you archive show up here.",
+      "action": "See my documents"
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No document matches your search.",
+      "action": "Show all"
+    },
+    "groups": {
+      "cv": "CVs",
+      "coverLetters": "Cover letters",
+      "academic": "Academic records",
+      "certificates": "Certificates",
+      "portfolio": "Portfolio and presentations",
+      "other": "Other"
+    },
+    "archived": "archived",
+    "demo": "demo",
+    "noVersion": "No version",
+    "usedBy": "Used in {count, plural, one {# application} other {# applications}}",
+    "unused": "Not used",
+    "newVersion": "New version",
+    "open": "Open"
+  },
+  "detail": {
+    "back": "← Documents",
+    "usedBy": "Document used in {count, plural, one {<b>#</b> application} other {<b>#</b> applications}}.",
+    "unused": "Not used in any application yet.",
+    "newVersion": "New version",
+    "edit": "Edit",
+    "moreActions": "More actions",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "Archived",
+    "unarchived": "Unarchived",
+    "delete": "Delete",
+    "trash": {
+      "title": "Move this document to the trash?",
+      "description": "Versions used in applications are always kept. Your files on disk are never deleted.",
+      "confirm": "Move to trash",
+      "done": "Moved to trash"
+    },
+    "versions": "Versions",
+    "noLabel": "No label",
+    "copyPath": "Copy the path",
+    "pathCopied": "Path copied",
+    "versionUsed": "used {count, plural, one {# time} other {# times}}",
+    "versionUnused": "not used",
+    "asSent": "As sent",
+    "asSentHint": "The frozen copy taken when this version was saved",
+    "currentFile": "Current file",
+    "download": "Download",
+    "deleteVersion": {
+      "title": "Delete v{version}?",
+      "description": "Only the record of this unused version is deleted; the file on disk is kept.",
+      "done": "Version deleted"
+    },
+    "usedIn": "Used in",
+    "usedInEmpty": "Attach it from an application → Documents tab.",
+    "appliedOn": "applied on {date}",
+    "previewTitle": "Preview of {name}",
+    "preview": {
+      "external": "This version points to a file outside your documents folder, so there's no preview.",
+      "pdfOnly": "Preview available for PDF files. Use Download for other formats.",
+      "noVersion": "No version yet."
+    }
+  },
+  "versionLabel": {
+    "button": "Label",
+    "title": "Version label",
+    "placeholder": "What changes in this version?",
+    "notes": "Notes"
+  },
+  "editDialog": {
+    "title": "Edit the document",
+    "name": "Name",
+    "type": "Type",
+    "description": "Description",
+    "tags": "Tags"
+  },
+  "filePicker": {
+    "choose": "Choose a file (PDF, DOCX, images…)"
+  },
+  "newDocument": {
+    "title": "Add a document",
+    "description": "Career OS keeps a frozen copy of every version, so what you sent stays available even if the file changes.",
+    "tabs": {
+      "upload": "Upload",
+      "library": "From my folder",
+      "path": "Path"
+    },
+    "uploadHint": "Saved in your documents folder ({folder}). Existing files are never overwritten.",
+    "scanningFolder": "Scanning {folder}…",
+    "noNewFiles": "No unsaved files in {folder}. Put some files there or use Upload.",
+    "pickFile": "Choose a file from your folder",
+    "pathHint": "In your documents folder → tracked and copied. Anywhere else → kept as a simple reference (Career OS can't read it).",
+    "name": "Name",
+    "namePlaceholder": "HealthTech CV",
+    "type": "Type",
+    "versionLabel": "Version label (optional)",
+    "versionLabelPlaceholder": "e.g. Added the AWS project",
+    "tags": "Tags",
+    "submit": "Add the document",
+    "added": "Document added",
+    "defaultName": "Document"
+  },
+  "newVersion": {
+    "title": "New version",
+    "description": "Earlier versions stay attached to the applications that used them.",
+    "tabs": {
+      "upload": "Upload",
+      "path": "File from my folder"
+    },
+    "pathHint": "Same file edited in place? Keep its path: the new content becomes the next version.",
+    "change": "What changes?",
+    "changePlaceholder": "e.g. Summary rewritten for AI roles",
+    "notes": "Notes",
+    "submit": "Save the version",
+    "saved": "New version saved"
+  },
+  "scan": {
+    "title": "Scan the documents folder",
+    "scanning": "Scanning…",
+    "found": "{count, plural, one {# file found} other {# files found}}.",
+    "modifiedTitle": "Changed since their last version",
+    "createVersion": "Create v{version}",
+    "newFiles": "New files ({count})",
+    "allRegistered": "Everything in the folder is already saved.",
+    "missingTitle": "Missing from the folder",
+    "snapshotKept": "(copy kept ✓)",
+    "noSnapshot": "(no copy)",
+    "submit": "Save the selection",
+    "registered": "{count, plural, one {# document saved} other {# documents saved}}",
+    "updatedLabel": "File updated",
+    "versionCreated": "New version created"
+  },
+  "drop": {
+    "prompt": "Drop your CV, your cover letters and your other useful documents (diplomas, certificates, transcripts…)",
+    "chooseFiles": "Choose files",
+    "chooseFolder": "Choose a folder",
+    "hint": "Career OS sorts them on its own: CVs, letters, diplomas, certificates… You can fix their names afterwards.",
+    "adding": "Adding…",
+    "noneAdded": "No new document added.",
+    "added": "{count, plural, one {# document added.} other {# documents added.}}",
+    "capped": "Only the first {max} files were taken. Add the others afterwards.",
+    "filedIn": "Filed under {kind}",
+    "duplicateOf": "Already in your documents: {name}",
+    "status": {
+      "waiting": "waiting",
+      "sending": "sending…",
+      "added": "added ✓",
+      "duplicate": "already there",
+      "unsupported": "not supported",
+      "failed": "not added"
+    },
+    "reasons": {
+      "noExtension": "This file has no extension, so there's no way to tell what it is.",
+      "unsupportedType": "This type of file isn't supported. Add PDFs, Word documents, images or presentations instead.",
+      "empty": "This file is empty.",
+      "tooBig": "This file is too large ({max} MB at most).",
+      "tooLarge": "This file is too large.",
+      "sendFailed": "The file couldn't be sent. Try again.",
+      "offline": "The file couldn't be sent. Check that Career OS is open, then try again."
+    }
+  }
+}
