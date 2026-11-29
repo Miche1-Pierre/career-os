@@ -16,13 +16,13 @@ import {
   groupOfKind,
   isCvEditorPath,
   isThumbnailKey,
-  legacyCvRedirect,
   parseKindFilter,
   previewKindOf,
   sniffImageType,
   thumbnailKey,
   thumbnailUrl,
 } from "@/lib/documents-catalog";
+import { LEGACY_REDIRECTS, resolveLegacyRedirect } from "@/lib/legacy-routes";
 
 const SHA = "a".repeat(64);
 const doc = (id: string, kind: DocumentKind, createdAt: string | null, name = id) => ({ id, kind, name, tags: [], archivedAt: null, latest: createdAt ? { fileName: `${name}.pdf`, createdAt } : null });
@@ -126,11 +126,20 @@ describe("previews", () => {
 });
 
 describe("addresses", () => {
-  it("sends the old /cv addresses to Documents", () => {
-    expect(legacyCvRedirect([])).toBe(CV_SECTION_HREF);
+  it("sends the old /cv addresses to Documents (same places as the app's own links)", () => {
+    const id = "3f0e6a52-1111-4222-8333-944455556666";
+    expect(resolveLegacyRedirect("/cv")).toBe(CV_SECTION_HREF);
+    expect(resolveLegacyRedirect("/cv/")).toBe(CV_SECTION_HREF);
     expect(CV_SECTION_HREF).toBe("/documents?kind=cv");
-    expect(legacyCvRedirect(["3f0e6a52-1111-4222-8333-944455556666"])).toBe("/documents/cv/3f0e6a52-1111-4222-8333-944455556666");
+    expect(resolveLegacyRedirect(`/cv/${id}`)).toBe(cvEditorHref(id));
+    expect(resolveLegacyRedirect("/documents/cv")).toBe(CV_SECTION_HREF);
     expect(cvEditorHref("a b")).toBe("/documents/cv/a%20b");
+    // Pages that did not move are left alone.
+    expect(resolveLegacyRedirect(`/documents/cv/${id}`)).toBeNull();
+    expect(resolveLegacyRedirect("/documents")).toBeNull();
+    expect(resolveLegacyRedirect(`/cv/${id}/extra`)).toBeNull();
+    expect(resolveLegacyRedirect("/cvs")).toBeNull();
+    expect(LEGACY_REDIRECTS.every((r) => r.permanent === false)).toBe(true);
   });
 
   it("recognises the editor (full screen, no chat bar) but not the documents pages", () => {

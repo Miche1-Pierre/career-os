@@ -188,12 +188,6 @@ export function cvEditorHref(id: string): string {
   return `/documents/cv/${encodeURIComponent(id)}`;
 }
 
-/** Where an old « /cv » address now lives (bookmarks, links in older messages). */
-export function legacyCvRedirect(segments: string[]): string {
-  const [id] = segments.filter(Boolean);
-  return id ? cvEditorHref(id) : CV_SECTION_HREF;
-}
-
 /** The CV editor takes the whole screen (no chat bar, no sidebar shortcuts). */
 export function isCvEditorPath(pathname: string): boolean {
   return /^\/documents\/cv\/[^/]+\/?$/.test(pathname);

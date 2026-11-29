@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { LEGACY_REDIRECTS } from "./src/lib/legacy-routes";
 
 // Interface languages (FR/EN): messages/<locale>/*.json, language resolved per request in src/i18n/request.ts.
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
@@ -76,6 +77,10 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4mb" },
     // Uploads go through the proxy (security checks) — allow MAX_UPLOAD_MB + multipart overhead.
     proxyClientMaxBodySize: "40mb",
+  },
+  // Moved pages (old bookmarks keep working): src/lib/legacy-routes.ts.
+  async redirects() {
+    return LEGACY_REDIRECTS;
   },
   async headers() {
     const csp = securityHeaders.filter((h) => h.key === "Content-Security-Policy");
