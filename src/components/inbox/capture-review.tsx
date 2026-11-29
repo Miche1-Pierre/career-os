@@ -35,6 +35,7 @@ import { useAction } from "@/hooks/use-action";
 import { analyzeInboxAction, applyInboxActionsAction, archiveInboxAction, convertInboxToContactAction, convertInboxToNoteAction, deleteInboxAction } from "@/app/actions/inbox";
 import { OpportunityForm } from "@/components/opportunities/opportunity-form";
 import { InboxKindBadge, InboxStatusBadge } from "./inbox-bits";
+import { InboxProcedureStep } from "@/components/moves/inbox-procedure-step";
 import { CAPTURE_SOURCES, CONFIDENCES, INBOX_KINDS, INTERVIEW_KINDS, STAGE_CATEGORY_META, type InboxKind, type InterviewKind, type OpportunityType } from "@/lib/constants";
 import { coerceISODate, formatRelativeInstant, instantToZonedParts } from "@/lib/dates";
 import { emptyOpportunityInput } from "@/lib/opportunity-input";
@@ -161,6 +162,8 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
           )}
 
           {result && item.status !== "CONVERTED" && <AnalysisSummary result={result} meta={item.resultMeta} />}
+          {/* Destination: a step of an administrative procedure (self-contained, renders nothing without one). */}
+          <InboxProcedureStep item={item} />
 
           {showOpportunityForm && item.status !== "CONVERTED" ? (
             <OpportunityForm

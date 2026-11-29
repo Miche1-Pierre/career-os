@@ -35,7 +35,8 @@
     "upcoming": "7 prochains jours",
     "waiting": "En attente de réponse",
     "documents": "Documents manquants",
-    "suggestions": "Suggestions"
+    "suggestions": "Suggestions",
+    "procedures": "Démarches"
   },
   "move": {
     "chosen": "Logement choisi : {title}",
@@ -46,7 +47,10 @@
     "noHousing": "Aucun logement suivi pour l’instant",
     "countdown": "J-{days}",
     "dDay": "Jour J",
-    "arrived": "Arrivé"
+    "arrived": "Arrivé",
+    "procedures": "{count, plural, one {# démarche en cours} other {# démarches en cours}}",
+    "proceduresWaiting": "{count} en attente d’une réponse",
+    "nextStep": "Prochaine étape : {title}"
   },
   "row": {
     "markDone": "Marquer comme faite",
@@ -84,5 +88,11 @@
     "none": "Aucune tâche ouverte.",
     "added": "Tâche ajoutée",
     "done": "Tâche terminée"
+  },
+  "procedureStep": {
+    "next": "{procedure} · étape {position} sur {total}",
+    "waitingTitle": "Toujours pas de réponse : {title}",
+    "waitingSub": "{procedure} · en attente depuis {days, plural, one {# jour} other {# jours}}",
+    "waitingSubExpected": "{procedure} · en attente depuis {days, plural, one {# jour} other {# jours}}, délai habituel {expected, plural, one {# jour} other {# jours}}"
   }
 }
