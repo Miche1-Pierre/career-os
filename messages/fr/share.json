@@ -1,1 +1,40 @@
-{}
+{
+  "metaTitle": "Logements partagés",
+  "unavailableTitle": "Lien indisponible",
+  "unavailableText": "Ce lien a expiré ou a été désactivé. Demande un nouveau lien à la personne qui te l’a envoyé.",
+  "eyebrow": "Logement · lecture seule",
+  "listings": "{count, plural, one {# annonce en cours} other {# annonces en cours}}",
+  "amounts": "Montants en {currency}, par mois sauf mention contraire.",
+  "none": "Aucune annonce en cours pour l’instant.",
+  "footer": "Partagé depuis Career OS le {date}. Les contacts des propriétaires et les notes personnelles ne sont pas partagés.",
+  "print": "Imprimer ou enregistrer en PDF",
+  "furnished": {
+    "YES": "Meublé",
+    "SEMI": "Semi-meublé",
+    "NO": "Non meublé"
+  },
+  "allInclusive": "tout compris",
+  "breakdown": "{rent} + {charges} de charges",
+  "availableFrom": "dès le {date}",
+  "favorite": "Favori",
+  "chosen": "Choisi",
+  "familyApproved": "Validé en famille",
+  "total": "Total / mois",
+  "savings": "Épargne / mois",
+  "walk": "{minutes} min à pied du travail",
+  "facts": {
+    "available": "Disponible",
+    "minLease": "Bail minimum",
+    "minLeaseValue": "{count} mois",
+    "deposit": "Garantie",
+    "furnished": "Meublé",
+    "room": "Chambre",
+    "roomValue": "{size} m²",
+    "bathroom": "Salle de bain",
+    "private": "Privée",
+    "shared": "Partagée",
+    "housemates": "Colocataires",
+    "chargesInclude": "Charges comprises"
+  },
+  "fitOk": "Dates, bail et ameublement compatibles"
+}

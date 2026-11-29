@@ -2,6 +2,7 @@ import os from "node:os";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/server/services/settings";
 import { listStages, stageUsageCounts } from "@/server/services/stages";
 import { listTags } from "@/server/services/tags";
@@ -24,7 +25,10 @@ import { PipelineSettings, TagSettings, ViewSettings } from "@/components/settin
 import { TemplateSettings, EmailTemplateSettings, AutomationSettings, GoalSettings } from "@/components/settings/workflow-settings";
 import { AiSettings, DocumentsSettings, DataSettings } from "@/components/settings/system-settings";
 
-export const metadata: Metadata = { title: "Paramètres" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("settings");
+  return { title: t("metaTitle") };
+}
 
 export default async function SettingsSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ advanced?: string }> }) {
   const { section } = await params;

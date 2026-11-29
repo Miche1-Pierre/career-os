@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppearanceProvider, InlineScript, ThemeProvider } from "@/components/app/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,11 +19,14 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: { default: "Career OS", template: "%s · Career OS" },
-  description: "Système d’exploitation de carrière personnel — candidatures, formations, relances, entretiens et documents.",
-  applicationName: "Career OS",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app");
+  return {
+    title: { default: "Career OS", template: "%s · Career OS" },
+    description: t("metaDescription"),
+    applicationName: "Career OS",
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

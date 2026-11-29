@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,20 +11,21 @@ import { FormField } from "@/components/app/fields";
 import { useAppearance } from "@/components/app/theme-provider";
 import { useAction } from "@/hooks/use-action";
 import { updateSettingsAction } from "@/app/actions/settings";
-import { OPPORTUNITY_TYPES, OPPORTUNITY_TYPE_META } from "@/lib/constants";
+import { OPPORTUNITY_TYPES } from "@/lib/constants";
 import type { AppSettings } from "@/lib/settings-schema";
 import { ACCENTS, FONTS, TEXT_SIZES, accentSwatch, type AccentKey, type FontKey, type TextSizeKey } from "@/lib/appearance";
 import { addBusinessDays, addDays, formatISODate } from "@/lib/dates";
 import { useAppData } from "@/components/app/app-data";
 import { SettingsCard } from "./settings-shell";
 import { LanguagePicker } from "@/components/app/language-picker";
-import { ChoiceGroup, SettingGroup, SettingRow, SwitchRow, UnitInput } from "./setting-row";
+import { ChoiceGroup, SettingGroup, SettingRow, SwitchRow, UnitInput, useSyncedState, useUnit } from "./setting-row";
 import { cn } from "@/lib/utils";
 
 function SaveButton({ onClick, pending, dirty }: { onClick: () => void; pending: boolean; dirty: boolean }) {
+  const t = useTranslations("common");
   return (
     <Button onClick={onClick} disabled={pending || !dirty}>
-      Enregistrer
+      {t("save")}
     </Button>
   );
 }
@@ -31,21 +33,24 @@ function SaveButton({ onClick, pending, dirty }: { onClick: () => void; pending:
 const TIMEZONES = ["Europe/Paris", "Europe/Zurich", "Europe/Berlin", "Europe/London", "Europe/Brussels", "Europe/Madrid", "America/Montreal", "America/New_York", "America/Los_Angeles", "Asia/Singapore", "Asia/Tokyo", "UTC"];
 
 export function GeneralSettings({ value }: { value: AppSettings["general"] }) {
+  const t = useTranslations("settings");
   const { run, pending } = useAction();
-  const [v, setV] = useState(value);
+  // Synced with the saved value: choosing a language also changes the date format and refreshes the page, and the
+  // form must show that new format rather than offer to save the old one back.
+  const [v, setV] = useSyncedState(value);
   // The language is saved on its own by the picker (it refreshes the page): never send a stale one back.
   const dirty = JSON.stringify({ ...v, language: value.language }) !== JSON.stringify(value);
   return (
     <>
-    <SettingsCard title="Langue · Language" description="La langue de l’application · The app’s language">
+    <SettingsCard title={t("general.languageTitle")} description={t("general.languageDescription")}>
       <LanguagePicker />
     </SettingsCard>
-    <SettingsCard title="Général" footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("general", { ...v, language: value.language }), { success: "Paramètres enregistrés" })} />}>
+    <SettingsCard title={t("general.title")} footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("general", { ...v, language: value.language }), { success: t("saved") })} />}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Ton nom" hint="Pour signer les e-mails préparés pour toi">
+        <FormField label={t("general.userName")} hint={t("general.userNameHint")}>
           <Input value={v.userName} onChange={(e) => setV({ ...v, userName: e.target.value })} />
         </FormField>
-        <FormField label="Fuseau horaire" hint="Pour « Aujourd’hui », les dates limites et les heures d’entretien">
+        <FormField label={t("general.timezone")} hint={t("general.timezoneHint")}>
           <Select value={v.timezone} onValueChange={(tz) => setV({ ...v, timezone: tz })}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -59,7 +64,7 @@ export function GeneralSettings({ value }: { value: AppSettings["general"] }) {
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Format des dates">
+        <FormField label={t("general.dateFormat")}>
           <Select value={v.dateLocale} onValueChange={(l) => setV({ ...v, dateLocale: l })}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -78,18 +83,18 @@ export function GeneralSettings({ value }: { value: AppSettings["general"] }) {
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Premier jour de la semaine">
+        <FormField label={t("general.weekStart")}>
           <Select value={String(v.weekStartsOn)} onValueChange={(d) => setV({ ...v, weekStartsOn: Number(d) })}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1">Lundi</SelectItem>
-              <SelectItem value="0">Dimanche</SelectItem>
+              <SelectItem value="1">{t("general.monday")}</SelectItem>
+              <SelectItem value="0">{t("general.sunday")}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Devise par défaut" hint="Par exemple EUR, CHF ou CAD">
+        <FormField label={t("general.currency")} hint={t("general.currencyHint")}>
           <Input value={v.currency} onChange={(e) => setV({ ...v, currency: e.target.value.toUpperCase() })} />
         </FormField>
       </div>
@@ -112,23 +117,24 @@ const TEXT_SIZE_PREVIEW: Record<TextSizeKey, string> = { normal: "text-[15px]", 
 
 /** A few real pieces of the interface, drawn with the current choices (they apply everywhere at once). */
 function AppearancePreview() {
+  const t = useTranslations("settings.appearance.preview");
   return (
     <div aria-hidden className="pointer-events-none rounded-2xl border border-border bg-background p-4 select-none">
-      <p className="heading-base text-foreground">Product Manager chez Zefir</p>
-      <p className="mt-0.5 copy-sm text-muted-foreground">Bruxelles · candidature envoyée il y a 5 jours</p>
+      <p className="heading-base text-foreground">{t("title")}</p>
+      <p className="mt-0.5 copy-sm text-muted-foreground">{t("subtitle")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex h-5 items-center gap-1.5 rounded-lg bg-highlight-50 px-1.5 text-xs font-medium text-highlight-700">
           <span className="size-1.5 rounded-full bg-highlight-500" />
-          Postulé
+          {t("status")}
         </span>
-        <span className="copy-xs text-highlight-600 underline underline-offset-2">Voir l’offre</span>
+        <span className="copy-xs text-highlight-600 underline underline-offset-2">{t("link")}</span>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="highlight" size="sm" tabIndex={-1}>
-          Relancer
+          {t("primary")}
         </Button>
         <Button variant="outline" size="sm" tabIndex={-1}>
-          Plus tard
+          {t("secondary")}
         </Button>
       </div>
     </div>
@@ -136,32 +142,33 @@ function AppearancePreview() {
 }
 
 export function AppearanceSettings() {
+  const t = useTranslations("settings.appearance");
   const { theme, setTheme } = useTheme();
   const { prefs, update, reset, system } = useAppearance();
   const contrast = prefs.contrast ?? system.prefersMoreContrast;
   const themes = [
-    { value: "light", label: "Clair", icon: <Sun className="size-5" /> },
-    { value: "dark", label: "Sombre", icon: <Moon className="size-5" /> },
-    { value: "system", label: "Comme l’ordinateur", icon: <Monitor className="size-5" /> },
+    { value: "light", label: t("light"), icon: <Sun className="size-5" /> },
+    { value: "dark", label: t("dark"), icon: <Moon className="size-5" /> },
+    { value: "system", label: t("system"), icon: <Monitor className="size-5" /> },
   ] as const;
   return (
     <SettingsCard
-      title="Apparence"
-      description="Ces réglages valent pour ce navigateur et s’appliquent tout de suite."
+      title={t("title")}
+      description={t("description")}
       footer={
         <Button variant="ghost" onClick={() => (reset(), setTheme("system"))}>
-          <RotateCcw /> Revenir aux réglages d’origine
+          <RotateCcw /> {t("reset")}
         </Button>
       }
     >
       <AppearancePreview />
 
-      <SettingGroup title="Thème">
-        <ChoiceGroup label="Thème" value={(theme ?? "system") as "light" | "dark" | "system"} onChange={setTheme} options={themes} className="@sm:grid-cols-3" itemClassName="flex-row justify-start gap-3 @sm:flex-col @sm:justify-center @sm:gap-1.5" />
+      <SettingGroup title={t("theme")}>
+        <ChoiceGroup label={t("theme")} value={(theme ?? "system") as "light" | "dark" | "system"} onChange={setTheme} options={themes} className="@sm:grid-cols-3" itemClassName="flex-row justify-start gap-3 @sm:flex-col @sm:justify-center @sm:gap-1.5" />
       </SettingGroup>
 
-      <SettingGroup title="Couleur d’accent" description="Pour les boutons principaux, les liens et ce qui est sélectionné.">
-        <div role="radiogroup" aria-label="Couleur d’accent" className="flex flex-wrap gap-2">
+      <SettingGroup title={t("accent")} description={t("accentDescription")}>
+        <div role="radiogroup" aria-label={t("accent")} className="flex flex-wrap gap-2">
           {ACCENTS.map((a) => {
             const active = prefs.accent === a.key;
             return (
@@ -177,26 +184,27 @@ export function AppearanceSettings() {
                 )}
               >
                 <span className={cn("size-6 rounded-full ring-2 ring-offset-2 ring-offset-background", active ? "ring-foreground/50" : "ring-transparent")} style={{ background: accentSwatch(a) }} />
-                {a.label}
+                {t(`accents.${a.key as AccentKey}`)}
               </button>
             );
           })}
         </div>
       </SettingGroup>
 
-      <SettingGroup title="Police">
+      <SettingGroup title={t("font")}>
         <ChoiceGroup
-          label="Police"
+          label={t("font")}
           value={prefs.font}
           onChange={(font) => update({ font })}
           className="sm:grid-cols-3"
           itemClassName="items-start text-left"
           options={FONTS.map((f) => ({
             value: f.key,
-            label: f.label,
-            description: f.description,
+            label: t(`fonts.${f.key}.label`),
+            description: t(`fonts.${f.key}.description`),
             icon: (
               <span className="text-2xl leading-none text-foreground" style={{ fontFamily: FONT_FAMILY[f.key] }}>
+                {/* i18n-ignore: glyph sample, the same in every language */}
                 Aa 1l
               </span>
             ),
@@ -204,27 +212,27 @@ export function AppearanceSettings() {
         />
       </SettingGroup>
 
-      <SettingGroup title="Taille du texte">
+      <SettingGroup title={t("textSize")}>
         <ChoiceGroup
-          label="Taille du texte"
+          label={t("textSize")}
           value={prefs.textSize}
           onChange={(textSize) => update({ textSize })}
           className="@sm:grid-cols-3"
           itemClassName="flex-row justify-start gap-3 @sm:flex-col @sm:justify-center @sm:gap-1.5"
-          options={TEXT_SIZES.map((s) => ({ value: s.key, label: s.label, icon: <span className={cn("leading-none font-semibold text-foreground", TEXT_SIZE_PREVIEW[s.key])}>Aa</span> }))}
+          options={TEXT_SIZES.map((s) => ({ value: s.key, label: t(`textSizes.${s.key}`), icon: <span className={cn("leading-none font-semibold text-foreground", TEXT_SIZE_PREVIEW[s.key])}>Aa</span> }))}
         />
       </SettingGroup>
 
       <div className="divide-y divide-separator border-t border-separator">
         <SwitchRow
-          label="Contraste élevé"
-          hint={prefs.contrast === undefined && system.prefersMoreContrast ? "Activé parce que ton ordinateur le demande." : "Textes plus foncés et bordures plus visibles."}
+          label={t("contrast")}
+          hint={prefs.contrast === undefined && system.prefersMoreContrast ? t("contrastAuto") : t("contrastHint")}
           checked={contrast}
           onCheckedChange={(b) => update({ contrast: b })}
         />
         <SwitchRow
-          label="Réduire les animations"
-          hint={system.prefersReducedMotion ? "Déjà actif : ton ordinateur le demande." : "Moins de mouvements à l’écran."}
+          label={t("motion")}
+          hint={system.prefersReducedMotion ? t("motionAuto") : t("motionHint")}
           checked={system.prefersReducedMotion || !!prefs.reduceMotion}
           disabled={system.prefersReducedMotion}
           onCheckedChange={(b) => update({ reduceMotion: b })}
@@ -239,9 +247,12 @@ export function AppearanceSettings() {
 // ---------------------------------------------------------------------------
 
 type DayCount = "calendar" | "business" | "business-fr";
-const dayUnit = (n: number) => (n <= 1 ? "jour" : "jours");
 
 export function FollowUpSettings({ value }: { value: AppSettings["followUp"] }) {
+  const t = useTranslations("settings");
+  const tl = useTranslations("labels");
+  const unit = useUnit();
+  const dayUnit = (n: number) => unit("day", n);
   const { run, pending } = useAction();
   const { today, dateLocale } = useAppData();
   const [v, setV] = useState(value);
@@ -251,68 +262,68 @@ export function FollowUpSettings({ value }: { value: AppSettings["followUp"] }) 
   const set = (patch: Partial<AppSettings["followUp"]>) => setV({ ...v, ...patch });
   return (
     <SettingsCard
-      title="Relances"
-      description="Career OS te rappelle quand relancer. C’est toujours toi qui envoies."
-      footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("followUp", v), { success: "Paramètres enregistrés" })} />}
+      title={t("followUp.title")}
+      description={t("followUp.description")}
+      footer={<SaveButton pending={pending} dirty={dirty} onClick={() => run(() => updateSettingsAction("followUp", v), { success: t("saved") })} />}
     >
-      <SettingGroup title="Première relance après ta candidature" description="Mets 0 pour ne pas être relancé.">
+      <SettingGroup title={t("followUp.first")} description={t("followUp.firstDescription")}>
         <div className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
-          {OPPORTUNITY_TYPES.map((t) => (
-            <label key={t} className="flex items-center justify-between gap-3">
-              <span className="label-sm text-foreground">{OPPORTUNITY_TYPE_META[t].label}</span>
-              <UnitInput value={v.defaultDays[t]} unit={dayUnit(v.defaultDays[t])} onChange={(n) => set({ defaultDays: { ...v.defaultDays, [t]: n } })} />
+          {OPPORTUNITY_TYPES.map((type) => (
+            <label key={type} className="flex items-center justify-between gap-3">
+              <span className="label-sm text-foreground">{tl(`opportunityType.${type}`)}</span>
+              <UnitInput value={v.defaultDays[type]} unit={dayUnit(v.defaultDays[type])} onChange={(n) => set({ defaultDays: { ...v.defaultDays, [type]: n } })} />
             </label>
           ))}
         </div>
       </SettingGroup>
 
-      <SettingGroup title="Façon de compter les jours">
+      <SettingGroup title={t("followUp.dayCount")}>
         <ChoiceGroup<DayCount>
-          label="Façon de compter les jours"
+          label={t("followUp.dayCount")}
           value={dayCount}
           onChange={(d) => set({ businessDays: d !== "calendar", holidays: d === "business" ? "NONE" : "FR" })}
           className="@md:grid-cols-3"
           options={[
-            { value: "calendar", label: "Tous les jours" },
-            { value: "business", label: "Sans les week-ends" },
-            { value: "business-fr", label: "Sans les week-ends ni les jours fériés français" },
+            { value: "calendar", label: t("followUp.calendar") },
+            { value: "business", label: t("followUp.business") },
+            { value: "business-fr", label: t("followUp.businessFr") },
           ]}
         />
         {example && (
           <p className="rounded-lg bg-muted-background px-3 py-2 copy-xs text-muted-foreground">
-            Exemple : un emploi envoyé aujourd’hui sera à relancer le <span className="font-medium text-foreground">{formatISODate(example, "long", dateLocale)}</span>.
+            {t.rich("followUp.example", { date: formatISODate(example, "long", dateLocale), b: (c) => <span className="font-medium text-foreground">{c}</span> })}
           </p>
         )}
       </SettingGroup>
 
-      <SettingGroup title="Autres délais">
+      <SettingGroup title={t("followUp.other")}>
         <div className="divide-y divide-separator">
-          <SettingRow label="Quand un recruteur t’a contacté">
-            <UnitInput label="Délai quand un recruteur t’a contacté" value={v.recruiterDays} unit={dayUnit(v.recruiterDays)} onChange={(n) => set({ recruiterDays: n })} />
+          <SettingRow label={t("followUp.recruiter")}>
+            <UnitInput label={t("followUp.recruiterLabel")} value={v.recruiterDays} unit={dayUnit(v.recruiterDays)} onChange={(n) => set({ recruiterDays: n })} />
           </SettingRow>
-          <SettingRow label="Après un entretien passé">
-            <UnitInput label="Délai après un entretien passé" value={v.postInterviewDays} unit={dayUnit(v.postInterviewDays)} onChange={(n) => set({ postInterviewDays: n })} />
+          <SettingRow label={t("followUp.postInterview")}>
+            <UnitInput label={t("followUp.postInterviewLabel")} value={v.postInterviewDays} unit={dayUnit(v.postInterviewDays)} onChange={(n) => set({ postInterviewDays: n })} />
           </SettingRow>
-          <SettingRow label="Classer « En attente de réponse » après" hint="Sans nouvelles depuis ta candidature">
-            <UnitInput label="Délai avant « En attente de réponse »" value={v.waitingThresholdDays} unit={dayUnit(v.waitingThresholdDays)} onChange={(n) => set({ waitingThresholdDays: n })} />
+          <SettingRow label={t("followUp.waiting")} hint={t("followUp.waitingHint")}>
+            <UnitInput label={t("followUp.waitingLabel")} value={v.waitingThresholdDays} unit={dayUnit(v.waitingThresholdDays)} onChange={(n) => set({ waitingThresholdDays: n })} />
           </SettingRow>
         </div>
       </SettingGroup>
 
-      <SettingGroup title="Proposer de classer « Sans réponse »" description="Career OS te le propose, il ne clôture rien sans ton accord.">
+      <SettingGroup title={t("followUp.ghost")} description={t("followUp.ghostDescription")}>
         <div className="divide-y divide-separator">
-          <SettingRow label="Après">
-            <UnitInput label="Nombre de relances restées sans réponse" value={v.maxFollowUps} min={1} max={20} unit={v.maxFollowUps <= 1 ? "relance" : "relances"} onChange={(n) => set({ maxFollowUps: n })} />
+          <SettingRow label={t("followUp.after")}>
+            <UnitInput label={t("followUp.maxFollowUpsLabel")} value={v.maxFollowUps} min={1} max={20} unit={unit("followUp", v.maxFollowUps)} onChange={(n) => set({ maxFollowUps: n })} />
           </SettingRow>
-          <SettingRow label="Et sans nouvelles depuis">
-            <UnitInput label="Jours sans nouvelles" value={v.ghostAfterDays} unit={dayUnit(v.ghostAfterDays)} onChange={(n) => set({ ghostAfterDays: n })} />
+          <SettingRow label={t("followUp.silentFor")}>
+            <UnitInput label={t("followUp.silentLabel")} value={v.ghostAfterDays} unit={dayUnit(v.ghostAfterDays)} onChange={(n) => set({ ghostAfterDays: n })} />
           </SettingRow>
         </div>
       </SettingGroup>
 
       <div className="divide-y divide-separator border-t border-separator">
-        <SwitchRow label="Prévoir la première relance dès que tu postules" checked={v.autoScheduleOnApply} onCheckedChange={(b) => set({ autoScheduleOnApply: b })} />
-        <SwitchRow label="Passer au statut « Relancé » quand tu notes une relance" hint="Pour les emplois, stages, alternances et VIE" checked={v.moveToFollowUpStage} onCheckedChange={(b) => set({ moveToFollowUpStage: b })} />
+        <SwitchRow label={t("followUp.autoSchedule")} checked={v.autoScheduleOnApply} onCheckedChange={(b) => set({ autoScheduleOnApply: b })} />
+        <SwitchRow label={t("followUp.moveStage")} hint={t("followUp.moveStageHint")} checked={v.moveToFollowUpStage} onCheckedChange={(b) => set({ moveToFollowUpStage: b })} />
       </div>
     </SettingsCard>
   );

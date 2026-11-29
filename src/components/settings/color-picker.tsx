@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { STAGE_COLORS, STAGE_COLOR_NAMES, type StageColor } from "@/lib/stage-colors";
@@ -27,6 +28,7 @@ export function ColorPicker({
   defaultLabel?: string;
   defaultDot?: string;
 }) {
+  const t = useTranslations("settings.colors");
   const [open, setOpen] = useState(false);
   const pick = (color: StageColor | null) => {
     setOpen(false);
@@ -54,8 +56,8 @@ export function ColorPicker({
               type="button"
               role="radio"
               aria-checked={value === c}
-              aria-label={STAGE_COLORS[c].label}
-              title={STAGE_COLORS[c].label}
+              aria-label={t(c)}
+              title={t(c)}
               onClick={() => pick(c)}
               className="flex size-8 items-center justify-center rounded-lg hover:bg-hover"
             >

@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -150,19 +151,20 @@ export const TemplateField = forwardRef<
 
 /** « Insérer une information »: the list of variables with their human label and an example. */
 export function InsertVariableMenu({ onInsert }: { onInsert: (key: string) => void }) {
+  const t = useTranslations("settings.emails");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm">
-          <Plus /> Insérer une information <ChevronDown className="opacity-60" />
+          <Plus /> {t("insert")} <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]" onCloseAutoFocus={(e) => e.preventDefault()}>
-        <DropdownMenuLabel>Remplie pour chaque candidature</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("filledFor")}</DropdownMenuLabel>
         {TEMPLATE_VARIABLES.map((v) => (
           <DropdownMenuItem key={v.key} onSelect={() => requestAnimationFrame(() => onInsert(v.key))} className="flex-col items-start gap-0">
             <span>{v.label}</span>
-            <span className="max-w-full truncate text-xs text-muted-foreground">ex. {v.example}</span>
+            <span className="max-w-full truncate text-xs text-muted-foreground">{t("example", { value: v.example })}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

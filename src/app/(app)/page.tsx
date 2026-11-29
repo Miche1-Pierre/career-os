@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/server/services/settings";
 import { listSearches } from "@/server/services/discovery";
 import { listThreads } from "@/server/chat/chat";
 import { listMoves } from "@/server/services/moves";
 import { HomeHub } from "@/components/home/home-hub";
 
-export const metadata: Metadata = { title: "Rechercher" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("home");
+  return { title: t("metaTitle") };
+}
 
 /** Home: where everything starts (chat bar in the middle, quick actions, saved searches, recent chats). */
 export default async function HomePage() {

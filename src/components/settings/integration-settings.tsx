@@ -1,22 +1,24 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { SettingsCard } from "./settings-shell";
 import { CodeBlock } from "./code-block";
 
 /** Developer material, shown folded under « Options avancées » at the bottom of Données et sauvegardes. */
 export function IntegrationSettings({ appUrl, protectedByToken }: { appUrl: string; protectedByToken: boolean }) {
+  const t = useTranslations("settings.integrations");
   return (
     <>
-      <SettingsCard title="Brancher un autre programme" description="Pour les personnes qui écrivent leurs propres scripts. Tu n'en as pas besoin pour utiliser Career OS.">
-        <p className="copy-sm text-foreground">Adresse de l&apos;API :</p>
+      <SettingsCard title={t("title")} description={t("description")}>
+        <p className="copy-sm text-foreground">{t("apiAddress")}</p>
         <CodeBlock>{`${appUrl}/api/v1`}</CodeBlock>
         <p className="copy-xs text-muted-foreground">
-          {protectedByToken ? "Un jeton d'accès protège cette installation : chaque programme doit l'envoyer avec ses demandes." : "Sans jeton d'accès, seuls les programmes de cet ordinateur peuvent s'y connecter."}{" "}
+          {protectedByToken ? t("protected") : t("local")}{" "}
           <a href="/api/v1" target="_blank" rel="noreferrer" className="text-highlight-500 underline">
-            Voir la liste des actions
+            {t("actions")}
           </a>
         </p>
-        <p className="copy-sm text-foreground">Adresse pour Claude Code, Codex ou un autre assistant (serveur MCP) :</p>
+        <p className="copy-sm text-foreground">{t("mcpAddress")}</p>
         <CodeBlock>{`${appUrl}/api/mcp`}</CodeBlock>
       </SettingsCard>
     </>

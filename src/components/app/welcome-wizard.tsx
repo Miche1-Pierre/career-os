@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Files, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,12 @@ interface Props {
   hasDemo: boolean;
 }
 
-const STEPS = ["Faisons connaissance", "Ce que tu cherches", "Tes documents", "C'est parti"];
+/** About you, what you look for, your documents, ready. */
+const STEPS = ["about", "search", "documents", "start"] as const;
 
 /** A list typed as chips (Enter or comma adds an item). */
 function ChipsInput({ value, onChange, placeholder, id }: { value: string[]; onChange: (v: string[]) => void; placeholder: string; id: string }) {
+  const t = useTranslations("welcome");
   const [draft, setDraft] = useState("");
   const add = (text: string) => {
     const t = text.trim();
@@ -45,7 +48,7 @@ function ChipsInput({ value, onChange, placeholder, id }: { value: string[]; onC
       {value.map((v) => (
         <span key={v} className="inline-flex items-center gap-1 rounded-full bg-highlight-50 px-2 py-0.5 text-xs text-highlight-700">
           {v}
-          <button type="button" onClick={() => onChange(value.filter((x) => x !== v))} aria-label={`Retirer ${v}`}>
+          <button type="button" onClick={() => onChange(value.filter((x) => x !== v))} aria-label={t("remove", { name: v })}>
             <X className="size-3" />
           </button>
         </span>
@@ -69,6 +72,8 @@ function ChipsInput({ value, onChange, placeholder, id }: { value: string[]; onC
 }
 
 export function WelcomeWizard(props: Props) {
+  const t = useTranslations("welcome");
+  const tc = useTranslations("common");
   const { maxUploadMb, ai, hasDemo } = props;
   const [step, setStep] = useState(0);
   const [aiState, setAiState] = useState<AiOverview>(ai);
@@ -117,10 +122,9 @@ export function WelcomeWizard(props: Props) {
         <div className="rounded-3xl border border-border bg-background p-6 shadow-lg sm:p-8">
           <div className="mb-6 flex items-center gap-2.5">
             <CareerOsMark className="h-[20px]" />
+            {/* i18n-ignore: product name */}
             <span className="heading-sm text-foreground">Career OS</span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {step + 1} / {STEPS.length}
-            </span>
+            <span className="ml-auto text-xs text-muted-foreground">{t("stepCount", { step: step + 1, total: STEPS.length })}</span>
           </div>
           {/* First thing a newcomer may need: the app in their language. */}
           {step === 0 && <LanguagePicker size="sm" className="mb-5" />}
@@ -133,30 +137,30 @@ export function WelcomeWizard(props: Props) {
           {step === 0 && (
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <h1 className="heading-2xl text-foreground">Bienvenue dans Career OS</h1>
-                <p className="copy-sm text-muted-foreground">Faisons connaissance. Ces informations servent à signer tes messages et à préparer tes candidatures ; tu pourras les changer dans ton profil.</p>
+                <h1 className="heading-2xl text-foreground">{t("title")}</h1>
+                <p className="copy-sm text-muted-foreground">{t("intro")}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="w-first">Prénom</Label>
-                  <Input id="w-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Camille" autoFocus autoComplete="given-name" />
+                  <Label htmlFor="w-first">{t("firstName")}</Label>
+                  <Input id="w-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t("firstNamePlaceholder")} autoFocus autoComplete="given-name" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="w-last">Nom</Label>
-                  <Input id="w-last" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Martin" autoComplete="family-name" />
+                  <Label htmlFor="w-last">{t("lastName")}</Label>
+                  <Input id="w-last" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t("lastNamePlaceholder")} autoComplete="family-name" />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="w-email">E-mail pour tes candidatures</Label>
-                  <Input id="w-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="camille.martin@exemple.fr" autoComplete="email" aria-invalid={!emailOk} />
-                  {!emailOk && <p className="text-xs text-destructive">Cette adresse ne semble pas complète.</p>}
+                  <Label htmlFor="w-email">{t("email")}</Label>
+                  <Input id="w-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailPlaceholder")} autoComplete="email" aria-invalid={!emailOk} />
+                  {!emailOk && <p className="text-xs text-destructive">{t("emailInvalid")}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="w-phone">Téléphone</Label>
-                  <Input id="w-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Facultatif" autoComplete="tel" />
+                  <Label htmlFor="w-phone">{t("phone")}</Label>
+                  <Input id="w-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("optional")} autoComplete="tel" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="w-city">Ville</Label>
-                  <PlaceInput id="w-city" mode="city" value={location} onChange={setLocation} onSelect={(p) => setLocation([p.city ?? p.title, p.country].filter(Boolean).join(", "))} placeholder="Lyon" />
+                  <Label htmlFor="w-city">{t("city")}</Label>
+                  <PlaceInput id="w-city" mode="city" value={location} onChange={setLocation} onSelect={(p) => setLocation([p.city ?? p.title, p.country].filter(Boolean).join(", "))} placeholder={t("cityPlaceholder")} />
                 </div>
               </div>
             </div>
@@ -165,19 +169,19 @@ export function WelcomeWizard(props: Props) {
           {step === 1 && (
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <h2 className="heading-xl text-foreground">Ce que tu cherches</h2>
-                <p className="copy-sm text-muted-foreground">Ça aide Career OS à trier les offres et Claude à te proposer les bonnes. Tout est facultatif.</p>
+                <h2 className="heading-xl text-foreground">{t("searchTitle")}</h2>
+                <p className="copy-sm text-muted-foreground">{t("searchIntro")}</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="w-roles">Postes, stages ou formations visés</Label>
-                <ChipsInput id="w-roles" value={roles} onChange={setRoles} placeholder="Chef de projet, stage en marketing, master de droit…" />
+                <Label htmlFor="w-roles">{t("roles")}</Label>
+                <ChipsInput id="w-roles" value={roles} onChange={setRoles} placeholder={t("rolesPlaceholder")} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="w-domains">Domaines qui t’intéressent</Label>
-                <ChipsInput id="w-domains" value={domains} onChange={setDomains} placeholder="Santé, énergie, luxe…" />
+                <Label htmlFor="w-domains">{t("domains")}</Label>
+                <ChipsInput id="w-domains" value={domains} onChange={setDomains} placeholder={t("domainsPlaceholder")} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="w-places">Où ?</Label>
+                <Label htmlFor="w-places">{t("places")}</Label>
                 <PlaceInput
                   id="w-places"
                   mode="city"
@@ -195,14 +199,14 @@ export function WelcomeWizard(props: Props) {
                       setPlaceDraft("");
                     }
                   }}
-                  placeholder="Paris, Bruxelles, télétravail…"
+                  placeholder={t("placesPlaceholder")}
                 />
                 {places.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {places.map((p) => (
                       <span key={p} className="inline-flex items-center gap-1 rounded-full bg-highlight-50 px-2 py-0.5 text-xs text-highlight-700">
                         {p}
-                        <button type="button" onClick={() => setPlaces(places.filter((x) => x !== p))} aria-label={`Retirer ${p}`}>
+                        <button type="button" onClick={() => setPlaces(places.filter((x) => x !== p))} aria-label={t("remove", { name: p })}>
                           <X className="size-3" />
                         </button>
                       </span>
@@ -211,16 +215,16 @@ export function WelcomeWizard(props: Props) {
                 )}
               </div>
               <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">Relancer un recruteur sans réponse après</p>
+                <p className="text-sm font-medium text-foreground">{t("followUp")}</p>
                 <div className="flex flex-wrap gap-2">
                   {[5, 7, 10, 14].map((d) => (
                     <Button key={d} size="sm" variant={days === d ? "highlight" : "outline"} onClick={() => setDays(d)}>
-                      {d} jours
+                      {t("days", { count: d })}
                     </Button>
                   ))}
                 </div>
                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Switch checked={business} onCheckedChange={setBusiness} /> Sans compter les week-ends et jours fériés
+                  <Switch checked={business} onCheckedChange={setBusiness} /> {t("businessDays")}
                 </label>
               </div>
             </div>
@@ -230,14 +234,14 @@ export function WelcomeWizard(props: Props) {
           <div className={cn("space-y-5", step !== 2 && "hidden")}>
             <div className="space-y-1.5">
               <h2 className="flex items-center gap-2 heading-xl text-foreground">
-                <Files className="size-5 text-highlight-500" /> Tes documents
+                <Files className="size-5 text-highlight-500" /> {t("documentsTitle")}
               </h2>
-              <p className="copy-sm text-muted-foreground">Ajoute-les une fois : tu les retrouveras ensuite pour chaque candidature.</p>
+              <p className="copy-sm text-muted-foreground">{t("documentsIntro")}</p>
             </div>
             <DocumentDropImport maxUploadMb={maxUploadMb} onAdded={(n) => setDocsAdded((c) => c + n)} />
             {docsAdded === 0 && (
               <button type="button" onClick={() => setStep(3)} className="copy-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                Je n&apos;en ai pas pour l&apos;instant, on verra plus tard
+                {t("skipDocuments")}
               </button>
             )}
           </div>
@@ -245,14 +249,14 @@ export function WelcomeWizard(props: Props) {
           {step === 3 && (
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <h2 className="heading-xl text-foreground">{firstName.trim() ? `C'est parti, ${firstName.trim()} !` : "C'est parti !"}</h2>
-                <p className="copy-sm text-muted-foreground">Tu peux commencer avec tes vraies candidatures, ou découvrir l’outil avec des exemples.</p>
+                <h2 className="heading-xl text-foreground">{firstName.trim() ? t("readyNamed", { name: firstName.trim() }) : t("ready")}</h2>
+                <p className="copy-sm text-muted-foreground">{t("startIntro")}</p>
               </div>
               <div className="grid gap-2">
                 {(
                   [
-                    ["empty", "Commencer avec mes candidatures", "Ajoute une offre en collant son lien ou son texte, ou demande à l'assistant de le faire."],
-                    ["demo", "Découvrir avec des exemples", "Des candidatures, entretiens et documents fictifs, faciles à supprimer ensuite."],
+                    ["empty", t("emptyTitle"), t("emptyText")],
+                    ["demo", t("demoTitle"), t("demoText")],
                   ] as const
                 ).map(([value, title, text]) => (
                   <button
@@ -270,16 +274,12 @@ export function WelcomeWizard(props: Props) {
                 <div className="flex items-start gap-2">
                   <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-foreground">{activeAi?.available ? `${activeAi.label} est prêt à t'aider` : "Active l'assistant (facultatif)"}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {activeAi?.available
-                        ? "La barre de discussion est en bas de chaque page. Tu peux changer d'assistant quand tu veux dans Paramètres → Assistant IA."
-                        : "Il cherche des offres, analyse et prépare pour toi. Choisis-en un maintenant ou plus tard dans Paramètres → Assistant IA. Tout le reste marche sans."}
-                    </p>
+                    <p className="text-sm font-medium text-foreground">{activeAi?.available ? t("aiReady", { name: activeAi.label }) : t("aiOptional")}</p>
+                    <p className="text-xs text-muted-foreground">{activeAi?.available ? t("aiReadyText") : t("aiOptionalText")}</p>
                   </div>
                   {activeAi?.available && !pickAi && (
                     <Button size="sm" variant="ghost-secondary" onClick={() => setPickAi(true)}>
-                      Changer
+                      {t("change")}
                     </Button>
                   )}
                 </div>
@@ -290,15 +290,15 @@ export function WelcomeWizard(props: Props) {
 
           <div className="mt-8 flex items-center justify-between">
             <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || pending}>
-              <ArrowLeft /> Retour
+              <ArrowLeft /> {tc("back")}
             </Button>
             {step < STEPS.length - 1 ? (
               <Button variant="highlight" onClick={() => setStep((s) => s + 1)} disabled={!canContinue}>
-                Continuer <ArrowRight />
+                {tc("continue")} <ArrowRight />
               </Button>
             ) : (
               <Button variant="highlight" onClick={finish} disabled={pending}>
-                {pending && <Loader2 className="animate-spin" />} Ouvrir Career OS
+                {pending && <Loader2 className="animate-spin" />} {t("open")}
               </Button>
             )}
           </div>

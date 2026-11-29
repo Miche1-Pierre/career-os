@@ -12,6 +12,7 @@ const badgeVariants = cva(
         default: "bg-primary-100 text-primary-700 dark:bg-stone-800 dark:text-stone-300 [a]:hover:bg-primary-150",
         secondary: "bg-primary-100 text-primary-700 dark:bg-stone-800 dark:text-stone-300 [a]:hover:bg-primary-150",
         highlight: "bg-highlight-50 text-highlight-700 [a]:hover:bg-highlight-100",
+        // i18n-ignore: class names, not text
         success: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
         info: "bg-info-50 text-info-700",
         destructive: "bg-warning-50 text-warning-700 [a]:hover:bg-warning-100",

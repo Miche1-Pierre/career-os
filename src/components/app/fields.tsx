@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, Clock, X } from "lucide-react";
-import { fr } from "react-day-picker/locale";
+import { enGB, fr } from "react-day-picker/locale";
+import { DATE_LOCALE } from "@/i18n/locales";
 import { TagBadge, ProvenanceMark } from "./badges";
 import { useAppData } from "./app-data";
 import type { FieldProvenance } from "@/lib/schemas";
@@ -48,7 +50,8 @@ export function FormField({
 }
 
 /** Chip input with suggestions from existing tags. Enter / comma to add, Backspace to remove. */
-export function TagInput({ value, onChange, placeholder = "Ajouter un tag…", suggestions: extra }: { value: string[]; onChange: (tags: string[]) => void; placeholder?: string; suggestions?: string[] }) {
+export function TagInput({ value, onChange, placeholder, suggestions: extra }: { value: string[]; onChange: (tags: string[]) => void; placeholder?: string; suggestions?: string[] }) {
+  const t = useTranslations("app.fields");
   const { tags } = useAppData();
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
@@ -59,9 +62,9 @@ export function TagInput({ value, onChange, placeholder = "Ajouter un tag…", s
     return pool.filter((t) => !value.some((v) => v.toLowerCase() === t.toLowerCase()) && (!q || t.toLowerCase().includes(q))).slice(0, 8);
   }, [tags, extra, draft, value]);
   const add = (tag: string) => {
-    const t = tag.trim().replace(/^#/, "");
-    if (!t || value.some((v) => v.toLowerCase() === t.toLowerCase())) return;
-    onChange([...value, t]);
+    const name = tag.trim().replace(/^#/, "");
+    if (!name || value.some((v) => v.toLowerCase() === name.toLowerCase())) return;
+    onChange([...value, name]);
     setDraft("");
   };
   return (
@@ -88,7 +91,7 @@ export function TagInput({ value, onChange, placeholder = "Ajouter un tag…", s
               add(draft);
             } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1));
           }}
-          placeholder={value.length ? "" : placeholder}
+          placeholder={value.length ? "" : (placeholder ?? t("tagPlaceholder"))}
           className="min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
@@ -107,6 +110,7 @@ export function TagInput({ value, onChange, placeholder = "Ajouter un tag…", s
 
 /** Multi-line list editor: one item per line (fast to paste into). */
 export function ListEditor({ value, onChange, placeholder, rows = 4, id }: { value: string[]; onChange: (items: string[]) => void; placeholder?: string; rows?: number; id?: string }) {
+  const t = useTranslations("app.fields");
   const [text, setText] = useState(value.join("\n"));
   const [synced, setSynced] = useState(value);
   if (synced !== value && value.join("\n") !== text.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")) {
@@ -118,7 +122,7 @@ export function ListEditor({ value, onChange, placeholder, rows = 4, id }: { val
       id={id}
       value={text}
       rows={Math.max(rows, Math.min(12, value.length + 1))}
-      placeholder={placeholder ?? "Un élément par ligne"}
+      placeholder={placeholder ?? t("listPlaceholder")}
       onChange={(e) => {
         setText(e.target.value);
         const items = e.target.value
@@ -134,9 +138,11 @@ export function ListEditor({ value, onChange, placeholder, rows = 4, id }: { val
 }
 
 export function DateInput({ value, onChange, id, className, min, max }: { value: string | null | undefined; onChange: (value: string | null) => void; id?: string; className?: string; min?: string; max?: string }) {
+  const t = useTranslations("app.fields");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const selected = value ? isoToDate(value) : undefined;
-  const label = selected ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(selected) : null;
+  const label = selected ? new Intl.DateTimeFormat(DATE_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" }).format(selected) : null;
   const disabled = [...(min ? [{ before: isoToDate(min) }] : []), ...(max ? [{ after: isoToDate(max) }] : [])];
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -144,11 +150,11 @@ export function DateInput({ value, onChange, id, className, min, max }: { value:
         <PopoverTrigger asChild>
           <Button id={id} type="button" variant="outline" className={cn("w-full justify-start gap-2 px-3 font-normal tabular-nums", !label && "text-faint")}>
             <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate">{label ?? "Choisir une date"}</span>
+            <span className="truncate">{label ?? t("pickDate")}</span>
           </Button>
         </PopoverTrigger>
         {label && (
-          <button type="button" onClick={() => onChange(null)} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-hover hover:text-foreground" aria-label="Effacer la date">
+          <button type="button" onClick={() => onChange(null)} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-hover hover:text-foreground" aria-label={t("clearDate")}>
             <X className="size-3.5" />
           </button>
         )}
@@ -156,7 +162,7 @@ export function DateInput({ value, onChange, id, className, min, max }: { value:
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          locale={fr}
+          locale={locale === "en" ? enGB : fr}
           weekStartsOn={1}
           selected={selected}
           defaultMonth={selected}
@@ -171,11 +177,11 @@ export function DateInput({ value, onChange, id, className, min, max }: { value:
         />
         <div className="flex justify-between gap-2 border-t border-separator p-2">
           <Button type="button" size="xs" variant="ghost" onClick={() => (onChange(dateToIso(new Date())), setOpen(false))}>
-            Aujourd&apos;hui
+            {t("today")}
           </Button>
           {value && (
             <Button type="button" size="xs" variant="ghost" onClick={() => (onChange(null), setOpen(false))}>
-              Effacer
+              {t("clear")}
             </Button>
           )}
         </div>

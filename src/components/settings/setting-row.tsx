@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -15,6 +16,13 @@ export function useSyncedState<T>(value: T): [T, (next: T) => void] {
     setState(value);
   }
   return [state, setState];
+}
+
+/** Unit written next to a number (« 1 jour », « 3 jours », "0 days"), with the plural rules of the interface language. */
+export function useUnit() {
+  const locale = useLocale();
+  const t = useTranslations("settings.units");
+  return (unit: "day" | "dayBefore" | "dayAfter" | "followUp", n: number) => t(`${unit}.${new Intl.PluralRules(locale).select(n) === "one" ? "one" : "other"}`);
 }
 
 /** Small titled block inside a settings card. */

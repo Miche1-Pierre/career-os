@@ -1,6 +1,7 @@
 "use client";
 
 import { Moon, Plus, Search, Sun, SunMoon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { useQuickImport } from "./quick-import";
 import { useAppData } from "./app-data";
 
 export function AppHeader() {
+  const t = useTranslations("app.header");
   const palette = usePalette();
   const quickImport = useQuickImport();
   const { hasDemo } = useAppData();
@@ -26,31 +28,32 @@ export function AppHeader() {
         className="flex h-8 w-full min-w-0 max-w-md items-center gap-2 rounded-xl border border-border-form bg-background px-3 text-sm text-faint transition-colors hover:border-border-form-active hover:text-muted-foreground dark:bg-transparent"
       >
         <Search className="size-4" />
-        <span className="truncate">Rechercher ou lancer une commande…</span>
+        <span className="truncate">{t("search")}</span>
+        {/* i18n-ignore: key names, the same in every language */}
         <Kbd className="ml-auto hidden sm:inline-flex">Ctrl K</Kbd>
       </button>
       <div className="ml-auto flex items-center gap-1.5">
-        {hasDemo && <span className="hidden h-6 items-center rounded-[9px] bg-info-50 px-[9px] heading-xs text-info-800 md:inline-flex">Données de démo</span>}
+        {hasDemo && <span className="hidden h-6 items-center rounded-[9px] bg-info-50 px-[9px] heading-xs text-info-800 md:inline-flex">{t("demoData")}</span>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost-secondary" size="icon-sm" aria-label="Thème">
+            <Button variant="ghost-secondary" size="icon-sm" aria-label={t("theme")}>
               <Sun className="dark:hidden" />
               <Moon className="hidden dark:block" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setTheme("light")}>
-              <Sun /> Clair
+              <Sun /> {t("light")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme("dark")}>
-              <Moon /> Sombre
+              <Moon /> {t("dark")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme("system")}>
-              <SunMoon /> Système
+              <SunMoon /> {t("system")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="highlight" size="icon-sm" onClick={() => quickImport.open()} className="md:hidden" aria-label="Import rapide">
+        <Button variant="highlight" size="icon-sm" onClick={() => quickImport.open()} className="md:hidden" aria-label={t("quickImport")}>
           <Plus />
         </Button>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -42,6 +43,7 @@ export function PlaceInput({
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
 }) {
+  const t = useTranslations("app.place");
   const [items, setItems] = useState<PlaceHit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -172,7 +174,7 @@ export function PlaceInput({
             </li>
           ))}
         </ul>
-        <p className="px-2 pt-1 pb-0.5 text-[10px] text-faint">Données © OpenStreetMap</p>
+        <p className="px-2 pt-1 pb-0.5 text-[10px] text-faint">{t("attribution")}</p>
       </PopoverContent>
     </Popover>
   );

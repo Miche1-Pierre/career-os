@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/server/services/settings";
 import { hasDemoData } from "@/server/services/demo";
 import { ensureLibraryFolders, storageConfig } from "@/server/storage";
@@ -7,7 +8,10 @@ import { aiOverview } from "@/server/ai/overview";
 import { DOCUMENT_KIND_META } from "@/lib/constants";
 import { WelcomeWizard } from "@/components/app/welcome-wizard";
 
-export const metadata: Metadata = { title: "Bienvenue" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("welcome");
+  return { title: t("metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ again?: string }> }) {

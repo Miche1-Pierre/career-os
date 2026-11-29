@@ -6,6 +6,7 @@
  * installer or the sign-in window of Claude Code / Codex, checks keys with the provider, lists Ollama's models.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Bot, CheckCircle2, Cpu, Download, ExternalLink, FlaskConical, KeyRound, Loader2, LogIn, Plug, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,8 +35,8 @@ const OLLAMA_DOWNLOAD_URL = "https://ollama.com/download";
 
 type Family = "claude" | "chatgpt";
 const FAMILY = {
-  claude: { sub: "claude-code", key: "anthropic", cli: "claude-code", title: "Claude", by: "par Anthropic", program: "Claude Code", subLabel: "Avec mon abonnement Claude (Pro ou Max)", keyPrefix: "sk-ant-", icon: Sparkles },
-  chatgpt: { sub: "codex", key: "openai", cli: "codex", title: "ChatGPT", by: "par OpenAI", program: "Codex", subLabel: "Avec mon abonnement ChatGPT", keyPrefix: "sk-", icon: Bot },
+  claude: { sub: "claude-code", key: "anthropic", cli: "claude-code", title: "Claude", by: "claudeBy", program: "Claude Code", subLabel: "claudeSubscription", keyPrefix: "sk-ant-", icon: Sparkles },
+  chatgpt: { sub: "codex", key: "openai", cli: "codex", title: "ChatGPT", by: "chatgptBy", program: "Codex", subLabel: "chatgptSubscription", keyPrefix: "sk-", icon: Bot },
 } as const;
 
 const SERVICES = [
@@ -44,7 +45,7 @@ const SERVICES = [
   { id: "groq", name: "Groq", baseUrl: "https://api.groq.com/openai/v1", key: true },
   { id: "openrouter", name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", key: true },
   { id: "deepseek", name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", key: true },
-  { id: "other", name: "Autre service", baseUrl: "", key: true },
+  { id: "other", name: null, baseUrl: "", key: true },
 ] as const;
 
 /** The assistant in use: chosen in the app, or the installation default when it works. */
@@ -52,6 +53,7 @@ const inUse = (o: AiOverview, id: ProviderId) => o.active === id && (o.chosen ||
 
 /** Polls the state while a window opened by the app (install, sign-in) is in use. */
 function useWaitFor(onOverview: (o: AiOverview) => void) {
+  const t = useTranslations("settings.providers");
   const [waiting, setWaiting] = useState<{ provider: ProviderId; until: "installed" | "signedIn" } | null>(null);
   const started = useRef(0);
   useEffect(() => {
@@ -64,12 +66,12 @@ function useWaitFor(onOverview: (o: AiOverview) => void) {
       const status = result.data.providers[waiting.provider as keyof AiOverview["providers"]];
       const reached = waiting.until === "installed" ? status?.installed : status?.available;
       if (reached || Date.now() - started.current > 5 * 60_000) {
-        if (reached) toast.success(waiting.until === "installed" ? `${status.label} est installé` : `${status.label} est connecté`);
+        if (reached) toast.success(waiting.until === "installed" ? t("installed", { name: status.label }) : t("connected", { name: status.label }));
         setWaiting(null);
       }
     }, 4000);
     return () => clearInterval(id);
-  }, [waiting, onOverview]);
+  }, [waiting, onOverview, t]);
   return { waiting, setWaiting };
 }
 
@@ -94,6 +96,7 @@ function ProviderCard({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const t = useTranslations("settings.providers");
   return (
     <section className={cn("rounded-2xl border bg-background", active ? "border-highlight-500 ring-1 ring-highlight-500/25" : "border-border", compact ? "p-3.5" : "p-4")}>
       <div className="flex items-start gap-3">
@@ -105,7 +108,7 @@ function ProviderCard({
             <h3 className="heading-sm text-foreground">{title}</h3>
             {active && (
               <span className="inline-flex h-5 items-center gap-1 rounded-[7px] bg-success-50 px-1.5 label-xs text-success-700">
-                <CheckCircle2 className="size-3" /> Utilisé par Career OS
+                <CheckCircle2 className="size-3" /> {t("inUse")}
               </span>
             )}
           </div>
@@ -134,6 +137,7 @@ function StateLine({ status, okText }: { status: AIStatus; okText?: string }) {
 }
 
 function KeyForm({ provider, label, prefix, onDone }: { provider: "anthropic" | "openai"; label: string; prefix: string; onDone: (o: AiOverview) => void }) {
+  const t = useTranslations("settings.providers");
   const { run, pending } = useAction();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +150,7 @@ function KeyForm({ provider, label, prefix, onDone }: { provider: "anthropic" | 
           if (!value.trim()) return;
           setError(null);
           void run(() => connectKeyAction(provider, value), {
-            success: `${label} est connecté`,
+            success: t("connected", { name: label }),
             onSuccess: (o) => (setValue(""), onDone(o)),
             onError: setError,
           });
@@ -160,23 +164,25 @@ function KeyForm({ provider, label, prefix, onDone }: { provider: "anthropic" | 
             spellCheck={false}
             value={value}
             onChange={(e) => (setValue(e.target.value), setError(null))}
-            placeholder={`Colle ta clé (${prefix}…)`}
-            aria-label={`Clé ${label}`}
+            placeholder={t("keyPlaceholder", { prefix })}
+            aria-label={t("keyAria", { name: label })}
             aria-invalid={Boolean(error)}
             className="pl-9"
           />
         </div>
         <Button type="submit" variant="outline" disabled={pending || !value.trim()}>
-          {pending && <Loader2 className="animate-spin" />} Connecter
+          {pending && <Loader2 className="animate-spin" />} {t("connect")}
         </Button>
       </form>
       {error && <p className="copy-xs text-destructive">{error}</p>}
       <p className="copy-xs text-muted-foreground">
-        Pas encore de clé ?{" "}
-        <a className="inline-flex items-center gap-1 font-medium text-highlight-600 hover:underline" href={KEY_PAGES[provider]} target="_blank" rel="noopener noreferrer">
-          Crée-la sur le site {provider === "anthropic" ? "d'Anthropic" : "d'OpenAI"} <ExternalLink className="size-3" />
-        </a>
-        . Elle est payante à l&apos;usage et reste sur cet ordinateur.
+        {t.rich(provider === "anthropic" ? "noKeyAnthropic" : "noKeyOpenai", {
+          link: (chunks) => (
+            <a className="inline-flex items-center gap-1 font-medium text-highlight-600 hover:underline" href={KEY_PAGES[provider]} target="_blank" rel="noopener noreferrer">
+              {chunks} <ExternalLink className="size-3" />
+            </a>
+          ),
+        })}
       </p>
     </div>
   );
@@ -184,6 +190,8 @@ function KeyForm({ provider, label, prefix, onDone }: { provider: "anthropic" | 
 
 /** Test and disconnect, shown on the active assistant. */
 function ActiveFooter({ provider, label, onDone }: { provider: ProviderId; label: string; onDone: (o: AiOverview) => void }) {
+  const t = useTranslations("settings.providers");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -198,21 +206,21 @@ function ActiveFooter({ provider, label, onDone }: { provider: ProviderId; label
           void run(() => testProviderAction(provider), { onSuccess: (r) => (setResult(r), toast[r.ok ? "success" : "error"](r.message)) });
         }}
       >
-        {pending ? <Loader2 className="animate-spin" /> : <FlaskConical />} Tester
+        {pending ? <Loader2 className="animate-spin" /> : <FlaskConical />} {t("test")}
       </Button>
       {confirm ? (
         <>
-          <span className="copy-xs text-muted-foreground">{provider === "anthropic" || provider === "openai" || provider === "compatible" ? "La clé sera oubliée sur cet ordinateur." : `${label} ne sera plus utilisé.`}</span>
+          <span className="copy-xs text-muted-foreground">{provider === "anthropic" || provider === "openai" || provider === "compatible" ? t("forgetKey") : t("noLongerUsed", { name: label })}</span>
           <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
-            Annuler
+            {tc("cancel")}
           </Button>
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => void run(() => disconnectProviderAction(provider), { success: "Assistant déconnecté", onSuccess: (o) => (setConfirm(false), onDone(o)) })}>
-            Déconnecter
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => void run(() => disconnectProviderAction(provider), { success: t("disconnected"), onSuccess: (o) => (setConfirm(false), onDone(o)) })}>
+            {t("disconnect")}
           </Button>
         </>
       ) : (
         <Button size="sm" variant="ghost-secondary" onClick={() => setConfirm(true)}>
-          Déconnecter
+          {t("disconnect")}
         </Button>
       )}
       {result && <p className={cn("basis-full copy-xs", result.ok ? "text-success-700" : "text-destructive")}>{result.message}</p>}
@@ -221,6 +229,7 @@ function ActiveFooter({ provider, label, onDone }: { provider: ProviderId; label
 }
 
 function SubscriptionSteps({ family, o, onDone, waitFor }: { family: Family; o: AiOverview; onDone: (o: AiOverview) => void; waitFor: ReturnType<typeof useWaitFor> }) {
+  const t = useTranslations("settings.providers");
   const f = FAMILY[family];
   const status = o.providers[f.sub];
   const { run, pending } = useAction();
@@ -230,8 +239,8 @@ function SubscriptionSteps({ family, o, onDone, waitFor }: { family: Family; o: 
   if (status.available) {
     if (inUse(o, f.sub)) return null;
     return (
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.sub), { success: `${f.title} est connecté`, onSuccess: onDone })}>
-        {pending && <Loader2 className="animate-spin" />} Utiliser {f.title}
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.sub), { success: t("connected", { name: f.title }), onSuccess: onDone })}>
+        {pending && <Loader2 className="animate-spin" />} {t("use", { name: f.title })}
       </Button>
     );
   }
@@ -252,15 +261,15 @@ function SubscriptionSteps({ family, o, onDone, waitFor }: { family: Family; o: 
               })
             }
           >
-            <Download /> Installer {f.program}
+            <Download /> {t("install", { name: f.program })}
           </Button>
           {waiting && (
             <Button size="sm" variant="ghost-secondary" disabled={pending} onClick={check}>
-              <RefreshCw /> Vérifier
+              <RefreshCw /> {t("check")}
             </Button>
           )}
         </div>
-        {waiting && <p className="flex items-center gap-1.5 copy-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Une fenêtre s&apos;est ouverte : accepte les conditions et attends la fin. Career OS le voit tout seul.</p>}
+        {waiting && <p className="flex items-center gap-1.5 copy-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> {t("installWaiting")}</p>}
       </div>
     );
   }
@@ -268,27 +277,28 @@ function SubscriptionSteps({ family, o, onDone, waitFor }: { family: Family; o: 
     return (
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => loginCliAction(f.cli), { onSuccess: (r) => (r.started ? waitFor.setWaiting({ provider: f.sub, until: "signedIn" }) : toast.error("Impossible d'ouvrir la fenêtre de connexion sur cet ordinateur.")) })}>
-            <LogIn /> Se connecter
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => loginCliAction(f.cli), { onSuccess: (r) => (r.started ? waitFor.setWaiting({ provider: f.sub, until: "signedIn" }) : toast.error(t("signInFailed"))) })}>
+            <LogIn /> {t("signIn")}
           </Button>
           {waiting && (
             <Button size="sm" variant="ghost-secondary" disabled={pending} onClick={check}>
-              <RefreshCw /> Vérifier
+              <RefreshCw /> {t("check")}
             </Button>
           )}
         </div>
-        {waiting && <p className="flex items-center gap-1.5 copy-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Connecte-toi dans la page qui s&apos;est ouverte. Career OS voit la connexion tout seul.</p>}
+        {waiting && <p className="flex items-center gap-1.5 copy-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> {t("signInWaiting")}</p>}
       </div>
     );
   }
   return (
     <Button size="sm" variant="ghost-secondary" disabled={pending} onClick={check}>
-      <RefreshCw /> Vérifier
+      <RefreshCw /> {t("check")}
     </Button>
   );
 }
 
 function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o: AiOverview; onDone: (o: AiOverview) => void; compact?: boolean; waitFor: ReturnType<typeof useWaitFor> }) {
+  const t = useTranslations("settings.providers");
   const f = FAMILY[family];
   const sub = o.providers[f.sub];
   const key = o.providers[f.key];
@@ -301,16 +311,16 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
     <ProviderCard
       icon={f.icon}
       title={f.title}
-      subtitle={f.by}
+      subtitle={t(f.by)}
       active={Boolean(activeId)}
       compact={compact}
       footer={activeId ? <ActiveFooter provider={activeId} label={f.title} onDone={onDone} /> : undefined}
     >
-      <div className="grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label={`Comment utiliser ${f.title}`}>
+      <div className="grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label={t("howTo", { name: f.title })}>
         {(
           [
-            ["sub", compact ? "Avec mon abonnement" : f.subLabel],
-            ["key", "Avec une clé"],
+            ["sub", compact ? t("withSubscription") : t(f.subLabel)],
+            ["key", t("withKey")],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -332,11 +342,11 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
         </>
       ) : key.apiKey ? (
         <div className="space-y-2">
-          <StateLine status={key} okText={`Clé enregistrée sur cet ordinateur (${key.apiKey.hint ?? "…"}).`} />
+          <StateLine status={key} okText={t("keySaved", { hint: key.apiKey.hint ?? "…" })} />
           {!inUse(o, f.key) && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.key), { success: `${f.title} est connecté`, onSuccess: onDone })}>
-                Utiliser cette clé
+              <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction(f.key), { success: t("connected", { name: f.title }), onSuccess: onDone })}>
+                {t("useKey")}
               </Button>
             </div>
           )}
@@ -345,37 +355,38 @@ function FamilyCard({ family, o, onDone, compact, waitFor }: { family: Family; o
       ) : (
         <KeyForm provider={f.key} label={f.title} prefix={f.keyPrefix} onDone={onDone} />
       )}
-      {mode === "key" && !shown.webSearch && <p className="copy-xs text-muted-foreground">Avec une clé, ChatGPT ne cherche pas sur internet : il lit les liens que tu lui donnes.</p>}
+      {mode === "key" && !shown.webSearch && <p className="copy-xs text-muted-foreground">{t("noWebSearch")}</p>}
     </ProviderCard>
   );
 }
 
 function OllamaCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverview) => void; compact?: boolean }) {
+  const t = useTranslations("settings.providers");
   const status = o.providers.ollama;
   const active = inUse(o, "ollama");
   const { run, pending } = useAction();
   const [model, setModel] = useState<string>(status.model ?? o.ollama.models[0]?.name ?? "");
   const current = active ? status.model : null;
-  const label = (m: AiOverview["ollama"]["models"][number]) => [m.name, m.parameterSize, m.tools ? "recommandé" : "ne peut pas agir dans Career OS"].filter(Boolean).join(" · ");
+  const label = (m: AiOverview["ollama"]["models"][number]) => [m.name, m.parameterSize, m.tools ? t("ollama.recommended") : t("ollama.cannotAct")].filter(Boolean).join(" · ");
   return (
-    <ProviderCard icon={Cpu} title="Ollama" subtitle="Gratuit, sur cet ordinateur" active={active} compact={compact} footer={active ? <ActiveFooter provider="ollama" label="Ollama" onDone={onDone} /> : undefined}>
+    <ProviderCard icon={Cpu} title="Ollama" subtitle={t("ollama.subtitle")} active={active} compact={compact} footer={active ? <ActiveFooter provider="ollama" label="Ollama" onDone={onDone} /> : undefined}>
       <StateLine status={status} />
       {!o.ollama.running ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild>
             <a href={OLLAMA_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-              <Download /> Télécharger Ollama
+              <Download /> {t("ollama.download")}
             </a>
           </Button>
           <Button size="sm" variant="ghost-secondary" disabled={pending} onClick={() => void run(() => aiOverviewAction(), { onSuccess: onDone })}>
-            <RefreshCw /> Vérifier
+            <RefreshCw /> {t("check")}
           </Button>
         </div>
       ) : o.ollama.models.length ? (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={model} onValueChange={setModel}>
-            <SelectTrigger className="min-w-0 flex-1 sm:max-w-sm" aria-label="Modèle Ollama">
-              <SelectValue placeholder="Choisis un modèle" />
+            <SelectTrigger className="min-w-0 flex-1 sm:max-w-sm" aria-label={t("ollama.modelAria")}>
+              <SelectValue placeholder={t("chooseModel")} />
             </SelectTrigger>
             <SelectContent>
               {o.ollama.models.map((m) => (
@@ -386,22 +397,23 @@ function OllamaCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverv
             </SelectContent>
           </Select>
           {(!active || model !== current) && (
-            <Button size="sm" variant="outline" disabled={pending || !model} onClick={() => void run(() => connectOllamaAction(model), { success: active ? "Modèle changé" : "Ollama est connecté", onSuccess: onDone })}>
-              {pending && <Loader2 className="animate-spin" />} {active ? "Utiliser ce modèle" : "Utiliser Ollama"}
+            <Button size="sm" variant="outline" disabled={pending || !model} onClick={() => void run(() => connectOllamaAction(model), { success: active ? t("ollama.modelChanged") : t("ollama.connected"), onSuccess: onDone })}>
+              {pending && <Loader2 className="animate-spin" />} {active ? t("ollama.useModel") : t("ollama.use")}
             </Button>
           )}
         </div>
       ) : (
         <Button size="sm" variant="ghost-secondary" disabled={pending} onClick={() => void run(() => aiOverviewAction(), { onSuccess: onDone })}>
-          <RefreshCw /> Vérifier
+          <RefreshCw /> {t("check")}
         </Button>
       )}
-      {!compact && <p className="copy-xs text-muted-foreground">Rien ne quitte ton ordinateur. C&apos;est plus lent qu&apos;un assistant en ligne, et il ne cherche pas sur internet.</p>}
+      {!compact && <p className="copy-xs text-muted-foreground">{t("ollama.note")}</p>}
     </ProviderCard>
   );
 }
 
 function ServiceCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOverview) => void; compact?: boolean }) {
+  const t = useTranslations("settings.providers");
   const status = o.providers.compatible;
   const active = inUse(o, "compatible");
   const configured = o.compatible.baseUrl ? SERVICES.find((s) => s.baseUrl && s.baseUrl === o.compatible.baseUrl) : null;
@@ -422,21 +434,21 @@ function ServiceCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOver
       onSuccess: (list) => {
         setModels(list);
         if (!list.includes(model)) setModel(list[0] ?? "");
-        if (!list.length) toast.error("Ce service ne donne pas sa liste de modèles : écris le nom du modèle.");
+        if (!list.length) toast.error(t("service.noList"));
       },
     });
 
   return (
-    <ProviderCard icon={Plug} title="Autre service" subtitle="LM Studio, Mistral, Groq, OpenRouter et les autres services compatibles" active={active} compact={compact} footer={active ? <ActiveFooter provider="compatible" label={status.label} onDone={onDone} /> : undefined}>
+    <ProviderCard icon={Plug} title={t("service.title")} subtitle={t("service.subtitle")} active={active} compact={compact} footer={active ? <ActiveFooter provider="compatible" label={status.label} onDone={onDone} /> : undefined}>
       {o.compatible.model && !editing ? (
         <div className="space-y-2">
           <StateLine status={status} />
           <Button size="sm" variant="ghost-secondary" onClick={() => setEditing(true)}>
-            Changer de service ou de modèle
+            {t("service.change")}
           </Button>
           {!active && status.available && (
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction("compatible"), { success: `${status.label} est connecté`, onSuccess: onDone })}>
-              Utiliser {status.label}
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => void run(() => activateProviderAction("compatible"), { success: t("connected", { name: status.label }), onSuccess: onDone })}>
+              {t("use", { name: status.label })}
             </Button>
           )}
         </div>
@@ -444,37 +456,37 @@ function ServiceCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOver
         <div className="space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">
             <Select value={service} onValueChange={(v) => (setService(v as typeof service), setModels(null))}>
-              <SelectTrigger className="w-full" aria-label="Service">
+              <SelectTrigger className="w-full" aria-label={t("service.serviceAria")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {SERVICES.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.name}
+                    {s.name ?? t("service.other")}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {preset.id === "other" && <Input value={baseUrl} onChange={(e) => (setBaseUrl(e.target.value), setModels(null))} placeholder="Adresse du service (https://…/v1)" aria-label="Adresse du service" spellCheck={false} />}
+            {preset.id === "other" && <Input value={baseUrl} onChange={(e) => (setBaseUrl(e.target.value), setModels(null))} placeholder={t("service.urlPlaceholder")} aria-label={t("service.urlAria")} spellCheck={false} />}
           </div>
           {preset.key && (
             <div className="relative">
               <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(e) => (setApiKey(e.target.value), setModels(null))} placeholder={sameService ? "Clé déjà enregistrée (colle-en une autre pour la remplacer)" : "Colle la clé du service"} aria-label="Clé du service" className="pl-9" />
+              <Input type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(e) => (setApiKey(e.target.value), setModels(null))} placeholder={sameService ? t("service.keyReplace") : t("service.keyPaste")} aria-label={t("service.keyAria")} className="pl-9" />
             </div>
           )}
-          {preset.id === "lmstudio" && <p className="copy-xs text-muted-foreground">Ouvre LM Studio, charge un modèle et démarre son serveur local, puis clique sur « Voir les modèles ».</p>}
+          {preset.id === "lmstudio" && <p className="copy-xs text-muted-foreground">{t("service.lmstudio")}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {models === null ? (
               <Button size="sm" variant="outline" disabled={pending || !url || (preset.key && !apiKey && !sameService)} onClick={loadModels}>
-                {pending && <Loader2 className="animate-spin" />} Voir les modèles
+                {pending && <Loader2 className="animate-spin" />} {t("service.seeModels")}
               </Button>
             ) : (
               <>
                 {models.length ? (
                   <Select value={model} onValueChange={setModel}>
-                    <SelectTrigger className="min-w-0 flex-1 sm:max-w-sm" aria-label="Modèle">
-                      <SelectValue placeholder="Choisis un modèle" />
+                    <SelectTrigger className="min-w-0 flex-1 sm:max-w-sm" aria-label={t("service.modelAria")}>
+                      <SelectValue placeholder={t("chooseModel")} />
                     </SelectTrigger>
                     <SelectContent>
                       {models.map((m) => (
@@ -485,20 +497,20 @@ function ServiceCard({ o, onDone, compact }: { o: AiOverview; onDone: (o: AiOver
                     </SelectContent>
                   </Select>
                 ) : (
-                  <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="Nom du modèle" aria-label="Nom du modèle" className="min-w-0 flex-1 sm:max-w-sm" />
+                  <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t("service.modelName")} aria-label={t("service.modelName")} className="min-w-0 flex-1 sm:max-w-sm" />
                 )}
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={pending || !model.trim()}
-                  onClick={() => void run(() => connectServiceAction({ name, baseUrl: url, apiKey: apiKey || null, model }), { success: "Service connecté", onSuccess: (next) => (setEditing(false), onDone(next)) })}
+                  onClick={() => void run(() => connectServiceAction({ name, baseUrl: url, apiKey: apiKey || null, model }), { success: t("service.connected"), onSuccess: (next) => (setEditing(false), onDone(next)) })}
                 >
-                  {pending && <Loader2 className="animate-spin" />} Connecter
+                  {pending && <Loader2 className="animate-spin" />} {t("connect")}
                 </Button>
               </>
             )}
           </div>
-          {!compact && <p className="copy-xs text-muted-foreground">Choisis un modèle qui sait utiliser des outils pour que le chat puisse agir dans Career OS. Ces services ne cherchent pas sur internet.</p>}
+          {!compact && <p className="copy-xs text-muted-foreground">{t("service.note")}</p>}
         </div>
       )}
     </ProviderCard>
