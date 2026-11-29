@@ -1,0 +1,366 @@
+{
+  "key": "FR-US",
+  "title": "France → United States (internship or job)",
+  "caveats": [
+    "US rules changed a lot in 2025 and 2026: the $100,000 payment required for some H-1B petitions is the subject of court rulings, new fees apply to some H-1B and L-1 employers, and a July 2026 rule setting a fixed period of admission for J visa holders is being challenged. Check the USCIS and ICE pages before starting any procedure.",
+    "Fee amounts (visa, SEVIS, sponsor program) and appointment wait times change often: they are not listed here, so check the official websites.",
+    "Visa issuance remains at the consular officer's discretion, even with a DS-2019 or an approved petition, and some applications need additional administrative processing after the interview.",
+    "France is exempt from the rule requiring a passport valid 6 months beyond your stay, but the French Ministry of Foreign Affairs advises keeping a 6-month margin.",
+    "For a J-1 internship with an internship agreement (convention de stage) from a French school, your social security coverage may differ from that of an expatriate employee: ask your school and the CPAM (your local Assurance Maladie office).",
+    "The J trainee exemption from the substantial presence test no longer applies if you already used it in 2 of the previous 6 calendar years, and the tax treaty may change the outcome: if in doubt, see IRS Publication 519 or ask the tax authorities.",
+    "Rules on renting, driving licenses and local taxes vary from state to state and are not covered in detail here.",
+    "Joining the CFE (Caisse des Français de l'étranger, social insurance for French nationals abroad) or having French insurance does not mean you can skip checking with your sponsor that it meets the minimum coverage required for the J-1."
+  ],
+  "procedures": {
+    "visa-categorie": {
+      "title": "Choose your visa category",
+      "summary": "An internship or a job in the United States requires a visa obtained before you leave. For most work visas, the employer first files a petition with USCIS; the J-1 goes through a designated sponsor.",
+      "steps": [
+        {
+          "title": "Rule out the ESTA",
+          "detail": "The Visa Waiver Program (ESTA) covers tourism or business for up to 90 days. It does not allow any work, even unpaid, or changing status once you are in the US."
+        },
+        {
+          "title": "J-1 Intern: internship for a student or recent graduate",
+          "detail": "For a student enrolled in a higher education institution outside the United States, or a graduate who finished no more than 12 months before the program starts. The application goes through a sponsor designated by the Department of State."
+        },
+        {
+          "title": "J-1 Trainee: on-the-job training",
+          "detail": "For a graduate with at least 1 year of experience in the field outside the United States, or a person with 5 years of experience outside the United States. The training is full time (at least 32 hours per week) and must not repeat your past experience."
+        },
+        {
+          "title": "H-1B: specialty occupation",
+          "detail": "For a position requiring at least a bachelor's degree (or equivalent) in a specific specialty: the employer gets a Labor Condition Application (LCA) certified by the Department of Labor, then files Form I-129. An annual cap applies (with exceptions, notably universities and nonprofit or government research organizations), with an electronic registration that must be selected first, and the initial admission lasts up to 3 years (6 years in total in general)."
+        },
+        {
+          "title": "L-1: intracompany transfer",
+          "detail": "For an employee who has worked at least 1 continuous year, within the last 3 years, for a foreign entity related to the US employer: L-1A for an executive or manager, L-1B for specialized knowledge. The employer files Form I-129."
+        },
+        {
+          "title": "O-1: extraordinary ability",
+          "detail": "For a person with national or international recognition in the sciences, education, business, athletics or the arts. A US employer or agent files Form I-129 with a written advisory opinion from a peer group or an expert in the field."
+        }
+      ]
+    },
+    "j1-sponsor": {
+      "title": "Find a J-1 sponsor and get your DS-2019",
+      "summary": "The J-1 requires a sponsor designated by the Department of State. The sponsor selects the participant, registers them in SEVIS and issues Form DS-2019.",
+      "appliesIf": "you are applying for a J-1 visa (Intern or Trainee)",
+      "steps": [
+        {
+          "title": "Choose a designated sponsor",
+          "detail": "Search for a sponsor by category in the Department of State's official list, then contact it directly."
+        },
+        {
+          "title": "Check the requirements and fees",
+          "detail": "Program fees vary by sponsor: ask for a breakdown of all costs. Every participant must have sufficient English and health insurance that meets the requirements."
+        },
+        {
+          "title": "Check the maximum duration",
+          "detail": "An internship (Intern) lasts no more than 12 months and a training program (Trainee) no more than 18 months (12 months in agriculture and in hospitality and tourism), within the limits of the sponsor's designation."
+        },
+        {
+          "title": "Get the DS-7002 placement plan signed",
+          "detail": "The host company signs the Training/Internship Placement Plan (Form DS-7002), which you present when you apply for your visa.",
+          "outcome": "The DS-7002 placement plan signed by the host company, to present when you apply for your visa."
+        },
+        {
+          "title": "Receive and check your DS-2019",
+          "detail": "The DS-2019 shows the sponsor, the category, the start and end dates and the estimated cost of the program. If there is a mistake, contact the sponsor, whose contact details are on the form.",
+          "outcome": "The DS-2019, issued by the sponsor, showing the sponsor, category, start and end dates and estimated program cost."
+        },
+        {
+          "title": "Check the two-year home residency rule",
+          "detail": "Depending on how the program is funded or on your field, you may have to live in your home country for 2 years after the program before you can get certain employment- or family-based visas. Ask your sponsor."
+        }
+      ]
+    },
+    "sevis-i901": {
+      "title": "Pay the SEVIS I-901 fee",
+      "summary": "J-1 participants must pay the SEVIS I-901 fee to DHS, separate from the visa fee, before the visa is issued (8 CFR 214.13).",
+      "appliesIf": "you are applying for a J-1 visa, unless your sponsor includes this fee in the program",
+      "steps": [
+        {
+          "title": "Ask your sponsor who pays",
+          "detail": "The sponsor tells you whether you must pay yourself or whether the fee is included in the program; if the sponsor pays, it gives you a receipt.",
+          "outcome": "If the sponsor pays, a receipt from the sponsor."
+        },
+        {
+          "title": "Pay on the official FMJfee website",
+          "detail": "You pay in US dollars by card on FMJfee.com; check, money order and Western Union are also accepted.",
+          "requiredDocuments": [
+            "Form DS-2019 (SEVIS ID)"
+          ],
+          "outcome": "The payment confirmation, which you then print on FMJfee.com."
+        },
+        {
+          "title": "Print the payment confirmation",
+          "detail": "Print the confirmation on FMJfee.com with your SEVIS ID, your name and your date of birth, and keep it for your visa application.",
+          "outcome": "A printed payment confirmation, to keep for your visa application."
+        }
+      ]
+    },
+    "visa-ambassade": {
+      "title": "Apply for your visa at the embassy in Paris",
+      "summary": "You apply to the consular section of the US Embassy in Paris: Form DS-160, payment, appointment, then an in-person interview.",
+      "appliesIf": "you have received your DS-2019 (J-1), or your I-129 petition has been approved (H-1B, L-1 or O-1)",
+      "steps": [
+        {
+          "title": "Fill in Form DS-160",
+          "detail": "Submit the DS-160 online at least 2 working days before the interview. Its confirmation number (starting with AA) must be the one used to book the appointment, otherwise you will not be admitted to the interview.",
+          "outcome": "A DS-160 confirmation number starting with AA, to use when booking your appointment."
+        },
+        {
+          "title": "Pay and book an appointment",
+          "detail": "Create an account, pay the visa fee and book your interview on the service provider's website indicated by the embassy (usvisaappt.com).",
+          "outcome": "An interview booked on the provider's website indicated by the embassy."
+        },
+        {
+          "title": "Make your social media accounts public",
+          "detail": "The embassy asks applicants for certain visas, including J and H-1B, to set their social media accounts to public for screening."
+        },
+        {
+          "title": "Prepare your application",
+          "detail": "For a J-1, you must show ties to France and that your stay is temporary. Appointment wait times vary: apply as early as possible.",
+          "requiredDocuments": [
+            "Valid passport",
+            "DS-160 confirmation",
+            "US-format ID photo (2 x 2 inches)",
+            "Visa fee receipt",
+            "DS-2019 and DS-7002 (J-1)",
+            "SEVIS I-901 payment confirmation (J-1)"
+          ]
+        },
+        {
+          "title": "Attend the in-person interview",
+          "detail": "With rare exceptions, every nonimmigrant visa applicant has an interview with a consular officer. Read the embassy's security instructions before you go."
+        }
+      ]
+    },
+    "assurance-j1": {
+      "title": "Get the health insurance required for the J-1",
+      "summary": "Every J-1 participant must have health and accident insurance for the whole program, with minimum coverage set by the regulations.",
+      "appliesIf": "you are on a J-1 visa",
+      "steps": [
+        {
+          "title": "Check the minimum coverage",
+          "detail": "The policy must cover at least $100,000 in medical expenses per accident or illness, $25,000 for repatriation of remains and $50,000 for medical evacuation to France, with a deductible of no more than $500."
+        },
+        {
+          "title": "Cover the whole program",
+          "detail": "Coverage must run for the program dates recorded in SEVIS; coverage from departure to return is optional."
+        },
+        {
+          "title": "Have your sponsor approve the policy",
+          "detail": "The sponsor checks that your insurance meets the requirements and can help you buy suitable coverage. Willfully failing to maintain insurance is grounds for termination from the program.",
+          "outcome": "The sponsor checks that your insurance meets the requirements."
+        }
+      ]
+    },
+    "entree-i94": {
+      "title": "Enter the United States and get your I-94",
+      "summary": "When you arrive, you apply for admission to CBP (Customs and Border Protection). Your admission is recorded electronically in Form I-94, which proves your status.",
+      "steps": [
+        {
+          "title": "Respect the J-1 arrival window",
+          "detail": "For a new J-1 program, you cannot arrive more than 30 days before the start date on your DS-2019. After the program ends, you have 30 days to leave the country."
+        },
+        {
+          "title": "Download your I-94",
+          "detail": "The I-94 is electronic: get your number on CBP's I-94 website or the CBP Link app to prove your status to your employer or government agencies.",
+          "outcome": "Your I-94 number, from the CBP website or the CBP Link app, proves your status to your employer and government agencies."
+        },
+        {
+          "title": "Check the end date of your stay",
+          "detail": "Check the \"Admit Until Date\" on your I-94: your admission is valid until that date."
+        }
+      ]
+    },
+    "arrivee-sponsor": {
+      "title": "Report your arrival to your J-1 sponsor",
+      "summary": "Before you leave, your sponsor tells you how to report your arrival; it then organizes an orientation and monitors your program.",
+      "appliesIf": "you are on a J-1 visa",
+      "steps": [
+        {
+          "title": "Follow the arrival procedure",
+          "detail": "Follow the instructions your sponsor sends you to report your arrival and check in at the program site."
+        },
+        {
+          "title": "Attend the orientation",
+          "detail": "The sponsor must offer an orientation when you arrive and give you an emergency contact you can reach 24 hours a day.",
+          "outcome": "An emergency contact you can reach 24 hours a day, provided by the sponsor."
+        },
+        {
+          "title": "Keep your contact details up to date",
+          "detail": "Give your sponsor your current address and phone number throughout the program."
+        },
+        {
+          "title": "Stick to the activity on your DS-2019",
+          "detail": "You may only carry out the activity listed on your DS-2019. Plan any travel outside the United States during the program with your sponsor."
+        }
+      ]
+    },
+    "logement": {
+      "title": "Find housing and sign a lease",
+      "summary": "Tenant rights depend on the state: read the lease before you sign and watch out for fake listings.",
+      "steps": [
+        {
+          "title": "Spot fake listings",
+          "detail": "Visit the home or have someone visit it for you, check the landlord's identity, and refuse any payment by Western Union, MoneyGram, gift card or cryptocurrency."
+        },
+        {
+          "title": "Protect your personal data",
+          "detail": "Until you have agreed to rent, a landlord does not need your Social Security Number or your credit score."
+        },
+        {
+          "title": "Read the lease and know your rights",
+          "detail": "Read the lease carefully; if there is a dispute, your state's tenant rights agency can point you in the right direction."
+        },
+        {
+          "title": "Keep your lease",
+          "detail": "The lease serves as proof of residence, in particular for consular registration."
+        }
+      ]
+    },
+    "ssn": {
+      "title": "Apply for a Social Security Number (SSN)",
+      "summary": "You need an SSN in particular to work, file your taxes and open a bank account. In general, only foreign nationals authorized to work by DHS can apply for one.",
+      "appliesIf": "you have a status that allows you to work (J-1, H-1B, L-1, O-1)",
+      "steps": [
+        {
+          "title": "Start your application online",
+          "detail": "Once you are in the United States, start your application online on the Social Security Administration (SSA) website; it is free."
+        },
+        {
+          "title": "Bring your documents to an SSA office",
+          "detail": "Then go to a local SSA office with your documents. The card arrives by mail 5 to 10 working days after approval.",
+          "outcome": "After approval, the card arrives by mail within 5 to 10 working days."
+        },
+        {
+          "title": "If you run into problems (J-1)",
+          "detail": "Contact your sponsor and the Social Security Administration."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a bank account",
+      "summary": "Many banks accept customers who are not US citizens; the documents required vary from bank to bank.",
+      "steps": [
+        {
+          "title": "Choose an FDIC-insured bank",
+          "detail": "In a bank insured by the FDIC (Federal Deposit Insurance Corporation), your deposits are protected up to at least $250,000 if the bank fails."
+        },
+        {
+          "title": "Prepare your documents",
+          "detail": "The bank asks for an ID document and an identification number; if you are not a US citizen, other documents may be requested, such as a foreign passport or an ITIN (Individual Taxpayer Identification Number). Ask the bank for the exact list.",
+          "requiredDocuments": [
+            "Passport",
+            "SSN or ITIN if the bank requires it"
+          ]
+        }
+      ]
+    },
+    "protection-sociale-france": {
+      "title": "Sort out your French social security",
+      "summary": "If you work for a US employer, you come under US social security and leave the Assurance Maladie (French public health insurance). If you are posted by a company established in France, you can stay in the French system under certain conditions.",
+      "appliesIf": "you have a job in the United States (as an expatriate or a posted worker)",
+      "steps": [
+        {
+          "title": "Check whether you are posted or an expatriate",
+          "detail": "Unless you are posted (détachement), US social security law applies as soon as you work in the United States. The France-US agreement provides no coordination of health insurance for expatriates."
+        },
+        {
+          "title": "If you are posted, keep the Assurance Maladie",
+          "detail": "Your employer can keep you in the French system under the agreement; care received in the United States is reimbursed on paid invoices with the « Soins reçus à l'étranger » form (care received abroad, S 3125)."
+        },
+        {
+          "title": "Otherwise, report your move abroad to the CPAM",
+          "detail": "Send the « Déclaration de transfert de résidence hors de France » form (declaration of transfer of residence outside France) to the CPAM (your local Assurance Maladie office) within the month after your residence in France ends. Return your carte Vitale (French health insurance card) and your European Health Insurance Card (CEAM) before you leave."
+        },
+        {
+          "title": "Consider the CFE",
+          "detail": "Optional membership of the CFE (Caisse des Français de l'étranger, social insurance for French nationals abroad) lets you keep French Assurance Maladie coverage as an expatriate; it comes on top of the host country's mandatory contributions."
+        },
+        {
+          "title": "Notify the CAF (family benefits) and France Travail (employment service)",
+          "detail": "Tell the bodies that pay you benefits that you are leaving, so you do not have to repay amounts you were not entitled to."
+        }
+      ]
+    },
+    "permis-conduire": {
+      "title": "Check the driving license rules",
+      "summary": "Driving licenses and state ID cards are handled by each US state, through its Department of Motor Vehicles (DMV).",
+      "appliesIf": "you plan to drive or want a US ID document",
+      "steps": [
+        {
+          "title": "Check whether you need an international driving permit",
+          "detail": "If an international driving permit is required in addition to your French license, apply for it before you leave, at least 1 month in advance according to Service-Public (the French administration's official website)."
+        },
+        {
+          "title": "Contact your state's DMV",
+          "detail": "You apply for a local driving license and a state ID card at your state's DMV; also ask it about driving with a foreign license."
+        },
+        {
+          "title": "Use your passport for domestic flights",
+          "detail": "Your passport is accepted instead of a REAL ID document to board a domestic flight and enter certain federal buildings."
+        }
+      ]
+    },
+    "impots": {
+      "title": "File your taxes in the United States and in France",
+      "summary": "In the United States, you file a federal tax return and often a state return. In France, income for the year you leave is declared the following year.",
+      "steps": [
+        {
+          "title": "Determine your US tax status",
+          "detail": "You are a nonresident alien for tax purposes unless you are present at least 31 days in the year and 183 days over 3 years under a weighted calculation. Days spent in J status as a trainee generally do not count, provided you file Form 8843."
+        },
+        {
+          "title": "File your federal tax return",
+          "detail": "A nonresident alien files Form 1040-NR. An employee whose tax is withheld from wages generally files by 15 April of the following year."
+        },
+        {
+          "title": "Check your Social Security and Medicare taxes (J-1)",
+          "detail": "A J-1 who is a nonresident alien for tax purposes is exempt from Social Security and Medicare taxes on wages related to their program; the exemption ends if they become a resident alien for tax purposes."
+        },
+        {
+          "title": "File your state income tax",
+          "detail": "Depending on the state and the city, local income tax may also apply: check with your state's tax agency."
+        },
+        {
+          "title": "Declare the year you leave in France",
+          "detail": "Give your new address to your tax office (centre des finances publiques). The following year, declare your income from 1 January to your departure (form 2042) and, if you still have French-source income, form 2042-NR."
+        },
+        {
+          "title": "Read the France-US tax treaty",
+          "detail": "The official texts (1994 treaty, 2004 and 2009 amendments) are published by the IRS and on impots.gouv.fr: read them before you claim a treaty benefit."
+        }
+      ]
+    },
+    "inscription-consulaire": {
+      "title": "Join the register of French nationals abroad",
+      "summary": "Optional but recommended, free and valid for 5 years, consular registration (registre des Français établis hors de France) makes procedures abroad easier (voting, ID documents).",
+      "appliesIf": "for a move of more than 6 months (optional)",
+      "steps": [
+        {
+          "title": "Find your consulate",
+          "detail": "There are several French consulates in the United States: check on the website of the embassy and consulates which consular district your address belongs to."
+        },
+        {
+          "title": "Register online",
+          "detail": "Apply through the Service-Public online service with scanned documents; your registration documents are then available in your personal account.",
+          "requiredDocuments": [
+            "French ID card or passport (valid or expired less than 2 years ago)",
+            "ID photo less than 6 months old",
+            "Proof of residence (lease or recent electricity bill)"
+          ],
+          "outcome": "Your registration documents, then available in your personal account."
+        },
+        {
+          "title": "For a stay of less than 6 months, use Ariane",
+          "detail": "Registering on Ariane (the French Foreign Ministry's travel alert service) means you get alerts if a serious event occurs during your stay.",
+          "outcome": "Alerts if a serious event occurs during your stay."
+        }
+      ]
+    }
+  }
+}
