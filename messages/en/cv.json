@@ -1,20 +1,9 @@
 {
-  "meta": {
-    "list": "CV"
-  },
   "nameAria": "CV name (the PDF file name)",
   "list": {
-    "title": "CV",
-    "description": "Your CVs, laid out like in Canva. The name is the PDF file name; every export keeps a version in Documents.",
-    "newCv": "New CV",
-    "empty": {
-      "title": "No CV yet",
-      "description": "Create your CV here, or ask Claude in the chat to rebuild your current CV."
-    },
     "openAria": "Open {name}",
     "layingOut": "Laying out…",
     "pages": "{count, plural, one {# page} other {# pages}}",
-    "nameTitle": "PDF file name: click to rename",
     "moreActions": "More actions",
     "openEditor": "Open the editor",
     "exportPdf": "Export as PDF",
@@ -27,14 +16,16 @@
     },
     "deleted": "CV deleted",
     "updated": "{lang} · edited on {date}",
-    "otherVersions": "{count, plural, one {# other version} other {# other versions}}",
-    "notExported": "Not exported yet"
+    "notExported": "Not exported yet",
+    "rename": "Rename",
+    "renameTitle": "Rename the CV",
+    "renameHint": "It's also the name of the PDF file when you export it."
   },
   "loader": {
     "opening": "Opening the editor…"
   },
   "editor": {
-    "back": "CV",
+    "back": "Documents",
     "nameTitle": "PDF file name",
     "saveState": {
       "saving": "Saving…",
@@ -101,16 +92,14 @@
     "unlock": "Unlock",
     "remove": "Delete (Del)",
     "add": {
-      "title": "Add",
-      "heading": "Heading",
-      "subtitle": "Subheading",
-      "body": "Text",
-      "list": "List",
+      "heading": "Add a heading",
+      "subtitle": "Add a subheading",
+      "body": "Add some text",
+      "list": "Add a list",
       "line": "Line",
-      "shape": "Shape"
+      "shape": "Rectangle"
     },
     "pushDown": "Move the content below down when a text grows",
-    "library": "Library",
     "addToCv": "Add to the CV",
     "page": "Page {number}",
     "overflow": "The content goes past the page",
@@ -131,6 +120,35 @@
         "translate": "Translate into English",
         "greyDates": "Make the dates grey"
       }
+    },
+    "zoomFit": "Fit to screen",
+    "font": "Font",
+    "alignment": "Alignment",
+    "thicknessLabel": "Thickness",
+    "radiusLabel": "Corner radius",
+    "selectedCount": "{count, plural, one {# element selected} other {# elements selected}}",
+    "editText": "Edit text",
+    "deletePageNumber": "Delete page {number}",
+    "panels": {
+      "aria": "Tools",
+      "close": "Close the panel",
+      "elements": "Elements",
+      "content": "Experience",
+      "design": "Design",
+      "pages": "Pages",
+      "texts": "Text",
+      "shapes": "Shapes",
+      "contentHint": "Click an experience, a project or a degree to add it at the end of your CV.",
+      "contentEmpty": "Your experience, projects and degrees will show up here. Ask Claude to rebuild your current CV to fill them in.",
+      "font": "CV font",
+      "accent": "Heading color",
+      "accentHint": "Your name, your job title and the section titles.",
+      "accentSwatch": "Color {color}",
+      "accentCustom": "Another color",
+      "textSize": "Text size",
+      "textSizeHint": "The whole CV at once: handy to fit on one page.",
+      "smaller": "Smaller",
+      "bigger": "Bigger"
     }
   }
 }

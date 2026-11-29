@@ -4,6 +4,7 @@ import { contacts, cvVariants, documents, housingListings, interviews, moves, op
 import { normalizedContains } from "@/server/db/sql-helpers";
 import { INTERVIEW_KIND_LABEL } from "@/lib/constants";
 import { normalizeText } from "@/lib/text";
+import { cvEditorHref } from "@/lib/documents-catalog";
 
 export interface SearchHit {
   type: "opportunity" | "organization" | "contact" | "document" | "interview" | "event" | "move" | "listing" | "cv";
@@ -175,7 +176,7 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       id: c.id,
       title: c.name,
       subtitle: `CV · ${c.lang.toUpperCase()}`,
-      href: `/cv/${c.id}`,
+      href: cvEditorHref(c.id),
       score: score(c.name, q) + 3,
     })),
   ];

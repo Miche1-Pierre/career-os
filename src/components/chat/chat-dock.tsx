@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAppData } from "@/components/app/app-data";
 import { cn } from "@/lib/utils";
+import { isCvEditorPath } from "@/lib/documents-catalog";
 import { useDictation } from "./use-dictation";
 import { ChatForm, formKey, parseChatForm, type ChatFormSpec } from "./chat-form";
 
@@ -220,7 +221,7 @@ export function ChatDock() {
   const props = useContext(DockStateContext);
   const pathname = usePathname();
   // The CV editor has its own Claude bar (it edits the CV directly).
-  if (/^\/cv\/[^/]+/.test(pathname)) return null;
+  if (isCvEditorPath(pathname)) return null;
   return props ? <Dock {...props} /> : null;
 }
 

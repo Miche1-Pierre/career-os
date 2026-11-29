@@ -15,6 +15,7 @@ import { KIT_CHANNELS, kitMissing, parseKit, type KitChannel } from "@/lib/kit";
 import type { OpportunityDetail } from "@/server/services/opportunities";
 import type { VersionOption } from "./detail-documents";
 import { EmailDialog } from "./email-dialog";
+import { CV_SECTION_HREF } from "@/lib/documents-catalog";
 
 const NONE = "__none__";
 // kitMissing() names the missing parts in French: map them to their translated words.
@@ -93,7 +94,7 @@ export function DetailKit({ opp, versions }: { opp: OpportunityDetail; versions:
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-separator pt-3">
           <Button size="sm" variant="ghost" asChild>
-            <Link href="/cv">{t("applications.kit.generateCv")}</Link>
+            <Link href={CV_SECTION_HREF}>{t("applications.kit.generateCv")}</Link>
           </Button>
           <Button size="sm" variant="outline" onClick={() => setEmailOpen(true)}>
             <Mail /> {t("applications.kit.prepareMessage")}

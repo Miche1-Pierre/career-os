@@ -620,6 +620,7 @@ export async function listDocumentCards(kinds?: readonly DocumentKind[]) {
       isDemo: d.isDemo,
       updatedAt: d.updatedAt.toISOString(),
       versionId: latest && latest.storage !== "EXTERNAL" ? latest.id : null,
+      version: latest?.version ?? null,
       fileName: latest?.fileName ?? null,
       mimeType: latest?.mimeType ?? null,
     };

@@ -66,12 +66,24 @@ export function NewDocumentDialog({ open, onOpenChange, libraryHostRoot }: { ope
   const [label, setLabel] = useState("");
   const [path, setPath] = useState("");
   const [libraryFiles, setLibraryFiles] = useState<Scan["newFiles"] | null>(null);
+  // A folder that cannot be read is said in the tab itself (no error popping up as soon as the tab opens).
+  const [scanFailed, setScanFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (tab !== "library" || libraryFiles) return;
-    scanLibraryAction().then((r) => (r.ok ? setLibraryFiles(r.data.newFiles) : toast.error(r.error)));
-  }, [tab, libraryFiles]);
+    if (tab !== "library" || libraryFiles || scanFailed) return;
+    let alive = true;
+    scanLibraryAction()
+      .then((r) => {
+        if (!alive) return;
+        if (r.ok) setLibraryFiles(r.data.newFiles);
+        else setScanFailed(true);
+      })
+      .catch(() => alive && setScanFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [tab, libraryFiles, scanFailed]);
 
   async function save() {
     setSaving(true);
@@ -121,7 +133,14 @@ export function NewDocumentDialog({ open, onOpenChange, libraryHostRoot }: { ope
             <p className="mt-1 text-xs text-muted-foreground">{t("newDocument.uploadHint", { folder: libraryHostRoot })}</p>
           </TabsContent>
           <TabsContent value="library" className="pt-2">
-            {!libraryFiles ? (
+            {scanFailed ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">
+                <span className="min-w-0 flex-1">{t("newDocument.scanFailed")}</span>
+                <Button size="xs" variant="outline" onClick={() => setScanFailed(false)}>
+                  {tc("retry")}
+                </Button>
+              </div>
+            ) : !libraryFiles ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" /> {t("newDocument.scanningFolder", { folder: libraryHostRoot })}
               </p>
@@ -249,12 +268,15 @@ export function ScanLibraryDialog({ open, onOpenChange }: { open: boolean; onOpe
   const { run, pending } = useAction();
   const [scan, setScan] = useState<Scan | null>(null);
   const [selected, setSelected] = useState<Record<string, { enabled: boolean; name: string; kind: DocumentKind }>>({});
+  // Said in the dialog (no error popping up as soon as it opens); « Réessayer » scans again.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     scanLibraryAction().then((r) => {
       if (cancelled) return;
-      if (!r.ok) return void toast.error(r.error);
+      if (!r.ok) return void setFailed(true);
       setScan(r.data);
       setSelected(Object.fromEntries(r.data.newFiles.map((f) => [f.relativePath, { enabled: true, name: f.suggestedName, kind: f.suggestedKind }])));
     });
@@ -262,7 +284,7 @@ export function ScanLibraryDialog({ open, onOpenChange }: { open: boolean; onOpe
       cancelled = true;
       setScan(null); // next opening starts with a fresh scan
     };
-  }, [open]);
+  }, [open, attempt]);
   const register = () =>
     run(
       () =>
@@ -287,7 +309,21 @@ export function ScanLibraryDialog({ open, onOpenChange }: { open: boolean; onOpe
             <ScanSearch className="size-5" /> {t("scan.title")}
           </DialogTitle>
         </DialogHeader>
-        {!scan ? (
+        {failed ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">
+            <span className="min-w-0 flex-1">{t("scan.failed")}</span>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((a) => a + 1);
+              }}
+            >
+              {tc("retry")}
+            </Button>
+          </div>
+        ) : !scan ? (
           <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> {t("scan.scanning")}
           </p>
