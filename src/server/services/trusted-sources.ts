@@ -24,7 +24,8 @@ import {
   type SourceCategory,
   type SourceOrigin,
 } from "@/lib/trusted-sources";
-import { TRUSTED_SEEDS, TRUSTED_SEED_VERSION, type TrustedSeed } from "@/lib/trusted-sources-seed";
+import { TRUSTED_SEED_VERSION, trustedSeeds, type TrustedSeed } from "@/lib/trusted-sources-seed";
+import { userLocale } from "@/server/i18n";
 import { AppError, notFound, type Ctx } from "@/server/context";
 import { logAudit } from "./audit";
 
@@ -57,12 +58,13 @@ async function nextPositions(tx: DBOrTx) {
 
 /**
  * Adds the suggestions this database doesn't have yet. A suggestion the user removed keeps its (deleted) row, so it is
- * never added again. New suggestions go after the user's own sources. Idempotent.
+ * never added again. New suggestions go after the user's own sources, written in the user's language (rows already
+ * there keep theirs). Idempotent.
  */
-export async function seedTrustedSources(tx: DBOrTx = db, seeds: TrustedSeed[] = TRUSTED_SEEDS): Promise<number> {
+export async function seedTrustedSources(tx: DBOrTx = db, seeds?: TrustedSeed[]): Promise<number> {
   const existing = await tx.select({ seedKey: trustedSources.seedKey }).from(trustedSources).where(isNotNull(trustedSources.seedKey));
   const known = new Set(existing.map((e) => e.seedKey));
-  const missing = seeds.filter((s) => !known.has(s.key));
+  const missing = (seeds ?? trustedSeeds(await userLocale())).filter((s) => !known.has(s.key));
   if (!missing.length) return 0;
   const position = await nextPositions(tx);
   const rows = missing.map((s) => ({

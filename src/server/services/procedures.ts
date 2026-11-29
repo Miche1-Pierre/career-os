@@ -35,7 +35,8 @@ import { todayISO } from "@/lib/dates";
 import { notFound, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { proceduresResearchSystemPrompt, proceduresResearchTask } from "@/server/ai/prompts";
-import { PROCEDURE_TEMPLATES, getTemplate } from "@/lib/procedure-templates";
+import { getTemplate, procedureTemplates, templateProcedureTitles } from "@/lib/procedure-templates";
+import { userLocale } from "@/server/i18n";
 import { sourceForUrl, trustedPromptBlock, type TrustedSourceLike } from "@/lib/trusted-sources";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
@@ -74,10 +75,11 @@ export async function procedureTemplatesFor(moveId: string) {
   const code = countryCode(move.country);
   const applied = await db.selectDistinct({ key: procedures.templateKey }).from(procedures).where(and(eq(procedures.moveId, moveId), isNull(procedures.deletedAt)));
   const appliedKeys = new Set(applied.map((a) => a.key).filter(Boolean));
+  const templates = procedureTemplates(await userLocale());
   return {
     countryCode: code,
-    suggested: templatesFor(PROCEDURE_TEMPLATES, ORIGIN, code).map((t) => t.key),
-    all: PROCEDURE_TEMPLATES.map((t) => ({ key: t.key, title: t.title, checkedAt: t.checkedAt, count: t.procedures.length, applied: appliedKeys.has(t.key), caveats: t.caveats })),
+    suggested: templatesFor(templates, ORIGIN, code).map((t) => t.key),
+    all: templates.map((t) => ({ key: t.key, title: t.title, checkedAt: t.checkedAt, count: t.procedures.length, applied: appliedKeys.has(t.key), caveats: t.caveats })),
   };
 }
 
@@ -130,12 +132,18 @@ async function insertProcedures(moveId: string, list: (NewProcedure & { sources?
 export async function addProceduresFromTemplates(moveId: string, templateKeys: string[] | null | undefined, ctx: Ctx) {
   const move = await loadMove(moveId);
   const destination = countryCode(move.country);
-  const fitting = templatesFor(PROCEDURE_TEMPLATES, ORIGIN, destination);
-  const chosen = templateKeys?.length ? templateKeys.map((k) => getTemplate(k)).filter((t): t is NonNullable<typeof t> => !!t) : fitting;
+  // Written in the user's language at this moment; text already added to the move stays as it is.
+  const locale = await userLocale();
+  const fitting = templatesFor(procedureTemplates(locale), ORIGIN, destination);
+  const chosen = templateKeys?.length ? templateKeys.map((k) => getTemplate(k, locale)).filter((t): t is NonNullable<typeof t> => !!t) : fitting;
   // Destination templates first: their country-specific version wins over the generic one.
   const templates = [...chosen].sort((a, b) => Number(a.to === "*") - Number(b.to === "*"));
   const today = await todayForUser();
-  const list = templates.flatMap((t) => proceduresFromTemplate(t, move, "TEMPLATE", { destination, today }));
+  // A procedure already added in another language counts as there.
+  const existing = new Set((await listProcedures(moveId)).map((p) => normalizeText(p.title)));
+  const list = templates
+    .flatMap((t) => proceduresFromTemplate(t, move, "TEMPLATE", { destination, today }))
+    .filter((p) => !templateProcedureTitles(p.templateKey!, p.key!).some((title) => existing.has(normalizeText(title))));
   const created = await insertProcedures(moveId, list, ctx);
   return { added: created.length, templates: templates.map((t) => t.key) };
 }
