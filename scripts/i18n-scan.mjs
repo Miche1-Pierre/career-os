@@ -5,6 +5,8 @@
  *   node scripts/i18n-scan.mjs                 every .tsx under src/
  *   node scripts/i18n-scan.mjs src/components/calendar src/app/(app)/calendar
  *   node scripts/i18n-scan.mjs --count         totals per folder only
+ *   node scripts/i18n-scan.mjs --literals      also any French-looking string literal (in variables, ternaries,
+ *                                              helpers…); add --ts to scan .ts files too (server, lib)
  *
  * Heuristic, on the TypeScript syntax tree: JSX text, user-facing JSX attributes (placeholder, title, aria-label,
  * label, description, tooltip, alt, hint…), toast messages and `success`/`error` options. Technical strings (class
@@ -16,6 +18,12 @@ import ts from "typescript";
 
 const args = process.argv.slice(2);
 const countOnly = args.includes("--count");
+const literals = args.includes("--literals");
+const withTs = args.includes("--ts");
+// French-looking: an accented letter, or a common French word on its own.
+const FRENCH = /[À-ÿ]|(^|\s)(de|du|des|une|un|le|la|les|et|pour|avec|sans|dans|sur|ton|ta|tes|ce|cette|ici|pas|plus|aucun|aucune|choisir|ajouter|retirer|modifier|enregistrer|inconnu|inconnue)(\s|$)/i;
+const isLiteral = (n) => ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
+const isModulePath = (n) => n.parent && (ts.isImportDeclaration(n.parent) || ts.isExportDeclaration(n.parent) || ts.isExternalModuleReference(n.parent) || (ts.isCallExpression(n.parent) && /^(import|require)$/.test(n.parent.expression.getText())));
 const roots = args.filter((a) => !a.startsWith("--"));
 const targets = roots.length ? roots : ["src"];
 
@@ -26,7 +34,7 @@ const looksLikeText = (s) => /[A-Za-zÀ-ÿ]{2,}/.test(s) && /[a-zà-ÿ]/.test(s)
 function walkDir(p, out) {
   const st = fs.statSync(p);
   if (st.isDirectory()) for (const e of fs.readdirSync(p)) walkDir(path.join(p, e), out);
-  else if (p.endsWith(".tsx")) out.push(p);
+  else if (p.endsWith(".tsx") || (withTs && p.endsWith(".ts") && !p.endsWith(".d.ts"))) out.push(p);
   return out;
 }
 
@@ -51,6 +59,8 @@ for (const file of files) {
     } else if (ts.isPropertyAssignment(node) && (ts.isStringLiteral(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer))) {
       const name = node.name.getText(sf).replace(/["']/g, "");
       if (USER_PROPS.has(name) && looksLikeText(node.initializer.text)) report(node, `${name}: "${node.initializer.text}"`);
+    } else if (literals && isLiteral(node) && !isModulePath(node) && looksLikeText(node.text) && FRENCH.test(node.text) && /[a-zà-ÿ]{3}/i.test(node.text)) {
+      report(node, `"${node.text}"`);
     } else if (ts.isCallExpression(node) && /^toast(\.\w+)?$/.test(node.expression.getText(sf))) {
       const first = node.arguments[0];
       if (first && (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) && looksLikeText(first.text)) report(node, `toast("${first.text}")`);
