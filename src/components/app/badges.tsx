@@ -1,12 +1,12 @@
 "use client";
 
 import { AlertTriangle, CalendarClock, CircleDashed, Sparkles, Wand2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { stageTone } from "@/lib/stage-colors";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  OPPORTUNITY_TYPE_META,
   PRIORITY_META,
   STAGE_CATEGORY_META,
   type OpportunityType,
@@ -39,32 +39,34 @@ export function CategoryDot({ category, className }: { category: StageCategory; 
 }
 
 export function PriorityDot({ priority, className }: { priority: Priority; className?: string }) {
+  const t = useTranslations("app.badges.priority");
   if (priority === "NORMAL" || priority === "LOW") return null;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={cn("inline-block size-2 shrink-0 rounded-full", PRIORITY_META[priority].dot, className)} aria-label={`Priorité ${PRIORITY_META[priority].label.toLowerCase()}`} />
+        <span className={cn("inline-block size-2 shrink-0 rounded-full", PRIORITY_META[priority].dot, className)} aria-label={t(priority)} />
       </TooltipTrigger>
-      <TooltipContent>Priorité {PRIORITY_META[priority].label.toLowerCase()}</TooltipContent>
+      <TooltipContent>{t(priority)}</TooltipContent>
     </Tooltip>
   );
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
+  const t = useTranslations("labels.priority");
   const meta = PRIORITY_META[priority];
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", meta.badge)}>
       <span className={cn("size-2 rounded-full", meta.dot)} />
-      {meta.label}
+      {t(priority)}
     </span>
   );
 }
 
 export function TypeBadge({ type, className }: { type: OpportunityType; className?: string }) {
-  const meta = OPPORTUNITY_TYPE_META[type];
+  const t = useTranslations("labels.opportunityType");
   return (
     <Badge variant="outline" size="sm" className={cn("font-normal", className)}>
-      {meta.label}
+      {t(type)}
     </Badge>
   );
 }
@@ -81,7 +83,8 @@ const DUE_CLASS: Record<DueKind, string> = {
 /** Deadline / due date badge. Overdue dates are deliberately loud. */
 export function DueBadge({ date, time, prefix, className, showDate = false }: { date: string; time?: string | null; prefix?: string; className?: string; showDate?: boolean }) {
   const { today, dateLocale } = useAppData();
-  const status = dueStatus(date, today);
+  const locale = useLocale();
+  const status = dueStatus(date, today, locale);
   const label = status.kind === "later" && !showDate ? formatISODate(date, "dayMonth", dateLocale) : status.label;
   return (
     <Tooltip>
@@ -121,13 +124,14 @@ export function tagColorClass(color: string | null | undefined) {
 }
 
 export function TagBadge({ name, className, onRemove }: { name: string; className?: string; onRemove?: () => void }) {
+  const t = useTranslations("app.badges");
   const { tags } = useAppData();
   const color = tags.find((t) => t.name.toLowerCase() === name.toLowerCase())?.color;
   return (
     <span className={cn("inline-flex h-5 items-center gap-1 rounded-lg px-1.5 text-xs font-medium whitespace-nowrap", tagColorClass(color), className)}>
       {name}
       {onRemove && (
-        <button type="button" onClick={onRemove} className="-mr-0.5 rounded-md opacity-60 hover:opacity-100" aria-label={`Retirer ${name}`}>
+        <button type="button" onClick={onRemove} className="-mr-0.5 rounded-md opacity-60 hover:opacity-100" aria-label={t("removeTag", { name })}>
           ×
         </button>
       )}
@@ -148,14 +152,15 @@ export function TagList({ tags, max = 4, className }: { tags: string[]; max?: nu
   );
 }
 
-const CONFIDENCE_LABEL: Record<string, string> = { HIGH: "élevée", MEDIUM: "moyenne", LOW: "faible" };
-
 /** Small marker telling where a value comes from (AI extraction, inference, user). */
 export function ProvenanceMark({ provenance, className }: { provenance?: FieldProvenance | null; className?: string }) {
+  const t = useTranslations("app.badges");
   if (!provenance || provenance.source === "USER_ENTERED") return null;
   const inferred = provenance.source === "INFERRED";
   const unverified = provenance.verified === false;
-  const who = provenance.by === "CLAUDE" ? "Claude" : provenance.by === "AI" ? "l’IA" : provenance.by === "DEMO" ? "la démo" : "l’import";
+  const who = t(`who.${provenance.by === "CLAUDE" ? "CLAUDE" : provenance.by === "AI" ? "AI" : provenance.by === "DEMO" ? "DEMO" : "IMPORT"}`);
+  const source = inferred ? t("inferredBy", { who }) : t("extractedBy", { who });
+  const level = provenance.confidence ? t(`confidence.${provenance.confidence}`) : null;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -165,31 +170,29 @@ export function ProvenanceMark({ provenance, className }: { provenance?: FieldPr
             inferred ? "text-golden-700 dark:text-golden-400" : unverified ? "text-orange-600 dark:text-orange-400" : "text-highlight-500",
             className,
           )}
-          aria-label={inferred ? "Valeur déduite" : "Valeur extraite"}
+          aria-label={inferred ? t("inferredValue") : t("extractedValue")}
         >
           {inferred ? <Wand2 className="size-3" /> : <Sparkles className="size-3" />}
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-80">
         <div className="space-y-1 text-xs">
-          <div className="font-medium">
-            {inferred ? "Déduit" : "Extrait"} par {who}
-            {provenance.confidence ? ` · confiance ${CONFIDENCE_LABEL[provenance.confidence] ?? provenance.confidence.toLowerCase()}` : ""}
-          </div>
+          <div className="font-medium">{level ? t("withConfidence", { source, level }) : source}</div>
           {provenance.evidence && <div className="italic opacity-90">“{provenance.evidence}”</div>}
-          {unverified && <div className="text-golden-300 dark:text-golden-800">Introuvable tel quel dans la source — à vérifier.</div>}
-          {inferred && <div className="opacity-80">Déduit, non indiqué explicitement. Modifier la valeur pour la confirmer.</div>}
+          {unverified && <div className="text-golden-300 dark:text-golden-800">{t("unverified")}</div>}
+          {inferred && <div className="opacity-80">{t("inferredHint")}</div>}
         </div>
       </TooltipContent>
     </Tooltip>
   );
 }
 
-export function UnknownValue({ label = "Inconnu" }: { label?: string }) {
+export function UnknownValue({ label }: { label?: string }) {
+  const t = useTranslations("app.badges");
   return (
     <span className="inline-flex items-center gap-1 text-faint italic">
       <CircleDashed className="size-3" />
-      {label}
+      {label ?? t("unknown")}
     </span>
   );
 }

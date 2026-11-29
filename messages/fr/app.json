@@ -1,1 +1,237 @@
-{}
+{
+  "metaDescription": "Système d’exploitation de carrière personnel — candidatures, formations, relances, entretiens et documents.",
+  "header": {
+    "search": "Rechercher ou lancer une commande…",
+    "demoData": "Données de démo",
+    "theme": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "quickImport": "Import rapide"
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "description": "Rechercher ou lancer une commande",
+    "placeholder": "Rechercher ou taper une commande…",
+    "searching": "Recherche…",
+    "noResults": "Aucun résultat.",
+    "assistant": "Assistant",
+    "ask": "Demander à Career OS : <em>“{query}”</em>",
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Aller à",
+      "views": "Vues enregistrées",
+      "theme": "Thème"
+    },
+    "hits": {
+      "opportunity": "Opportunités",
+      "organization": "Entreprises et établissements",
+      "contact": "Contacts",
+      "document": "Documents",
+      "interview": "Entretiens",
+      "event": "Notes et messages"
+    },
+    "actions": {
+      "quickImport": "Import rapide",
+      "newOpportunity": "Nouvelle opportunité",
+      "newFormation": "Nouvelle formation / programme",
+      "newCompany": "Nouvelle entreprise",
+      "newInstitution": "Nouvel établissement",
+      "newContact": "Nouveau contact",
+      "newTask": "Nouvelle tâche",
+      "addDocument": "Ajouter un document"
+    },
+    "nav": {
+      "today": "Actions du jour",
+      "inbox": "À trier",
+      "dashboard": "Tableau de bord",
+      "applications": "Candidatures",
+      "board": "Tableau",
+      "calendar": "Calendrier",
+      "tasks": "Tâches",
+      "companies": "Entreprises",
+      "institutions": "Établissements",
+      "contacts": "Contacts",
+      "documents": "Documents",
+      "analytics": "Statistiques",
+      "settings": "Paramètres"
+    },
+    "themeLightSearch": "thème clair",
+    "themeDarkSearch": "thème sombre",
+    "themeSystemSearch": "thème système",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  },
+  "badges": {
+    "priority": {
+      "LOW": "Priorité basse",
+      "NORMAL": "Priorité normale",
+      "HIGH": "Priorité haute",
+      "CRITICAL": "Priorité critique"
+    },
+    "removeTag": "Retirer {name}",
+    "inferredValue": "Valeur déduite",
+    "extractedValue": "Valeur extraite",
+    "inferredBy": "Déduit par {who}",
+    "extractedBy": "Extrait par {who}",
+    "withConfidence": "{source} · confiance {level}",
+    "who": {
+      "CLAUDE": "Claude",
+      "AI": "l’IA",
+      "DEMO": "la démo",
+      "IMPORT": "l’import"
+    },
+    "confidence": {
+      "HIGH": "élevée",
+      "MEDIUM": "moyenne",
+      "LOW": "faible"
+    },
+    "unverified": "Introuvable tel quel dans la source — à vérifier.",
+    "inferredHint": "Déduit, non indiqué explicitement. Modifier la valeur pour la confirmer.",
+    "unknown": "Inconnu"
+  },
+  "usage": {
+    "session": "Session (5 h)",
+    "week": "Semaine",
+    "plan": "Forfait Claude",
+    "planNamed": "Forfait Claude ({plan})",
+    "sessionReset": "Session : {when}",
+    "weekReset": "Semaine : {when}",
+    "apiKey": "Clé API Claude",
+    "unavailable": "Quota Claude indisponible",
+    "resetAt": "réinitialisation à {time}",
+    "resetOn": "réinitialisation {day} à {time}",
+    "warnSession": "Forfait Claude : {percent} % de la session de 5 h utilisés",
+    "warnWeek": "Forfait Claude : {percent} % de la semaine utilisés",
+    "percent": "{percent} %"
+  },
+  "combobox": {
+    "placeholder": "Sélectionner…",
+    "create": "Créer",
+    "isNew": "(nouveau)",
+    "search": "Rechercher ou saisir un nouveau nom…",
+    "typeToCreate": "Saisir un nom pour le créer.",
+    "noResults": "Aucun résultat.",
+    "createItem": "{label} « {name} »",
+    "clear": "Effacer"
+  },
+  "fields": {
+    "tagPlaceholder": "Ajouter un tag…",
+    "listPlaceholder": "Un élément par ligne",
+    "pickDate": "Choisir une date",
+    "clearDate": "Effacer la date",
+    "today": "Aujourd'hui",
+    "clear": "Effacer"
+  },
+  "markdown": {
+    "write": "Écrire",
+    "preview": "Aperçu",
+    "supported": "Markdown pris en charge",
+    "nothing": "Rien à prévisualiser."
+  },
+  "multiSelect": {
+    "selected": "{count} sélectionnés",
+    "filter": "Filtrer ({label})…",
+    "noResults": "Aucun résultat.",
+    "clear": "Effacer"
+  },
+  "place": {
+    "attribution": "Données © OpenStreetMap"
+  },
+  "approx": {
+    "title": "Conversion indicative, taux BCE du {date}",
+    "rate": "1 {currency} ≈ {rate} · taux BCE du {date}"
+  },
+  "quickImport": {
+    "title": "Import rapide",
+    "description": "Colle n’importe quoi : une offre, une page de formation, un email de recruteur, des notes. Tout arrive dans « À trier » et tu valides avant que quoi que ce soit soit créé.",
+    "toSort": "{count, plural, one {# élément à trier} other {# éléments à trier}}",
+    "text": "Texte",
+    "url": "URL",
+    "file": "Fichier",
+    "textPlaceholder": "Colle ici une offre, une description de formation, un email, un message LinkedIn ou des notes…",
+    "chars": "{count, plural, one {# caractère} other {# caractères}}",
+    "tip": "Astuce : une URL seule collée ici est récupérée automatiquement.",
+    "urlHelp": "Career OS récupère la page (et ses données structurées quand elles existent). Les sites avec connexion (LinkedIn…) bloquent la récupération : colle plutôt le texte.",
+    "removeFile": "Retirer le fichier",
+    "fileSize": "({size} Ko)",
+    "dropHint": "Dépose un fichier ou clique : PDF, DOCX, TXT, MD, HTML, EML",
+    "duplicate": "Déjà importé : ouverture de l'élément existant.",
+    "queued": "Importé : Claude l'analyse…",
+    "imported": "Importé dans « À trier »",
+    "analyze": "Analyser avec l'assistant maintenant",
+    "noAssistant": "Aucun assistant connecté : la capture attend dans « À trier »",
+    "import": "Importer"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "description": "Career OS se pilote au clavier. Les raccourcis sont désactivés pendant la saisie dans un champ.",
+    "items": {
+      "palette": "Palette de commandes / recherche",
+      "search": "Rechercher",
+      "newOpportunity": "Nouvelle opportunité",
+      "quickImport": "Import rapide",
+      "today": "Actions du jour",
+      "dashboard": "Aller au tableau de bord",
+      "inbox": "Aller à « À trier »",
+      "applications": "Aller aux candidatures",
+      "board": "Aller au tableau",
+      "calendar": "Aller au calendrier",
+      "tasks": "Aller aux tâches",
+      "contacts": "Aller aux contacts",
+      "documents": "Aller aux documents",
+      "settings": "Aller aux paramètres",
+      "sidebar": "Afficher / masquer la barre latérale",
+      "help": "Afficher les raccourcis"
+    }
+  },
+  "trash": {
+    "metaTitle": "Corbeille",
+    "title": "Corbeille",
+    "description": "Les éléments supprimés restent ici jusqu’à leur suppression définitive. Les fichiers des documents sur le disque ne sont jamais supprimés.",
+    "emptyTitle": "La corbeille est vide",
+    "emptyDescription": "Ce que tu supprimes arrive ici : tu pourras le récupérer.",
+    "types": {
+      "opportunity": "Opportunité",
+      "organization": "Organisation",
+      "contact": "Contact",
+      "document": "Document"
+    },
+    "deletedAgo": "supprimé {when}",
+    "restore": "Restaurer",
+    "restored": "Restauré",
+    "purgeTitle": "Supprimer définitivement « {title} » ?",
+    "purgeDescription": "Action irréversible (vos exports et sauvegardes le contiennent encore).",
+    "purge": "Supprimer définitivement",
+    "purged": "Supprimé définitivement",
+    "institution": "Établissement",
+    "company": "Entreprise",
+    "versions": "{count, plural, one {# version} other {# versions}}"
+  },
+  "error": {
+    "dbTitle": "Base de données indisponible",
+    "title": "Une erreur est survenue",
+    "dbText": "Career OS n’arrive pas à joindre PostgreSQL. Avec Docker, vérifiez que la stack tourne : docker compose ps (puis docker compose up -d).",
+    "text": "La page n’a pas pu se charger. Vos données sont intactes — réessayez.",
+    "ref": "Réf. : {digest}"
+  },
+  "notFound": {
+    "title": "Introuvable",
+    "text": "Cet élément n’existe pas ou a été supprimé définitivement.",
+    "back": "Retour à Aujourd’hui"
+  },
+  "unlock": {
+    "metaTitle": "Déverrouiller",
+    "intro": "Cette instance est protégée. Saisissez votre jeton d’accès (APP_ACCESS_TOKEN).",
+    "placeholder": "Jeton d’accès",
+    "button": "Déverrouiller"
+  },
+  "ui": {
+    "sidebar": "Barre latérale",
+    "sidebarDescription": "Affiche la barre latérale sur mobile.",
+    "toggleSidebar": "Afficher ou masquer la barre latérale",
+    "commandTitle": "Palette de commandes",
+    "commandDescription": "Rechercher une commande à lancer…"
+  }
+}

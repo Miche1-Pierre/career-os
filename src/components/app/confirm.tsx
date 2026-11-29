@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,7 @@ const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boole
 
 /** Promise-based confirmation dialog: `if (await confirm({...})) …` */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("common");
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((value: boolean) => void) | null>(null);
   const confirm = useCallback((opts: ConfirmOptions) => {
@@ -48,9 +50,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             {options?.description && <AlertDialogDescription>{options.description}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => close(false)}>{options?.cancelLabel ?? "Annuler"}</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => close(false)}>{options?.cancelLabel ?? t("cancel")}</AlertDialogCancel>
             <AlertDialogAction className={options?.destructive ? buttonVariants({ variant: "destructive" }) : undefined} onClick={() => close(true)}>
-              {options?.confirmLabel ?? "Confirmer"}
+              {options?.confirmLabel ?? t("confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

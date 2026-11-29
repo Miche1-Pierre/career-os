@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -21,8 +22,8 @@ export function EntityCombobox({
   options,
   value,
   onChange,
-  placeholder = "Sélectionner…",
-  createLabel = "Créer",
+  placeholder,
+  createLabel,
   allowCreate = true,
   className,
 }: {
@@ -34,6 +35,7 @@ export function EntityCombobox({
   allowCreate?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("app.combobox");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const selected = value.id ? options.find((o) => o.id === value.id) : null;
@@ -44,17 +46,17 @@ export function EntityCombobox({
       <PopoverTrigger asChild>
         <Button variant="outline" role="combobox" aria-expanded={open} className={cn("w-full justify-between font-normal", !label && "text-muted-foreground", className)}>
           <span className="truncate">
-            {label ?? placeholder}
-            {!value.id && value.name && <span className="ml-1.5 text-xs text-muted-foreground">(nouveau)</span>}
+            {label ?? placeholder ?? t("placeholder")}
+            {!value.id && value.name && <span className="ml-1.5 text-xs text-muted-foreground">{t("isNew")}</span>}
           </span>
           <ChevronsUpDown className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Rechercher ou saisir un nouveau nom…" value={search} onValueChange={setSearch} />
+          <CommandInput placeholder={t("search")} value={search} onValueChange={setSearch} />
           <CommandList>
-            <CommandEmpty>{allowCreate ? "Saisir un nom pour le créer." : "Aucun résultat."}</CommandEmpty>
+            <CommandEmpty>{allowCreate ? t("typeToCreate") : t("noResults")}</CommandEmpty>
             {allowCreate && search.trim() && !exact && (
               <CommandGroup>
                 <CommandItem
@@ -65,7 +67,7 @@ export function EntityCombobox({
                     setSearch("");
                   }}
                 >
-                  <Plus /> {createLabel} « {search.trim()} »
+                  <Plus /> {t("createItem", { label: createLabel ?? t("create"), name: search.trim() })}
                 </CommandItem>
               </CommandGroup>
             )}
@@ -96,7 +98,7 @@ export function EntityCombobox({
                   }}
                   className="text-muted-foreground"
                 >
-                  Effacer
+                  {t("clear")}
                 </CommandItem>
               </CommandGroup>
             )}

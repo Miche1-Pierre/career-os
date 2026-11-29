@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -29,8 +30,9 @@ export function MultiSelect({
   searchable?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("app.multiSelect");
   const selected = new Set(value);
-  const summary = value.length === 0 ? null : value.length === 1 ? options.find((o) => o.value === value[0])?.label ?? value[0] : `${value.length} sélectionnés`;
+  const summary = value.length === 0 ? null : value.length === 1 ? options.find((o) => o.value === value[0])?.label ?? value[0] : t("selected", { count: value.length });
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -42,9 +44,9 @@ export function MultiSelect({
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
-          {searchable && options.length > 7 && <CommandInput placeholder={`Filtrer (${label.toLowerCase()})…`} />}
+          {searchable && options.length > 7 && <CommandInput placeholder={t("filter", { label: label.toLowerCase() })} />}
           <CommandList>
-            <CommandEmpty>Aucun résultat.</CommandEmpty>
+            <CommandEmpty>{t("noResults")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selected.has(option.value);
@@ -69,7 +71,7 @@ export function MultiSelect({
                 <CommandSeparator />
                 <CommandGroup>
                   <CommandItem onSelect={() => onChange([])} className="justify-center text-xs text-muted-foreground">
-                    Effacer
+                    {t("clear")}
                   </CommandItem>
                 </CommandGroup>
               </>

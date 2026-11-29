@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { usePalette } from "./command-palette";
@@ -23,24 +24,25 @@ const GO: Record<string, string> = {
   s: "/settings/general",
 };
 
-export const SHORTCUTS: { keys: string[]; label: string }[] = [
-  { keys: ["Ctrl", "K"], label: "Palette de commandes / recherche" },
-  { keys: ["/"], label: "Rechercher" },
-  { keys: ["N"], label: "Nouvelle opportunité" },
-  { keys: ["I"], label: "Import rapide" },
-  { keys: ["T"], label: "Actions du jour" },
-  { keys: ["G", "D"], label: "Aller au tableau de bord" },
-  { keys: ["G", "I"], label: "Aller à « À trier »" },
-  { keys: ["G", "A"], label: "Aller aux candidatures" },
-  { keys: ["G", "B"], label: "Aller au tableau" },
-  { keys: ["G", "C"], label: "Aller au calendrier" },
-  { keys: ["G", "K"], label: "Aller aux tâches" },
-  { keys: ["G", "P"], label: "Aller aux contacts" },
-  { keys: ["G", "F"], label: "Aller aux documents" },
-  { keys: ["G", "S"], label: "Aller aux paramètres" },
-  { keys: ["Ctrl", "B"], label: "Afficher / masquer la barre latérale" },
-  { keys: ["?"], label: "Afficher les raccourcis" },
-];
+/** Keyboard shortcuts and what they do (app.shortcuts.items). */
+export const SHORTCUTS = [
+  { keys: ["Ctrl", "K"], id: "palette" },
+  { keys: ["/"], id: "search" },
+  { keys: ["N"], id: "newOpportunity" },
+  { keys: ["I"], id: "quickImport" },
+  { keys: ["T"], id: "today" },
+  { keys: ["G", "D"], id: "dashboard" },
+  { keys: ["G", "I"], id: "inbox" },
+  { keys: ["G", "A"], id: "applications" },
+  { keys: ["G", "B"], id: "board" },
+  { keys: ["G", "C"], id: "calendar" },
+  { keys: ["G", "K"], id: "tasks" },
+  { keys: ["G", "P"], id: "contacts" },
+  { keys: ["G", "F"], id: "documents" },
+  { keys: ["G", "S"], id: "settings" },
+  { keys: ["Ctrl", "B"], id: "sidebar" },
+  { keys: ["?"], id: "help" },
+] as const;
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
@@ -50,6 +52,7 @@ function isTyping(target: EventTarget | null) {
 }
 
 export function GlobalShortcuts() {
+  const t = useTranslations("app.shortcuts");
   const router = useRouter();
   const palette = usePalette();
   const quickImport = useQuickImport();
@@ -110,13 +113,13 @@ export function GlobalShortcuts() {
     <Dialog open={help} onOpenChange={setHelp}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Raccourcis clavier</DialogTitle>
-          <DialogDescription>Career OS se pilote au clavier. Les raccourcis sont désactivés pendant la saisie dans un champ.</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
           {SHORTCUTS.map((s) => (
-            <div key={s.label} className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">{s.label}</span>
+            <div key={s.id} className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">{t(`items.${s.id}`)}</span>
               <KbdGroup>
                 {s.keys.map((k) => (
                   <Kbd key={k}>{k}</Kbd>
