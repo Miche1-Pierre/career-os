@@ -1,18 +1,21 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CalendarArrowUp, Download, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ICS_FILE_LABEL, ICS_FILE_NAME } from "@/lib/ics";
+import { UiLabel } from "./ui-label";
 
 const DOWNLOAD_HREF = "/api/v1/calendar.ics?download=1";
 
 function DownloadButton() {
+  const t = useTranslations("calendar.export");
   return (
     <Button variant="highlight" size="sm" asChild className="mt-2">
       <a href={DOWNLOAD_HREF} download={ICS_FILE_NAME}>
-        <Download /> Télécharger le fichier
+        <Download /> {t("download")}
       </a>
     </Button>
   );
@@ -31,8 +34,8 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-/** Shown in the steps: what the user clicks in the other app. */
-const Ui = ({ children }: { children: React.ReactNode }) => <span className="font-medium">«&nbsp;{children}&nbsp;»</span>;
+/** Shown in the steps: what the user clicks in the other app (the menus are named as each app shows them). */
+const ui = (chunks: React.ReactNode) => <UiLabel>{chunks}</UiLabel>;
 
 /**
  * « Ajouter à mon agenda »: Career OS's events as a file to import into Google Agenda, Outlook or Apple Calendrier,
@@ -40,94 +43,81 @@ const Ui = ({ children }: { children: React.ReactNode }) => <span className="fon
  * is a snapshot, imported again to update.
  */
 export function ExportCalendarDialog() {
+  const t = useTranslations("calendar.export");
+  const file = ICS_FILE_LABEL;
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <CalendarArrowUp /> Ajouter à mon agenda
+          <CalendarArrowUp /> {t("button")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Ajouter à mon agenda</DialogTitle>
-          <DialogDescription>Retrouve tes entretiens, dates limites, relances et visites dans l’agenda que tu utilises déjà.</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="google">
           <TabsList className="w-full">
+            {/* i18n-ignore: app names, the same in every language */}
             <TabsTrigger value="google">Google</TabsTrigger>
+            {/* i18n-ignore: app names, the same in every language */}
             <TabsTrigger value="outlook">Outlook</TabsTrigger>
+            {/* i18n-ignore: app names, the same in every language */}
             <TabsTrigger value="apple">Apple</TabsTrigger>
-            <TabsTrigger value="other">Autre</TabsTrigger>
+            <TabsTrigger value="other">{t("other")}</TabsTrigger>
           </TabsList>
           <TabsContent value="google" className="pt-3">
             <Steps>
               <Step n={1}>
-                Télécharge le fichier de ton agenda Career OS.
+                {t("step1")}
                 <DownloadButton />
               </Step>
-              <Step n={2}>
-                Sur ordinateur, ouvre Google Agenda, clique sur la roue dentée en haut à droite, puis sur <Ui>Paramètres</Ui>.
-              </Step>
-              <Step n={3}>
-                Dans le menu de gauche, choisis <Ui>Importer et exporter</Ui>, puis <Ui>Sélectionner un fichier sur votre ordinateur</Ui>.
-              </Step>
-              <Step n={4}>
-                Choisis le fichier {ICS_FILE_LABEL} que tu viens de télécharger, puis clique sur <Ui>Importer</Ui>.
-              </Step>
+              <Step n={2}>{t.rich("google2", { b: ui })}</Step>
+              <Step n={3}>{t.rich("google3", { b: ui })}</Step>
+              <Step n={4}>{t.rich("google4", { b: ui, file })}</Step>
             </Steps>
           </TabsContent>
           <TabsContent value="outlook" className="pt-3">
             <Steps>
               <Step n={1}>
-                Télécharge le fichier de ton agenda Career OS.
+                {t("step1")}
                 <DownloadButton />
               </Step>
-              <Step n={2}>
-                Ouvre Outlook dans ton navigateur, puis va dans <Ui>Calendrier</Ui>.
-              </Step>
-              <Step n={3}>
-                Clique sur <Ui>Ajouter un calendrier</Ui>, puis sur <Ui>Charger à partir d’un fichier</Ui>.
-              </Step>
-              <Step n={4}>
-                Choisis le fichier {ICS_FILE_LABEL} et l’agenda où l’ajouter, puis clique sur <Ui>Importer</Ui>.
-              </Step>
+              <Step n={2}>{t.rich("outlook2", { b: ui })}</Step>
+              <Step n={3}>{t.rich("outlook3", { b: ui })}</Step>
+              <Step n={4}>{t.rich("outlook4", { b: ui, file })}</Step>
             </Steps>
-            <p className="mt-3 copy-xs text-muted-foreground">Avec l’application Outlook installée sur ton ordinateur, il suffit souvent d’ouvrir le fichier téléchargé.</p>
+            <p className="mt-3 copy-xs text-muted-foreground">{t("outlookDesktop")}</p>
           </TabsContent>
           <TabsContent value="apple" className="pt-3">
             <Steps>
               <Step n={1}>
-                Télécharge le fichier de ton agenda Career OS.
+                {t("step1")}
                 <DownloadButton />
               </Step>
-              <Step n={2}>
-                Sur ton Mac, ouvre le fichier : Calendrier se lance tout seul. Tu peux aussi passer par <Ui>Fichier</Ui>, puis <Ui>Importer</Ui>.
-              </Step>
-              <Step n={3}>
-                Choisis l’agenda où ajouter les événements, puis valide.
-              </Step>
+              <Step n={2}>{t.rich("apple2", { b: ui })}</Step>
+              <Step n={3}>{t("apple3")}</Step>
             </Steps>
-            <p className="mt-3 copy-xs text-muted-foreground">Sur iPhone : envoie-toi le fichier par e-mail, ouvre-le, puis touche <Ui>Tout ajouter</Ui>.</p>
+            <p className="mt-3 copy-xs text-muted-foreground">{t.rich("iphone", { b: ui })}</p>
           </TabsContent>
           <TabsContent value="other" className="pt-3">
             <Steps>
               <Step n={1}>
-                Télécharge le fichier de ton agenda Career OS.
+                {t("step1")}
                 <DownloadButton />
               </Step>
-              <Step n={2}>
-                Dans ton application d’agenda, cherche <Ui>Importer</Ui> (souvent dans le menu Fichier ou dans les paramètres) et choisis le fichier {ICS_FILE_LABEL}.
-              </Step>
+              <Step n={2}>{t.rich("other2", { b: ui, file })}</Step>
             </Steps>
-            <p className="mt-3 copy-xs text-muted-foreground">La plupart des agendas ouvrent aussi ce fichier en double-cliquant dessus.</p>
+            <p className="mt-3 copy-xs text-muted-foreground">{t("otherDoubleClick")}</p>
           </TabsContent>
         </Tabs>
         <div className="flex gap-2 rounded-xl bg-muted-background px-3 py-2.5 copy-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" />
           <div className="space-y-1">
-            <p>C’est une photo de ton agenda Career OS à cet instant : ce que tu ajoutes ensuite n’y apparaîtra pas tout seul. Pour mettre à jour, télécharge à nouveau le fichier et importe-le.</p>
-            <p>Astuce : importe-le dans un agenda à part (par exemple « Career OS »). Pour le mettre à jour, tu pourras supprimer cet agenda et importer le nouveau fichier.</p>
-            <p>Pour un seul entretien, utilise plutôt le bouton « Ajouter à mon agenda » à côté de l’événement.</p>
+            <p>{t("snapshot")}</p>
+            <p>{t("tip")}</p>
+            <p>{t("single")}</p>
           </div>
         </div>
       </DialogContent>

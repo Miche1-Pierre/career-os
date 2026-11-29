@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, List, MapPin, RefreshCw, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -20,16 +21,17 @@ import { ExportCalendarDialog } from "./export-dialog";
 import { AddCalendarDialog } from "./add-calendar-dialog";
 import { CalendarsSheet } from "./calendars-sheet";
 
-const KIND_STYLE: Record<CalendarEventKind, { label: string; className: string; dot: string }> = {
-  INTERVIEW: { label: "Entretien", className: "bg-info-50 text-info-900", dot: "bg-info-500" },
-  DEADLINE: { label: "Date limite", className: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
-  FOLLOW_UP: { label: "Relance", className: "bg-highlight-50 text-highlight-700", dot: "bg-highlight-500" },
-  TASK: { label: "Tâche", className: "bg-primary-100 text-primary-700 dark:bg-stone-800 dark:text-stone-300", dot: "bg-stone-400" },
-  OPENS: { label: "Ouverture des candidatures", className: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300", dot: "bg-violet-500" },
-  DECISION: { label: "Réponse attendue", className: "bg-pink-50 text-pink-700 dark:bg-pink-950 dark:text-pink-300", dot: "bg-pink-500" },
-  APPLIED: { label: "Postulé", className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", dot: "bg-emerald-500" },
-  VISIT: { label: "Visite de logement", className: "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300", dot: "bg-teal-500" },
-  MOVE: { label: "Installation", className: "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300", dot: "bg-sky-500" },
+/** Colors of each kind of Career OS event (their names are in messages, `calendar.kinds`). */
+const KIND_STYLE: Record<CalendarEventKind, { className: string; dot: string }> = {
+  INTERVIEW: { className: "bg-info-50 text-info-900", dot: "bg-info-500" },
+  DEADLINE: { className: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  FOLLOW_UP: { className: "bg-highlight-50 text-highlight-700", dot: "bg-highlight-500" },
+  TASK: { className: "bg-primary-100 text-primary-700 dark:bg-stone-800 dark:text-stone-300", dot: "bg-stone-400" },
+  OPENS: { className: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300", dot: "bg-violet-500" },
+  DECISION: { className: "bg-pink-50 text-pink-700 dark:bg-pink-950 dark:text-pink-300", dot: "bg-pink-500" },
+  APPLIED: { className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", dot: "bg-emerald-500" },
+  VISIT: { className: "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300", dot: "bg-teal-500" },
+  MOVE: { className: "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300", dot: "bg-sky-500" },
 };
 
 type DayItem = { type: "own"; event: CalendarEvent } | { type: "other"; event: ExternalCalendarEvent; calendar: CalendarSourceView };
@@ -37,15 +39,16 @@ type DayItem = { type: "own"; event: CalendarEvent } | { type: "other"; event: E
 const chipClass = "flex h-6 items-center gap-1.5 rounded-[9px] border border-border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground";
 
 /** Time range of another calendar's event, in plain words. */
-function otherWhen(e: ExternalCalendarEvent, locale: string) {
+function otherWhen(e: ExternalCalendarEvent, locale: string, t: ReturnType<typeof useTranslations<"calendar.other">>) {
   const day = (d: ISODate) => formatISODate(d, "long", locale);
-  if (e.allDay) return e.endDate > e.date ? `Du ${day(e.date)} au ${day(e.endDate)}` : `${day(e.date)}, toute la journée`;
-  if (e.endDate > e.date) return `Du ${day(e.date)} à ${e.time} au ${day(e.endDate)} à ${e.endTime ?? ""}`.trim();
-  return e.endTime ? `${day(e.date)}, de ${e.time} à ${e.endTime}` : `${day(e.date)} à ${e.time}`;
+  if (e.allDay) return e.endDate > e.date ? t("fromTo", { from: day(e.date), to: day(e.endDate) }) : t("allDay", { day: day(e.date) });
+  if (e.endDate > e.date) return t("fromToTimes", { from: day(e.date), fromTime: e.time ?? "", to: day(e.endDate), toTime: e.endTime ?? "" }).trim();
+  return e.endTime ? t("range", { day: day(e.date), from: e.time ?? "", to: e.endTime }) : t("at", { day: day(e.date), time: e.time ?? "" });
 }
 
 /** Another calendar's event: read-only, in its calendar's color, with its details in a small popover. */
 function OtherEvent({ event, calendar, variant, showTime = true }: { event: ExternalCalendarEvent; calendar: CalendarSourceView; variant: "chip" | "row"; showTime?: boolean }) {
+  const t = useTranslations("calendar.other");
   const { dateLocale } = useAppData();
   return (
     <Popover>
@@ -63,7 +66,7 @@ function OtherEvent({ event, calendar, variant, showTime = true }: { event: Exte
         ) : (
           <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted-background">
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: calendar.color }} />
-            <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{event.allDay ? "Journée" : event.time}</span>
+            <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{event.allDay ? t("allDayShort") : event.time}</span>
             <span className="min-w-0 flex-1 truncate text-sm text-foreground">{event.title}</span>
             <span className="hidden truncate text-xs text-muted-foreground md:inline">{calendar.name}</span>
           </button>
@@ -71,7 +74,7 @@ function OtherEvent({ event, calendar, variant, showTime = true }: { event: Exte
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 space-y-2 p-3">
         <p className="heading-sm text-foreground">{event.title}</p>
-        <p className="copy-xs text-muted-foreground">{otherWhen(event, dateLocale)}</p>
+        <p className="copy-xs text-muted-foreground">{otherWhen(event, dateLocale, t)}</p>
         {event.location && (
           <p className="flex gap-1.5 copy-xs text-muted-foreground">
             <MapPin className="mt-0.5 size-3.5 shrink-0" />
@@ -80,7 +83,7 @@ function OtherEvent({ event, calendar, variant, showTime = true }: { event: Exte
         )}
         <p className="flex items-center gap-1.5 border-t border-separator pt-2 copy-xs text-muted-foreground">
           <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: calendar.color }} />
-          Agenda « {calendar.name} », en lecture seule
+          {t("readOnly", { name: calendar.name })}
         </p>
       </PopoverContent>
     </Popover>
@@ -103,6 +106,7 @@ export function CalendarView({
   /** Some subscribed calendars are due for a new download (decided by the server). */
   refreshPending: boolean;
 }) {
+  const t = useTranslations("calendar");
   const router = useRouter();
   const { today, weekStartsOn, dateLocale, timezone } = useAppData();
   const [mode, setMode] = useState<"month" | "agenda">("month");
@@ -205,27 +209,27 @@ export function CalendarView({
     <PageContainer wide>
       <PageHeader
         title={new Intl.DateTimeFormat(dateLocale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}T00:00:00Z`)).replace(/^./, (c) => c.toUpperCase())}
-        description="Entretiens, dates limites, relances et tâches, avec tes autres agendas."
+        description={t("view.description")}
         actions={
           <>
             <ToggleGroup type="single" value={mode} onValueChange={(v) => v && setMode(v as "month" | "agenda")} variant="outline" size="sm">
-              <ToggleGroupItem value="month" aria-label="Vue mois">
+              <ToggleGroupItem value="month" aria-label={t("view.monthView")}>
                 <CalendarDays />
               </ToggleGroupItem>
-              <ToggleGroupItem value="agenda" aria-label="Vue agenda">
+              <ToggleGroupItem value="agenda" aria-label={t("view.agendaView")}>
                 <List />
               </ToggleGroupItem>
             </ToggleGroup>
             <Button variant="outline" size="icon-sm" asChild>
-              <Link href={`/calendar?month=${prev}`} aria-label="Mois précédent">
+              <Link href={`/calendar?month=${prev}`} aria-label={t("view.previous")}>
                 <ChevronLeft />
               </Link>
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/calendar">Aujourd’hui</Link>
+              <Link href="/calendar">{t("view.today")}</Link>
             </Button>
             <Button variant="outline" size="icon-sm" asChild>
-              <Link href={`/calendar?month=${next}`} aria-label="Mois suivant">
+              <Link href={`/calendar?month=${next}`} aria-label={t("view.next")}>
                 <ChevronRight />
               </Link>
             </Button>
@@ -237,28 +241,28 @@ export function CalendarView({
         {(Object.keys(KIND_STYLE) as CalendarEventKind[]).map((kind) => (
           <button key={kind} type="button" aria-pressed={!hidden.has(kind)} onClick={() => toggleKind(kind)} className={cn(chipClass, hidden.has(kind) && "opacity-40")}>
             <span className={cn("size-2 rounded-full", KIND_STYLE[kind].dot)} />
-            {KIND_STYLE[kind].label}
+            {t(`kinds.${kind}`)}
           </button>
         ))}
         {calendars.length > 0 && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
         {calendars.map((c) => (
-          <button key={c.id} type="button" aria-pressed={isVisible(c)} onClick={() => setCalendarVisible(c.id, !isVisible(c))} className={cn(chipClass, !isVisible(c) && "opacity-40")} title={c.lastError ? "Pas pu être mis à jour : ouvre « Mes agendas » pour en savoir plus" : undefined}>
+          <button key={c.id} type="button" aria-pressed={isVisible(c)} onClick={() => setCalendarVisible(c.id, !isVisible(c))} className={cn(chipClass, !isVisible(c) && "opacity-40")} title={c.lastError ? t("view.lastErrorTitle") : undefined}>
             <span className="size-2 rounded-full" style={{ backgroundColor: c.color }} />
             {c.name}
-            {c.lastError && <span className="size-1.5 rounded-full bg-warning-500" aria-label="Pas pu être mis à jour" />}
+            {c.lastError && <span className="size-1.5 rounded-full bg-warning-500" aria-label={t("view.lastError")} />}
           </button>
         ))}
         <button type="button" onClick={() => setAddOpen(true)} className={cn(chipClass, "border-dashed")}>
-          <CalendarPlus className="size-3.5" /> Ajouter un agenda
+          <CalendarPlus className="size-3.5" /> {t("view.addCalendar")}
         </button>
         {calendars.length > 0 && (
           <button type="button" onClick={() => setManageOpen(true)} className={chipClass}>
-            <Settings2 className="size-3.5" /> Mes agendas
+            <Settings2 className="size-3.5" /> {t("view.myCalendars")}
           </button>
         )}
         {refreshing && (
           <span className="flex items-center gap-1 px-1 text-xs text-muted-foreground" role="status">
-            <RefreshCw className="size-3 animate-spin" /> Mise à jour de tes agendas…
+            <RefreshCw className="size-3 animate-spin" /> {t("view.refreshing")}
           </span>
         )}
       </div>
@@ -290,7 +294,7 @@ export function CalendarView({
                           <OtherEvent key={`${item.event.id}:${day}`} event={item.event} calendar={item.calendar} variant="chip" showTime={day === item.event.date} />
                         ),
                       )}
-                      {items.length > 4 && <div className="px-1 text-xs text-muted-foreground">+{items.length - 4} autre{items.length - 4 > 1 ? "s" : ""}</div>}
+                      {items.length > 4 && <div className="px-1 text-xs text-muted-foreground">{t("view.more", { count: items.length - 4 })}</div>}
                     </div>
                   </div>
                 );
@@ -300,7 +304,7 @@ export function CalendarView({
         </div>
       ) : (
         <div className="space-y-4">
-          {agenda.length === 0 && <p className="text-sm text-muted-foreground">Rien à venir.</p>}
+          {agenda.length === 0 && <p className="text-sm text-muted-foreground">{t("view.nothingAhead")}</p>}
           {Object.entries(
             agenda.reduce<Record<string, DayItem[]>>((acc, row) => {
               (acc[row.day] ??= []).push(row.item);
