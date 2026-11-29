@@ -39,7 +39,7 @@ import { AppError, notFound, CLAUDE, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { discoveryHousingSystemPrompt, discoveryHousingTask, discoveryJobsSystemPrompt, discoveryJobsTask } from "@/server/ai/prompts";
 import { ConnectorError, defaultFetchJson, fetchBoard, runJobConnector, type ConnectorDeps } from "@/server/discovery/connectors";
-import { serverT, type ServerT } from "@/server/i18n";
+import { serverT, userLocale, type ServerT } from "@/server/i18n";
 import { safeFetch } from "@/server/capture/safe-fetch";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
@@ -184,7 +184,7 @@ export async function createSearch(raw: unknown, ctx: Ctx) {
     .insert(savedSearches)
     .values({
       domain: input.domain,
-      name: input.name?.trim() || searchName(input),
+      name: input.name?.trim() || searchName(input, await serverT("server.lib.discovery"), await userLocale()),
       moveId: input.domain === "HOUSING" ? input.moveId : null,
       criteria: input.criteria as Record<string, unknown>,
       sources: input.sources ?? [],

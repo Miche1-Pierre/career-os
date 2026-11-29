@@ -13,12 +13,10 @@ import { AppError, type Ctx } from "@/server/context";
 import { safeFetch, safeFetchFailure } from "@/server/capture/safe-fetch";
 import { expandCalendar, IcsReadError, readCalendar, type ImportedOccurrence, type ParsedCalendar } from "@/lib/ics-import";
 import {
-  CALENDAR_ERROR_MESSAGE,
   CALENDAR_FETCH_TIMEOUT_MS,
   CALENDAR_MAX_BYTES,
   calendarUrlLabel,
   defaultCalendarName,
-  FILE_NOT_CALENDAR_MESSAGE,
   isCalendarColor,
   needsRefresh,
   nextCalendarColor,
@@ -83,7 +81,8 @@ function toView(row: SourceMeta, hasCopy: boolean): CalendarSourceView {
   };
 }
 
-const calm = (code: CalendarErrorCode) => new AppError(code === "INVALID_URL" || code === "NOT_CALENDAR" || code === "TOO_LARGE" ? "VALIDATION" : "UNAVAILABLE", CALENDAR_ERROR_MESSAGE[code], { reason: code });
+/** The calm message of a reason, in the user's language (the screens word it again from `details.reason`). */
+const calm = async (code: CalendarErrorCode) => new AppError(code === "INVALID_URL" || code === "NOT_CALENDAR" || code === "TOO_LARGE" ? "VALIDATION" : "UNAVAILABLE", (await serverT("calendar.errors"))(code), { reason: code });
 
 /** Calm reason for anything that went wrong while reading a calendar (never the raw error: it may quote the address). */
 export function calendarErrorCode(error: unknown): CalendarErrorCode {
@@ -189,11 +188,12 @@ export async function getExternalEvents(from: ISODate, to: ISODate): Promise<Ext
   if (!isISODate(from) || !isISODate(to) || to < from) return [];
   const timeZone = (await getSettings()).general.timezone;
   const rows = await sourceRows();
+  const untitled = (await serverT("server.lib.calendarSync"))("untitled");
   const out: ExternalCalendarEvent[] = [];
   for (const { source, fetchedAt } of rows) {
     const calendar = await parsedOf(source, fetchedAt);
     if (!calendar) continue;
-    for (const occ of expandCalendar(calendar, { from, to, timeZone })) out.push({ ...occ, id: `${source.id}:${occ.key}`, calendarId: source.id });
+    for (const occ of expandCalendar(calendar, { from, to, timeZone, untitled })) out.push({ ...occ, id: `${source.id}:${occ.key}`, calendarId: source.id });
   }
   return out;
 }
@@ -216,7 +216,7 @@ const cleanName = (name: string | null | undefined) => (name ?? "").replace(/\s+
 /** Subscribes to a calendar address: it is read right away (a wrong address is refused, nothing is saved). */
 export async function addCalendarFromUrl(input: { url: string; name?: string | null; color?: string | null }, ctx: Ctx): Promise<CalendarSourceView> {
   const normalized = normalizeCalendarUrl(String(input.url ?? ""));
-  if (!normalized.ok) throw calm("INVALID_URL");
+  if (!normalized.ok) throw await calm("INVALID_URL");
   const url = normalized.url;
   const t = await serverT("server.services.calendarSources");
   const existing = (await db.select({ name: calendarSources.name, url: calendarSources.url }).from(calendarSources).where(eq(calendarSources.kind, "URL"))).find((r) => r.url === url);
@@ -225,10 +225,10 @@ export async function addCalendarFromUrl(input: { url: string; name?: string | n
   try {
     downloaded = await download(url);
   } catch (error) {
-    throw calm(calendarErrorCode(error));
+    throw await calm(calendarErrorCode(error));
   }
   const now = new Date();
-  const name = cleanName(input.name) || cleanName(downloaded.calendar.name) || defaultCalendarName(url);
+  const name = cleanName(input.name) || cleanName(downloaded.calendar.name) || defaultCalendarName(url, null, await serverT("server.lib.calendarSync"));
   const color = isCalendarColor(input.color) ? input.color.toLowerCase() : nextCalendarColor(await usedColors());
   const position = await nextPosition();
   let row: SourceMeta;
@@ -253,15 +253,15 @@ export async function addCalendarFromUrl(input: { url: string; name?: string | n
 /** Imports a calendar file once (its events are copied; they do not change afterwards). */
 export async function addCalendarFromFile(input: { content: string; fileName?: string | null; name?: string | null; color?: string | null }, ctx: Ctx): Promise<CalendarSourceView> {
   const content = String(input.content ?? "");
-  if (Buffer.byteLength(content, "utf8") > CALENDAR_MAX_BYTES) throw calm("TOO_LARGE");
+  if (Buffer.byteLength(content, "utf8") > CALENDAR_MAX_BYTES) throw await calm("TOO_LARGE");
   let calendar: ParsedCalendar;
   try {
     calendar = readCalendar(content);
   } catch {
-    throw new AppError("VALIDATION", FILE_NOT_CALENDAR_MESSAGE, { reason: "NOT_CALENDAR" });
+    throw new AppError("VALIDATION", (await serverT("calendar.add"))("fileNotCalendar"), { reason: "NOT_CALENDAR" });
   }
   const fileName = cleanName(input.fileName).slice(0, 120) || null;
-  const name = cleanName(input.name) || cleanName(calendar.name) || defaultCalendarName(null, fileName);
+  const name = cleanName(input.name) || cleanName(calendar.name) || defaultCalendarName(null, fileName, await serverT("server.lib.calendarSync"));
   const color = isCalendarColor(input.color) ? input.color.toLowerCase() : nextCalendarColor(await usedColors());
   const now = new Date();
   const [row] = await db

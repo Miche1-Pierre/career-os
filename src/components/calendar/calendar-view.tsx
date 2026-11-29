@@ -107,6 +107,7 @@ export function CalendarView({
   refreshPending: boolean;
 }) {
   const t = useTranslations("calendar");
+  const tLink = useTranslations("server.lib.calendarLinks");
   const router = useRouter();
   const { today, weekStartsOn, dateLocale, timezone } = useAppData();
   const [mode, setMode] = useState<"month" | "agenda">("month");
@@ -324,7 +325,7 @@ export function CalendarView({
                         {item.event.subtitle && <span className="hidden truncate text-xs text-muted-foreground md:inline">{item.event.subtitle}</span>}
                       </Link>
                       {isLinkableEvent(item.event) && !item.event.done && (
-                        <AddToCalendarMenu className="mr-2" uid={`${item.event.id}@career-os`} event={toCalendarLinkEvent(item.event, { timeZone: timezone, appLink: appLink(item.event.href) })} />
+                        <AddToCalendarMenu className="mr-2" uid={`${item.event.id}@career-os`} event={toCalendarLinkEvent(item.event, { timeZone: timezone, appLink: appLink(item.event.href), t: tLink })} />
                       )}
                     </li>
                   ) : (

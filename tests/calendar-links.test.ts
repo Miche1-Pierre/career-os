@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { googleCalendarUrl, isLinkableEvent, linkEventToIcs, outlookCalendarUrl, toCalendarLinkEvent } from "@/lib/calendar-links";
 import { calendarUrlLabel, CALENDAR_REFRESH_AFTER_MS, defaultCalendarName, needsRefresh, nextCalendarColor, normalizeCalendarUrl, CALENDAR_COLORS } from "@/lib/calendar-sync";
-import { buildICS, ICS_FILE_NAME } from "@/lib/ics";
+import { buildICS, ICS_FILE_NAME, icsFileName } from "@/lib/ics";
 import { readCalendar, expandCalendar } from "@/lib/ics-import";
 import { eventsToICS, type CalendarEvent } from "@/server/services/calendar";
+import { serverT } from "@/server/i18n";
 
 const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
@@ -46,17 +47,18 @@ describe("one-click « add to my calendar » links", () => {
     expect(params(outlookCalendarUrl({ title: "Date limite", allDay: true, date: "2026-12-31" }))).toMatchObject({ startdt: "2026-12-31", enddt: "2027-01-01", allday: "true" });
   });
 
-  it("turns Career OS events into calendar entries: interviews keep their times, visits last an hour, deadlines are all-day", () => {
+  it("turns Career OS events into calendar entries: interviews keep their times, visits last an hour, deadlines are all-day", async () => {
     const base = { subtitle: null, location: null, url: null };
-    const iv = toCalendarLinkEvent({ ...base, id: "interview:1", kind: "INTERVIEW", date: "2026-12-01", time: "14:00", start: interview.start, end: interview.end, title: "Entretien", subtitle: "Product Manager" }, { timeZone: "Europe/Paris", appLink: "http://localhost:3300/applications/1?tab=interviews" });
+    const iv = toCalendarLinkEvent({ ...base, id: "interview:1", kind: "INTERVIEW", date: "2026-12-01", time: "14:00", start: interview.start, end: interview.end, title: "Entretien", subtitle: "Product Manager" }, { timeZone: "Europe/Paris", appLink: "http://localhost:3300/applications/1?tab=interviews", t: await serverT("server.lib.calendarLinks", "fr") });
     expect(iv).toMatchObject({ allDay: false, start: interview.start, end: interview.end });
     expect(iv.details).toBe("Product Manager\nDans Career OS : http://localhost:3300/applications/1?tab=interviews");
 
     // A visit at 18:30 Paris time in summer (UTC+2) → 16:30Z, one hour.
-    const visit = toCalendarLinkEvent({ ...base, id: "visit:1", kind: "VISIT", date: "2026-07-10", time: "18:30", title: "Visite · T2 Ixelles", location: "Rue du Bailli 12, Bruxelles" }, { timeZone: "Europe/Paris" });
+    const visit = toCalendarLinkEvent({ ...base, id: "visit:1", kind: "VISIT", date: "2026-07-10", time: "18:30", title: "Visite · T2 Ixelles", location: "Rue du Bailli 12, Bruxelles" }, { timeZone: "Europe/Paris", t: await serverT("server.lib.calendarLinks", "fr") });
     expect(params(googleCalendarUrl(visit))).toMatchObject({ dates: "20260710T163000Z/20260710T173000Z", location: "Rue du Bailli 12, Bruxelles" });
 
-    const deadline = toCalendarLinkEvent({ ...base, id: "deadline:1", kind: "DEADLINE", date: "2026-12-15", time: "23:59", title: "Date limite · Zefir" }, { timeZone: "Europe/Paris" });
+    const deadline = toCalendarLinkEvent({ ...base, id: "deadline:1", kind: "DEADLINE", date: "2026-12-15", time: "23:59", title: "Date limite · Zefir" }, { timeZone: "Europe/Paris", t: await serverT("server.lib.calendarLinks", "fr") });
+    expect(toCalendarLinkEvent({ ...base, id: "deadline:1", kind: "DEADLINE", date: "2026-12-15", time: "23:59", title: "Deadline · Zefir" }, { timeZone: "Europe/Paris", t: await serverT("server.lib.calendarLinks", "en") }).details).toBe("Until 23:59");
     expect(deadline).toMatchObject({ allDay: true, date: "2026-12-15", details: "Jusqu’à 23:59" });
     expect(params(googleCalendarUrl(deadline)).dates).toBe("20261215/20261216");
 
@@ -69,7 +71,7 @@ describe("one-click « add to my calendar » links", () => {
     expect(text).toContain("DTSTART:20261201T130000Z");
     expect(text).toContain("SUMMARY:Entretien RH · Zefir & Co");
     expect(text).toContain("LOCATION:12 rue de la Paix\\, Paris");
-    const [occ] = expandCalendar(readCalendar(text), { from: "2026-12-01", to: "2026-12-01", timeZone: "Europe/Paris" });
+    const [occ] = expandCalendar(readCalendar(text), { from: "2026-12-01", to: "2026-12-01", timeZone: "Europe/Paris", untitled: "Sans titre" });
     expect(occ).toMatchObject({ title: "Entretien RH · Zefir & Co", time: "14:00", endTime: "14:45", location: "12 rue de la Paix, Paris" });
   });
 });
@@ -87,9 +89,10 @@ describe("the Career OS agenda file", () => {
     expect(text).toContain("DTSTART:20261201T130000Z\r\nDTEND:20261201T140000Z");
     expect(text).not.toContain("Fait");
     expect(text.split("\r\n").every((line) => line.length <= 75)).toBe(true);
-    const back = expandCalendar(readCalendar(text), { from: "2026-12-01", to: "2026-12-31", timeZone: "Europe/Paris" });
+    const back = expandCalendar(readCalendar(text), { from: "2026-12-01", to: "2026-12-31", timeZone: "Europe/Paris", untitled: "Sans titre" });
     expect(back.map((o) => `${o.date} ${o.time ?? "journée"} ${o.title}`)).toEqual(["2026-12-01 14:00 Entretien · Zefir", "2026-12-15 journée Date limite · Zefir"]);
     expect(ICS_FILE_NAME).toBe("career-os-agenda.ics");
+    expect(icsFileName("en")).toBe("career-os-calendar.ics");
   });
 });
 
@@ -105,13 +108,18 @@ describe("calendar addresses", () => {
     }
   });
 
-  it("shows only the site of a saved address, and names a calendar after it when it has no name", () => {
+  it("shows only the site of a saved address, and names a calendar after it when it has no name", async () => {
+    const fr = await serverT("server.lib.calendarSync", "fr");
+    const en = await serverT("server.lib.calendarSync", "en");
     expect(calendarUrlLabel("https://calendar.google.com/calendar/ical/x/private-y/basic.ics")).toBe("calendar.google.com");
     expect(calendarUrlLabel("https://www.example.org/a.ics")).toBe("example.org");
-    expect(defaultCalendarName("https://calendar.google.com/x")).toBe("Agenda Google");
-    expect(defaultCalendarName("https://outlook.office365.com/owa/x")).toBe("Agenda Outlook");
-    expect(defaultCalendarName("https://p23-caldav.icloud.com/x")).toBe("Agenda Apple");
-    expect(defaultCalendarName(null, "Cours L3.ics")).toBe("Cours L3");
+    expect(defaultCalendarName("https://calendar.google.com/x", null, fr)).toBe("Agenda Google");
+    expect(defaultCalendarName("https://outlook.office365.com/owa/x", null, fr)).toBe("Agenda Outlook");
+    expect(defaultCalendarName("https://p23-caldav.icloud.com/x", null, fr)).toBe("Agenda Apple");
+    expect(defaultCalendarName(null, "Cours L3.ics", fr)).toBe("Cours L3");
+    expect(defaultCalendarName("https://calendar.google.com/x", null, en)).toBe("Google Calendar");
+    expect(defaultCalendarName("https://www.example.org/a.ics", null, en)).toBe("example.org calendar");
+    expect(defaultCalendarName(null, ".ics", en)).toBe("Imported calendar");
   });
 
   it("refreshes a subscribed calendar after 30 minutes, at once when its copy is missing, never an imported file", () => {

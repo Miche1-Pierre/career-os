@@ -112,7 +112,7 @@ describe("saved searches (database)", () => {
     const first = await runSearch(search.id, USER, { deps: runDeps });
     expect(first).toMatchObject({ status: "DONE", resultsFound: 2, resultsNew: 2 });
     expect(first.sources).toEqual([
-      { key: "greenhouse", name: "Greenhouse (pages carrières)", ok: true, found: 2 },
+      { key: "greenhouse", name: "Greenhouse", ok: true, found: 2 },
       expect.objectContaining({ key: "adzuna", ok: false, reason: expect.stringMatching(/clé manquante/) }),
     ]);
     const items = await createTestDbItems();

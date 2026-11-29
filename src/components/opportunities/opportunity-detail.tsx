@@ -99,6 +99,7 @@ export function OpportunityDetailView({
   const t = useTranslations("applications");
   const tl = useTranslations("labels");
   const tc = useTranslations("common");
+  const tLink = useTranslations("server.lib.calendarLinks");
   const locale = useLocale();
   const { run, pending } = useAction();
   const { today, dateLocale, timezone } = useAppData();
@@ -271,7 +272,7 @@ export function OpportunityDetailView({
                   uid={`deadline:${opp.id}@career-os`}
                   event={toCalendarLinkEvent(
                     { id: `deadline:${opp.id}`, kind: "DEADLINE", date: opp.deadline, time: opp.deadlineTime, title: t("detail.facts.deadlineEvent", { title: `${opp.organization ? `${opp.organization.name} · ` : ""}${opp.title}` }), subtitle: null, url: opp.url },
-                    { timeZone: timezone, appLink: typeof window === "undefined" ? null : `${window.location.origin}/applications/${opp.id}` },
+                    { timeZone: timezone, appLink: typeof window === "undefined" ? null : `${window.location.origin}/applications/${opp.id}`, t: tLink },
                   )}
                 />
               )}

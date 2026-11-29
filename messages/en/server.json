@@ -279,6 +279,75 @@
         "add": "Addition left out: numbers that aren't in your CV ({numbers})",
         "text": "“{excerpt}…”: numbers that aren't in your CV ({numbers})"
       }
+    },
+    "discovery": {
+      "notes": {
+        "greenhouse": "Public API of career pages: give the companies and their Greenhouse identifier.",
+        "lever": "Public API of Lever career pages, per company.",
+        "ashby": "Public API of Ashby career pages, per company.",
+        "remotive": "Remote jobs. Public API, to call rarely (a few times a day at most).",
+        "arbeitnow": "Jobs in Europe (mostly Germany), public API.",
+        "adzuna": "Aggregator. Free key on developer.adzuna.com.",
+        "claude-jobs": "Searches career pages and public sites; reports what it could not read.",
+        "linkedin": "Login required, scraping forbidden: open the search, then import the jobs.",
+        "indeed": "Anti-robot, scraping forbidden: search link.",
+        "wttj": "Search link.",
+        "hellowork": "Search link.",
+        "francetravail": "Search link (an API exists, with a developer account).",
+        "jobat": "Jobs in Belgium: search link.",
+        "moovijob": "Jobs in Luxembourg: search link.",
+        "jobsch": "Jobs in Switzerland: search link.",
+        "stepstone": "Jobs in Germany: search link.",
+        "totaljobs": "Jobs in the United Kingdom: search link.",
+        "claude-housing": "Reads public listings (colivings, agencies) and separates rent, charges and deposit.",
+        "immoweb": "Anti-robot: open the search in your browser.",
+        "zimmo": "Favorites behind a login: search in your browser.",
+        "spotahome": "Furnished mid-term rentals.",
+        "cohabs": "Furnished coliving, all included.",
+        "ikoab": "Coliving in Brussels.",
+        "kijiji": "Listings in Canada.",
+        "housinganywhere": "Furnished mid-term rentals (internships, studies), mostly in Europe.",
+        "leboncoin": "Anti-robot: search in your browser.",
+        "lacartedescolocs": "Flatshares in France.",
+        "pap": "Listings from private owners.",
+        "athome": "Listings in Luxembourg.",
+        "homegate": "Listings in Switzerland.",
+        "wgzimmer": "Flatshares in Switzerland.",
+        "pararius": "Rentals in the Netherlands (in English).",
+        "kamernet": "Rooms and studios in the Netherlands.",
+        "wggesucht": "Flatshares in Germany.",
+        "immoscout24": "Anti-robot: search in your browser.",
+        "spareroom": "Flatshares in the United Kingdom.",
+        "rightmove": "Rentals in the United Kingdom.",
+        "idealista": "Spain, Portugal, Italy."
+      },
+      "trustedNote": "Trusted source",
+      "name": {
+        "remote": "remote",
+        "jobs": "Jobs",
+        "housing": "Housing",
+        "max": "max {amount}",
+        "types": {
+          "ROOM_COLIVING": "Coliving",
+          "ROOM_FLATSHARE": "Flatshare",
+          "STUDIO": "Studio",
+          "APARTMENT": "Apartment"
+        }
+      }
+    },
+    "calendarSync": {
+      "untitled": "Untitled",
+      "names": {
+        "google": "Google Calendar",
+        "outlook": "Outlook calendar",
+        "apple": "Apple calendar",
+        "imported": "Imported calendar",
+        "site": "{host} calendar"
+      }
+    },
+    "calendarLinks": {
+      "until": "Until {time}",
+      "inApp": "In Career OS: {url}"
     }
   },
   "services": {

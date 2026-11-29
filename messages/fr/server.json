@@ -279,6 +279,75 @@
         "add": "ajout refusé : chiffres absents de ton CV ({numbers})",
         "text": "« {excerpt}… » : chiffres absents de ton CV ({numbers})"
       }
+    },
+    "discovery": {
+      "notes": {
+        "greenhouse": "API publique des pages carrières : indique les entreprises et leur identifiant Greenhouse.",
+        "lever": "API publique des pages carrières Lever, par entreprise.",
+        "ashby": "API publique des pages carrières Ashby, par entreprise.",
+        "remotive": "Offres en télétravail. API publique, à interroger peu souvent (quelques fois par jour au plus).",
+        "arbeitnow": "Offres en Europe (surtout Allemagne), API publique.",
+        "adzuna": "Agrégateur. Clé gratuite sur developer.adzuna.com.",
+        "claude-jobs": "Cherche sur les pages carrières et sites publics ; signale ce qu'il n'a pas pu lire.",
+        "linkedin": "Connexion requise, scraping interdit : ouvre la recherche puis importe les offres.",
+        "indeed": "Anti-robot, scraping interdit : lien de recherche.",
+        "wttj": "Lien de recherche.",
+        "hellowork": "Lien de recherche.",
+        "francetravail": "Lien de recherche (une API existe, avec compte développeur).",
+        "jobat": "Offres en Belgique : lien de recherche.",
+        "moovijob": "Offres au Luxembourg : lien de recherche.",
+        "jobsch": "Offres en Suisse : lien de recherche.",
+        "stepstone": "Offres en Allemagne : lien de recherche.",
+        "totaljobs": "Offres au Royaume-Uni : lien de recherche.",
+        "claude-housing": "Lit les annonces publiques (colivings, agences) et sépare loyer, charges, garantie.",
+        "immoweb": "Anti-robot : ouvre la recherche dans ton navigateur.",
+        "zimmo": "Favoris derrière connexion : recherche dans ton navigateur.",
+        "spotahome": "Location meublée moyenne durée.",
+        "cohabs": "Coliving meublé, tout compris.",
+        "ikoab": "Coliving à Bruxelles.",
+        "kijiji": "Annonces au Canada.",
+        "housinganywhere": "Location meublée moyenne durée (stages, études), surtout en Europe.",
+        "leboncoin": "Anti-robot : recherche dans ton navigateur.",
+        "lacartedescolocs": "Colocations en France.",
+        "pap": "Annonces de particulier à particulier.",
+        "athome": "Annonces au Luxembourg.",
+        "homegate": "Annonces en Suisse.",
+        "wgzimmer": "Colocations en Suisse.",
+        "pararius": "Locations aux Pays-Bas (en anglais).",
+        "kamernet": "Chambres et studios aux Pays-Bas.",
+        "wggesucht": "Colocations en Allemagne.",
+        "immoscout24": "Anti-robot : recherche dans ton navigateur.",
+        "spareroom": "Colocations au Royaume-Uni.",
+        "rightmove": "Locations au Royaume-Uni.",
+        "idealista": "Espagne, Portugal, Italie."
+      },
+      "trustedNote": "Source fiable",
+      "name": {
+        "remote": "télétravail",
+        "jobs": "Offres",
+        "housing": "Logement",
+        "max": "max {amount}",
+        "types": {
+          "ROOM_COLIVING": "Coliving",
+          "ROOM_FLATSHARE": "Coloc",
+          "STUDIO": "Studio",
+          "APARTMENT": "Appartement"
+        }
+      }
+    },
+    "calendarSync": {
+      "untitled": "Sans titre",
+      "names": {
+        "google": "Agenda Google",
+        "outlook": "Agenda Outlook",
+        "apple": "Agenda Apple",
+        "imported": "Agenda importé",
+        "site": "Agenda {host}"
+      }
+    },
+    "calendarLinks": {
+      "until": "Jusqu’à {time}",
+      "inApp": "Dans Career OS : {url}"
     }
   },
   "services": {
