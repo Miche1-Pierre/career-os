@@ -1,1 +1,27 @@
-{}
+{
+  "lib": {
+    "documentGuess": {
+      "noExtension": "This file has no extension, so there's no way to tell what it is.",
+      "unsupportedType": "This type of file isn't supported. Add PDFs, Word documents, images or presentations instead.",
+      "empty": "This file is empty.",
+      "tooBig": "This file is too large ({max} MB at most)."
+    },
+    "duplicates": {
+      "SAME_URL": "Same posting link",
+      "SAME_ORG_TITLE": "Same company and title",
+      "SAME_ORG_SIMILAR_TITLE": "Same company, similar title",
+      "SAME_TITLE": "Same title"
+    },
+    "cvImport": {
+      "warnings": {
+        "truncated": "Very long CV: only the beginning was analysed."
+      }
+    },
+    "cvDesign": {
+      "refused": {
+        "add": "Addition left out: numbers that aren't in your CV ({numbers})",
+        "text": "“{excerpt}…”: numbers that aren't in your CV ({numbers})"
+      }
+    }
+  }
+}

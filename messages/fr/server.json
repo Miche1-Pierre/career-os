@@ -1,1 +1,27 @@
-{}
+{
+  "lib": {
+    "documentGuess": {
+      "noExtension": "Ce fichier n'a pas d'extension : impossible de savoir ce que c'est.",
+      "unsupportedType": "Ce type de fichier n'est pas pris en charge. Ajoute plutôt des PDF, des documents Word, des images ou des présentations.",
+      "empty": "Ce fichier est vide.",
+      "tooBig": "Ce fichier est trop lourd ({max} Mo au maximum)."
+    },
+    "duplicates": {
+      "SAME_URL": "Même lien d'offre",
+      "SAME_ORG_TITLE": "Même entreprise et même intitulé",
+      "SAME_ORG_SIMILAR_TITLE": "Même entreprise, intitulé proche",
+      "SAME_TITLE": "Même intitulé"
+    },
+    "cvImport": {
+      "warnings": {
+        "truncated": "CV très long : seul le début a été analysé."
+      }
+    },
+    "cvDesign": {
+      "refused": {
+        "add": "ajout refusé : chiffres absents de ton CV ({numbers})",
+        "text": "« {excerpt}… » : chiffres absents de ton CV ({numbers})"
+      }
+    }
+  }
+}

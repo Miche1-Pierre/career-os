@@ -33,7 +33,8 @@ import * as cv from "@/server/services/cv";
 import * as trusted from "@/server/services/trusted-sources";
 import { resolveCountry, type SourceCategory } from "@/lib/trusted-sources";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
-import { unsupportedReason } from "@/lib/document-guess";
+import { describeUnsupported } from "@/lib/document-guess";
+import { serverT } from "@/server/i18n";
 import { analyzeOpportunity, interpretCommand } from "@/server/services/analysis";
 import { getToday } from "@/server/services/today";
 import { searchAll } from "@/server/services/search";
@@ -227,7 +228,7 @@ route(
     if (!file || typeof file === "string") throw new AppError("VALIDATION", "file is required");
     const upload = file as File;
     // Too large: answered without reading the file.
-    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: unsupportedReason(upload, storageConfig.maxUploadBytes) };
+    if (upload.size > storageConfig.maxUploadBytes) return { status: "unsupported", reason: describeUnsupported(upload, storageConfig.maxUploadBytes, await serverT("server.lib.documentGuess")) };
     return docs.importDocumentFile({ buffer: Buffer.from(await upload.arrayBuffer()), fileName: upload.name, relativePath: (f.get("relativePath") as string) || null }, ctx);
   },
   "multipart file (+ relativePath): adds one file to the library, kind and name guessed → added | duplicate | unsupported | failed",
