@@ -266,7 +266,7 @@ function ProcedureCard({ p, documents, defaultOpen, focus }: { p: ProcedureView;
   const appliesIf = p.appliesIf ? (/^(si|en|tant|pour|lors|if|when|unless|for|while)\b/i.test(p.appliesIf) ? p.appliesIf : t("appliesIf", { condition: p.appliesIf })) : null;
   const source = p.source === "TEMPLATE" ? t("sourceTemplate", { key: p.templateKey ?? "" }) : p.source === "AI" ? t("sourceAi") : t("sourceManual");
   const where = progress.current
-    ? `${t("card.stepOf", { position: progress.current.index + 1, total: progress.total, title: progress.current.step.title })}${progress.current.waitingDays !== null ? ` · ${t("card.waitingSince", { days: progress.current.waitingDays })}` : ""}`
+    ? `${t("card.stepOf", { position: progress.current.index + 1, total: progress.total, title: progress.current.step.title })}${progress.current.waitingDays !== null ? ` · ${(progress.current.waitingDays === 0 ? t("card.waitingToday") : t("card.waitingSince", { days: progress.current.waitingDays }))}` : ""}`
     : p.steps.length
       ? t("card.allStepsDone")
       : null;

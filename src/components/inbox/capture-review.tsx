@@ -9,17 +9,22 @@ import {
   ArrowLeft,
   Bot,
   Briefcase,
+  Building2,
   CheckCircle2,
   ChevronDown,
   FileText,
-  GraduationCap,
+  History,
+  Home,
+  Lightbulb,
   Loader2,
   NotebookPen,
   RefreshCw,
   Sparkles,
+  Stamp,
   Trash2,
   TriangleAlert,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,11 +37,15 @@ import { DateInput, FormField, TimeInput } from "@/components/app/fields";
 import { useAppData } from "@/components/app/app-data";
 import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
-import { analyzeInboxAction, applyInboxActionsAction, archiveInboxAction, convertInboxToContactAction, convertInboxToNoteAction, deleteInboxAction } from "@/app/actions/inbox";
+import { analyzeInboxAction, applyInboxActionsAction, archiveInboxAction, deleteInboxAction } from "@/app/actions/inbox";
 import { OpportunityForm } from "@/components/opportunities/opportunity-form";
 import { InboxKindBadge, InboxStatusBadge } from "./inbox-bits";
+import { PipelineSteps } from "./pipeline-steps";
+import { AttachToApplication, DestinationPicker, type DestinationContext, type DestinationKey, type InboxDestination, type MoveOption } from "./destinations";
+import { HousingDestination } from "./housing-destination";
 import { InboxProcedureStep } from "@/components/moves/inbox-procedure-step";
-import { CAPTURE_SOURCES, CONFIDENCES, INBOX_KINDS, INTERVIEW_KINDS, STAGE_CATEGORY_META, type InboxKind, type InterviewKind, type OpportunityType } from "@/lib/constants";
+import { ContactsDestination, OrganizationDestination } from "./people-destinations";
+import { CAPTURE_SOURCES, CONFIDENCES, INBOX_KINDS, INTERVIEW_KINDS, STAGE_CATEGORY_META, type InboxKind, type InterviewKind } from "@/lib/constants";
 import { coerceISODate, formatRelativeInstant, instantToZonedParts } from "@/lib/dates";
 import { emptyOpportunityInput } from "@/lib/opportunity-input";
 import type { OpportunityDraft } from "@/lib/capture-mapping";
@@ -47,24 +56,59 @@ import { cn } from "@/lib/utils";
 // Stored values are checked before being looked up: an older or unexpected value is shown as is.
 const isOneOf = (list: readonly string[], value: unknown) => typeof value === "string" && list.includes(value);
 
+/** What the capture is, from the analysis when there is one, else from what the import itself recognized. */
+const kindOf = (ctx: DestinationContext) => ctx.result?.kind ?? ctx.item.kind;
+
+/**
+ * Where an inbox item can be filed (« Où ranger ça ? »), in display order. To add a place: a key in DESTINATION_KEYS
+ * (destinations.tsx), an entry here, and its texts under `inbox.destinations.<key>`.
+ */
+const INBOX_DESTINATIONS: InboxDestination[] = [
+  {
+    key: "application",
+    icon: Briefcase,
+    suggested: (ctx) => ["JOB_POSTING", "PROGRAM"].includes(kindOf(ctx)),
+    render: (ctx) => <ApplicationDestination {...ctx} />,
+  },
+  {
+    key: "timeline",
+    icon: History,
+    suggested: (ctx) => ["EMAIL", "MESSAGE", "NOTE"].includes(kindOf(ctx)) && !ctx.result?.procedureStep?.procedureId,
+    render: (ctx) => {
+      const { item, result, opportunities } = ctx;
+      if (result?.communication && (result.kind === "EMAIL" || result.kind === "MESSAGE"))
+        return <CommunicationReview item={item} result={result} opportunities={opportunities} onCreateOpportunity={result.opportunity ? () => ctx.select("application") : undefined} />;
+      if (result?.note && result.kind === "NOTE") return <NoteReview item={item} result={result} opportunities={opportunities} />;
+      return <AttachToApplication {...ctx} />;
+    },
+  },
+  { key: "housing", icon: Home, suggested: (ctx) => kindOf(ctx) === "HOUSING", render: (ctx) => <HousingDestination {...ctx} /> },
+  // A step of an administrative procedure (letter, approval, card…): see components/moves/inbox-procedure-step.tsx.
+  { key: "procedure", icon: Stamp, suggested: (ctx) => !!ctx.result?.procedureStep?.procedureId, hidden: (ctx) => !ctx.moves.length, render: (ctx) => <InboxProcedureStep item={ctx.item} moves={ctx.moves} /> },
+  { key: "contact", icon: Users, suggested: (ctx) => kindOf(ctx) === "CONTACT", render: (ctx) => <ContactsDestination {...ctx} /> },
+  { key: "organization", icon: Building2, suggested: (ctx) => kindOf(ctx) === "ORGANIZATION", render: (ctx) => <OrganizationDestination {...ctx} /> },
+];
+
 interface Props {
   item: InboxItem;
   result: StoredCaptureResult | null;
   draft: OpportunityDraft | null;
   organizations: ComboOption[];
   opportunities: ComboOption[];
+  moves: MoveOption[];
+  /** Where the item was filed, once it is (« Rangé »). */
+  filed: { type: string; href: string } | null;
 }
 
-export function CaptureReview({ item, result, draft, organizations, opportunities }: Props) {
+export function CaptureReview({ item, result, draft, organizations, opportunities, moves, filed }: Props) {
   const router = useRouter();
   const t = useTranslations("inbox");
   const locale = useLocale();
   const { ai } = useAppData();
   const confirm = useConfirm();
   const { run, pending } = useAction();
-  const [manual, setManual] = useState<OpportunityType | null>(null);
-  const [forceOpportunity, setForceOpportunity] = useState(false);
   const busy = item.status === "QUEUED" || item.status === "PROCESSING";
+  const [destination, setDestination] = useState<DestinationKey | null>(null);
 
   useEffect(() => {
     if (!busy) return;
@@ -72,10 +116,12 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
     return () => clearInterval(timer);
   }, [busy, router]);
 
-  const showOpportunityForm = (result?.opportunity && (result.kind === "JOB_POSTING" || result.kind === "PROGRAM" || forceOpportunity)) || manual;
-  const manualDraft = manual
-    ? { ...emptyOpportunityInput(manual), title: item.title ?? "", description: item.rawText, url: item.sourceUrl, captureId: item.id }
-    : null;
+  const base = { item, result, draft, organizations, opportunities, moves };
+  const ctx: DestinationContext = { ...base, select: setDestination };
+  // Until the person picks a place, the one the analysis points to is used.
+  const selected = destination ?? INBOX_DESTINATIONS.find((d) => d.suggested(ctx))?.key ?? null;
+  const current = INBOX_DESTINATIONS.find((d) => d.key === selected);
+  const sortable = !busy && item.status !== "CONVERTED";
 
   return (
     <PageContainer wide className="space-y-5">
@@ -100,7 +146,7 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
           </div>
         </div>
         <div className="flex gap-2">
-          {ai.available && !busy && item.status !== "CONVERTED" && (
+          {ai.available && !busy && item.status !== "CONVERTED" && !(item.status === "NEW" && !result) && (
             <Button variant="outline" size="sm" onClick={() => run(() => analyzeInboxAction(item.id), { success: t("analysisStarted") })} disabled={pending}>
               <RefreshCw /> {result ? t("review.reanalyze") : t("analyze")}
             </Button>
@@ -123,8 +169,13 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
         </div>
       </div>
 
+      <div className="space-y-1.5">
+        <PipelineSteps status={item.status} analyzed={!!result} />
+        <p className="copy-sm text-muted-foreground">{t(`pipeline.hint.${pipelineHint(item.status, !!result, ai.available)}`)}</p>
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-5">
           {busy && (
             <div className="flex items-center gap-3 rounded-xl border border-transparent bg-highlight-50 p-4 text-sm">
               <Loader2 className="size-5 animate-spin text-highlight-500" />
@@ -138,7 +189,15 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
             <Alert variant="destructive">
               <TriangleAlert />
               <AlertTitle>{t("review.failed")}</AlertTitle>
-              <AlertDescription>{item.error}</AlertDescription>
+              <AlertDescription>
+                <p>{t("review.failedHint")}</p>
+                {item.error && (
+                  <details className="mt-1 text-xs">
+                    <summary className="cursor-pointer">{t("review.failedDetail")}</summary>
+                    <p className="mt-1 break-words">{item.error}</p>
+                  </details>
+                )}
+              </AlertDescription>
             </Alert>
           )}
           {item.status === "CONVERTED" && (
@@ -146,13 +205,9 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
               <CheckCircle2 />
               <AlertTitle>{t("review.converted.title")}</AlertTitle>
               <AlertDescription>
-                {item.convertedType === "opportunity" && item.convertedId ? (
-                  <Link href={`/applications/${item.convertedId}`} className="text-primary underline underline-offset-2">
-                    {t("review.converted.openOpportunity")}
-                  </Link>
-                ) : item.convertedType === "contact" && item.convertedId ? (
-                  <Link href={`/contacts/${item.convertedId}`} className="text-primary underline underline-offset-2">
-                    {t("review.converted.openContact")}
+                {filed ? (
+                  <Link href={filed.href} className="text-primary underline underline-offset-2">
+                    {t(`review.converted.open.${isOneOf(FILED_TYPES, filed.type) ? (filed.type as (typeof FILED_TYPES)[number]) : "other"}`)}
                   </Link>
                 ) : (
                   t("review.converted.done")
@@ -161,29 +216,25 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
             </Alert>
           )}
 
-          {result && item.status !== "CONVERTED" && <AnalysisSummary result={result} meta={item.resultMeta} />}
-          {/* Destination: a step of an administrative procedure (self-contained, renders nothing without one). */}
-          <InboxProcedureStep item={item} />
+          {item.status === "NEW" && !result && ai.available && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-separator bg-muted-background p-4">
+              <div className="min-w-0">
+                <p className="label-sm text-foreground">{t("manual.notAnalyzed")}</p>
+                <p className="copy-xs text-muted-foreground">{t("manual.aiOn")}</p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => run(() => analyzeInboxAction(item.id), { success: t("analysisStarted") })} disabled={pending}>
+                <Sparkles /> {t("manual.analyzeWithAi")}
+              </Button>
+            </div>
+          )}
 
-          {showOpportunityForm && item.status !== "CONVERTED" ? (
-            <OpportunityForm
-              mode="review"
-              captureId={item.id}
-              initial={manualDraft ?? draft!.input}
-              provenance={manual ? {} : draft!.provenance}
-              detectedContacts={manual ? [] : draft!.contacts}
-              questionsToClarify={manual ? [] : draft!.questionsToClarify}
-              warnings={manual ? [] : result?.warnings ?? []}
-              organizations={organizations}
-              onCancelHref="/inbox"
-            />
-          ) : result && item.status === "READY" && (result.kind === "EMAIL" || result.kind === "MESSAGE") && result.communication ? (
-            <CommunicationReview item={item} result={result} opportunities={opportunities} onCreateOpportunity={result.opportunity ? () => setForceOpportunity(true) : undefined} />
-          ) : result && item.status === "READY" && result.kind === "NOTE" && result.note ? (
-            <NoteReview item={item} result={result} opportunities={opportunities} />
-          ) : (
-            item.status !== "CONVERTED" &&
-            !busy && <ManualConversion item={item} opportunities={opportunities} onManual={setManual} aiAvailable={ai.available} />
+          {result && item.status !== "CONVERTED" && <AnalysisSummary result={result} meta={item.resultMeta} showWarnings={selected !== "application"} />}
+
+          {sortable && (
+            <>
+              <DestinationPicker destinations={INBOX_DESTINATIONS} ctx={ctx} value={selected} onChange={setDestination} />
+              {current && <div key={current.key}>{current.render(ctx)}</div>}
+            </>
           )}
         </div>
         <RawCapture item={item} />
@@ -192,14 +243,45 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
   );
 }
 
-function AnalysisSummary({ result, meta }: { result: StoredCaptureResult; meta: InboxItem["resultMeta"] }) {
+const FILED_TYPES = ["opportunity", "listing", "contact", "organization", "procedure_step"] as const;
+
+function pipelineHint(status: InboxItem["status"], analyzed: boolean, aiAvailable: boolean) {
+  if (status === "CONVERTED") return "filed";
+  if (status === "QUEUED" || status === "PROCESSING") return "running";
+  if (status === "FAILED") return "failed";
+  if (analyzed) return "ready";
+  return aiAvailable ? "notAnalyzed" : "manual";
+}
+
+/** A new application: from the analysis when there is one, else an empty form prefilled with the capture. */
+function ApplicationDestination({ item, result, draft, organizations }: DestinationContext) {
+  const fromAnalysis = !!draft;
+  const initial = draft?.input ?? { ...emptyOpportunityInput(result?.kind === "PROGRAM" || item.kind === "PROGRAM" ? "FORMATION" : "JOB"), title: item.title ?? "", description: item.rawText, url: item.sourceUrl, captureId: item.id };
+  return (
+    <OpportunityForm
+      mode="review"
+      captureId={item.id}
+      initial={initial}
+      provenance={fromAnalysis ? draft.provenance : {}}
+      detectedContacts={fromAnalysis ? draft.contacts : []}
+      questionsToClarify={fromAnalysis ? draft.questionsToClarify : []}
+      warnings={fromAnalysis ? (result?.warnings ?? []) : []}
+      organizations={organizations}
+      onCancelHref="/inbox"
+    />
+  );
+}
+
+function AnalysisSummary({ result, meta, showWarnings }: { result: StoredCaptureResult; meta: InboxItem["resultMeta"]; showWarnings: boolean }) {
   const t = useTranslations("inbox");
   const tl = useTranslations("labels");
   const unverified = result.fieldSources.filter((f) => !f.verified);
   const kind = isOneOf(INBOX_KINDS, result.kind) ? tl(`inboxKind.${result.kind as InboxKind}`) : String(result.kind).replace("_", " ");
   const confidence = isOneOf(CONFIDENCES, result.kindConfidence) ? t(`summary.confidence.${result.kindConfidence}`) : String(result.kindConfidence).toLowerCase();
+  const tips = result.tips ?? [];
+  const warnings = showWarnings ? result.warnings : [];
   return (
-    <div className="surface p-4">
+    <div className="space-y-3 surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="size-4 text-highlight-500" /> {t("summary.detected", { kind: kind.toLowerCase() })}
@@ -207,14 +289,42 @@ function AnalysisSummary({ result, meta }: { result: StoredCaptureResult; meta: 
         </p>
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           <Bot className="size-3" />
-          {meta?.by === "CLAUDE" ? "Claude Code (MCP)" : meta?.provider ?? t("ai")}
-          {meta?.model ? ` · ${meta.model}` : ""} · {result.version}
-          {meta?.durationMs ? ` · ${Math.round(meta.durationMs / 1000)} s` : ""}
+          {meta?.by === "CLAUDE" ? t("summary.byClaude") : t("summary.byAssistant")}
+          {meta?.durationMs ? ` · ${t("summary.seconds", { count: Math.round(meta.durationMs / 1000) })}` : ""}
         </p>
       </div>
-      {result.summary && <p className="mt-2 text-sm text-muted-foreground">{result.summary}</p>}
-      <p className="mt-2 text-xs text-muted-foreground">
-        {t("summary.fields", { count: result.fieldSources.length })} · {unverified.length ? <span className="text-info-800">{t("summary.unverified", { count: unverified.length })}</span> : t("summary.allVerified")}. {t("summary.nothingCreated")}
+      {result.summary && <p className="text-sm text-muted-foreground">{result.summary}</p>}
+      {tips.length > 0 && (
+        <div className="space-y-1">
+          <p className="flex items-center gap-1.5 label-xs text-foreground">
+            <Lightbulb className="size-3.5 text-highlight-500" /> {t("summary.tips")}
+          </p>
+          <ul className="list-disc space-y-0.5 pl-5 copy-sm text-muted-foreground">
+            {tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <div className="space-y-1">
+          <p className="flex items-center gap-1.5 label-xs text-foreground">
+            <TriangleAlert className="size-3.5 text-info-600" /> {t("summary.warnings")}
+          </p>
+          <ul className="list-disc space-y-0.5 pl-5 copy-sm text-info-800">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {result.fieldSources.length > 0 && (
+          <>
+            {t("summary.fields", { count: result.fieldSources.length })} · {unverified.length ? <span className="text-info-800">{t("summary.unverified", { count: unverified.length })}</span> : t("summary.allVerified")}.{" "}
+          </>
+        )}
+        {t("summary.nothingCreated")}
       </p>
     </div>
   );
@@ -237,7 +347,7 @@ function RawCapture({ item }: { item: InboxItem }) {
       </button>
       {open && (
         <div className="border-t">
-          {(item.extras?.jsonLd?.length || item.extras?.warnings?.length) && (
+          {!!(item.extras?.jsonLd?.length || item.extras?.warnings?.length) && (
             <div className="space-y-1 border-b border-separator px-4 py-2 text-xs">
               {item.extras?.jsonLd?.length ? <p className="text-emerald-700 dark:text-emerald-300">{t("raw.jsonLd")}</p> : null}
               {item.extras?.warnings?.map((w) => (
@@ -474,65 +584,6 @@ function NoteReview({ item, result, opportunities }: { item: InboxItem; result: 
         <Button onClick={apply} disabled={pending}>
           {pending && <Loader2 className="animate-spin" />} {t("note.apply")}
         </Button>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// No analysis (AI off / failed / other) → manual conversion
-// ---------------------------------------------------------------------------
-
-function ManualConversion({ item, opportunities, onManual, aiAvailable }: { item: InboxItem; opportunities: ComboOption[]; onManual: (type: OpportunityType) => void; aiAvailable: boolean }) {
-  const router = useRouter();
-  const t = useTranslations("inbox");
-  const { run, pending } = useAction();
-  const [target, setTarget] = useState<{ id: string | null; name: string | null }>({ id: null, name: null });
-  const [contactName, setContactName] = useState("");
-  return (
-    <div className="space-y-4">
-      {item.status === "NEW" && (
-        <div className="rounded-2xl border border-separator bg-muted-background p-4 text-sm">
-          <p className="font-medium">{t("manual.notAnalyzed")}</p>
-          <p className="mt-1 text-muted-foreground">
-            {aiAvailable ? t("manual.aiOn") : t("manual.aiOff")}
-          </p>
-          {aiAvailable && (
-            <Button className="mt-3" size="sm" onClick={() => run(() => analyzeInboxAction(item.id), { success: t("analysisStarted") })} disabled={pending}>
-              <Sparkles /> {t("manual.analyzeWithAi")}
-            </Button>
-          )}
-        </div>
-      )}
-      <div className="grid gap-3 md:grid-cols-2">
-        <button type="button" onClick={() => onManual("JOB")} className="surface p-4 text-left hover:bg-muted-background">
-          <Briefcase className="mb-2 size-5 text-muted-foreground" />
-          <p className="text-sm font-medium">{t("manual.toJob.title")}</p>
-          <p className="text-xs text-muted-foreground">{t("manual.toJob.description")}</p>
-        </button>
-        <button type="button" onClick={() => onManual("FORMATION")} className="surface p-4 text-left hover:bg-muted-background">
-          <GraduationCap className="mb-2 size-5 text-muted-foreground" />
-          <p className="text-sm font-medium">{t("manual.toFormation.title")}</p>
-          <p className="text-xs text-muted-foreground">{t("manual.toFormation.description")}</p>
-        </button>
-      </div>
-      <div className="surface p-4">
-        <p className="mb-2 text-sm font-medium">{t("manual.asNote.title")}</p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <EntityCombobox options={opportunities} value={target} onChange={setTarget} placeholder={t("actions.pickApplication")} allowCreate={false} />
-          <Button disabled={!target.id || pending} onClick={() => target.id && run(() => convertInboxToNoteAction(item.id, { opportunityId: target.id }), { success: t("manual.asNote.done"), onSuccess: () => router.push(`/applications/${target.id}?tab=timeline`) })}>
-            {t("manual.asNote.submit")}
-          </Button>
-        </div>
-      </div>
-      <div className="surface p-4">
-        <p className="mb-2 text-sm font-medium">{t("manual.asContact.title")}</p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder={t("manual.asContact.name")} />
-          <Button disabled={!contactName.trim() || pending} onClick={() => run(() => convertInboxToContactAction(item.id, { fullName: contactName.trim(), notes: item.rawText.slice(0, 20000) }), { success: t("manual.asContact.done"), onSuccess: (d) => router.push(`/contacts/${d.id}`) })}>
-            {t("manual.asContact.submit")}
-          </Button>
-        </div>
       </div>
     </div>
   );

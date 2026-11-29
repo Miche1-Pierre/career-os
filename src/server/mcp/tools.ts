@@ -24,8 +24,8 @@ import {
   organizationInputSchema,
   profilePatchSchema,
 } from "@/lib/schemas";
-import { captureAnalysisStrictSchema } from "@/lib/capture-schema";
-import { draftFromCapture } from "@/lib/capture-mapping";
+import { captureAnalysisSubmitSchema } from "@/lib/capture-schema";
+import { contactDraftsFromCapture, draftFromCapture, listingDraftFromCapture, organizationDraftFromCapture } from "@/lib/capture-mapping";
 import { renderTemplate, firstName } from "@/lib/text";
 import { isISODate, formatISODate, todayISO, zonedTimeToInstant } from "@/lib/dates";
 import { AppError, type Ctx } from "@/server/context";
@@ -46,7 +46,7 @@ import { createTask, updateTask } from "@/server/services/tasks";
 import { addContactToOpportunity, createContact, updateContact, upsertContactFromRef } from "@/server/services/contacts";
 import { createOrganization, findOrganizationByName, updateOrganization } from "@/server/services/organizations";
 import { attachDocument, listDocuments } from "@/server/services/documents";
-import { applyActions, captureActionSchema, convertToNote, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
+import { applyActions, captureActionSchema, convertToContacts, convertToListing, convertToNote, convertToOrganization, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
 import { saveAnalysis } from "@/server/services/analysis";
 import { readContract, saveContractAnalysis, updateOffer } from "@/server/services/offers";
 import { addProcedures, addProceduresFromTemplates, getStepContext, listProcedures, procedureTemplatesFor, progressForAssistant, trustedForMove, updateProcedure, updateStep } from "@/server/services/procedures";
@@ -468,7 +468,7 @@ export const TOOLS: McpTool[] = [
         extras: item.extras,
         rawText: item.rawText,
         existingAnalysis: item.result,
-        context: { today: c.today, timezone: c.timezone, statusKeys: c.stageKeys, existingTags: c.existingTags, candidateOpportunities: c.candidates },
+        context: { today: c.today, timezone: c.timezone, statusKeys: c.stageKeys, existingTags: c.existingTags, candidateOpportunities: c.candidates, candidateMoves: c.moves, openProcedureSteps: c.procedureSteps },
         url: `${appUrl()}/inbox/${item.id}`,
       };
     },
@@ -477,8 +477,8 @@ export const TOOLS: McpTool[] = [
     name: "submit_inbox_analysis",
     title: "Submit a capture analysis",
     description:
-      "Store YOUR structured analysis of a capture so the user can review it in the app (Inbox → Review). Follow the schema strictly: null for unknown, fieldSources with verbatim evidence quotes. The server verifies every quote against the raw text.",
-    input: z.object({ id: z.string().uuid(), analysis: captureAnalysisStrictSchema, model: z.string().optional() }),
+      "Store YOUR structured analysis of a capture so the user can review it in the app (Inbox → Review). Follow the schema strictly: null for unknown, fieldSources with verbatim evidence quotes (prefix housing / organization fields: \"housing.rent\"). Rental listings → kind HOUSING + housing (matchedMoveId only from context.candidateMoves); someone's details → CONTACT + contacts; a company or school page → ORGANIZATION + organization. tips = short factual pointers, never a verdict. An e-mail, letter or document about one of context.openProcedureSteps (acknowledgement, approval, card, number, request for more documents) → procedureStep {stepId from that list, effect COMPLETES|WAITING|REQUEST|INFO, confidence, evidence, documentLabel}; then procedure_inbox_match / procedure_apply_inbox. The server verifies every quote against the raw text.",
+    input: z.object({ id: z.string().uuid(), analysis: captureAnalysisSubmitSchema, model: z.string().optional() }),
     handler: async ({ id, analysis, model }, ctx) => {
       const row = await submitAnalysis(id, analysis, ctx, { model });
       const result = storedResult(row);
@@ -495,10 +495,11 @@ export const TOOLS: McpTool[] = [
     name: "convert_inbox_item",
     title: "Convert / archive an inbox capture",
     description:
-      "opportunity = create the opportunity from the stored analysis (optionally with overrides, e.g. status), note = attach the raw text as a note to an opportunity/organization/contact, archive = dismiss. For emails, prefer apply_actions with inboxId.",
+      "opportunity = create the opportunity from the stored analysis (optionally with overrides, e.g. status), note = attach the raw text as a note to an opportunity/organization/contact, listing = file the analysed housing listing into a move (moveId), organization = save the analysed company / school, contacts = save the analysed people (optionally linked to opportunityId), archive = dismiss. For emails, prefer apply_actions with inboxId.",
     input: z.object({
       id: z.string().uuid(),
-      to: z.enum(["opportunity", "note", "archive"]),
+      to: z.enum(["opportunity", "note", "listing", "organization", "contacts", "archive"]),
+      moveId: z.string().uuid().optional().describe("listing: the move to file the listing into"),
       overrides: opportunityPatchSchema.optional(),
       force: z.boolean().optional(),
       opportunityId: z.string().uuid().optional(),
@@ -517,6 +518,26 @@ export const TOOLS: McpTool[] = [
       }
       const result = storedResult(item);
       if (!result) throw new AppError("VALIDATION", "This capture has no analysis yet — submit_inbox_analysis first, or use create_opportunity with captureId.");
+      if (a.to === "listing") {
+        const draft = listingDraftFromCapture(result, item, { by: ctx.actor });
+        const moveId = a.moveId ?? draft?.matchedMoveId;
+        if (!draft) throw new AppError("VALIDATION", "The analysis contains no housing listing");
+        if (!moveId) throw new AppError("VALIDATION", "Give the moveId to file this listing into (list_moves)");
+        const r = await convertToListing(a.id, { moveId, listing: { ...draft.listing, provenance: draft.provenance } }, ctx);
+        return { listingId: r.listingId, created: r.created, url: listingUrl(r.moveId, r.listingId) };
+      }
+      if (a.to === "organization") {
+        const draft = organizationDraftFromCapture(result, item);
+        if (!draft.name) throw new AppError("VALIDATION", "The analysis contains no organization name");
+        const r = await convertToOrganization(a.id, draft, ctx);
+        return { id: r.id, created: r.created, url: `${appUrl()}/${r.kind === "INSTITUTION" ? "institutions" : "companies"}/${r.id}` };
+      }
+      if (a.to === "contacts") {
+        const people = contactDraftsFromCapture(result);
+        if (!people.length) throw new AppError("VALIDATION", "The analysis contains no contact");
+        const saved = await convertToContacts(a.id, { contacts: people, opportunityId: a.opportunityId ?? null }, ctx);
+        return saved.map((c) => ({ ...c, url: `${appUrl()}/contacts/${c.id}` }));
+      }
       const settings = await getSettings();
       const draft = draftFromCapture(result, item, { timeZone: settings.general.timezone, by: ctx.actor });
       if (!draft) throw new AppError("VALIDATION", "The analysis contains no opportunity");

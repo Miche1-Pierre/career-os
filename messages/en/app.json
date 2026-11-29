@@ -104,6 +104,8 @@
     "resetOn": "resets {day} at {time}",
     "warnSession": "Claude plan: {percent}% of the 5-hour session used",
     "warnWeek": "Claude plan: {percent}% of the week used",
+    "limitNear": "Limit almost reached",
+    "limitReached": "Limit reached",
     "percent": "{percent}%"
   },
   "combobox": {
@@ -145,12 +147,14 @@
   },
   "quickImport": {
     "title": "Quick import",
-    "description": "Paste anything: a job offer, a program page, a recruiter’s email, notes. Everything lands in “To sort” and you confirm before anything is created.",
+    "description": "Paste anything: a job offer, a course, a housing listing, an email, a contact or notes.",
+    "pipeline": "It lands in “To sort”: the assistant puts it in shape, you check it, then you confirm to file it in the right place.",
+    "pipelineManual": "It lands in “To sort”: you choose where it goes and check the record, then you confirm.",
     "toSort": "{count, plural, one {# item to sort} other {# items to sort}}",
     "text": "Text",
     "url": "URL",
     "file": "File",
-    "textPlaceholder": "Paste a job offer, a program description, an email, a LinkedIn message or notes here…",
+    "textPlaceholder": "Paste a job offer, a course, a housing listing, an email, a message or notes here…",
     "chars": "{count, plural, one {# character} other {# characters}}",
     "tip": "Tip: a URL pasted here on its own is fetched automatically.",
     "urlHelp": "Career OS fetches the page (and its structured data when there is some). Sites that need a login (LinkedIn…) block fetching: paste the text instead.",
@@ -158,10 +162,10 @@
     "fileSize": "({size} KB)",
     "dropHint": "Drop a file or click: PDF, DOCX, TXT, MD, HTML, EML",
     "duplicate": "Already imported: opening the existing item.",
-    "queued": "Imported: Claude is analyzing it…",
+    "queued": "Imported: the assistant is putting it in shape…",
     "imported": "Imported into “To sort”",
     "analyze": "Analyze with the assistant now",
-    "noAssistant": "No assistant connected: the capture waits in “To sort”",
+    "noAssistant": "No assistant connected: you'll file it yourself from “To sort”",
     "import": "Import"
   },
   "shortcuts": {

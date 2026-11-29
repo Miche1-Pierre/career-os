@@ -19,7 +19,7 @@ import { languageInstruction } from "@/server/ai/prompts";
 import { snapshotPath } from "@/server/storage";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
-import { getInboxItem } from "./inbox";
+import { getInboxItem, storedResult } from "./inbox";
 import { importDocumentFile, updateDocument } from "./documents";
 import { activeProcedures, addReceivedDocument, appendStepNote, getStepContext, listProcedures, updateStep, type ActiveProcedure } from "./procedures";
 
@@ -86,16 +86,25 @@ export async function inboxProcedureProposal(inboxId: string): Promise<InboxProc
   const email = emailOf(item);
   const rules = stepCandidates({ text: item.rawText, title: item.title, fileName: item.fileName, email, sourceUrl: item.sourceUrl, hasFile: !!file }, list, { today });
   const candidates: InboxProcedureProposal["candidates"] = rules.map((c) => ({ ...c, by: "RULES" as const }));
+  // The assistant's reading: asked on its own (« Demander à l'assistant »), else the one of the capture analysis.
   const stored = item.extras?.procedureMatch;
-  const match = stored?.match;
+  const analysis = storedResult(item);
+  const fromAnalysis = analysis?.procedureStep?.stepId && analysis.procedureStep.procedureId && analysis.procedureStep.effect ? analysis.procedureStep : null;
+  const match: ProcedureMatchExtra["match"] =
+    stored?.match ??
+    (fromAnalysis
+      ? { procedureId: fromAnalysis.procedureId!, stepId: fromAnalysis.stepId!, effect: fromAnalysis.effect!, confidence: fromAnalysis.confidence ?? "MEDIUM", evidence: fromAnalysis.evidence, documentLabel: fromAnalysis.documentLabel }
+      : null);
   if (match && list.some((p) => p.id === match.procedureId && p.steps.some((s) => s.id === match.stepId))) {
     const rule = rules.find((c) => c.stepId === match.stepId);
     const effect = match.effect === "INFO" ? null : match.effect;
     candidates.unshift({ procedureId: match.procedureId, stepId: match.stepId, score: (rule?.score ?? 0) + 100, reasons: rule?.reasons ?? [], keywords: rule?.keywords ?? [], effect, by: "ASSISTANT", evidence: match.evidence, documentLabel: match.documentLabel });
   }
   const unique = candidates.filter((c, i) => candidates.findIndex((x) => x.stepId === c.stepId) === i).slice(0, 3);
+  // An analysis made with the open procedures in mind already answered (null = no step).
+  const checked = !!stored || (!!analysis && analysis.procedureStep !== undefined);
   const ai = await aiStatus();
-  return { options, candidates: unique, file, canAskAssistant: ai.available && !stored && relevant, assistantChecked: !!stored, relevant, applied: null };
+  return { options, candidates: unique, file, canAskAssistant: ai.available && !checked && relevant, assistantChecked: checked, relevant, applied: null };
 }
 
 // ---------------------------------------------------------------------------

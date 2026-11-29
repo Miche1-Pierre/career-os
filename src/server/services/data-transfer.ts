@@ -7,7 +7,7 @@ import * as s from "@/server/db/schema";
 import { APP_NAME, EXPORT_SCHEMA_VERSION, sourceLabel } from "@/lib/constants";
 import { backupKindOf } from "@/lib/backups";
 import { AppError, type Ctx } from "@/server/context";
-import { listSnapshotKeys, snapshotPath, statSafe, storageConfig } from "@/server/storage";
+import { listSnapshotKeys, snapshotPath, statSafe, storageConfig, versionDisplayPath } from "@/server/storage";
 import { logAudit } from "./audit";
 import { invalidateSettingsCache } from "./settings";
 import { forgetTrustedSourcesState } from "./trusted-sources";
@@ -232,7 +232,7 @@ export async function csvFiles(file?: ExportFile): Promise<Record<string, string
   const contacts = d.contacts.map((c) => ({ ...c, organization: orgs.get(c.organizationId as string)?.name ?? "" }));
   const versions = d.documentVersions.map((v) => {
     const doc = d.documents.find((x) => x.id === v.documentId);
-    return { document: doc?.name, kind: doc?.kind, version: v.version, label: v.label, path: v.displayPath, checksum: v.checksum, snapshot: v.snapshotKey, createdAt: v.createdAt };
+    return { document: doc?.name, kind: doc?.kind, version: v.version, label: v.label, path: versionDisplayPath({ storage: String(v.storage), relativePath: (v.relativePath as string | null) ?? null, displayPath: (v.displayPath as string | null) ?? null }), checksum: v.checksum, snapshot: v.snapshotKey, createdAt: v.createdAt };
   });
   return {
     "opportunities.csv": toCsv(opportunities),

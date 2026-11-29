@@ -31,8 +31,9 @@ questions, never paste a wall of commands at them. Never invent data. Never prin
    Propose the system time zone (`Get-TimeZone` / `timedatectl`) instead of asking for it.
 2. Ce que tu cherches : postes ou formations visés, domaines, lieux, type (CDI, stage, alternance, VIE, master,
    thèse…), critères rédhibitoires s'il y en a.
-3. Où ranger tes données : propose `~/Documents/CareerOS` (Windows : `%USERPROFILE%\Documents\CareerOS`). Everything
-   personal goes there, outside the repository, so an update or a new download never touches it.
+3. Où ranger tes données : propose `~/CareerOS` (Windows : `%USERPROFILE%\CareerOS`, e.g. `C:\Users\lea\CareerOS`),
+   never Documents (often synced by OneDrive, iCloud or Dropbox, which put files "online only"). Everything personal
+   goes there, outside the repository, so an update or a new download never touches it.
 4. Ton CV actuel (chemin d'un PDF ou DOCX), et d'autres documents à ranger (lettres, diplômes, relevés…).
 5. Mode d'installation:
    - Docker installed and running → ask: **« Local » (recommandé : la base est un dossier sur ton disque, rien d'autre
@@ -57,9 +58,10 @@ questions, never paste a wall of commands at them. Never invent data. Never prin
   db/            the live database
 ```
 
-The database stays out of `<HOME>` on purpose: Documents is often synced (OneDrive "Documents backup" on Windows 11,
-iCloud "Desktop & Documents" on macOS, Dropbox…) and a sync tool can damage a database while it runs. Never put
-`CAREER_OS_DB_DIR` in a synced folder, even if the user picked one for `<HOME>`.
+The database stays out of `<HOME>` on purpose: one process owns it, and a sync tool can damage a database while it
+runs. Documents is often synced (OneDrive "Documents backup" on Windows 11, iCloud "Desktop & Documents" on macOS,
+Dropbox…): keep `<HOME>` out of it too. Never put `CAREER_OS_DB_DIR` in a synced folder, even if the user insists on
+one for `<HOME>`.
 
 Keep these folder names (they are the app's: Academic = diplômes, relevés, documents d'écoles; Admin = identité,
 logement, démarches). Write `<HOME>/LISEZ-MOI.txt` (or README.txt in English) in 10 lines: what each folder holds,
@@ -78,6 +80,7 @@ Copy `.env.example` to `.env`, then set (forward slashes in paths, also on Windo
   DB_PORT=5433                      # another free port if 5433 is taken
   DATABASE_URL=postgres://postgres:postgres@127.0.0.1:<DB_PORT>/postgres
   DATABASE_POOL_SIZE=1
+  CAREER_OS_DATA_DIR=<HOME>
   DOCUMENTS_ROOT=<HOME>/documents
   APP_DATA_DIR=<HOME>/data/app
   BACKUPS_DIR=<HOME>/backups
@@ -85,6 +88,11 @@ Copy `.env.example` to `.env`, then set (forward slashes in paths, also on Windo
   An existing install whose `.env` has `CAREER_OS_DB_DIR=<HOME>/data/db`: set the new `CAREER_OS_DB_DIR` and
   `CAREER_OS_DB_PREVIOUS_DIR=<HOME>/data/db`; the next `npm run local` moves the database once (copy, check of every
   file, then deletion of the old folder; nothing is deleted if anything fails). Never move it by hand while it runs.
+  An existing install whose `<HOME>` is under Documents (`~/Documents/CareerOS`, older default): with the user's yes,
+  point `DOCUMENTS_ROOT`, `DOCUMENTS_DIR`, `APP_DATA_DIR`, `BACKUPS_DIR` and `CAREER_OS_DATA_DIR` to the new `<HOME>`
+  and add `CAREER_OS_PREVIOUS_HOME=<old HOME>`; the next `npm run local` moves the files once, app closed (each file
+  copied and checked, nothing deleted or replaced if a file differs or cannot be read, a `LISEZ-MOI.txt` left in the
+  old folder). Never move them by hand.
 - **Docker mode**: keep `CAREER_OS_DB_DIR` empty; set a random `POSTGRES_PASSWORD` and the matching `DATABASE_URL`;
   the database lives in the `postgres_data` volume (persistent), documents in `DOCUMENTS_DIR` (mounted).
 - Claude API key: never ask for it in the chat and never write it in `.env`; the user pastes it in the app (see 1.6).

@@ -390,13 +390,14 @@
       "stepOf": "Étape {position} sur {total} : {title}",
       "allStepsDone": "Toutes les étapes sont faites",
       "noSteps": "Pas encore d’étapes",
-      "waitingSince": "en attente depuis {days, plural, =0 {aujourd’hui} one {# jour} other {# jours}}",
+      "waitingSince": "en attente depuis {days, plural, one {# jour} other {# jours}}",
       "more": "Plus d’actions sur la démarche",
       "markNotNeeded": "Pas nécessaire pour moi",
       "reopen": "Rouvrir la démarche",
       "status": "Statut de la démarche",
       "progressAria": "{done} étapes faites sur {total}",
-      "verified": "Démarche marquée comme vérifiée"
+      "verified": "Démarche marquée comme vérifiée",
+      "waitingToday": "en attente depuis aujourd’hui"
     },
     "state": {
       "TODO": "À commencer",
@@ -416,7 +417,7 @@
       "expectedDays": "Délai habituel : {days, plural, one {# jour} other {# jours}}",
       "expectedWeeks": "Délai habituel : {weeks, plural, one {# semaine} other {# semaines}}",
       "answerBy": "réponse attendue vers le {date}",
-      "waitingFor": "En attente depuis {days, plural, =0 {aujourd’hui} one {# jour} other {# jours}}",
+      "waitingFor": "En attente depuis {days, plural, one {# jour} other {# jours}}",
       "tooLong": "Plus long que prévu : tu peux relancer l’organisme.",
       "documents": "Documents à fournir",
       "missing": "manquant",
@@ -445,7 +446,8 @@
       "remove": "Supprimer l’étape",
       "removeTitle": "Supprimer cette étape ?",
       "removed": "Étape supprimée",
-      "toggle": "Afficher ou masquer le détail de l’étape {title}"
+      "toggle": "Afficher ou masquer le détail de l’étape {title}",
+      "waitingToday": "En attente depuis aujourd’hui"
     },
     "outcomeKind": {
       "EMAIL": "un e-mail",
@@ -522,46 +524,5 @@
     "revokeDescription": "Il cessera de fonctionner pour tous ceux qui l’ont.",
     "revoke": "Révoquer",
     "revoked": "Lien révoqué"
-  },
-  "inboxStep": {
-    "question": "C’est pour une de tes démarches ?",
-    "found": "Ça concerne sans doute ta démarche « {procedure} »",
-    "move": "Installation : {move}",
-    "byAssistant": "trouvé par l’assistant",
-    "reason": {
-      "SAME_SITE": "même site officiel",
-      "KEYWORDS": "mots en commun : {words}",
-      "WAITING_STEP": "cette étape attend une réponse",
-      "CURRENT_STEP": "c’est l’étape en cours"
-    },
-    "effect": {
-      "COMPLETES": "Ce message semble valider l’étape.",
-      "WAITING": "Ce message confirme que ta demande est en cours de traitement.",
-      "REQUEST": "Ce message te demande quelque chose de plus : lis-le bien avant de valider."
-    },
-    "yesChoose": "Oui, choisir l’étape",
-    "step": "Étape concernée",
-    "pick": "Choisir l’étape",
-    "stepOption": "Étape {position} : {title}",
-    "whatToDo": "Ce que ça change pour l’étape",
-    "validate": "Valider l’étape {position} : {title}",
-    "markWaiting": "Noter qu’elle est en cours de traitement",
-    "keep": "Ne rien changer à l’étape",
-    "saveDocument": "Ranger ce document dans tes documents et le lier à l’étape",
-    "documentName": "Nom du document",
-    "addNote": "Garder une trace dans les notes de l’étape",
-    "noteEmail": "E-mail reçu le {date} : {subject}",
-    "noteFile": "Document reçu le {date} : {name}",
-    "noteOther": "Reçu le {date} : {title}",
-    "apply": "Appliquer",
-    "applied": "C’est rangé dans ta démarche",
-    "appliedNext": "Rangé. Prochaine étape : {title}",
-    "appliedDone": "Rangé. La démarche « {procedure} » est terminée",
-    "askAssistant": "Demander à l’assistant",
-    "asking": "L’assistant cherche l’étape concernée…",
-    "assistantNone": "L’assistant n’a pas trouvé d’étape qui corresponde.",
-    "done": "Rangé dans la démarche « {procedure} », étape « {step} ».",
-    "open": "Voir la démarche",
-    "noCandidate": "Aucune étape ne ressort. Si ce message concerne une démarche, choisis l’étape."
   }
 }

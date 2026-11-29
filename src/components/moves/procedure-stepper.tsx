@@ -221,7 +221,7 @@ function StepItem({
   if (status === "WAITING" && days !== null) {
     timing.push(
       <span key="wait" className={cn("text-xs", late ? "font-medium text-warning-700" : "text-info-800")}>
-        {t("step.waitingFor", { days })}
+        {days === 0 ? t("step.waitingToday") : t("step.waitingFor", { days })}
         {answerBy ? `, ${t("step.answerBy", { date: formatISODate(answerBy, "medium", dateLocale) })}` : ""}
       </span>,
     );

@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   KeyboardSensor,
   useDraggable,
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PriorityDot } from "@/components/app/badges";
 import { Counter } from "@/components/app/sparkle";
+import { BoardColumn, BoardScroller } from "@/components/app/board";
 import { OrgAvatar } from "@/components/app/org-avatar";
 import { useAppData, type StageOption } from "@/components/app/app-data";
 import { BOARD_COLUMNS, STAGE_CATEGORY_META, familyOf, type StageCategory } from "@/lib/constants";
@@ -48,9 +49,10 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
     setRows(initialRows);
   }
 
+  // Mouse: drag after a few pixels. Touch: a swipe scrolls the column or the board, a long press picks the card up.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor),
   );
 
@@ -91,8 +93,9 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
 
   return (
     <>
+      {/* Near an edge while dragging, the board scrolls sideways and the card's column up or down (dnd-kit auto-scroll). */}
       <DndContext id="career-os-board" sensors={sensors} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-        <div className="-mx-4 flex h-[75svh] gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:h-auto md:min-h-0 md:flex-1">
+        <BoardScroller>
           {columns.map((col) => (
             <Column key={col.key} id={col.key} label={t(`labels.stageCategory.${col.key === "CLOSED" ? "LOST" : col.categories[0]}`)} category={col.categories[0]} count={col.items.length} collapsed={col.key === "CLOSED" && !showClosed} onToggle={() => setShowClosed((v) => !v)}>
               {(col.key !== "CLOSED" || showClosed) &&
@@ -101,7 +104,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
                   .map((row) => <DraggableCard key={row.id} row={row} showStage={col.categories.length > 1 || stages.filter((s) => s.category === col.categories[0] && s.pipeline === familyOf(row.type)).length > 1} />)}
             </Column>
           ))}
-        </div>
+        </BoardScroller>
         <DragOverlay dropAnimation={null}>{activeRow && <CardView row={activeRow} dragging showStage />}</DragOverlay>
       </DndContext>
       <Dialog open={!!picker} onOpenChange={(open) => !open && setPicker(null)}>
@@ -137,35 +140,32 @@ function Column({ id, label, category, count, children, collapsed, onToggle }: {
   const t = useTranslations("applications.board");
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <div
+    <BoardColumn
       ref={setNodeRef}
-      className={cn(
-        "flex w-72 shrink-0 flex-col rounded-2xl border border-separator bg-muted-background transition-colors duration-150 dark:border-border",
-        isOver && "border-highlight-200 bg-highlight-50 ring-2 ring-highlight-100",
-        collapsed && "w-56",
-      )}
+      className={cn("transition-colors duration-150", isOver && "border-highlight-200 bg-highlight-50 ring-2 ring-highlight-100", collapsed && "w-56")}
+      header={
+        <>
+          <span className={cn("size-2 shrink-0 rounded-full", STAGE_CATEGORY_META[category].dot)} />
+          <span className="min-w-0 truncate heading-sm text-foreground">{label}</span>
+          <Counter value={count} />
+          {id === "CLOSED" && (
+            <Button type="button" variant="ghost-secondary" size="xs" onClick={onToggle} className="ml-auto">
+              {collapsed ? t("show") : t("hide")}
+            </Button>
+          )}
+        </>
+      }
     >
-      <div className="flex min-w-0 items-center gap-2 px-3 pt-3 pb-2">
-        <span className={cn("size-2 shrink-0 rounded-full", STAGE_CATEGORY_META[category].dot)} />
-        <span className="min-w-0 truncate heading-sm text-foreground">{label}</span>
-        <Counter value={count} />
-        {id === "CLOSED" && (
-          <Button type="button" variant="ghost-secondary" size="xs" onClick={onToggle} className="ml-auto">
-            {collapsed ? t("show") : t("hide")}
-          </Button>
-        )}
-      </div>
-      <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-        {collapsed ? <p className="px-1 py-6 text-center text-xs text-muted-foreground">{t("dropToClose")}</p> : children}
-      </div>
-    </div>
+      {collapsed ? <p className="px-1 py-6 text-center text-xs text-muted-foreground">{t("dropToClose")}</p> : children}
+    </BoardColumn>
   );
 }
 
 function DraggableCard({ row, showStage }: { row: OpportunityListItem; showStage: boolean }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: row.id });
+  // Touch: the browser keeps swipes (scrolling) and the long press is left to the drag (no link callout, no selection).
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners} className={cn("touch-none", isDragging && "opacity-30")}>
+    <div ref={setNodeRef} {...attributes} {...listeners} className={cn("touch-manipulation select-none [-webkit-touch-callout:none]", isDragging && "opacity-30")}>
       <CardView row={row} showStage={showStage} />
     </div>
   );

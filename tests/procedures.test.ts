@@ -25,7 +25,7 @@ import { PROCEDURE_TEMPLATES } from "@/lib/procedure-templates";
 import { createMove } from "@/server/services/moves";
 import { addProcedures, addProceduresFromTemplates, listProcedures, moveStep, reorderSteps, updateProcedure, updateStep } from "@/server/services/procedures";
 import { applyInboxToStep, inboxProcedureProposal, matchInboxWithAssistant, verifyStepMatch } from "@/server/services/procedure-inbox";
-import { createCapture, getInboxItem } from "@/server/services/inbox";
+import { convertedTarget, createCapture, getInboxItem, storedResult, submitAnalysis } from "@/server/services/inbox";
 import { getDocument } from "@/server/services/documents";
 import { quoteFound, siteOf, stepCandidates, suggestedEffect } from "@/lib/procedure-match";
 import { db as testDb } from "@/server/db";
@@ -416,6 +416,29 @@ describe("procedure steps, Today and the inbox (database)", () => {
     const inbox = await getInboxItem(item.id);
     expect(inbox).toMatchObject({ status: "CONVERTED", convertedType: "procedure_step", convertedId: p.steps[1].id });
     expect((await inboxProcedureProposal(item.id)).applied).toMatchObject({ stepId: p.steps[1].id, procedureTitle: "Obtenir le permis EIC", moveId });
+  });
+
+  it("takes the procedure step found by the capture analysis, checked against the open steps", async () => {
+    const p = await visa();
+    const last = p.steps[2];
+    const { item } = await createCapture({ text: "Bonjour, votre lettre d'introduction est disponible dans votre compte IRCC. Merci." }, USER, { analyze: false });
+    const base = { kind: "EMAIL", kindConfidence: "HIGH", title: "IRCC", summary: null, opportunity: null, fieldSources: [], communication: null, note: null, contacts: [], warnings: [] };
+    // An id that is not an open step is dropped; a quote not in the text loses its evidence.
+    let row = await submitAnalysis(item.id, { ...base, procedureStep: { stepId: "00000000-0000-4000-8000-000000000009", effect: "COMPLETES", confidence: "HIGH", evidence: null, documentLabel: null } }, USER);
+    expect(storedResult(row)?.procedureStep).toBeNull();
+    expect((await inboxProcedureProposal(item.id)).assistantChecked).toBe(true);
+    row = await submitAnalysis(item.id, { ...base, procedureStep: { stepId: last.id, effect: "COMPLETES", confidence: "HIGH", evidence: "votre lettre d'introduction est disponible", documentLabel: null } }, USER);
+    expect(storedResult(row)?.procedureStep).toMatchObject({ stepId: last.id, procedureId: visaId, evidence: "votre lettre d'introduction est disponible", confidence: "HIGH" });
+    const proposal = await inboxProcedureProposal(item.id);
+    expect(proposal.candidates[0]).toMatchObject({ stepId: last.id, by: "ASSISTANT", effect: "COMPLETES" });
+    expect(proposal.canAskAssistant).toBe(false);
+    // An analysis made before (no procedureStep at all) leaves the assistant to be asked.
+    const older = await submitAnalysis(item.id, base, USER);
+    expect(storedResult(older)?.procedureStep).toBeNull();
+    // Filed: the review links to the step.
+    await applyInboxToStep(item.id, { stepId: last.id, status: "DONE" }, USER);
+    expect(await convertedTarget(await getInboxItem(item.id))).toEqual({ type: "procedure_step", href: `/moves/${moveId}?tab=procedures&step=${last.id}` });
+    await updateStep(last.id, { status: "TODO" });
   });
 
   it("matches on words, acronyms and the official site without the assistant", () => {

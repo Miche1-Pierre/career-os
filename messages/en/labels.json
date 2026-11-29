@@ -188,9 +188,12 @@
     "UNKNOWN": "Unsorted",
     "JOB_POSTING": "Job posting",
     "PROGRAM": "Program / course",
+    "HOUSING": "Housing",
     "EMAIL": "Email",
     "MESSAGE": "Message",
     "NOTE": "Note",
+    "CONTACT": "Contact",
+    "ORGANIZATION": "Company or school",
     "OTHER": "Other"
   },
   "cvSection": {

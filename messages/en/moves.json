@@ -390,13 +390,14 @@
       "stepOf": "Step {position} of {total}: {title}",
       "allStepsDone": "All steps are done",
       "noSteps": "No steps yet",
-      "waitingSince": "waiting for {days, plural, =0 {less than a day} one {# day} other {# days}}",
+      "waitingSince": "waiting for {days, plural, one {# day} other {# days}}",
       "more": "More actions on the procedure",
       "markNotNeeded": "Not needed for me",
       "reopen": "Reopen the procedure",
       "status": "Procedure status",
       "progressAria": "{done} of {total} steps done",
-      "verified": "Procedure marked as checked"
+      "verified": "Procedure marked as checked",
+      "waitingToday": "waiting since today"
     },
     "state": {
       "TODO": "Not started",
@@ -416,7 +417,7 @@
       "expectedDays": "Usual processing time: {days, plural, one {# day} other {# days}}",
       "expectedWeeks": "Usual processing time: {weeks, plural, one {# week} other {# weeks}}",
       "answerBy": "reply expected around {date}",
-      "waitingFor": "Waiting for {days, plural, =0 {less than a day} one {# day} other {# days}}",
+      "waitingFor": "Waiting for {days, plural, one {# day} other {# days}}",
       "tooLong": "Longer than expected: you can chase the office.",
       "documents": "Documents to provide",
       "missing": "missing",
@@ -445,7 +446,8 @@
       "remove": "Delete the step",
       "removeTitle": "Delete this step?",
       "removed": "Step deleted",
-      "toggle": "Show or hide the details of the step {title}"
+      "toggle": "Show or hide the details of the step {title}",
+      "waitingToday": "Waiting since today"
     },
     "outcomeKind": {
       "EMAIL": "an e-mail",
@@ -522,46 +524,5 @@
     "revokeDescription": "It will stop working for everyone who has it.",
     "revoke": "Revoke",
     "revoked": "Link revoked"
-  },
-  "inboxStep": {
-    "question": "Is this for one of your procedures?",
-    "found": "This is probably about your procedure “{procedure}”",
-    "move": "Move: {move}",
-    "byAssistant": "found by the assistant",
-    "reason": {
-      "SAME_SITE": "same official site",
-      "KEYWORDS": "words in common: {words}",
-      "WAITING_STEP": "this step is waiting for a reply",
-      "CURRENT_STEP": "it's the current step"
-    },
-    "effect": {
-      "COMPLETES": "This message seems to complete the step.",
-      "WAITING": "This message confirms your request is being processed.",
-      "REQUEST": "This message asks you for something more: read it carefully before completing the step."
-    },
-    "yesChoose": "Yes, choose the step",
-    "step": "Step concerned",
-    "pick": "Choose the step",
-    "stepOption": "Step {position}: {title}",
-    "whatToDo": "What it changes for the step",
-    "validate": "Complete step {position}: {title}",
-    "markWaiting": "Note that it's being processed",
-    "keep": "Leave the step as it is",
-    "saveDocument": "Put this document in your documents and link it to the step",
-    "documentName": "Document name",
-    "addNote": "Keep a note of it on the step",
-    "noteEmail": "E-mail received on {date}: {subject}",
-    "noteFile": "Document received on {date}: {name}",
-    "noteOther": "Received on {date}: {title}",
-    "apply": "Apply",
-    "applied": "It's filed in your procedure",
-    "appliedNext": "Filed. Next step: {title}",
-    "appliedDone": "Filed. The procedure “{procedure}” is done",
-    "askAssistant": "Ask the assistant",
-    "asking": "The assistant is looking for the step…",
-    "assistantNone": "The assistant found no matching step.",
-    "done": "Filed in the procedure “{procedure}”, step “{step}”.",
-    "open": "View the procedure",
-    "noCandidate": "No step stands out. If this message is about a procedure, choose the step."
   }
 }
