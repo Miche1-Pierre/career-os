@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Link2, Mail, MessageSquarePlus, Pencil, Phone, Trash2 } from "lucide-react";
@@ -16,7 +17,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
 import { deleteContactAction } from "@/app/actions/network";
 import { logEventAction } from "@/app/actions/opportunities";
-import { EVENT_TYPE_LABEL, RELATIONSHIP_LABEL, type EventType } from "@/lib/constants";
+import type { EventType } from "@/lib/constants";
 import { formatInstant, formatISODate } from "@/lib/dates";
 import { initials } from "@/lib/text";
 import type { getContact } from "@/server/services/contacts";
@@ -27,6 +28,9 @@ type ContactDetail = Awaited<ReturnType<typeof getContact>>;
 export function ContactDetailView({ data }: { data: ContactDetail }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const t = useTranslations("network.contactDetail");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const { timezone, dateLocale } = useAppData();
   const c = data.contact;
@@ -50,7 +54,7 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
           body: body || null,
         }),
       {
-        success: "Interaction enregistrée",
+        success: t("logged"),
         onSuccess: () => {
           setTitle("");
           setBody("");
@@ -61,7 +65,7 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
   return (
     <PageContainer className="max-w-5xl space-y-5">
       <Link href="/contacts" className="text-xs text-muted-foreground hover:text-foreground">
-        ← Contacts
+        {t("back")}
       </Link>
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex min-w-0 items-start gap-3">
@@ -71,7 +75,7 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
               {c.fullName}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {[c.role, c.relationship ? RELATIONSHIP_LABEL[c.relationship] : null].filter(Boolean).join(" · ")}
+              {[c.role, c.relationship ? tl(`relationship.${c.relationship}`) : null].filter(Boolean).join(" · ")}
               {c.organization && (
                 <>
                   {" "}
@@ -110,15 +114,15 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
         </div>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil /> Modifier
+            <Pencil /> {tc("edit")}
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Supprimer"
+            aria-label={tc("delete")}
             onClick={async () => {
-              if (await confirm({ title: `Mettre ${c.fullName} à la corbeille ?`, destructive: true, confirmLabel: "Mettre à la corbeille" }))
-                run(() => deleteContactAction(c.id), { success: "Mis à la corbeille", onSuccess: () => router.push("/contacts") });
+              if (await confirm({ title: t("trashTitle", { name: c.fullName }), destructive: true, confirmLabel: t("trashConfirm") }))
+                run(() => deleteContactAction(c.id), { success: t("trashed"), onSuccess: () => router.push("/contacts") });
             }}
           >
             <Trash2 />
@@ -130,7 +134,7 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
         <div className="space-y-4">
           <div className="space-y-2 surface p-3">
             <p className="flex items-center gap-2 text-sm font-medium">
-              <MessageSquarePlus className="size-4" /> Noter une interaction
+              <MessageSquarePlus className="size-4" /> {t("logTitle")}
             </p>
             <div className="grid gap-2 sm:grid-cols-3">
               <Select value={type} onValueChange={(v) => setType(v as EventType)}>
@@ -138,9 +142,9 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(["EMAIL", "MESSAGE", "CALL", "MEETING", "NOTE"] as EventType[]).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {EVENT_TYPE_LABEL[t]}
+                  {(["EMAIL", "MESSAGE", "CALL", "MEETING", "NOTE"] as EventType[]).map((eventType) => (
+                    <SelectItem key={eventType} value={eventType}>
+                      {tl(`eventType.${eventType}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -150,8 +154,8 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="OUTBOUND">Je l’ai contacté</SelectItem>
-                  <SelectItem value="INBOUND">Il m’a contacté</SelectItem>
+                  <SelectItem value="OUTBOUND">{t("outbound")}</SelectItem>
+                  <SelectItem value="INBOUND">{t("inbound")}</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={opportunityId} onValueChange={setOpportunityId}>
@@ -159,7 +163,7 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Aucune candidature</SelectItem>
+                  <SelectItem value="none">{t("noApplication")}</SelectItem>
                   {data.opportunities.map(({ opportunity: o }) => (
                     <SelectItem key={o.id} value={o.id}>
                       {o.title}
@@ -168,21 +172,21 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
                 </SelectContent>
               </Select>
             </div>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Résumé" aria-label="Résumé" />
-            <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder="Détails, message collé…" aria-label="Détails" />
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("summary")} aria-label={t("summary")} />
+            <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder={t("detailsPlaceholder")} aria-label={t("details")} />
             <div className="flex justify-end">
               <Button size="sm" onClick={log} disabled={pending || (!title.trim() && !body.trim())}>
-                Enregistrer
+                {tc("save")}
               </Button>
             </div>
           </div>
           <ol className="space-y-2">
-            {data.events.length === 0 && <li className="text-sm text-muted-foreground">Aucune interaction notée pour l’instant.</li>}
+            {data.events.length === 0 && <li className="text-sm text-muted-foreground">{t("emptyEvents")}</li>}
             {data.events.map(({ event, opportunityTitle }) => (
               <li key={event.id} className="rounded-xl border border-separator bg-background px-3 py-2">
                 <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium">{event.title}</span>
-                  {event.direction && <span className="text-xs text-muted-foreground">{event.direction === "INBOUND" ? "reçu" : "envoyé"}</span>}
+                  {event.direction && <span className="text-xs text-muted-foreground">{event.direction === "INBOUND" ? t("received") : t("sent")}</span>}
                   {opportunityTitle && <span className="text-xs text-muted-foreground">· {opportunityTitle}</span>}
                   <span className="ml-auto text-xs text-muted-foreground tabular-nums">{formatInstant(event.occurredAt, { timeZone: timezone, locale: dateLocale })}</span>
                 </div>
@@ -193,9 +197,9 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
         </div>
         <aside className="space-y-4">
           <div className="surface p-4">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Candidatures</p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t("applications")}</p>
             {data.opportunities.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Liée à aucune candidature.</p>
+              <p className="text-sm text-muted-foreground">{t("noLinked")}</p>
             ) : (
               <ul className="space-y-2">
                 {data.opportunities.map(({ opportunity: o, stage, role, organizationName }) => (
@@ -217,11 +221,11 @@ export function ContactDetailView({ data }: { data: ContactDetail }) {
           </div>
           {c.notes && (
             <div className="surface p-4">
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Notes</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">{t("notes")}</p>
               <Markdown>{c.notes}</Markdown>
             </div>
           )}
-          {c.lastContactAt && <p className="text-xs text-muted-foreground">Dernier contact : {formatISODate(c.lastContactAt, "long", dateLocale)}</p>}
+          {c.lastContactAt && <p className="text-xs text-muted-foreground">{t("lastContact", { date: formatISODate(c.lastContactAt, "long", dateLocale) })}</p>}
         </aside>
       </div>
       {editing && (

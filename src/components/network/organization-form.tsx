@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ export interface OrganizationFormValue {
 
 export function OrganizationDialog({ open, onOpenChange, initial }: { open: boolean; onOpenChange: (o: boolean) => void; initial: OrganizationFormValue }) {
   const router = useRouter();
+  const t = useTranslations("network.orgForm");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [v, setV] = useState(initial);
   const institution = v.kind === "INSTITUTION";
@@ -46,7 +49,7 @@ export function OrganizationDialog({ open, onOpenChange, initial }: { open: bool
       tags: v.tags ?? [],
     };
     run(() => (v.id ? updateOrganizationAction(v.id, payload) : createOrganizationAction(payload)), {
-      success: v.id ? "Modifications enregistrées" : institution ? "Établissement créé" : "Entreprise créée",
+      success: v.id ? t("saved") : institution ? t("createdInstitution") : t("createdCompany"),
       onSuccess: (d) => {
         onOpenChange(false);
         if (!v.id) router.push(`/${institution ? "institutions" : "companies"}/${d.id}`);
@@ -57,44 +60,44 @@ export function OrganizationDialog({ open, onOpenChange, initial }: { open: bool
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{v.id ? (institution ? "Modifier l’établissement" : "Modifier l’entreprise") : institution ? "Nouvel établissement" : "Nouvelle entreprise"}</DialogTitle>
-          <DialogDescription>{institution ? "Université, école, laboratoire ou organisme de formation." : "Employeur, startup, cabinet de recrutement…"}</DialogDescription>
+          <DialogTitle>{v.id ? (institution ? t("editInstitution") : t("editCompany")) : institution ? t("newInstitution") : t("newCompany")}</DialogTitle>
+          <DialogDescription>{institution ? t("institutionDescription") : t("companyDescription")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Nom" className="sm:col-span-2" required>
+          <FormField label={t("name")} className="sm:col-span-2" required>
             <Input value={v.name} onChange={(e) => set("name", e.target.value)} autoFocus />
           </FormField>
-          <FormField label="Site web" hint="Sert aussi à afficher le logo (seul le domaine est utilisé).">
+          <FormField label={t("website")} hint={t("websiteHint")}>
             <Input value={v.website ?? ""} onChange={(e) => set("website", e.target.value)} placeholder="https://…" />
           </FormField>
-          <FormField label="LinkedIn">
+          <FormField label={t("linkedin")}>
             <Input value={v.linkedinUrl ?? ""} onChange={(e) => set("linkedinUrl", e.target.value)} placeholder="https://www.linkedin.com/company/…" />
           </FormField>
-          <FormField label={institution ? "Type / domaine" : "Secteur"}>
-            <Input value={v.industry ?? ""} onChange={(e) => set("industry", e.target.value)} placeholder={institution ? "Université, grande école…" : "HealthTech, SaaS…"} />
+          <FormField label={institution ? t("institutionType") : t("industry")}>
+            <Input value={v.industry ?? ""} onChange={(e) => set("industry", e.target.value)} placeholder={institution ? t("institutionTypePlaceholder") : t("industryPlaceholder")} />
           </FormField>
-          <FormField label="Taille">
-            <Input value={v.size ?? ""} onChange={(e) => set("size", e.target.value)} placeholder={institution ? "Nombre d’étudiants…" : "Startup, 50–200, grand groupe…"} />
+          <FormField label={t("size")}>
+            <Input value={v.size ?? ""} onChange={(e) => set("size", e.target.value)} placeholder={institution ? t("institutionSizePlaceholder") : t("companySizePlaceholder")} />
           </FormField>
-          <FormField label="Ville">
+          <FormField label={t("city")}>
             <Input value={v.city ?? ""} onChange={(e) => set("city", e.target.value)} />
           </FormField>
-          <FormField label="Pays">
+          <FormField label={t("country")}>
             <Input value={v.country ?? ""} onChange={(e) => set("country", e.target.value)} />
           </FormField>
-          <FormField label="Description" className="sm:col-span-2">
+          <FormField label={t("description")} className="sm:col-span-2">
             <Textarea value={v.description ?? ""} onChange={(e) => set("description", e.target.value)} rows={3} />
           </FormField>
-          <FormField label="Tags" className="sm:col-span-2">
-            <TagInput value={v.tags ?? []} onChange={(t) => set("tags", t)} />
+          <FormField label={t("tags")} className="sm:col-span-2">
+            <TagInput value={v.tags ?? []} onChange={(tags) => set("tags", tags)} />
           </FormField>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Annuler
+            {tc("cancel")}
           </Button>
           <Button onClick={save} disabled={!v.name.trim() || pending}>
-            Enregistrer
+            {tc("save")}
           </Button>
         </DialogFooter>
       </DialogContent>
