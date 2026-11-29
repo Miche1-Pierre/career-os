@@ -247,6 +247,173 @@
         "MISSING_KEY": "clé manquante pour Adzuna (gratuite sur developer.adzuna.com)",
         "UNKNOWN": "source inconnue"
       }
+    },
+    "documents": {
+      "documentInUse": "Ce document a servi pour {count, plural, one {# candidature} other {# candidatures}} : il est gardé pour l’historique.",
+      "versionInUse": "Cette version a servi pour {count, plural, one {# candidature} other {# candidatures}} : elle est gardée pour l’historique.",
+      "notInLibrary": "Fichier introuvable dans ton dossier de documents : {path}",
+      "identical": "Ce fichier est identique à la v{version}. Modifie-le avant d’en faire une nouvelle version.",
+      "versionFromPath": "v{version} — {path}",
+      "versionExternal": "v{version} — fichier hors du dossier",
+      "versionUploaded": "v{version} — ajout de {name}",
+      "originalPath": "Emplacement d’origine : {path}",
+      "systemFile": "Fichier système de l’ordinateur, ignoré.",
+      "notSavedCorrectly": "Le fichier n’a pas pu être enregistré correctement. Réessaie.",
+      "notAdded": "Ce fichier n’a pas pu être ajouté.",
+      "notSaved": "Le fichier n’a pas pu être enregistré. Réessaie.",
+      "externalUnreadable": "Cette version est un fichier hors de ton dossier de documents : Career OS ne peut pas l’ouvrir.",
+      "fileMissing": "Fichier introuvable."
+    },
+    "inbox": {
+      "assistantUnavailable": "L’assistant n’est pas disponible.",
+      "chooseMove": "Choisis l’installation où ranger ce logement.",
+      "noContact": "Aucun contact à enregistrer.",
+      "loginWall": "Cette page semble demander une connexion. Colle plutôt le texte de l’offre pour un import fiable.",
+      "pdfScan": "Très peu de texte trouvé : le PDF est peut-être un scan (une image).",
+      "noTextOnPage": "Aucun texte lisible sur cette page. Copie son texte et colle-le à la place.",
+      "nothingToImport": "Rien à importer : colle un texte, un lien ou ajoute un fichier.",
+      "unsupportedFile": "Ce type de fichier ({type}) n’est pas pris en charge. Choisis un PDF, un DOCX, un texte, une page web ou un e-mail.",
+      "fetch": {
+        "INVALID_URL": "Ce lien n’est pas valide : il doit commencer par https://.",
+        "BLOCKED": "Career OS ne lit que les pages publiées sur internet.",
+        "UNRESOLVED": "Ce site est introuvable. Vérifie l’adresse.",
+        "UNREACHABLE": "La page n’a pas pu être lue. Copie son texte et colle-le à la place.",
+        "TIMEOUT": "Le site a mis trop de temps à répondre.",
+        "HTTP": "Le site a répondu par une erreur ({status}).",
+        "REFUSED": "Le site refuse l’accès ({status}) : il demande sans doute une connexion. Copie le texte de la page et colle-le à la place.",
+        "TYPE": "Ce type de page ne peut pas être importé. Copie son texte et colle-le à la place.",
+        "TOO_LARGE": "Page trop lourde pour être importée.",
+        "REDIRECTS": "Le site renvoie vers trop de pages à la suite."
+      }
+    },
+    "procedures": {
+      "added": "{count, plural, one {# démarche ajoutée} other {# démarches ajoutées}}",
+      "updated": "Démarche : {title}",
+      "removed": "Démarche retirée : {title}",
+      "filedFromInbox": "Démarche : {title} (depuis l’import)",
+      "fileGone": "Le fichier importé n’est plus disponible : ajoute-le depuis la démarche."
+    },
+    "shares": {
+      "tooMany": "{max} liens actifs au maximum : révoque un ancien lien.",
+      "created": "Lien de partage créé",
+      "createdNamed": "Lien de partage créé ({label})",
+      "revoked": "Lien de partage révoqué",
+      "revokedNamed": "Lien de partage révoqué ({label})"
+    },
+    "trustedSources": {
+      "migratedNote": "Repris de ton ancienne liste de sources.",
+      "invalidUrl": "Cette adresse ne ressemble pas à un site web. Exemple : francetravail.fr",
+      "assistantRemoved": "L’utilisateur a retiré cette source de sa liste : ne la propose plus.",
+      "assistantTooMany": "Il y a déjà {count} sources fiables pour ce pays. Propose plutôt à l’utilisateur d’en remplacer une.",
+      "assistantDailyLimit": "Plusieurs sources ont déjà été ajoutées aujourd'hui : laisse l’utilisateur les relire avant d’en proposer d’autres.",
+      "tooMany": "Tu as déjà {count} sources pour ce pays. Retire celles qui te servent le moins avant d’en ajouter.",
+      "duplicate": "Ce site est déjà dans ta liste pour ce pays.",
+      "countryFull": "Ce pays a déjà beaucoup de sources. Retires-en une d’abord.",
+      "reordered": "Ordre des sources ({country})"
+    },
+    "dataTransfer": {
+      "notABackup": "Ce fichier n'est pas une sauvegarde de Career OS.",
+      "newerVersion": "Cette sauvegarde vient d'une version plus récente de Career OS : mets d'abord l'application à jour.",
+      "readmeTitle": "Export {app} du {date}",
+      "readmeData": "career-os-export.json : toutes tes données (version {version}), à réimporter depuis Paramètres → Données.",
+      "readmeCsv": "csv/ : des tableaux à ouvrir avec Excel ou LibreOffice.",
+      "readmeSnapshots": "snapshots/ : une copie exacte de chaque version de tes documents."
+    },
+    "profileImport": {
+      "unsupported": "Format non pris en charge : choisis un fichier PDF ou DOCX.",
+      "invalidPdf": "Ce fichier n’est pas un PDF valide.",
+      "invalidDocx": "Ce fichier n’est pas un DOCX valide.",
+      "unreadable": "Impossible de lire ce fichier. Exporte ton CV en PDF (texte) ou en DOCX puis réessaie.",
+      "empty": "Le fichier est vide.",
+      "tooLarge": "Fichier trop volumineux ({max} Mo maximum).",
+      "needsAssistant": "Pour lire ton CV, il faut un assistant connecté.",
+      "connectAssistant": "Connecte-en un dans Paramètres → Assistant IA.",
+      "noText": "Aucun texte exploitable dans ce fichier (CV scanné ou image ?). Exporte-le en PDF texte ou en DOCX.",
+      "noResult": "L’IA n’a renvoyé aucun résultat exploitable. Réessaie.",
+      "truncated": "CV très long : seul le début a été analysé."
+    },
+    "stages": {
+      "exists": "Le statut {key} existe déjà.",
+      "defaultNotArchivable": "Le statut par défaut ne peut pas être masqué.",
+      "defaultNotDeletable": "Le statut par défaut ne peut pas être supprimé.",
+      "inUse": "{count, plural, one {# candidature utilise} other {# candidatures utilisent}} « {label} » : déplace-les d’abord, ou masque ce statut."
+    },
+    "tags": {
+      "nameRequired": "Donne un nom à ce tag.",
+      "notFound": "Ce tag n’existe plus."
+    },
+    "search": {
+      "company": "Entreprise",
+      "institution": "Établissement",
+      "move": "Installation",
+      "listing": "Logement"
+    },
+    "contacts": {
+      "unknown": "Contact sans nom"
+    }
+  },
+  "errors": {
+    "notFound": "Cet élément n’existe plus (il a peut-être été supprimé). Recharge la page.",
+    "fileNotSaved": "Le fichier n'a pas pu être enregistré correctement. Réessaie.",
+    "fileTypeNotAllowed": "Les fichiers {ext} ne peuvent pas être ajoutés.",
+    "fileWithoutExtension": "Ce fichier n’a pas d’extension : il ne peut pas être ajouté.",
+    "fileTooLarge": "Fichier trop volumineux ({max} Mo maximum).",
+    "folderOnlyLocal": "Le dossier ne peut s'ouvrir que sur l'ordinateur où Career OS est installé.",
+    "folderOpenFailed": "Impossible d'ouvrir le dossier sur cet ordinateur.",
+    "chooseCalendarFile": "Choisis un fichier d’agenda.",
+    "calendarTooLarge": "Cet agenda est trop gros pour être affiché ici.",
+    "chooseFile": "Choisis un fichier.",
+    "chooseFileOrPath": "Choisis un fichier ou indique son emplacement.",
+    "choosePdfOrDocx": "Choisis un fichier PDF ou DOCX.",
+    "invalidAccessToken": "Jeton d’accès invalide"
+  },
+  "seed": {
+    "stages": {
+      "DISCOVERED": "Repéré",
+      "RESEARCHING": "Exploration",
+      "ELIGIBILITY_CHECK": "Vérification d’éligibilité",
+      "TO_APPLY": "À postuler",
+      "PREPARING": "En préparation",
+      "APPLIED": "Postulé",
+      "FOLLOW_UP": "Relancé",
+      "APPLICATION_SUBMITTED": "Dossier déposé",
+      "WAITING": "En attente",
+      "HR_INTERVIEW": "Entretien RH",
+      "TECHNICAL_INTERVIEW": "Entretien technique",
+      "MANAGER_INTERVIEW": "Entretien manager",
+      "FINAL_INTERVIEW": "Entretien final",
+      "INTERVIEW": "Entretien",
+      "WAITLIST": "Liste d’attente",
+      "OFFER": "Offre",
+      "ADMITTED": "Admis",
+      "ACCEPTED": "Accepté",
+      "REJECTED": "Refusé",
+      "WITHDRAWN": "Retiré",
+      "DECLINED": "Décliné",
+      "GHOSTED": "Sans réponse",
+      "CLOSED": "Clôturé"
+    },
+    "tags": {
+      "healthTech": "HealthTech",
+      "ai": "IA",
+      "product": "Produit",
+      "fullStack": "Full-stack",
+      "international": "International",
+      "france": "France",
+      "asia": "Asie",
+      "remote": "Télétravail",
+      "startup": "Startup",
+      "largeCompany": "Grand groupe",
+      "bioinformatics": "Bio-informatique",
+      "master": "Master",
+      "priority": "Prioritaire",
+      "software": "Logiciel"
+    },
+    "views": {
+      "international": "International",
+      "healthTech": "HealthTech",
+      "software": "Logiciel",
+      "bioinformatics": "Bio-informatique"
     }
   }
 }

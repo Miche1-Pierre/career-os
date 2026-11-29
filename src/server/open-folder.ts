@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { AppError } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { storageConfig } from "@/server/storage";
 
 export interface OpenCommand {
@@ -59,15 +60,16 @@ export function canOpenLibraryFolder(hostHeader: string | null | undefined, opti
 
 /** Opens the documents library in the file explorer (creating it first when missing). */
 export async function openLibraryFolder(hostHeader: string | null | undefined): Promise<void> {
-  if (!canOpenLibraryFolder(hostHeader)) throw new AppError("FORBIDDEN", "Le dossier ne peut s'ouvrir que sur l'ordinateur où Career OS est installé.");
+  const t = await serverT("server.errors");
+  if (!canOpenLibraryFolder(hostHeader)) throw new AppError("FORBIDDEN", t("folderOnlyLocal"));
   const folder = storageConfig.documentsRoot;
   await fs.mkdir(folder, { recursive: true });
   const cmd = openFolderCommand(process.platform, folder);
-  if (!cmd) throw new AppError("UNAVAILABLE", "Impossible d'ouvrir le dossier sur cet ordinateur.");
+  if (!cmd) throw new AppError("UNAVAILABLE", t("folderOpenFailed"));
   await new Promise<void>((resolve, reject) => {
     const child = spawn(cmd.command, cmd.args, { detached: true, stdio: "ignore", windowsHide: false });
     // Explorer exits with 1 even when it opened the window: only a failure to start counts.
-    child.once("error", () => reject(new AppError("UNAVAILABLE", "Impossible d'ouvrir le dossier sur cet ordinateur.")));
+    child.once("error", () => reject(new AppError("UNAVAILABLE", t("folderOpenFailed"))));
     child.once("spawn", () => {
       child.unref();
       resolve();

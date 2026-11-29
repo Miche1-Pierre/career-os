@@ -9,6 +9,7 @@ import { AppError } from "@/server/context";
 import { aiStatus, currentProvider } from "@/server/ai";
 import { toStructuredOutputSchema } from "@/server/ai/json-schema";
 import { extractDocx, extractPdf } from "@/server/capture/files";
+import { serverT } from "@/server/i18n";
 import { getSettings } from "./settings";
 import { profileSchema } from "@/lib/schemas";
 import { stripAccents, uniqueStrings } from "@/lib/text";
@@ -67,6 +68,7 @@ const LIST_LIMITS: Record<ProfileListField, number> = { skills: 300, languages: 
 const TEXT_LIMITS: Record<ProfileTextField, number> = { fullName: 200, email: 320, phone: 50, location: 200, headline: 300, summary: 10_000 };
 
 export function cvSystemPrompt() {
+  // i18n-ignore: instructions to the model (it answers in the user's language).
   return `You are the CV parser of Career OS, a personal job-search tracker. You receive the raw text extracted from the user's OWN CV (resume) and return ONLY data that follows the provided JSON schema, to pre-fill the user's profile. The user reviews every field before anything is saved.
 
 ABSOLUTE RULES
@@ -144,30 +146,29 @@ export async function extractCvText(buffer: Buffer, fileName: string, mimeType?:
   const ext = path.extname(fileName).toLowerCase();
   const isPdf = ext === ".pdf" || mimeType === "application/pdf";
   const isDocx = ext === ".docx" || mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  if (!isPdf && !isDocx) throw new AppError("VALIDATION", "Format non pris en charge : choisissez un fichier PDF ou DOCX.");
-  if (isPdf && buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw new AppError("VALIDATION", "Ce fichier n’est pas un PDF valide.");
-  if (isDocx && !(buffer[0] === 0x50 && buffer[1] === 0x4b)) throw new AppError("VALIDATION", "Ce fichier n’est pas un DOCX valide.");
+  const t = await serverT("server.services.profileImport");
+  if (!isPdf && !isDocx) throw new AppError("VALIDATION", t("unsupported"));
+  if (isPdf && buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw new AppError("VALIDATION", t("invalidPdf"));
+  if (isDocx && !(buffer[0] === 0x50 && buffer[1] === 0x4b)) throw new AppError("VALIDATION", t("invalidDocx"));
   try {
     return isPdf ? await extractPdf(buffer) : await extractDocx(buffer);
   } catch {
-    throw new AppError("VALIDATION", "Impossible de lire ce fichier. Exportez votre CV en PDF (texte) ou en DOCX puis réessayez.");
+    throw new AppError("VALIDATION", t("unreadable"));
   }
 }
 
 export async function importProfileFromCv(buffer: Buffer, fileName: string, mimeType?: string | null): Promise<CvProposal> {
-  if (!buffer.byteLength) throw new AppError("VALIDATION", "Le fichier est vide.");
-  if (buffer.byteLength > CV_MAX_BYTES) throw new AppError("VALIDATION", "Fichier trop volumineux (4 Mo maximum).");
+  const t = await serverT("server.services.profileImport");
+  if (!buffer.byteLength) throw new AppError("VALIDATION", t("empty"));
+  if (buffer.byteLength > CV_MAX_BYTES) throw new AppError("VALIDATION", t("tooLarge", { max: Math.round(CV_MAX_BYTES / (1024 * 1024)) }));
   const status = await aiStatus();
   if (!status.available) {
-    throw new AppError(
-      "UNAVAILABLE",
-      `Pour lire ton CV, il faut un assistant connecté. ${status.detail} ${status.setup ?? "Connecte-en un dans Paramètres → Assistant IA."}`,
-    );
+    throw new AppError("UNAVAILABLE", [t("needsAssistant"), status.detail, status.setup ?? t("connectAssistant")].filter(Boolean).join(" "));
   }
   const extraction = await extractCvText(buffer, fileName, mimeType);
   const text = extraction.text.trim();
   if (text.length < 50) {
-    throw new AppError("VALIDATION", "Aucun texte exploitable dans ce fichier (CV scanné ou image ?). Exportez-le en PDF texte ou en DOCX.");
+    throw new AppError("VALIDATION", t("noText"));
   }
   const truncated = text.length > MAX_CV_CHARS;
   const content = text.slice(0, MAX_CV_CHARS);
@@ -186,13 +187,13 @@ export async function importProfileFromCv(buffer: Buffer, fileName: string, mime
     effort: null,
     timeoutMs: 180_000,
   });
-  if (result.value == null) throw new AppError("UNAVAILABLE", "L’IA n’a renvoyé aucun résultat exploitable. Réessayez.");
+  if (result.value == null) throw new AppError("UNAVAILABLE", t("noResult"));
   const raw = lenientSchema.parse(result.value) as CvProfileExtraction;
   const { proposed, unverified } = buildCvProposal(raw, text);
   return {
     proposed,
     unverified,
-    warnings: truncated ? ["CV très long : seul le début a été analysé."] : [],
+    warnings: truncated ? [t("truncated")] : [],
     meta: {
       provider: provider.name,
       model: result.model ?? model,

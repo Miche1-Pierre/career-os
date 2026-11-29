@@ -34,6 +34,7 @@ import {
   uploadPath,
   versionDisplayPath,
 } from "@/server/storage";
+import { serverT } from "@/server/i18n";
 import { diffFields, logAudit } from "./audit";
 import { canonicalizeTags } from "./tags";
 import { addEvent } from "./timeline";
@@ -232,7 +233,7 @@ export async function hardDeleteDocument(id: string, ctx: Ctx) {
     .from(opportunityDocuments)
     .innerJoin(documentVersions, eq(documentVersions.id, opportunityDocuments.documentVersionId))
     .where(eq(documentVersions.documentId, id));
-  if (count > 0) throw new AppError("CONFLICT", `This document was used in ${count} application(s); it is kept to preserve history.`);
+  if (count > 0) throw new AppError("CONFLICT", (await serverT("server.services.documents"))("documentInUse", { count }));
   await db.delete(documents).where(eq(documents.id, id));
   await logAudit(db, { entityType: "document", entityId: id, action: "PURGE" }, ctx);
 }
@@ -267,7 +268,8 @@ export async function addVersionFromPath(
   if (!relative) return addExternalVersion(documentId, input, ctx, options);
   const abs = resolveLibraryPath(relative);
   const st = await statSafe(abs);
-  if (!st) throw new AppError("NOT_FOUND", `File not found in the documents library: ${relative}`);
+  const t = await serverT("server.services.documents");
+  if (!st) throw new AppError("NOT_FOUND", t("notInLibrary", { path: relative }));
   const checksum = await sha256File(abs);
   const [latest] = await db
     .select()
@@ -276,7 +278,7 @@ export async function addVersionFromPath(
     .orderBy(desc(documentVersions.version))
     .limit(1);
   if (latest?.checksum === checksum && latest.relativePath === relative) {
-    throw new AppError("CONFLICT", `This file is identical to v${latest.version}. Modify it before creating a new version.`);
+    throw new AppError("CONFLICT", t("identical", { version: latest.version }));
   }
   const snapshotKey = await snapshotFile(abs, checksum);
   const [row] = await db
@@ -299,7 +301,7 @@ export async function addVersionFromPath(
     })
     .returning();
   await db.update(documents).set({ updatedAt: new Date() }).where(eq(documents.id, documentId));
-  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: `v${row.version} — ${relative}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: t("versionFromPath", { version: row.version, path: relative }) }, ctx);
   return row;
 }
 
@@ -321,7 +323,7 @@ export async function addExternalVersion(documentId: string, input: { path: stri
       isDemo: options.isDemo ?? false,
     })
     .returning();
-  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: `v${row.version} — external path` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: (await serverT("server.services.documents"))("versionExternal", { version: row.version }) }, ctx);
   return row;
 }
 
@@ -331,6 +333,7 @@ export async function addVersionFromUpload(
   ctx: Ctx,
 ) {
   const doc = await assertDocument(documentId);
+  const t = await serverT("server.services.documents");
   const saved = await saveUpload(input.buffer, input.fileName, DOCUMENT_KIND_META[doc.kind].folder);
   const { key, checksum } = await snapshotBuffer(input.buffer, input.fileName);
   const st = await statSafe(saved.absolutePath);
@@ -340,7 +343,7 @@ export async function addVersionFromUpload(
       documentId,
       version: await nextVersionNumber(documentId),
       label: input.label ?? null,
-      notes: input.notes ?? (input.originalPath ? `Original path: ${input.originalPath}` : null),
+      notes: input.notes ?? (input.originalPath ? t("originalPath", { path: input.originalPath }) : null),
       storage: saved.storage,
       relativePath: saved.relativePath,
       displayPath: saved.storage === "LIBRARY" ? displayPathFor(saved.relativePath) : (input.originalPath ?? saved.relativePath),
@@ -353,7 +356,7 @@ export async function addVersionFromUpload(
     })
     .returning();
   await db.update(documents).set({ updatedAt: new Date() }).where(eq(documents.id, documentId));
-  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: `v${row.version} — upload ${row.fileName}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: documentId, action: "NEW_VERSION", summary: t("versionUploaded", { version: row.version, name: row.fileName ?? "" }) }, ctx);
   return row;
 }
 
@@ -369,7 +372,7 @@ export async function deleteVersion(id: string, ctx: Ctx) {
     .select({ count: sql<number>`count(*)::int` })
     .from(opportunityDocuments)
     .where(eq(opportunityDocuments.documentVersionId, id));
-  if (count > 0) throw new AppError("CONFLICT", `This version was used in ${count} application(s) and is kept to preserve history.`);
+  if (count > 0) throw new AppError("CONFLICT", (await serverT("server.services.documents"))("versionInUse", { count }));
   const [row] = await db.delete(documentVersions).where(eq(documentVersions.id, id)).returning();
   if (!row) throw notFound("Version");
   await logAudit(db, { entityType: "document", entityId: row.documentId, action: "DELETE_VERSION", summary: `v${row.version}` }, ctx);
@@ -544,7 +547,8 @@ async function existingDocumentFor(checksum: string, relativePath?: string) {
 
 async function importOne(input: { buffer: Buffer; fileName: string; relativePath?: string | null }, ctx: Ctx): Promise<ImportFileResult> {
   const fileName = (input.fileName.replace(/\\/g, "/").split("/").pop() ?? "").trim();
-  if (isSystemFile(fileName)) return { status: "unsupported", reason: "Fichier système de l'ordinateur, ignoré." };
+  const t = await serverT("server.services.documents");
+  if (isSystemFile(fileName)) return { status: "unsupported", reason: t("systemFile") };
   const reason = unsupportedReason({ name: fileName, size: input.buffer.byteLength }, storageConfig.maxUploadBytes);
   if (reason) return { status: "unsupported", reason };
 
@@ -576,13 +580,13 @@ async function importOne(input: { buffer: Buffer; fileName: string; relativePath
     const [version] = await db.select().from(documentVersions).where(eq(documentVersions.documentId, doc.id)).limit(1);
     if (!version || version.checksum !== checksum || version.sizeBytes !== input.buffer.byteLength) {
       await db.delete(documents).where(eq(documents.id, doc.id));
-      return { status: "failed", reason: "Le fichier n'a pas pu être enregistré correctement. Réessaie." };
+      return { status: "failed", reason: t("notSavedCorrectly") };
     }
     return { status: "added", documentId: doc.id, name, kind };
   } catch (error) {
-    if (error instanceof AppError && error.code === "VALIDATION") return { status: "unsupported", reason: "Ce fichier n'a pas pu être ajouté." };
+    if (error instanceof AppError && error.code === "VALIDATION") return { status: "unsupported", reason: t("notAdded") };
     console.error("[documents] import failed:", error instanceof Error ? error.message : error);
-    return { status: "failed", reason: error instanceof AppError && error.code === "UNAVAILABLE" ? error.message : "Le fichier n'a pas pu être enregistré. Réessaie." };
+    return { status: "failed", reason: error instanceof AppError && error.code === "UNAVAILABLE" ? error.message : t("notSaved") };
   }
 }
 
@@ -651,5 +655,6 @@ export async function resolveVersionFile(versionId: string, source: "snapshot" |
     const st = await statSafe(candidate);
     if (st) return { path: candidate, fileName, size: st.size, version };
   }
-  throw new AppError("NOT_FOUND", version.storage === "EXTERNAL" ? "This version is an external path that Career OS cannot read." : "File not found");
+  const t = await serverT("server.services.documents");
+  throw new AppError("NOT_FOUND", version.storage === "EXTERNAL" ? t("externalUnreadable") : t("fileMissing"));
 }

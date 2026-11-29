@@ -43,6 +43,7 @@ import { ICS_FILE_NAME } from "@/lib/ics";
 import { aiStatus } from "@/server/ai";
 import { getClaudeUsage } from "@/server/ai/usage";
 import { storageConfig } from "@/server/storage";
+import { serverT } from "@/server/i18n";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-schema";
 
 interface RouteContext {
@@ -82,7 +83,7 @@ async function fileFromForm(form: FormData, field = "file") {
   const file = form.get(field);
   if (!file || typeof file === "string") return null;
   const f = file as File;
-  if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", `File too large (max ${process.env.MAX_UPLOAD_MB ?? 25} MB)`);
+  if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
   return { buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name, mimeType: f.type || null };
 }
 
@@ -125,9 +126,10 @@ route(
     if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
       const data = await form();
       const file = data.get("file");
-      if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisis un fichier d’agenda.");
+      const t = await serverT("server.errors");
+      if (!file || typeof file === "string") throw new AppError("VALIDATION", t("chooseCalendarFile"));
       const f = file as File;
-      if (f.size > 5 * 1024 * 1024) throw new AppError("VALIDATION", "Cet agenda est trop gros pour être affiché ici.");
+      if (f.size > 5 * 1024 * 1024) throw new AppError("VALIDATION", t("calendarTooLarge"));
       return calendars.addCalendarFromFile({ content: await f.text(), fileName: f.name, name: (data.get("name") as string) || null, color: (data.get("color") as string) || null }, ctx);
     }
     return calendars.addCalendarFromUrl(await json(), ctx);
@@ -482,6 +484,7 @@ export async function dispatch(req: Request, segments: string[]): Promise<Respon
     if (error instanceof AppError) return Response.json({ error: { code: error.code, message: error.message, details: error.details } }, { status: error.status });
     if (error instanceof z.ZodError) return Response.json({ error: { code: "VALIDATION", message: errorMessage(error), details: error.issues } }, { status: 400 });
     console.error(`[api] ${method} ${path}`, error);
+    // i18n-ignore: API answer (the screens show their own sentence for an unexpected failure).
     return Response.json({ error: { code: "INTERNAL", message: "Internal error" } }, { status: 500 });
   }
 }

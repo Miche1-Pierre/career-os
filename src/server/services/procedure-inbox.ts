@@ -17,6 +17,7 @@ import { AppError, type Ctx } from "@/server/context";
 import { aiStatus, generateStructured } from "@/server/ai";
 import { languageInstruction } from "@/server/ai/prompts";
 import { snapshotPath } from "@/server/storage";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { getInboxItem, storedResult } from "./inbox";
@@ -177,7 +178,7 @@ export async function matchInboxWithAssistant(inboxId: string, options: { agent?
   const list = (await activeProcedures()).filter((p) => p.steps.length);
   if (!list.length) return { match: null };
   const agent = options.agent ?? generateStructured;
-  if (!options.agent && !(await aiStatus({ fresh: true })).available) throw new AppError("UNAVAILABLE", "L’assistant n’est pas disponible.");
+  if (!options.agent && !(await aiStatus({ fresh: true })).available) throw new AppError("UNAVAILABLE", (await serverT("server.services.inbox"))("assistantUnavailable"));
   const settings = await getSettings();
   const today = todayISO(settings.general.timezone);
   const { data } = await agent({ ...stepMatchTask, system: stepMatchSystemPrompt(settings.ai.outputLanguage), prompt: stepMatchPrompt({ rawText: item.rawText, title: item.title, fileName: item.fileName, email: item.extras?.email ?? null }, list, today), timeoutMs: 180_000 });
@@ -228,7 +229,7 @@ export async function applyInboxToStep(inboxId: string, raw: ApplyInboxStepInput
   let duplicate = false;
   if (input.saveDocument) {
     const file = await capturedFile(item);
-    if (!file) throw new AppError("VALIDATION", "Le fichier importé n’est plus disponible : ajoute-le depuis la démarche.");
+    if (!file) throw new AppError("VALIDATION", (await serverT("server.services.procedures"))("fileGone"));
     const result = await importDocumentFile(file, ctx);
     if (result.status === "unsupported" || result.status === "failed") throw new AppError("VALIDATION", result.reason);
     documentId = result.documentId;
@@ -239,7 +240,7 @@ export async function applyInboxToStep(inboxId: string, raw: ApplyInboxStepInput
   if (input.note) await appendStepNote(input.stepId, input.note);
   if (input.status) await updateStep(input.stepId, { status: input.status });
   await db.update(inboxItems).set({ status: "CONVERTED", convertedType: "procedure_step", convertedId: input.stepId, convertedAt: new Date() }).where(eq(inboxItems.id, inboxId));
-  await logAudit(db, { entityType: "move", entityId: move.id, action: "UPDATE", summary: `Démarche : ${procedure.title} (depuis l’import)` }, ctx);
+  await logAudit(db, { entityType: "move", entityId: move.id, action: "UPDATE", summary: (await serverT("server.services.procedures"))("filedFromInbox", { title: procedure.title }) }, ctx);
 
   const settings = await getSettings();
   const after = (await listProcedures(move.id)).find((p) => p.id === procedure.id)!;

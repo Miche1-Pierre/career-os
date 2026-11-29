@@ -26,6 +26,7 @@ import {
 } from "@/lib/trusted-sources";
 import { TRUSTED_SEEDS, TRUSTED_SEED_VERSION, type TrustedSeed } from "@/lib/trusted-sources-seed";
 import { AppError, notFound, type Ctx } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 
 export type { TrustedSource };
@@ -93,12 +94,13 @@ export async function migrateLegacySources(tx: DBOrTx = db): Promise<number> {
   const existing = await tx.select({ country: trustedSources.country, url: trustedSources.url }).from(trustedSources);
   const seen = new Set(existing.map((e) => `${e.country}|${sourceIdentity(e.url)}`));
   const position = await nextPositions(tx);
+  const note = (await serverT("server.services.trustedSources"))("migratedNote");
   let added = 0;
   for (const d of drafts) {
     const key = `${d.country}|${sourceIdentity(d.url)}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    await tx.insert(trustedSources).values({ country: d.country, name: d.name, url: d.url, domain: d.domain, categories: ["JOBS"], nature: "OTHER", note: "Repris de ton ancienne liste de sources.", origin: "USER", position: position(d.country) });
+    await tx.insert(trustedSources).values({ country: d.country, name: d.name, url: d.url, domain: d.domain, categories: ["JOBS"], nature: "OTHER", note, origin: "USER", position: position(d.country) });
     added++;
   }
   return added;
@@ -201,9 +203,9 @@ async function activeCount(country: string) {
   return count;
 }
 
-function cleanUrl(raw: string) {
+async function cleanUrl(raw: string) {
   const url = normalizeSourceUrl(raw);
-  if (!url) throw new AppError("VALIDATION", "Cette adresse ne ressemble pas à un site web. Exemple : francetravail.fr");
+  if (!url) throw new AppError("VALIDATION", (await serverT("server.services.trustedSources"))("invalidUrl"));
   return url;
 }
 
@@ -220,22 +222,24 @@ export interface AddResult {
 export async function addTrustedSource(raw: unknown, ctx: Ctx, origin: Exclude<SourceOrigin, "SEED"> = "USER"): Promise<AddResult> {
   await ensureReady();
   const input = trustedSourceInputSchema.parse(raw);
-  const url = cleanUrl(input.url);
+  const url = await cleanUrl(input.url);
   const identity = sourceIdentity(url);
   const sameCountry = await db.select().from(trustedSources).where(eq(trustedSources.country, input.country));
   const twin = sameCountry.find((s) => sourceIdentity(s.url) === identity);
   const count = sameCountry.filter((s) => !s.deletedAt).length;
   if (twin && !twin.deletedAt) return { source: twin, created: false, restored: false, overSoftLimit: count > TRUSTED_SOFT_LIMIT };
+  const t = await serverT("server.services.trustedSources");
   if (origin === "ASSISTANT") {
-    if (twin) throw new AppError("CONFLICT", "L'utilisateur a retiré cette source de sa liste : ne la propose plus.");
-    if (count >= TRUSTED_SOFT_LIMIT) throw new AppError("VALIDATION", `Il y a déjà ${count} sources fiables pour ce pays. Propose plutôt à l'utilisateur d'en remplacer une.`);
+    // Answers to the assistant, in the user's language (it passes them on).
+    if (twin) throw new AppError("CONFLICT", t("assistantRemoved"));
+    if (count >= TRUSTED_SOFT_LIMIT) throw new AppError("VALIDATION", t("assistantTooMany", { count }));
     const [{ recent }] = await db
       .select({ recent: sql<number>`count(*)::int` })
       .from(trustedSources)
       .where(and(eq(trustedSources.origin, "ASSISTANT"), gte(trustedSources.createdAt, new Date(Date.now() - 86_400_000))));
-    if (recent >= ASSISTANT_DAILY_LIMIT) throw new AppError("VALIDATION", "Plusieurs sources ont déjà été ajoutées aujourd'hui : laisse l'utilisateur les relire avant d'en proposer d'autres.");
+    if (recent >= ASSISTANT_DAILY_LIMIT) throw new AppError("VALIDATION", t("assistantDailyLimit"));
   } else if (count >= TRUSTED_HARD_LIMIT) {
-    throw new AppError("VALIDATION", `Tu as déjà ${count} sources pour ce pays. Retire celles qui te servent le moins avant d'en ajouter.`);
+    throw new AppError("VALIDATION", t("tooMany", { count }));
   }
   const [{ max }] = await db
     .select({ max: sql<number>`coalesce(max(${trustedSources.position}), 0)::int` })
@@ -270,7 +274,7 @@ export async function updateTrustedSource(id: string, raw: unknown, ctx: Ctx): P
   if (patch.nature !== undefined) values.nature = patch.nature;
   if (patch.note !== undefined) values.note = patch.note?.trim() || null;
   if (patch.url !== undefined) {
-    const url = cleanUrl(patch.url);
+    const url = await cleanUrl(patch.url);
     values.url = url;
     values.domain = sourceDomain(url);
   }
@@ -278,10 +282,10 @@ export async function updateTrustedSource(id: string, raw: unknown, ctx: Ctx): P
   if (values.url || country !== before.country) {
     const identity = sourceIdentity(values.url ?? before.url);
     const others = await db.select().from(trustedSources).where(and(eq(trustedSources.country, country), isNull(trustedSources.deletedAt)));
-    if (others.some((s) => s.id !== id && sourceIdentity(s.url) === identity)) throw new AppError("CONFLICT", "Ce site est déjà dans ta liste pour ce pays.");
+    if (others.some((s) => s.id !== id && sourceIdentity(s.url) === identity)) throw new AppError("CONFLICT", (await serverT("server.services.trustedSources"))("duplicate"));
   }
   if (country !== before.country) {
-    if ((await activeCount(country)) >= TRUSTED_HARD_LIMIT) throw new AppError("VALIDATION", "Ce pays a déjà beaucoup de sources. Retires-en une d'abord.");
+    if ((await activeCount(country)) >= TRUSTED_HARD_LIMIT) throw new AppError("VALIDATION", (await serverT("server.services.trustedSources"))("countryFull"));
     const [{ max }] = await db
       .select({ max: sql<number>`coalesce(max(${trustedSources.position}), 0)::int` })
       .from(trustedSources)
@@ -332,7 +336,7 @@ export async function reorderTrustedSources(country: string, ids: string[], ctx:
     const row = rows.find((r) => r.id === id)!;
     if (row.position !== i + 1) await db.update(trustedSources).set({ position: i + 1 }).where(eq(trustedSources.id, id));
   }
-  await logAudit(db, { entityType: "source", entityId: order[0] ?? "00000000-0000-0000-0000-000000000000", action: "REORDER", summary: `Ordre des sources (${code})` }, ctx);
+  await logAudit(db, { entityType: "source", entityId: order[0] ?? "00000000-0000-0000-0000-000000000000", action: "REORDER", summary: (await serverT("server.services.trustedSources"))("reordered", { country: code }) }, ctx);
   return order;
 }
 

@@ -247,6 +247,173 @@
         "MISSING_KEY": "missing key for Adzuna (free on developer.adzuna.com)",
         "UNKNOWN": "unknown source"
       }
+    },
+    "documents": {
+      "documentInUse": "This document was used for {count, plural, one {# application} other {# applications}}: it is kept for the history.",
+      "versionInUse": "This version was used for {count, plural, one {# application} other {# applications}}: it is kept for the history.",
+      "notInLibrary": "File not found in your documents folder: {path}",
+      "identical": "This file is identical to v{version}. Change it before making a new version.",
+      "versionFromPath": "v{version} — {path}",
+      "versionExternal": "v{version} — file outside the folder",
+      "versionUploaded": "v{version} — {name} added",
+      "originalPath": "Original location: {path}",
+      "systemFile": "Computer system file, skipped.",
+      "notSavedCorrectly": "The file couldn’t be saved correctly. Try again.",
+      "notAdded": "This file couldn’t be added.",
+      "notSaved": "The file couldn’t be saved. Try again.",
+      "externalUnreadable": "This version is a file outside your documents folder: Career OS can’t open it.",
+      "fileMissing": "File not found."
+    },
+    "inbox": {
+      "assistantUnavailable": "The assistant isn’t available.",
+      "chooseMove": "Choose the move to file this place in.",
+      "noContact": "No contact to save.",
+      "loginWall": "This page seems to require signing in. Paste the text of the posting instead for a reliable import.",
+      "pdfScan": "Very little text found: the PDF may be a scan (an image).",
+      "noTextOnPage": "No readable text on this page. Copy its text and paste it instead.",
+      "nothingToImport": "Nothing to import: paste some text or a link, or add a file.",
+      "unsupportedFile": "This kind of file ({type}) isn’t supported. Choose a PDF, a DOCX, a text, a web page or an email.",
+      "fetch": {
+        "INVALID_URL": "This link isn’t valid: it must start with https://.",
+        "BLOCKED": "Career OS only reads pages published on the internet.",
+        "UNRESOLVED": "This site can’t be found. Check the address.",
+        "UNREACHABLE": "The page couldn’t be read. Copy its text and paste it instead.",
+        "TIMEOUT": "The site took too long to answer.",
+        "HTTP": "The site answered with an error ({status}).",
+        "REFUSED": "The site refuses access ({status}): it probably requires signing in. Copy the text of the page and paste it instead.",
+        "TYPE": "This kind of page can’t be imported. Copy its text and paste it instead.",
+        "TOO_LARGE": "Page too large to import.",
+        "REDIRECTS": "The site sends you through too many pages in a row."
+      }
+    },
+    "procedures": {
+      "added": "{count, plural, one {# procedure added} other {# procedures added}}",
+      "updated": "Procedure: {title}",
+      "removed": "Procedure removed: {title}",
+      "filedFromInbox": "Procedure: {title} (from the import)",
+      "fileGone": "The imported file is no longer available: add it from the procedure."
+    },
+    "shares": {
+      "tooMany": "{max} active links at most: revoke an old one.",
+      "created": "Share link created",
+      "createdNamed": "Share link created ({label})",
+      "revoked": "Share link revoked",
+      "revokedNamed": "Share link revoked ({label})"
+    },
+    "trustedSources": {
+      "migratedNote": "Taken from your former list of sources.",
+      "invalidUrl": "This address doesn’t look like a website. Example: francetravail.fr",
+      "assistantRemoved": "The user removed this source from their list: don’t suggest it again.",
+      "assistantTooMany": "There are already {count} trusted sources for this country. Suggest the user replaces one instead.",
+      "assistantDailyLimit": "Several sources were already added today: let the user review them before suggesting more.",
+      "tooMany": "You already have {count} sources for this country. Remove the ones you use least before adding more.",
+      "duplicate": "This site is already in your list for this country.",
+      "countryFull": "This country already has many sources. Remove one first.",
+      "reordered": "Order of the sources ({country})"
+    },
+    "dataTransfer": {
+      "notABackup": "This file isn’t a Career OS backup.",
+      "newerVersion": "This backup comes from a newer version of Career OS: update the app first.",
+      "readmeTitle": "{app} export of {date}",
+      "readmeData": "career-os-export.json: all your data (version {version}), to import again from Settings → Data.",
+      "readmeCsv": "csv/: tables to open with Excel or LibreOffice.",
+      "readmeSnapshots": "snapshots/: an exact copy of every version of your documents."
+    },
+    "profileImport": {
+      "unsupported": "Format not supported: choose a PDF or DOCX file.",
+      "invalidPdf": "This file isn’t a valid PDF.",
+      "invalidDocx": "This file isn’t a valid DOCX.",
+      "unreadable": "This file can’t be read. Export your CV as a PDF (text) or a DOCX and try again.",
+      "empty": "The file is empty.",
+      "tooLarge": "File too large ({max} MB at most).",
+      "needsAssistant": "To read your CV, an assistant must be connected.",
+      "connectAssistant": "Connect one in Settings → AI assistant.",
+      "noText": "No usable text in this file (scanned CV or image?). Export it as a text PDF or a DOCX.",
+      "noResult": "The AI returned nothing usable. Try again.",
+      "truncated": "Very long CV: only the beginning was analyzed."
+    },
+    "stages": {
+      "exists": "The status {key} already exists.",
+      "defaultNotArchivable": "The default status can’t be hidden.",
+      "defaultNotDeletable": "The default status can’t be deleted.",
+      "inUse": "{count, plural, one {# application uses} other {# applications use}} “{label}”: move them first, or hide this status."
+    },
+    "tags": {
+      "nameRequired": "Give this tag a name.",
+      "notFound": "This tag no longer exists."
+    },
+    "search": {
+      "company": "Company",
+      "institution": "School",
+      "move": "Move",
+      "listing": "Place"
+    },
+    "contacts": {
+      "unknown": "Unnamed contact"
+    }
+  },
+  "errors": {
+    "notFound": "This item no longer exists (it may have been deleted). Reload the page.",
+    "fileNotSaved": "The file couldn’t be saved correctly. Try again.",
+    "fileTypeNotAllowed": "{ext} files can’t be added.",
+    "fileWithoutExtension": "This file has no extension: it can’t be added.",
+    "fileTooLarge": "File too large ({max} MB at most).",
+    "folderOnlyLocal": "The folder can only be opened on the computer where Career OS is installed.",
+    "folderOpenFailed": "The folder can’t be opened on this computer.",
+    "chooseCalendarFile": "Choose a calendar file.",
+    "calendarTooLarge": "This calendar is too big to be shown here.",
+    "chooseFile": "Choose a file.",
+    "chooseFileOrPath": "Choose a file or give its location.",
+    "choosePdfOrDocx": "Choose a PDF or DOCX file.",
+    "invalidAccessToken": "Invalid access token"
+  },
+  "seed": {
+    "stages": {
+      "DISCOVERED": "Spotted",
+      "RESEARCHING": "Exploring",
+      "ELIGIBILITY_CHECK": "Eligibility check",
+      "TO_APPLY": "To apply",
+      "PREPARING": "Preparing",
+      "APPLIED": "Applied",
+      "FOLLOW_UP": "Followed up",
+      "APPLICATION_SUBMITTED": "Application submitted",
+      "WAITING": "Waiting",
+      "HR_INTERVIEW": "HR interview",
+      "TECHNICAL_INTERVIEW": "Technical interview",
+      "MANAGER_INTERVIEW": "Manager interview",
+      "FINAL_INTERVIEW": "Final interview",
+      "INTERVIEW": "Interview",
+      "WAITLIST": "Waitlist",
+      "OFFER": "Offer",
+      "ADMITTED": "Admitted",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn",
+      "DECLINED": "Declined",
+      "GHOSTED": "No reply",
+      "CLOSED": "Closed"
+    },
+    "tags": {
+      "healthTech": "HealthTech",
+      "ai": "AI",
+      "product": "Product",
+      "fullStack": "Full-stack",
+      "international": "International",
+      "france": "France",
+      "asia": "Asia",
+      "remote": "Remote",
+      "startup": "Startup",
+      "largeCompany": "Large company",
+      "bioinformatics": "Bioinformatics",
+      "master": "Master's",
+      "priority": "Priority",
+      "software": "Software"
+    },
+    "views": {
+      "international": "International",
+      "healthTech": "HealthTech",
+      "software": "Software",
+      "bioinformatics": "Bioinformatics"
     }
   }
 }
