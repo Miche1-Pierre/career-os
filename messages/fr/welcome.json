@@ -30,7 +30,7 @@
   "documentsIntro": "Ajoute ton CV et tes autres documents une fois : tu les retrouveras pour chaque candidature.",
   "documentsWhere": "Career OS les garde dans son propre dossier, sur cet ordinateur.",
   "documentsWhereRemote": "Career OS les garde dans son propre dossier, sur ton serveur.",
-  "documentsAlready": "{count, plural, one {Tu as déjà # document dans Career OS.} other {Tu as déjà # documents dans Career OS.}}",
+  "documentsAlready": "Tu as déjà {count, plural, one {# document} other {# documents}} dans Career OS.",
   "skipDocuments": "Passer cette étape",
   "readyNamed": "C'est parti, {name} !",
   "ready": "C'est parti !",

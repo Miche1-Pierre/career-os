@@ -36,10 +36,13 @@ export function useBoardHeight(ref: RefObject<HTMLElement | null>): number | nul
     if (!el) return;
     const main = el.closest('[data-slot="sidebar-inset"]') ?? document.body;
     const header = main.querySelector<HTMLElement>(":scope > header");
-    const dock = document.querySelector<HTMLElement>("[data-chat-dock]");
+    let dock: HTMLElement | null = null;
+    let frame = 0;
     const measure = () => {
-      const dockStyle = dock ? getComputedStyle(dock) : null;
-      const dockHeight = dock && dockStyle?.position !== "absolute" ? Math.min(dock.offsetHeight, BOARD_DOCK_MAX) : 0;
+      // The chat bar may appear after the board (it loads on its own): looked up each time, then watched.
+      const found = document.querySelector<HTMLElement>("[data-chat-dock]");
+      if (found && found !== dock) observer.observe((dock = found));
+      const dockHeight = dock && getComputedStyle(dock).position !== "absolute" ? Math.min(dock.offsetHeight, BOARD_DOCK_MAX) : 0;
       const next = boardHeight({
         viewport: window.innerHeight,
         top: el.getBoundingClientRect().top + window.scrollY,
@@ -48,16 +51,14 @@ export function useBoardHeight(ref: RefObject<HTMLElement | null>): number | nul
       });
       setHeight((current) => (current === next ? current : next));
     };
-    let frame = 0;
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
-    measure();
     // Anything above the board that grows or shrinks (filters wrapping, a banner) changes the page's height.
     const observer = new ResizeObserver(schedule);
+    measure();
     observer.observe(document.body);
-    if (dock) observer.observe(dock);
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
