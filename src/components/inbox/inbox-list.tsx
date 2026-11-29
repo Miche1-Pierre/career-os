@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Archive, Bot, FileText, Globe, Inbox as InboxIcon, Plug, Sparkles, Trash2, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,6 +40,8 @@ const SOURCE_ICON: Record<string, React.ComponentType<{ className?: string }>> =
 
 export function InboxList({ items, view }: { items: InboxListItem[]; view: "active" | "converted" | "archived" }) {
   const router = useRouter();
+  const t = useTranslations("inbox");
+  const locale = useLocale();
   const { ai } = useAppData();
   const quickImport = useQuickImport();
   const confirm = useConfirm();
@@ -54,45 +57,45 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
   return (
     <PageContainer className="max-w-4xl">
       <PageHeader
-        title="À trier"
-        description="Tout ce que vous capturez arrive d’abord ici. Vérifiez, puis transformez en emploi, formation, contact ou note."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button onClick={() => quickImport.open()}>
-            <Sparkles /> Import rapide
+            <Sparkles /> {t("list.quickImport")}
           </Button>
         }
       />
       <Tabs value={view} onValueChange={(v) => router.push(v === "active" ? "/inbox" : `/inbox?view=${v}`)} className="mb-4">
         <TabsList>
-          <TabsTrigger value="active">À traiter</TabsTrigger>
-          <TabsTrigger value="converted">Traités</TabsTrigger>
-          <TabsTrigger value="archived">Archivés</TabsTrigger>
+          <TabsTrigger value="active">{t("list.tabs.active")}</TabsTrigger>
+          <TabsTrigger value="converted">{t("list.tabs.converted")}</TabsTrigger>
+          <TabsTrigger value="archived">{t("list.tabs.archived")}</TabsTrigger>
         </TabsList>
       </Tabs>
       {view === "active" && !ai.available && items.some((i) => i.status === "NEW") && (
         <div className="mb-4 rounded-2xl bg-highlight-50 p-4 text-sm">
           <p className="flex items-center gap-2 font-medium">
-            <Bot className="size-4 text-highlight-500" /> Laisser l&apos;assistant trier ces captures
+            <Bot className="size-4 text-highlight-500" /> {t("list.assistant.title")}
           </p>
           <p className="mt-1 text-muted-foreground">
-            Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque capture et prépare la fiche, que tu vérifies ici.{" "}
+            {t("list.assistant.description")}{" "}
             <Link href="/settings/ai" className="font-medium text-highlight-600 hover:underline">
-              Connecter un assistant
+              {t("list.assistant.action")}
             </Link>
           </p>
         </div>
       )}
       {items.length === 0 ? (
         view === "active" ? (
-          <EmptyState icon={InboxIcon} title="Rien à trier" description="Colle une offre, une page de formation ou un e-mail : tu le vérifies ici avant de l’ajouter.">
+          <EmptyState icon={InboxIcon} title={t("list.empty.title")} description={t("list.empty.description")}>
             <Button variant="highlight" onClick={() => quickImport.open()}>
-              <Sparkles /> Import rapide
+              <Sparkles /> {t("list.quickImport")}
             </Button>
           </EmptyState>
         ) : (
-          <EmptyState icon={InboxIcon} title={view === "converted" ? "Rien de traité pour l’instant" : "Rien d’archivé"} description={view === "converted" ? "Ce que tu ajoutes depuis À trier apparaît ici." : "Ce que tu mets de côté depuis À trier apparaît ici."}>
+          <EmptyState icon={InboxIcon} title={view === "converted" ? t("list.emptyConverted.title") : t("list.emptyArchived.title")} description={view === "converted" ? t("list.emptyConverted.description") : t("list.emptyArchived.description")}>
             <Button variant="outline" onClick={() => router.push("/inbox")}>
-              Retour à À trier
+              {t("list.backToInbox")}
             </Button>
           </EmptyState>
         )
@@ -106,41 +109,41 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
                 <ListIcon icon={Icon} tone={item.status === "READY" ? "success" : item.status === "FAILED" ? "warning" : item.status === "QUEUED" || item.status === "PROCESSING" ? "highlight" : undefined} />
                 <Link href={href} className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-medium text-foreground">{item.title || "Capture sans titre"}</span>
+                    <span className="truncate text-sm font-medium text-foreground">{item.title || t("untitled")}</span>
                     <InboxKindBadge kind={item.kind} />
                     <InboxStatusBadge status={item.status} />
-                    {item.isDemo && <span className="rounded-md bg-info-50 px-1 text-[10px] font-medium text-info-800">démo</span>}
+                    {item.isDemo && <span className="rounded-md bg-info-50 px-1 text-[10px] font-medium text-info-800">{t("list.demo")}</span>}
                   </div>
                   <p className="mt-1 line-clamp-2 copy-sm text-muted-foreground">{item.status === "FAILED" && item.error ? item.error : item.preview}</p>
                   <p className="mt-1.5 text-xs text-faint">
-                    {formatRelativeInstant(item.createdAt)}
+                    {formatRelativeInstant(item.createdAt, new Date(), locale)}
                     {item.fileName ? ` · ${item.fileName}` : item.sourceUrl ? ` · ${item.sourceUrl.replace(/^https?:\/\//, "").slice(0, 60)}` : ""}
-                    {item.resultMeta?.by ? ` · analysé par ${item.resultMeta.by === "CLAUDE" ? "Claude (MCP)" : item.resultMeta.provider}` : ""}
+                    {item.resultMeta?.by ? ` · ${t("list.analyzedBy", { by: item.resultMeta.by === "CLAUDE" ? "Claude (MCP)" : (item.resultMeta.provider ?? t("ai")) })}` : ""}
                   </p>
                 </Link>
                 <div className="flex shrink-0 items-center gap-1">
                   {(item.status === "NEW" || item.status === "FAILED") && ai.available && (
-                    <Button size="xs" variant="outline" onClick={() => run(() => analyzeInboxAction(item.id), { success: "Analyse lancée" })}>
-                      <Sparkles /> Analyser
+                    <Button size="xs" variant="outline" onClick={() => run(() => analyzeInboxAction(item.id), { success: t("analysisStarted") })}>
+                      <Sparkles /> {t("analyze")}
                     </Button>
                   )}
                   {item.status === "READY" && (
                     <Button size="xs" asChild>
-                      <Link href={`/inbox/${item.id}`}>Vérifier</Link>
+                      <Link href={`/inbox/${item.id}`}>{t("list.review")}</Link>
                     </Button>
                   )}
                   {view !== "archived" && (
-                    <Button size="icon-xs" variant="ghost-secondary" aria-label="Archiver" onClick={() => run(() => archiveInboxAction(item.id), { success: "Archivé" })}>
+                    <Button size="icon-xs" variant="ghost-secondary" aria-label={t("archive")} onClick={() => run(() => archiveInboxAction(item.id), { success: t("archived") })}>
                       <Archive />
                     </Button>
                   )}
                   <Button
                     size="icon-xs"
                     variant="ghost-secondary"
-                    aria-label="Supprimer"
+                    aria-label={t("delete")}
                     onClick={async () => {
-                      if (await confirm({ title: "Supprimer définitivement cette capture ?", description: "Le texte brut sera perdu. Les opportunités créées à partir d’elle sont conservées.", destructive: true, confirmLabel: "Supprimer" }))
-                        run(() => deleteInboxAction(item.id), { success: "Supprimé" });
+                      if (await confirm({ title: t("list.deleteConfirm.title"), description: t("list.deleteConfirm.description"), destructive: true, confirmLabel: t("delete") }))
+                        run(() => deleteInboxAction(item.id), { success: t("deleted") });
                     }}
                   >
                     <Trash2 />

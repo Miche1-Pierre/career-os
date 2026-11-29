@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Copy, Download, FileText, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,8 @@ export interface CvCard {
 /** The CV page: every CV with its exported versions; a click opens the editor. */
 export function CvList({ cards, entries }: { cards: CvCard[]; entries: CvEntryView[] }) {
   const router = useRouter();
+  const t = useTranslations("cv");
+  const locale = useLocale();
   const { run, pending } = useAction();
   const [designs, setDesigns] = useState<Record<string, CvDesign>>(() => Object.fromEntries(cards.filter((c) => c.design).map((c) => [c.id, c.design!])));
   const missing = cards.filter((c) => !designs[c.id]);
@@ -63,23 +66,24 @@ export function CvList({ cards, entries }: { cards: CvCard[]; entries: CvEntryVi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missing.map((c) => c.id).join()]);
 
-  const createBlank = () => run(() => createBlankVariantAction("CV", "fr"), { onSuccess: (d) => router.push(`/cv/${d.id}`) });
+  // A new CV is written in the interface's language (both are CV languages).
+  const createBlank = () => run(() => createBlankVariantAction("CV", locale), { onSuccess: (d) => router.push(`/cv/${d.id}`) });
 
   return (
     <PageContainer>
       <PageHeader
-        title="CV"
-        description="Tes CV, mis en page comme sur Canva. Le nom est celui du fichier PDF ; chaque export garde une version dans Documents."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button variant="highlight" onClick={createBlank} disabled={pending}>
-            <Plus /> Nouveau CV
+            <Plus /> {t("list.newCv")}
           </Button>
         }
       />
       {cards.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun CV pour l’instant" description="Crée ton CV ici, ou demande à Claude de reprendre ton CV actuel dans le chat.">
+        <EmptyState icon={FileText} title={t("list.empty.title")} description={t("list.empty.description")}>
           <Button variant="outline" onClick={createBlank}>
-            <Plus /> Nouveau CV
+            <Plus /> {t("list.newCv")}
           </Button>
         </EmptyState>
       ) : (
@@ -94,6 +98,7 @@ export function CvList({ cards, entries }: { cards: CvCard[]; entries: CvEntryVi
 }
 
 function CvCardView({ card, design }: { card: CvCard; design: CvDesign | null }) {
+  const t = useTranslations("cv");
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const { dateLocale, timezone } = useAppData();
@@ -109,7 +114,7 @@ function CvCardView({ card, design }: { card: CvCard; design: CvDesign | null })
   const exportPdf = () => {
     setExporting(true);
     run(() => exportVariantAction(card.id), {
-      success: (d) => `Version enregistrée : ${d.fileName}`,
+      success: (d) => t("editor.exported", { fileName: d.fileName ?? "" }),
       onSuccess: (d) => {
         setExporting(false);
         window.open(`/api/files/versions/${d.versionId}?download=1`, "_blank");
@@ -120,17 +125,17 @@ function CvCardView({ card, design }: { card: CvCard; design: CvDesign | null })
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
-      <Link href={`/cv/${card.id}`} className="relative block bg-muted-background p-3" aria-label={`Ouvrir ${card.name}`}>
+      <Link href={`/cv/${card.id}`} className="relative block bg-muted-background p-3" aria-label={t("list.openAria", { name: card.name })}>
         <div className="mx-auto w-fit shadow-md ring-1 ring-black/5 transition-transform group-hover:-translate-y-0.5">
           {design ? (
             <PageThumb page={design.pages[0]} width={196} />
           ) : (
             <div className="flex h-[277px] w-[196px] items-center justify-center bg-white text-xs text-muted-foreground">
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" /> Mise en page…
+              <Loader2 className="mr-1.5 size-3.5 animate-spin" /> {t("list.layingOut")}
             </div>
           )}
         </div>
-        {design && design.pages.length > 1 && <Badge className="absolute top-2 right-2">{design.pages.length} pages</Badge>}
+        {design && design.pages.length > 1 && <Badge className="absolute top-2 right-2">{t("list.pages", { count: design.pages.length })}</Badge>}
       </Link>
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <div className="flex items-start gap-1">
@@ -140,42 +145,42 @@ function CvCardView({ card, design }: { card: CvCard; design: CvDesign | null })
             onBlur={rename}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-0.5 text-sm font-medium outline-none hover:bg-hover focus:bg-hover"
-            aria-label="Nom du CV (nom du fichier PDF)"
-            title="Nom du fichier PDF : clique pour renommer"
+            aria-label={t("nameAria")}
+            title={t("list.nameTitle")}
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label="Plus d'actions">
+              <Button variant="ghost" size="icon-xs" aria-label={t("list.moreActions")}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link href={`/cv/${card.id}`}>
-                  <FileText /> Ouvrir l’éditeur
+                  <FileText /> {t("list.openEditor")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={exportPdf} disabled={exporting}>
-                <Download /> Exporter en PDF
+                <Download /> {t("list.exportPdf")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => run(() => duplicateVariantAction(card.id), { success: "CV dupliqué" })} disabled={pending}>
-                <Copy /> Dupliquer
+              <DropdownMenuItem onClick={() => run(() => duplicateVariantAction(card.id), { success: t("list.duplicated") })} disabled={pending}>
+                <Copy /> {t("list.duplicate")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={async () => {
-                  if (await confirm({ title: `Supprimer « ${card.name} » ?`, description: "Le CV va à la corbeille. Les PDF déjà exportés restent dans Documents.", confirmLabel: "Supprimer", destructive: true }))
-                    run(() => deleteVariantAction(card.id), { success: "CV supprimé" });
+                  if (await confirm({ title: t("list.deleteConfirm.title", { name: card.name }), description: t("list.deleteConfirm.description"), confirmLabel: t("list.delete"), destructive: true }))
+                    run(() => deleteVariantAction(card.id), { success: t("list.deleted") });
                 }}
               >
-                <Trash2 /> Supprimer
+                <Trash2 /> {t("list.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
         <p className="px-1 text-xs text-muted-foreground">
-          {card.lang.toUpperCase()} · modifié le {formatInstant(card.updatedAt, { timeZone: timezone, locale: dateLocale, withTime: false })}
+          {t("list.updated", { lang: card.lang.toUpperCase(), date: formatInstant(card.updatedAt, { timeZone: timezone, locale: dateLocale, withTime: false }) })}
         </p>
         <div className="mt-auto space-y-0.5 border-t border-separator px-1 pt-2">
           {card.versions.length ? (
@@ -189,12 +194,12 @@ function CvCardView({ card, design }: { card: CvCard; design: CvDesign | null })
               ))}
               {card.versions.length > 3 && card.documentId && (
                 <Link href={`/documents/${card.documentId}`} className="text-xs text-muted-foreground hover:text-foreground">
-                  {card.versions.length - 3} autre{card.versions.length - 3 > 1 ? "s" : ""} version{card.versions.length - 3 > 1 ? "s" : ""}
+                  {t("list.otherVersions", { count: card.versions.length - 3 })}
                 </Link>
               )}
             </>
           ) : (
-            <p className="text-xs text-faint">Pas encore exporté</p>
+            <p className="text-xs text-faint">{t("list.notExported")}</p>
           )}
         </div>
       </div>

@@ -1,1 +1,104 @@
-{}
+{
+  "meta": {
+    "list": "Recherches"
+  },
+  "list": {
+    "title": "Recherches",
+    "description": "Des recherches d’offres et de logements, lancées à la demande ou chaque jour. Les nouvelles offres arrivent dans À trier, les logements dans l’installation.",
+    "new": "Nouvelle recherche",
+    "empty": {
+      "title": "Aucune recherche pour l’instant",
+      "description": "Décris ce que tu cherches : les nouvelles offres arriveront toutes seules dans À trier.",
+      "action": "Chercher des offres"
+    }
+  },
+  "dialog": {
+    "description": "Rien n’est envoyé à personne : la recherche lit des pages publiques et range les résultats chez toi."
+  },
+  "card": {
+    "companies": "{count, plural, one {# entreprise suivie} other {# entreprises suivies}}",
+    "maxPerMonth": "≤ {amount} {currency}/mois",
+    "furnished": "meublé",
+    "runFailed": "Échec : {error}",
+    "unknownError": "erreur",
+    "newResults": "{count, plural, one {# nouveau résultat} other {# nouveaux résultats}}",
+    "nothingNew": "{count, plural, one {# trouvé} other {# trouvés}}, rien de nouveau",
+    "scheduleUpdated": "Fréquence mise à jour",
+    "launch": "Lancer",
+    "moreActions": "Plus d’actions",
+    "agentOn": "Claude activé pour cette recherche",
+    "agentOff": "Claude désactivé pour cette recherche",
+    "useAgent": "Utiliser aussi Claude",
+    "stopAgent": "Ne plus utiliser Claude",
+    "delete": "Supprimer",
+    "deleteConfirm": {
+      "title": "Supprimer cette recherche ?",
+      "description": "Les résultats déjà ajoutés restent."
+    },
+    "deleted": "Recherche supprimée",
+    "running": "Recherche en cours…",
+    "runningAgent": "Recherche en cours (Claude lit les pages : plusieurs minutes)…",
+    "lastRun": "Dernière recherche : {date}",
+    "lastRunDone": "{found, plural, one {# trouvé} other {# trouvés}}, {count, plural, one {# nouveau} other {# nouveaux}}",
+    "lastRunRunning": "en cours",
+    "lastRunFailed": "échec",
+    "nextRun": "prochaine le {date}",
+    "seeNew": "Voir les nouveaux résultats",
+    "trustedLinks": "Tes sources fiables, à ouvrir en premier :",
+    "otherLinks": "Autres sites à ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :",
+    "manualLinks": "À ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :",
+    "manageSources": "Gérer mes sources fiables",
+    "chooseSources": "Choisir mes sources fiables pour ce pays"
+  },
+  "form": {
+    "careersNotFound": "Pas de page Greenhouse, Lever ou Ashby trouvée sur ce lien. Pour cette entreprise, active plutôt « L’assistant cherche aussi sur le web ».",
+    "saved": "Recherche enregistrée",
+    "domain": {
+      "jobs": "Offres d’emploi",
+      "housing": "Logement"
+    },
+    "keywords": "Mots-clés (dans le titre)",
+    "keywordsHint": "Une offre doit en contenir au moins un",
+    "keywordsPlaceholder": "AI engineer, full-stack…",
+    "exclude": "À exclure",
+    "excludePlaceholder": "senior, stage…",
+    "locations": "Lieux",
+    "locationsPlaceholder": "Bruxelles, Paris…",
+    "remove": "Retirer {name}",
+    "countries": "Pays (codes)",
+    "countriesHint": "Ajoutés avec les lieux ; servent à Adzuna et aux liens",
+    "remoteOk": "Accepter le télétravail hors de ces lieux",
+    "companies": "Entreprises à suivre",
+    "companiesHint": "Colle le lien de leur page carrières : si elle passe par Greenhouse, Lever ou Ashby, leurs offres seront lues directement.",
+    "jobs": "{count, plural, one {# offre} other {# offres}}",
+    "sources": "Sources",
+    "adzunaKey": "Clé gratuite à ajouter (ADZUNA_APP_ID, ADZUNA_APP_KEY)",
+    "move": "Installation",
+    "city": "Ville",
+    "cityPlaceholder": "Bruxelles",
+    "budget": "Budget total / mois ({currency})",
+    "furnished": {
+      "label": "Meublé",
+      "REQUIRED": "Obligatoire",
+      "PREFERRED": "De préférence",
+      "ANY": "Peu importe"
+    },
+    "from": "Du",
+    "to": "Au",
+    "types": "Types",
+    "near": "Près de",
+    "nearPlaceholder": "Adresse du bureau, une gare…",
+    "notes": "Précisions",
+    "notesPlaceholder": "Colocataires respectueux, à pied du bureau…",
+    "agent": {
+      "label": "L’assistant cherche aussi sur le web",
+      "housing": "Indispensable pour le logement (pas d’API publique). Consomme ton abonnement ou ta clé.",
+      "jobs": "Consomme ton abonnement ou ta clé.",
+      "unavailable": "Ton assistant actuel ne cherche pas sur internet : choisis Claude, ou ChatGPT avec ton abonnement, dans Paramètres → Assistant IA."
+    },
+    "schedule": "Fréquence",
+    "savedAs": "Enregistrée sous « {name} »",
+    "running": "Recherche en cours…",
+    "launch": "Lancer la recherche"
+  }
+}

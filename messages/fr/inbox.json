@@ -1,1 +1,166 @@
-{}
+{
+  "meta": {
+    "list": "À trier",
+    "review": "Vérifier la capture"
+  },
+  "status": {
+    "NEW": "Non analysé",
+    "QUEUED": "En file d’attente",
+    "PROCESSING": "Analyse…",
+    "READY": "Prêt à vérifier",
+    "CONVERTED": "Traité",
+    "ARCHIVED": "Archivé",
+    "FAILED": "Échec de l’analyse"
+  },
+  "untitled": "Capture sans titre",
+  "analyze": "Analyser",
+  "analysisStarted": "Analyse lancée",
+  "archive": "Archiver",
+  "archived": "Archivé",
+  "delete": "Supprimer",
+  "deleted": "Supprimé",
+  "ai": "IA",
+  "list": {
+    "title": "À trier",
+    "description": "Tout ce que vous capturez arrive d’abord ici. Vérifiez, puis transformez en emploi, formation, contact ou note.",
+    "quickImport": "Import rapide",
+    "tabs": {
+      "active": "À traiter",
+      "converted": "Traités",
+      "archived": "Archivés"
+    },
+    "assistant": {
+      "title": "Laisser l'assistant trier ces captures",
+      "description": "Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque capture et prépare la fiche, que tu vérifies ici.",
+      "action": "Connecter un assistant"
+    },
+    "empty": {
+      "title": "Rien à trier",
+      "description": "Colle une offre, une page de formation ou un e-mail : tu le vérifies ici avant de l’ajouter."
+    },
+    "emptyConverted": {
+      "title": "Rien de traité pour l’instant",
+      "description": "Ce que tu ajoutes depuis À trier apparaît ici."
+    },
+    "emptyArchived": {
+      "title": "Rien d’archivé",
+      "description": "Ce que tu mets de côté depuis À trier apparaît ici."
+    },
+    "backToInbox": "Retour à À trier",
+    "demo": "démo",
+    "analyzedBy": "analysé par {by}",
+    "review": "Vérifier",
+    "deleteConfirm": {
+      "title": "Supprimer définitivement cette capture ?",
+      "description": "Le texte brut sera perdu. Les opportunités créées à partir d’elle sont conservées."
+    }
+  },
+  "review": {
+    "institution": "Établissement",
+    "back": "À trier",
+    "captured": "Capturé {when} via {source}",
+    "source": {
+      "PASTE": "collage",
+      "URL": "URL",
+      "FILE": "fichier",
+      "MCP": "MCP",
+      "EXTENSION": "extension",
+      "EMAIL": "e-mail",
+      "API": "API"
+    },
+    "reanalyze": "Réanalyser",
+    "deleteConfirm": {
+      "title": "Supprimer cette capture ?",
+      "description": "Le texte brut est supprimé définitivement."
+    },
+    "busy": {
+      "title": "Claude analyse cette capture…",
+      "description": "En général 15 à 60 secondes. Vous pouvez quitter la page : « À trier » l’affichera comme « Prêt à vérifier » une fois terminé."
+    },
+    "failed": "Échec de l’analyse",
+    "converted": {
+      "title": "Déjà traité",
+      "openOpportunity": "Ouvrir l’opportunité",
+      "openContact": "Ouvrir le contact",
+      "done": "Cette capture a été convertie."
+    }
+  },
+  "summary": {
+    "detected": "Détecté : {kind}",
+    "confidenceLabel": "(confiance {level})",
+    "confidence": {
+      "HIGH": "élevée",
+      "MEDIUM": "moyenne",
+      "LOW": "faible"
+    },
+    "fields": "{count, plural, one {# champ rattaché à la source} other {# champs rattachés à la source}}",
+    "unverified": "{count, plural, one {# non vérifiable (marqué comme déduit)} other {# non vérifiables (marqués comme déduits)}}",
+    "allVerified": "toutes les citations vérifiées",
+    "nothingCreated": "Rien n’est créé avant votre confirmation."
+  },
+  "raw": {
+    "title": "Capture d’origine",
+    "characters": "{count} caractères",
+    "jsonLd": "Données structurées (JSON-LD) trouvées dans la page — utilisées comme faits fiables."
+  },
+  "actions": {
+    "defaultMessageTitle": "Message",
+    "applied": "{done}/{count, plural, one {# action appliquée} other {# actions appliquées}}",
+    "title": "Actions proposées",
+    "createOpportunity": "C’est une nouvelle opportunité — la créer",
+    "target": "Candidature concernée",
+    "targetMatched": "Associée automatiquement — à modifier si besoin.",
+    "targetNone": "Aucune correspondance — en choisir une, ou n’appliquer que le contact / l’historique.",
+    "pickApplication": "Choisir la candidature",
+    "logEmail": "Ajouter l’e-mail à l’historique",
+    "logMessage": "Ajouter le message à l’historique",
+    "saveSender": "Enregistrer l’expéditeur comme contact",
+    "contactName": "Nom",
+    "contactEmail": "E-mail",
+    "contactRole": "Fonction",
+    "changeStatus": "Changer le statut",
+    "newStatus": "Nouveau statut",
+    "createInterview": "Créer l’entretien",
+    "meetingUrl": "Lien de la réunion",
+    "location": "Lieu",
+    "timezone": "Heure indiquée en {from} — elle sera convertie en {to}.",
+    "createTask": "Créer une tâche",
+    "nextAction": "Prochaine action",
+    "later": "Plus tard",
+    "applySelected": "Appliquer les actions sélectionnées"
+  },
+  "note": {
+    "defaultTitle": "Note",
+    "title": "Structurer cette note",
+    "pickApplicationOptional": "Choisir la candidature (facultatif)",
+    "logNote": "Ajouter la note à l’historique",
+    "saveContact": "Enregistrer le contact : {name}",
+    "scheduleFollowUp": "Planifier la prochaine relance",
+    "apply": "Appliquer"
+  },
+  "manual": {
+    "notAnalyzed": "Pas encore analysé",
+    "aiOn": "Cliquez sur Analyser pour que Claude la structure, ou convertissez-la manuellement ci-dessous.",
+    "aiOff": "L’IA intégrée est désactivée. Demandez à Claude Code « traite mon inbox Career OS », ou convertissez-la manuellement ci-dessous.",
+    "analyzeWithAi": "Analyser avec l’IA",
+    "toJob": {
+      "title": "Convertir en emploi",
+      "description": "Ouvre un formulaire prérempli (la capture devient la description)."
+    },
+    "toFormation": {
+      "title": "Convertir en formation",
+      "description": "Master, école, doctorat, programme…"
+    },
+    "asNote": {
+      "title": "Joindre comme note à une candidature",
+      "submit": "Enregistrer la note",
+      "done": "Enregistré comme note"
+    },
+    "asContact": {
+      "title": "En faire un contact",
+      "name": "Nom complet",
+      "submit": "Créer le contact",
+      "done": "Contact créé"
+    }
+  }
+}
