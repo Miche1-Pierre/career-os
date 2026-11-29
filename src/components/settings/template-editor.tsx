@@ -1,11 +1,11 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { TEMPLATE_VARIABLES, editorSegments, fromEditorText, normalizeEditorText, selectionForEdit, tokenRanges, tokenText, toEditorText } from "@/lib/template-tokens";
+import { editorSegments, fromEditorText, normalizeEditorText, selectionForEdit, templateVariables, tokenRanges, tokenText, toEditorText } from "@/lib/template-tokens";
 import { cn } from "@/lib/utils";
 
 export interface TemplateFieldHandle {
@@ -38,7 +38,8 @@ export const TemplateField = forwardRef<
   const el = useRef<HTMLTextAreaElement | null>(null);
   const lastCaret = useRef(0);
   const pendingCaret = useRef<number | null>(null);
-  const text = toEditorText(value);
+  const locale = useLocale();
+  const text = toEditorText(value, locale);
 
   // Grow with the content (no inner scroll, so the backdrop never has to follow a scroll position).
   useLayoutEffect(() => {
@@ -54,8 +55,8 @@ export const TemplateField = forwardRef<
   }, [text]);
 
   const commit = (raw: string, caret: number) => {
-    const clean = normalizeEditorText(singleLine ? raw.replace(/\r?\n/g, " ") : raw);
-    if (clean !== raw) pendingCaret.current = Math.min(clean.length, normalizeEditorText(raw.slice(0, caret)).length);
+    const clean = normalizeEditorText(singleLine ? raw.replace(/\r?\n/g, " ") : raw, locale);
+    if (clean !== raw) pendingCaret.current = Math.min(clean.length, normalizeEditorText(raw.slice(0, caret), locale).length);
     onChange(fromEditorText(clean));
   };
 
@@ -67,7 +68,7 @@ export const TemplateField = forwardRef<
       const sel = selectionForEdit(node.value, node.selectionStart, node.selectionEnd, "insert");
       if (sel) node.setSelectionRange(sel[0], sel[1]);
       // execCommand keeps the browser's undo history; setRangeText is the fallback.
-      const token = tokenText(key);
+      const token = tokenText(key, locale);
       if (!document.execCommand("insertText", false, token)) {
         const start = node.selectionStart;
         const next = node.value.slice(0, start) + token + node.value.slice(node.selectionEnd);
@@ -152,6 +153,7 @@ export const TemplateField = forwardRef<
 /** « Insérer une information »: the list of variables with their human label and an example. */
 export function InsertVariableMenu({ onInsert }: { onInsert: (key: string) => void }) {
   const t = useTranslations("settings.emails");
+  const locale = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -161,7 +163,7 @@ export function InsertVariableMenu({ onInsert }: { onInsert: (key: string) => vo
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DropdownMenuLabel>{t("filledFor")}</DropdownMenuLabel>
-        {TEMPLATE_VARIABLES.map((v) => (
+        {templateVariables(locale).map((v) => (
           <DropdownMenuItem key={v.key} onSelect={() => requestAnimationFrame(() => onInsert(v.key))} className="flex-col items-start gap-0">
             <span>{v.label}</span>
             <span className="max-w-full truncate text-xs text-muted-foreground">{t("example", { value: v.example })}</span>

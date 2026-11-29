@@ -3,6 +3,7 @@
  * Client-safe: used by the settings UI for validation and defaults.
  */
 import { z } from "zod";
+import type { Locale } from "@/i18n/locales";
 import { DOCUMENT_KINDS, OPPORTUNITY_TYPES, TASK_KINDS, type OpportunityType } from "./constants";
 import { profileSchema } from "./schemas";
 
@@ -69,37 +70,7 @@ export const RULE_KEYS = [
   "stale_interview",
 ] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
-
-export const RULE_META: Record<RuleKey, { title: string; description: string }> = {
-  interview_prep_task: {
-    title: "Entretien planifié → tâche de préparation",
-    description: "Crée une tâche de préparation à échéance N jours avant chaque entretien planifié.",
-  },
-  post_interview_thanks: {
-    title: "Entretien passé → mot de remerciement",
-    description: "Crée une tâche pour envoyer un mot de remerciement le lendemain d’un entretien marqué comme passé.",
-  },
-  deadline_urgent: {
-    title: "Date limite proche → urgent",
-    description: "Signale les opportunités dont la date limite de candidature tombe dans les N jours (notification + Aujourd’hui).",
-  },
-  missing_documents: {
-    title: "Documents manquants avant la date limite",
-    description: "Avertit lorsque des documents requis manquent encore N jours avant la date limite.",
-  },
-  ghost_suggestion: {
-    title: "Aucune réponse après les relances → proposer « Sans réponse »",
-    description: "Après le nombre maximal de relances sans réponse, propose de clôturer la candidature.",
-  },
-  offer_decision: {
-    title: "Offre / admission → tâche de décision",
-    description: "Crée une tâche « Prendre une décision sur l’offre » à échéance N jours après une offre ou une admission.",
-  },
-  stale_interview: {
-    title: "Entretien passé sans résultat",
-    description: "Rappelle de noter le compte rendu et le résultat des entretiens qui ont eu lieu.",
-  },
-};
+// The rules' titles and descriptions are in messages (settings.automation.rules).
 
 const ruleSchema = (enabled: boolean, daysValue: number) =>
   z.object({ enabled: z.boolean().default(enabled), days: days(daysValue) }).prefault({});
@@ -131,44 +102,106 @@ const item = (title: string, kind: z.infer<typeof checklistTemplateItemSchema>["
   when,
 });
 
-const JOB_CHECKLIST = [
-  item("Lire la fiche de poste", "CHECKLIST"),
-  item("Se renseigner sur l’entreprise", "CHECKLIST"),
-  item("Choisir le CV", "DOCUMENT", "doc:CV"),
-  item("Rédiger la lettre de motivation", "DOCUMENT", "doc:COVER_LETTER"),
-  item("Envoyer la candidature", "CHECKLIST", "status:APPLIED"),
-  item("Relancer", "FOLLOW_UP", "followup"),
-  item("Préparer l’entretien", "PREPARATION", "interview"),
-];
+/** Titles of the default checklist steps, per language (the steps themselves are the same). */
+type ChecklistWords = Record<
+  | "readPosting" | "researchCompany" | "chooseCv" | "writeLetter" | "send" | "followUp" | "prepareInterview" | "schoolRhythm" | "vieEligibility"
+  | "eligibility" | "letter" | "transcripts" | "recommendation" | "languageCert" | "readTopic" | "contactSupervisor" | "researchLetter" | "recommendations",
+  string
+>;
 
-const EDUCATION_CHECKLIST = [
-  item("Vérifier l’éligibilité et les prérequis", "CHECKLIST"),
-  item("Choisir le CV", "DOCUMENT", "doc:CV"),
-  item("Lettre de motivation", "DOCUMENT", "doc:COVER_LETTER"),
-  item("Relevés de notes", "DOCUMENT", "doc:TRANSCRIPT"),
-  item("Lettre de recommandation", "DOCUMENT", "doc:RECOMMENDATION"),
-  item("Certificat de langue", "DOCUMENT", "doc:LANGUAGE_CERT", "details.languageRequirement"),
-  item("Envoyer la candidature", "CHECKLIST", "status:APPLIED"),
-];
-
-export const DEFAULT_CHECKLISTS: Record<OpportunityType, ChecklistTemplateItem[]> = {
-  JOB: JOB_CHECKLIST,
-  INTERNSHIP: JOB_CHECKLIST,
-  ALTERNANCE: [...JOB_CHECKLIST.slice(0, 4), item("Vérifier la compatibilité avec l’école et le rythme", "CHECKLIST"), ...JOB_CHECKLIST.slice(4)],
-  VIE: [...JOB_CHECKLIST.slice(0, 4), item("Vérifier l’éligibilité au VIE (Business France)", "CHECKLIST"), ...JOB_CHECKLIST.slice(4)],
-  FORMATION: EDUCATION_CHECKLIST,
-  PHD: [
-    item("Lire le sujet de recherche et les publications du labo", "CHECKLIST"),
-    item("Contacter le directeur de thèse", "CHECKLIST"),
-    item("Choisir le CV", "DOCUMENT", "doc:CV"),
-    item("Projet de recherche / lettre de motivation", "DOCUMENT", "doc:COVER_LETTER"),
-    item("Relevés de notes", "DOCUMENT", "doc:TRANSCRIPT"),
-    item("Lettres de recommandation", "DOCUMENT", "doc:RECOMMENDATION"),
-    item("Envoyer la candidature", "CHECKLIST", "status:APPLIED"),
-  ],
-  PROGRAM: EDUCATION_CHECKLIST,
-  OTHER: [item("Choisir le CV", "DOCUMENT", "doc:CV"), item("Envoyer la candidature", "CHECKLIST", "status:APPLIED")],
+const CHECKLIST_WORDS: Record<Locale, ChecklistWords> = {
+  // i18n-ignore-start: French content of the default checklists (one language's data; the English one follows)
+  fr: {
+    readPosting: "Lire la fiche de poste",
+    researchCompany: "Se renseigner sur l’entreprise",
+    chooseCv: "Choisir le CV",
+    writeLetter: "Rédiger la lettre de motivation",
+    send: "Envoyer la candidature",
+    followUp: "Relancer",
+    prepareInterview: "Préparer l’entretien",
+    schoolRhythm: "Vérifier la compatibilité avec l’école et le rythme",
+    vieEligibility: "Vérifier l’éligibilité au VIE (Business France)",
+    eligibility: "Vérifier l’éligibilité et les prérequis",
+    letter: "Lettre de motivation",
+    transcripts: "Relevés de notes",
+    recommendation: "Lettre de recommandation",
+    languageCert: "Certificat de langue",
+    readTopic: "Lire le sujet de recherche et les publications du labo",
+    contactSupervisor: "Contacter le directeur de thèse",
+    researchLetter: "Projet de recherche / lettre de motivation",
+    recommendations: "Lettres de recommandation",
+  },
+  // i18n-ignore-end
+  en: {
+    readPosting: "Read the job posting",
+    researchCompany: "Look into the company",
+    chooseCv: "Choose the CV",
+    writeLetter: "Write the cover letter",
+    send: "Send the application",
+    followUp: "Send a follow-up",
+    prepareInterview: "Prepare for the interview",
+    schoolRhythm: "Check it fits your school and its schedule",
+    vieEligibility: "Check your VIE eligibility (Business France)",
+    eligibility: "Check eligibility and prerequisites",
+    letter: "Cover letter",
+    transcripts: "Academic transcripts",
+    recommendation: "Letter of recommendation",
+    languageCert: "Language test certificate",
+    readTopic: "Read the research topic and the lab's publications",
+    contactSupervisor: "Contact the thesis supervisor",
+    researchLetter: "Research proposal / cover letter",
+    recommendations: "Letters of recommendation",
+  },
 };
+
+function buildChecklists(w: ChecklistWords): Record<OpportunityType, ChecklistTemplateItem[]> {
+  const job = [
+    item(w.readPosting, "CHECKLIST"),
+    item(w.researchCompany, "CHECKLIST"),
+    item(w.chooseCv, "DOCUMENT", "doc:CV"),
+    item(w.writeLetter, "DOCUMENT", "doc:COVER_LETTER"),
+    item(w.send, "CHECKLIST", "status:APPLIED"),
+    item(w.followUp, "FOLLOW_UP", "followup"),
+    item(w.prepareInterview, "PREPARATION", "interview"),
+  ];
+  const education = [
+    item(w.eligibility, "CHECKLIST"),
+    item(w.chooseCv, "DOCUMENT", "doc:CV"),
+    item(w.letter, "DOCUMENT", "doc:COVER_LETTER"),
+    item(w.transcripts, "DOCUMENT", "doc:TRANSCRIPT"),
+    item(w.recommendation, "DOCUMENT", "doc:RECOMMENDATION"),
+    item(w.languageCert, "DOCUMENT", "doc:LANGUAGE_CERT", "details.languageRequirement"),
+    item(w.send, "CHECKLIST", "status:APPLIED"),
+  ];
+  return {
+    JOB: job,
+    INTERNSHIP: job,
+    ALTERNANCE: [...job.slice(0, 4), item(w.schoolRhythm, "CHECKLIST"), ...job.slice(4)],
+    VIE: [...job.slice(0, 4), item(w.vieEligibility, "CHECKLIST"), ...job.slice(4)],
+    FORMATION: education,
+    PHD: [
+      item(w.readTopic, "CHECKLIST"),
+      item(w.contactSupervisor, "CHECKLIST"),
+      item(w.chooseCv, "DOCUMENT", "doc:CV"),
+      item(w.researchLetter, "DOCUMENT", "doc:COVER_LETTER"),
+      item(w.transcripts, "DOCUMENT", "doc:TRANSCRIPT"),
+      item(w.recommendations, "DOCUMENT", "doc:RECOMMENDATION"),
+      item(w.send, "CHECKLIST", "status:APPLIED"),
+    ],
+    PROGRAM: education,
+    OTHER: [item(w.chooseCv, "DOCUMENT", "doc:CV"), item(w.send, "CHECKLIST", "status:APPLIED")],
+  };
+}
+
+const CHECKLISTS: Record<Locale, Record<OpportunityType, ChecklistTemplateItem[]>> = { fr: buildChecklists(CHECKLIST_WORDS.fr), en: buildChecklists(CHECKLIST_WORDS.en) };
+
+/** Default checklist templates in the given language (created for a new user in the language they chose). */
+export function defaultChecklists(locale: Locale): Record<OpportunityType, ChecklistTemplateItem[]> {
+  return CHECKLISTS[locale];
+}
+
+/** French defaults: the schema default when nothing is stored (kept for code without a language at hand). */
+export const DEFAULT_CHECKLISTS: Record<OpportunityType, ChecklistTemplateItem[]> = CHECKLISTS.fr;
 
 export const templatesSettingsSchema = z.object(
   Object.fromEntries(
@@ -186,6 +219,58 @@ export const emailTemplateSchema = z.object({
 });
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
+/** English templates: one text, named in the interface language (`EN_NAMES`, `FR_NAMES`). */
+const EN_TEMPLATES = {
+  "follow-up-en": {
+    purpose: "FOLLOW_UP",
+    subject: "Following up on my application: {{title}}",
+    body:
+      "Hello {{contactFirstName}},\n\nI hope you are well. I am following up on my application for the {{title}} position at {{organization}}, submitted on {{appliedDate}}.\n\nI remain very interested in the role and would be glad to discuss it at your convenience.\n\nBest regards,\n{{userName}}",
+  },
+  "thank-you-en": {
+    purpose: "THANK_YOU",
+    subject: "Thank you: {{title}}",
+    body:
+      "Hello {{contactFirstName}},\n\nThank you for your time today. Our conversation strengthened my interest in the {{title}} role at {{organization}}.\n\nPlease let me know if you need anything else from me.\n\nBest regards,\n{{userName}}",
+  },
+  "program-follow-up-en": {
+    purpose: "FOLLOW_UP",
+    subject: "Application: {{title}}",
+    body:
+      "Dear Admissions Team,\n\nI submitted my application for the {{title}} programme ({{organization}}) on {{appliedDate}}. I would like to check that my file is complete and to know when decisions are expected.\n\nThank you in advance.\n\nKind regards,\n{{userName}}",
+  },
+  "application-en": {
+    purpose: "APPLICATION",
+    subject: "Application: {{title}}",
+    body:
+      "Hello {{contactFirstName}},\n\nPlease find attached my application for the {{title}} position at {{organization}}.\n\n{{headline}}: I would be glad to discuss how I can contribute to the team.\n\nBest regards,\n{{userName}}",
+  },
+  "linkedin-en": {
+    purpose: "LINKEDIN",
+    subject: "",
+    body: "Hi {{contactFirstName}}, I'm interested in the {{title}} role at {{organization}}. {{headline}}: would you have a few minutes to talk? Best, {{userName}}",
+  },
+  "spontaneous-en": {
+    purpose: "SPONTANEOUS",
+    subject: "Open application: {{organization}}",
+    body:
+      "Hello {{contactFirstName}},\n\n{{headline}}: I have been following your work at {{organization}} with interest, and I would like to offer my application to join your team. Please find my CV attached.\n\nWould you be available for a short conversation?\n\nBest regards,\n{{userName}}",
+  },
+} satisfies Record<string, Pick<EmailTemplate, "purpose" | "subject" | "body">>;
+type EnTemplateId = keyof typeof EN_TEMPLATES;
+
+const english = (id: EnTemplateId, name: string): EmailTemplate => ({ id, name, language: "en", ...EN_TEMPLATES[id] });
+
+const EN_NAMES: Record<EnTemplateId, string> = {
+  "follow-up-en": "Application follow-up",
+  "thank-you-en": "Thank-you after an interview",
+  "program-follow-up-en": "Programme follow-up",
+  "application-en": "Sending an application",
+  "linkedin-en": "LinkedIn message",
+  "spontaneous-en": "Open application",
+};
+
+// i18n-ignore-start: French email templates and their French names (one language's content; the English one is above)
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   {
     id: "follow-up-fr",
@@ -196,15 +281,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
     body:
       "Bonjour {{contactFirstName}},\n\nJe me permets de revenir vers vous concernant ma candidature au poste de {{title}} chez {{organization}}, envoyée le {{appliedDate}}.\n\nJe reste très intéressé par cette opportunité et disponible pour un échange à votre convenance.\n\nBien cordialement,\n{{userName}}",
   },
-  {
-    id: "follow-up-en",
-    name: "Relance candidature (EN)",
-    language: "en",
-    purpose: "FOLLOW_UP",
-    subject: "Following up on my application — {{title}}",
-    body:
-      "Hello {{contactFirstName}},\n\nI hope you are well. I am following up on my application for the {{title}} position at {{organization}}, submitted on {{appliedDate}}.\n\nI remain very interested in the role and would be glad to discuss it at your convenience.\n\nBest regards,\n{{userName}}",
-  },
+  english("follow-up-en", "Relance candidature (EN)"),
   {
     id: "thank-you-fr",
     name: "Remerciement après entretien (FR)",
@@ -236,15 +313,7 @@ export const ADDED_EMAIL_TEMPLATES: EmailTemplate[] = [
     body:
       "Bonjour {{contactFirstName}},\n\nJe vous adresse ma candidature au poste de {{title}} chez {{organization}}. Vous trouverez mon CV en pièce jointe.\n\n{{headline}}, je serais ravi d'échanger avec vous sur ce poste.\n\nBien cordialement,\n{{userName}}",
   },
-  {
-    id: "application-en",
-    name: "Envoi de candidature (EN)",
-    language: "en",
-    purpose: "APPLICATION",
-    subject: "Application: {{title}}",
-    body:
-      "Hello {{contactFirstName}},\n\nPlease find attached my application for the {{title}} position at {{organization}}.\n\n{{headline}}: I would be glad to discuss how I can contribute to the team.\n\nBest regards,\n{{userName}}",
-  },
+  english("application-en", "Envoi de candidature (EN)"),
   {
     id: "linkedin-fr",
     name: "Message LinkedIn (FR)",
@@ -253,14 +322,7 @@ export const ADDED_EMAIL_TEMPLATES: EmailTemplate[] = [
     subject: "",
     body: "Bonjour {{contactFirstName}}, je m'intéresse au poste de {{title}} chez {{organization}}. {{headline}}, j'aimerais échanger quelques minutes avec vous. Bonne journée, {{userName}}",
   },
-  {
-    id: "linkedin-en",
-    name: "Message LinkedIn (EN)",
-    language: "en",
-    purpose: "LINKEDIN",
-    subject: "",
-    body: "Hi {{contactFirstName}}, I'm interested in the {{title}} role at {{organization}}. {{headline}}: would you have a few minutes to talk? Best, {{userName}}",
-  },
+  english("linkedin-en", "Message LinkedIn (EN)"),
   {
     id: "spontaneous-fr",
     name: "Candidature spontanée (FR)",
@@ -270,23 +332,41 @@ export const ADDED_EMAIL_TEMPLATES: EmailTemplate[] = [
     body:
       "Bonjour {{contactFirstName}},\n\nJe suis {{headline}} et je suis votre travail chez {{organization}} avec intérêt. Je me permets de vous proposer ma candidature pour rejoindre votre équipe ; vous trouverez mon CV en pièce jointe.\n\nSeriez-vous disponible pour un court échange ?\n\nBien cordialement,\n{{userName}}",
   },
-  {
-    id: "thank-you-en",
-    name: "Remerciement après entretien (EN)",
-    language: "en",
-    purpose: "THANK_YOU",
-    subject: "Thank you: {{title}}",
-    body:
-      "Hello {{contactFirstName}},\n\nThank you for your time today. Our conversation strengthened my interest in the {{title}} role at {{organization}}.\n\nPlease let me know if you need anything else from me.\n\nBest regards,\n{{userName}}",
-  },
+  english("thank-you-en", "Remerciement après entretien (EN)"),
 ];
+// i18n-ignore-end
+
+/**
+ * Default templates per language. French users get both languages (they often apply abroad in English); English
+ * users get the English templates only, so a draft never starts in French by surprise. The same id always holds the
+ * same text, so the "added later" list can be merged by id.
+ */
+const EMAIL_TEMPLATES: Record<Locale, { defaults: EmailTemplate[]; added: EmailTemplate[] }> = {
+  fr: { defaults: DEFAULT_EMAIL_TEMPLATES, added: ADDED_EMAIL_TEMPLATES },
+  en: {
+    defaults: (["follow-up-en", "thank-you-en", "program-follow-up-en"] as const).map((id) => english(id, EN_NAMES[id])),
+    added: (["application-en", "linkedin-en", "spontaneous-en"] as const).map((id) => english(id, EN_NAMES[id])),
+  },
+};
+
+/** Every default email template in the given language (what a new user starts with, and what "reset" restores). */
+export function defaultEmailTemplates(locale: Locale): EmailTemplate[] {
+  return [...EMAIL_TEMPLATES[locale].defaults, ...EMAIL_TEMPLATES[locale].added];
+}
+
+/** Templates added after the first version, in the given language: appended once to template lists saved before. */
+export function addedEmailTemplates(locale: Locale): EmailTemplate[] {
+  return EMAIL_TEMPLATES[locale].added;
+}
 
 /** Subjects of the first defaults, before the long dash was removed from French emails. */
+// i18n-ignore-start: former French subjects, matched against stored values
 export const LEGACY_TEMPLATE_SUBJECTS: Record<string, [string, string]> = {
   "follow-up-fr": ["Suivi de ma candidature — {{title}}", "Suivi de ma candidature : {{title}}"],
   "thank-you-fr": ["Merci pour notre échange — {{title}}", "Merci pour notre échange : {{title}}"],
   "program-follow-up-fr": ["Candidature — {{title}}", "Candidature : {{title}}"],
 };
+// i18n-ignore-end
 
 export const onboardingSettingsSchema = z.object({
   completedAt: z.string().nullable().default(null),
