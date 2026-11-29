@@ -698,26 +698,28 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     const { measure, dispose } = createDomMeasure();
     try {
       const W = PAGE_W - 88;
+      // In the CV's own font.
+      const font = mainFont(designRef.current) ?? "gelasio";
       const datesW = entry.dates ? Math.min(150, Math.max(70, entry.dates.length * 4.6)) : 0;
       const els: DesignElement[] = [];
-      const title: TextElement = { type: "text", id: newId("t"), role: "entry-title", x: 44, y, w: W - datesW - 10, text: entry.title, list: "none", style: textStyleSchema.parse({ bold: true, italic: true }) };
+      const title: TextElement = { type: "text", id: newId("t"), role: "entry-title", x: 44, y, w: W - datesW - 10, text: entry.title, list: "none", style: textStyleSchema.parse({ font, bold: true, italic: true }) };
       title.h = measure(title);
       els.push(title);
       let bottom = y + title.h;
       if (entry.dates) {
-        const dates: TextElement = { type: "text", id: newId("t"), role: "dates", x: 44 + W - datesW, y, w: datesW, text: entry.dates, list: "none", style: textStyleSchema.parse({ color: "#444444", align: "right" }) };
+        const dates: TextElement = { type: "text", id: newId("t"), role: "dates", x: 44 + W - datesW, y, w: datesW, text: entry.dates, list: "none", style: textStyleSchema.parse({ font, color: "#444444", align: "right" }) };
         dates.h = measure(dates);
         els.push(dates);
         bottom = Math.max(bottom, y + dates.h);
       }
       if (entry.subtitle) {
-        const sub: TextElement = { type: "text", id: newId("t"), role: "subtitle", x: 44, y: bottom, w: W, text: entry.subtitle, list: "none", style: textStyleSchema.parse({ size: 8.8, italic: true, color: "#444444" }) };
+        const sub: TextElement = { type: "text", id: newId("t"), role: "subtitle", x: 44, y: bottom, w: W, text: entry.subtitle, list: "none", style: textStyleSchema.parse({ font, size: 8.8, italic: true, color: "#444444" }) };
         sub.h = measure(sub);
         els.push(sub);
         bottom += sub.h;
       }
       if (entry.bullets.length) {
-        const bullets: TextElement = { type: "text", id: newId("t"), role: "bullets", x: 48, y: bottom, w: W - 4, text: entry.bullets.join("\n"), list: "dash", style: textStyleSchema.parse({ align: "justify" }) };
+        const bullets: TextElement = { type: "text", id: newId("t"), role: "bullets", x: 48, y: bottom, w: W - 4, text: entry.bullets.join("\n"), list: "dash", style: textStyleSchema.parse({ font, align: "justify" }) };
         bullets.h = measure(bullets);
         els.push(bullets);
       }
@@ -1347,7 +1349,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                         ref={(node) => {
                           pageRefs.current[p] = node;
                         }}
-                        className="absolute top-0 left-0 origin-top-left text-[#111]"
+                        className="absolute top-0 left-0 origin-top-left text-[#111] select-none"
                         style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${zoom})` }}
                         onPointerDown={(e) => onPagePointerDown(e, p)}
                       >
@@ -1364,7 +1366,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                                 suppressContentEditableWarning
                                 spellCheck
                                 lang={lang}
-                                className="cv-text outline outline-2 outline-[#8b5cf6] outline-offset-1"
+                                className="cv-text outline outline-2 outline-[#8b5cf6] outline-offset-1 select-text"
                                 style={{ position: "absolute", left: el.x, top: el.y, width: el.w, minHeight: el.style.size * el.style.lineHeight, cursor: "text", ...textCss(el) }}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onBlur={finishEditing}
