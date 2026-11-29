@@ -1,1 +1,166 @@
-{}
+{
+  "meta": {
+    "list": "To sort",
+    "review": "Check the capture"
+  },
+  "status": {
+    "NEW": "Not analyzed",
+    "QUEUED": "Waiting in line",
+    "PROCESSING": "Analyzing…",
+    "READY": "Ready to check",
+    "CONVERTED": "Done",
+    "ARCHIVED": "Archived",
+    "FAILED": "Analysis failed"
+  },
+  "untitled": "Untitled capture",
+  "analyze": "Analyze",
+  "analysisStarted": "Analysis started",
+  "archive": "Archive",
+  "archived": "Archived",
+  "delete": "Delete",
+  "deleted": "Deleted",
+  "ai": "AI",
+  "list": {
+    "title": "To sort",
+    "description": "Everything you capture lands here first. Check it, then turn it into a job, a course, a contact or a note.",
+    "quickImport": "Quick import",
+    "tabs": {
+      "active": "To do",
+      "converted": "Done",
+      "archived": "Archived"
+    },
+    "assistant": {
+      "title": "Let the assistant sort these captures",
+      "description": "Connect an assistant (Claude, ChatGPT, Ollama…): it reads each capture and prepares the record, which you check here.",
+      "action": "Connect an assistant"
+    },
+    "empty": {
+      "title": "Nothing to sort",
+      "description": "Paste a job posting, a course page or an email: you check it here before adding it."
+    },
+    "emptyConverted": {
+      "title": "Nothing done yet",
+      "description": "What you add from To sort shows up here."
+    },
+    "emptyArchived": {
+      "title": "Nothing archived",
+      "description": "What you set aside from To sort shows up here."
+    },
+    "backToInbox": "Back to To sort",
+    "demo": "demo",
+    "analyzedBy": "analyzed by {by}",
+    "review": "Check",
+    "deleteConfirm": {
+      "title": "Delete this capture for good?",
+      "description": "The raw text will be lost. Opportunities created from it are kept."
+    }
+  },
+  "review": {
+    "institution": "School",
+    "back": "To sort",
+    "captured": "Captured {when} via {source}",
+    "source": {
+      "PASTE": "paste",
+      "URL": "link",
+      "FILE": "file",
+      "MCP": "MCP",
+      "EXTENSION": "extension",
+      "EMAIL": "email",
+      "API": "API"
+    },
+    "reanalyze": "Analyze again",
+    "deleteConfirm": {
+      "title": "Delete this capture?",
+      "description": "The raw text is deleted for good."
+    },
+    "busy": {
+      "title": "Claude is analyzing this capture…",
+      "description": "Usually 15 to 60 seconds. You can leave the page: To sort will show it as Ready to check once it's done."
+    },
+    "failed": "Analysis failed",
+    "converted": {
+      "title": "Already done",
+      "openOpportunity": "Open the opportunity",
+      "openContact": "Open the contact",
+      "done": "This capture has been converted."
+    }
+  },
+  "summary": {
+    "detected": "Detected: {kind}",
+    "confidenceLabel": "({level} confidence)",
+    "confidence": {
+      "HIGH": "high",
+      "MEDIUM": "medium",
+      "LOW": "low"
+    },
+    "fields": "{count, plural, one {# field linked to the source} other {# fields linked to the source}}",
+    "unverified": "{count, plural, one {# can't be checked (marked as inferred)} other {# can't be checked (marked as inferred)}}",
+    "allVerified": "all quotes checked",
+    "nothingCreated": "Nothing is created until you confirm."
+  },
+  "raw": {
+    "title": "Original capture",
+    "characters": "{count} characters",
+    "jsonLd": "Structured data (JSON-LD) found in the page, used as reliable facts."
+  },
+  "actions": {
+    "defaultMessageTitle": "Message",
+    "applied": "{done}/{count, plural, one {# action applied} other {# actions applied}}",
+    "title": "Suggested actions",
+    "createOpportunity": "It's a new opportunity: create it",
+    "target": "Related application",
+    "targetMatched": "Matched automatically. Change it if needed.",
+    "targetNone": "No match. Pick one, or only apply the contact / history.",
+    "pickApplication": "Choose the application",
+    "logEmail": "Add the email to the history",
+    "logMessage": "Add the message to the history",
+    "saveSender": "Save the sender as a contact",
+    "contactName": "Name",
+    "contactEmail": "Email",
+    "contactRole": "Role",
+    "changeStatus": "Change the status",
+    "newStatus": "New status",
+    "createInterview": "Create the interview",
+    "meetingUrl": "Meeting link",
+    "location": "Place",
+    "timezone": "Time given in {from}. It will be converted to {to}.",
+    "createTask": "Create a task",
+    "nextAction": "Next step",
+    "later": "Later",
+    "applySelected": "Apply the selected actions"
+  },
+  "note": {
+    "defaultTitle": "Note",
+    "title": "Organize this note",
+    "pickApplicationOptional": "Choose the application (optional)",
+    "logNote": "Add the note to the history",
+    "saveContact": "Save the contact: {name}",
+    "scheduleFollowUp": "Schedule the next follow-up",
+    "apply": "Apply"
+  },
+  "manual": {
+    "notAnalyzed": "Not analyzed yet",
+    "aiOn": "Click Analyze so Claude organizes it, or convert it by hand below.",
+    "aiOff": "The built-in AI is turned off. Ask Claude Code to “process my Career OS inbox”, or convert it by hand below.",
+    "analyzeWithAi": "Analyze with AI",
+    "toJob": {
+      "title": "Turn into a job",
+      "description": "Opens a pre-filled form (the capture becomes the description)."
+    },
+    "toFormation": {
+      "title": "Turn into a course",
+      "description": "Master's, school, PhD, program…"
+    },
+    "asNote": {
+      "title": "Attach as a note to an application",
+      "submit": "Save the note",
+      "done": "Saved as a note"
+    },
+    "asContact": {
+      "title": "Make it a contact",
+      "name": "Full name",
+      "submit": "Create the contact",
+      "done": "Contact created"
+    }
+  }
+}
