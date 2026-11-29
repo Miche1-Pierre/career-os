@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Career OS</title>
+    <meta name="description" content="What Career OS keeps on your computer, and what goes online only when you use a feature." />
+    <link rel="canonical" href="https://get-career-os.vercel.app/en/privacy" />
+    <link rel="alternate" hreflang="fr" href="https://get-career-os.vercel.app/confidentialite" />
+    <link rel="alternate" hreflang="en" href="https://get-career-os.vercel.app/en/privacy" />
+    <link rel="alternate" hreflang="x-default" href="https://get-career-os.vercel.app/confidentialite" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fbfaf9;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --line: #e7e5e4;
+        --accent: #1d43c4;
+        --card: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1a1918;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --line: #33302d;
+          --accent: #9db6ff;
+          --card: #232120;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 Geist, system-ui, sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 48px 16px 72px; }
+      a { color: var(--accent); }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .back { font-size: 14px; text-decoration: none; }
+      .lang { display: inline-flex; gap: 2px; font-size: 13.5px; font-weight: 550; }
+      .lang a { color: var(--fg); text-decoration: none; padding: 4px 7px; border-radius: 8px; opacity: .6; }
+      .lang a:hover { opacity: 1; background: var(--line); }
+      .lang a[aria-current] { opacity: 1; }
+      .lang span { color: var(--muted); opacity: .6; padding: 4px 0; }
+      h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 20px 0 8px; font-weight: 600; letter-spacing: -0.02em; }
+      h2 { font-size: 20px; margin: 36px 0 8px; font-weight: 600; }
+      p, li { color: var(--muted); }
+      strong { color: var(--fg); font-weight: 550; }
+      ul { padding-left: 20px; display: grid; gap: 8px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 16px; }
+      .date { font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <a class="back" href="/en">← Career OS</a>
+        <nav class="lang" aria-label="Language · Langue"><a href="/confidentialite" lang="fr" hreflang="fr">FR</a><span aria-hidden="true">/</span><a href="/en/privacy" lang="en" hreflang="en" aria-current="page">EN</a></nav>
+      </div>
+      <h1>Privacy</h1>
+      <p class="date">Updated on 29 November 2026</p>
+
+      <div class="card">
+        <p><strong>In short:</strong> Career OS runs on your computer. Your applications, your documents, your homes and your budget stay with you. Nobody else receives them, not even the person who makes Career OS. No account to create, no ads, no tracking.</p>
+      </div>
+
+      <h2>What stays on your computer</h2>
+      <p>Everything you type in or add stays on your computer, in your user folder: your documents, your settings and a daily automatic backup in the <strong>CareerOS</strong> folder (C:\Users\your name\CareerOS), and your applications database in the <strong>.careeros</strong> folder (C:\Users\your name\.careeros). Neither is in Documents, which OneDrive often syncs to the internet. Uninstalling Career OS doesn't delete these folders. To erase everything, delete both of them.</p>
+
+      <h2>What goes online, only when you use the feature</h2>
+      <ul>
+        <li><strong>The assistant</strong> (optional, if you turn it on): your messages and the information needed to answer them are sent to the service you chose. For Claude, that's Anthropic (<a href="https://www.anthropic.com/legal/privacy" rel="noopener">its privacy policy</a>); for ChatGPT, that's OpenAI (<a href="https://openai.com/policies/privacy-policy/" rel="noopener">its privacy policy</a>); for another service, the one whose address you gave. With Ollama or LM Studio, the assistant runs on your computer: nothing leaves it. If you paste a key, it stays saved on your computer.</li>
+        <li><strong>Job and housing searches</strong>: Career OS visits the sites you pick, just as your browser would.</li>
+        <li><strong>Calendars</strong>: a calendar you add by its address (Google, Outlook, Apple…) is read from that address to show it next to your applications; nothing is written to it. When you add an event to your calendar, its details open in the calendar you picked, or in a file you download.</li>
+        <li><strong>Maps</strong>: map tiles come from OpenStreetMap. The addresses you type are sent to address lookup services (Photon by komoot, OpenStreetMap's Nominatim) to place them on the map.</li>
+        <li><strong>Company logos</strong>: the company's website name is sent to public icon services (Google, DuckDuckGo, svgl) to show its logo.</li>
+        <li><strong>Exchange rates</strong>: downloaded from the European Central Bank, without sending anything about you.</li>
+        <li><strong>Voice dictation</strong>: your voice is transcribed on your computer. The speech recognition model is downloaded once, the first time you use it.</li>
+      </ul>
+
+      <h2>Updates</h2>
+      <p>Installed from the Microsoft Store, Career OS is updated by the Store. Installed with the command from this site, it updates when you run the command again.</p>
+
+      <h2>Reporting a problem</h2>
+      <p>An assistant answer that's wrong or inappropriate, a question about your data: use the “Report” link under the assistant's answers, or write on <a href="https://github.com/Miche1-Pierre/career-os/issues" rel="noopener">the issues page</a>. These messages are public: don't put personal information in them.</p>
+    </main>
+  </body>
+</html>

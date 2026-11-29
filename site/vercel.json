@@ -1,5 +1,28 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/privacy", "destination": "/en/privacy", "permanent": true },
+    { "source": "/en/confidentialite", "destination": "/en/privacy", "permanent": true },
+    { "source": "/fr", "destination": "/?lang=fr", "permanent": false },
+    {
+      "source": "/",
+      "has": [{ "type": "header", "key": "accept-language" }],
+      "missing": [
+        { "type": "header", "key": "accept-language", "value": { "pre": "fr" } },
+        { "type": "cookie", "key": "lang", "value": { "eq": "fr" } },
+        { "type": "query", "key": "lang" }
+      ],
+      "destination": "/en",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "cookie", "key": "lang", "value": { "eq": "en" } }],
+      "missing": [{ "type": "query", "key": "lang" }],
+      "destination": "/en",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -11,6 +34,10 @@
       ]
     },
     {
+      "source": "/",
+      "headers": [{ "key": "Vary", "value": "Accept-Language, Cookie" }]
+    },
+    {
       "source": "/install.ps1",
       "headers": [
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
@@ -20,6 +47,14 @@
     {
       "source": "/screens/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
+      "source": "/media/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+    },
+    {
+      "source": "/media/(.*).vtt",
+      "headers": [{ "key": "Content-Type", "value": "text/vtt; charset=utf-8" }]
     }
   ]
 }
