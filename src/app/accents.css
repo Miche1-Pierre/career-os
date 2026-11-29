@@ -341,6 +341,74 @@
   --ring: var(--color-orange-300);
 }
 
+:root[data-accent="wine"] {
+  --sp-highlight-50: var(--color-wine-50);
+  --sp-highlight-100: var(--color-wine-100);
+  --sp-highlight-200: var(--color-wine-200);
+  --sp-highlight-300: var(--color-wine-400);
+  --sp-highlight-400: var(--color-wine-500);
+  --sp-highlight-500: var(--color-wine-600);
+  --sp-highlight-600: var(--color-wine-700);
+  --sp-highlight-700: var(--color-wine-800);
+  --sp-highlight-800: var(--color-wine-900);
+  --sp-highlight-900: var(--color-wine-950);
+  --sp-highlight-950: var(--color-wine-950);
+  --sp-highlight-solid-from: var(--color-wine-500);
+  --sp-highlight-solid-to: var(--color-wine-600);
+  --ring: var(--color-wine-600);
+}
+
+:root.dark[data-accent="wine"] {
+  --sp-highlight-50: var(--color-wine-950);
+  --sp-highlight-100: var(--color-wine-900);
+  --sp-highlight-200: var(--color-wine-800);
+  --sp-highlight-300: var(--color-wine-700);
+  --sp-highlight-400: var(--color-wine-600);
+  --sp-highlight-500: var(--color-wine-500);
+  --sp-highlight-600: var(--color-wine-400);
+  --sp-highlight-700: var(--color-wine-300);
+  --sp-highlight-800: var(--color-wine-200);
+  --sp-highlight-900: var(--color-wine-100);
+  --sp-highlight-950: var(--color-wine-50);
+  --sp-highlight-solid-from: var(--color-wine-600);
+  --sp-highlight-solid-to: var(--color-wine-700);
+  --ring: var(--color-wine-500);
+}
+
+:root[data-accent="wine"][data-contrast="high"] {
+  --sp-highlight-50: var(--color-wine-50);
+  --sp-highlight-100: var(--color-wine-100);
+  --sp-highlight-200: var(--color-wine-200);
+  --sp-highlight-300: var(--color-wine-600);
+  --sp-highlight-400: var(--color-wine-700);
+  --sp-highlight-500: var(--color-wine-800);
+  --sp-highlight-600: var(--color-wine-900);
+  --sp-highlight-700: var(--color-wine-950);
+  --sp-highlight-800: var(--color-wine-950);
+  --sp-highlight-900: var(--color-wine-950);
+  --sp-highlight-950: var(--color-wine-950);
+  --sp-highlight-solid-from: var(--color-wine-800);
+  --sp-highlight-solid-to: var(--color-wine-900);
+  --ring: var(--color-wine-800);
+}
+
+:root.dark[data-accent="wine"][data-contrast="high"] {
+  --sp-highlight-50: var(--color-wine-950);
+  --sp-highlight-100: var(--color-wine-900);
+  --sp-highlight-200: var(--color-wine-800);
+  --sp-highlight-300: var(--color-wine-500);
+  --sp-highlight-400: var(--color-wine-400);
+  --sp-highlight-500: var(--color-wine-300);
+  --sp-highlight-600: var(--color-wine-200);
+  --sp-highlight-700: var(--color-wine-100);
+  --sp-highlight-800: var(--color-wine-50);
+  --sp-highlight-900: var(--color-wine-50);
+  --sp-highlight-950: var(--color-wine-50);
+  --sp-highlight-solid-from: var(--color-wine-800);
+  --sp-highlight-solid-to: var(--color-wine-900);
+  --ring: var(--color-wine-300);
+}
+
 :root[data-accent="slate"] {
   --sp-highlight-50: var(--color-gray-50);
   --sp-highlight-100: var(--color-gray-100);
