@@ -571,7 +571,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
   const showSuggestions = !input.trim() && !mentions.length && !busy && dictation.state === "idle" && !(open && messages.length > 0);
 
   return (
-    <div ref={outerRef} className={cn("pointer-events-none z-30", hero ? "absolute" : "sticky bottom-0 w-full px-3 pb-3 sm:px-6")}>
+    <div ref={outerRef} data-chat-dock className={cn("pointer-events-none z-30", hero ? "absolute" : "sticky bottom-0 w-full px-3 pb-3 sm:px-6")}>
       <div ref={boxRef} className={cn("pointer-events-auto mx-auto w-full", !hero && "max-w-3xl")}>
         {open && messages.length > 0 && (
           <div className="mb-2 flex max-h-[min(62vh,620px)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
