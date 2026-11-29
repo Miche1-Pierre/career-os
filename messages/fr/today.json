@@ -93,6 +93,7 @@
     "next": "{procedure} · étape {position} sur {total}",
     "waitingTitle": "Toujours pas de réponse : {title}",
     "waitingSub": "{procedure} · en attente depuis {days, plural, one {# jour} other {# jours}}",
-    "waitingSubExpected": "{procedure} · en attente depuis {days, plural, one {# jour} other {# jours}}, délai habituel {expected, plural, one {# jour} other {# jours}}"
+    "waitingSubExpected": "{procedure} · en attente depuis {days, plural, one {# jour} other {# jours}}, délai habituel {expected, plural, one {# jour} other {# jours}}",
+    "more": "Voir {count, plural, one {# autre étape} other {# autres étapes}} dans tes démarches"
   }
 }

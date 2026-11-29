@@ -74,6 +74,7 @@ export interface TodayProcedureStep {
   stepTitle: string;
   position: number;
   total: number;
+  moveId: string;
   moveTitle: string;
   waitingDays?: number;
   expectedDays?: number | null;
@@ -332,6 +333,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
       kind: e.kind,
       procedureId: e.procedure.id,
       procedureTitle: e.procedure.title,
+      moveId: e.procedure.moveId,
       stepId: e.step.id,
       stepTitle: e.step.title,
       position: e.index + 1,

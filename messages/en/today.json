@@ -93,6 +93,7 @@
     "next": "{procedure} · step {position} of {total}",
     "waitingTitle": "Still no reply: {title}",
     "waitingSub": "{procedure} · waiting for {days, plural, one {# day} other {# days}}",
-    "waitingSubExpected": "{procedure} · waiting for {days, plural, one {# day} other {# days}}, usually {expected, plural, one {# day} other {# days}}"
+    "waitingSubExpected": "{procedure} · waiting for {days, plural, one {# day} other {# days}}, usually {expected, plural, one {# day} other {# days}}",
+    "more": "See {count, plural, one {# more step} other {# more steps}} in your paperwork"
   }
 }

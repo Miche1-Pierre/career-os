@@ -341,7 +341,6 @@
     "emptyWithTemplates": "Add the {titles} templates (official sources, checked on {date}), then fill in the rest with Claude.",
     "emptyNoTemplate": "No template for {country}: Claude can look up the procedures on official sites.",
     "thisCountry": "this country",
-    "summary": "{open} to do · {done}/{total} steps ticked",
     "toCheckCount": "{count} to check",
     "researching": "Claude first reads your trusted sources for this country, then other official sites (a few minutes). You can carry on elsewhere: the procedures will show up here.",
     "toDo": "To do",
@@ -349,7 +348,6 @@
     "caveats": "Points to check for your situation",
     "disclaimer": "Rules change: each procedure shows its source and when it was checked. This isn't legal advice.",
     "toCheck": "To check",
-    "stepsCount": "{done}/{total} steps",
     "appliesIf": "if {condition}",
     "collapse": "Collapse",
     "expand": "Expand",
@@ -359,7 +357,6 @@
     "sourceManual": "Added by hand",
     "checkedOn": "checked on {date}",
     "officialLink": "Official link",
-    "removeStep": "Remove the step {title}",
     "addStepPlaceholder": "Add a step…",
     "addStep": "Add a step",
     "notesPlaceholder": "Notes (file number, appointments…)",
@@ -378,7 +375,7 @@
       "title": "Where things stand",
       "open": "{count, plural, one {# procedure under way} other {# procedures under way}}",
       "waiting": "{count, plural, one {# waiting for a reply} other {# waiting for a reply}}",
-      "done": "{count, plural, one {# done} other {# done}}",
+      "done": "{count, plural, one {# sorted} other {# sorted}}",
       "allDone": "All your procedures are done.",
       "steps": "{done} of {total} steps done",
       "next": "Next step",
@@ -396,7 +393,6 @@
       "reopen": "Reopen the procedure",
       "status": "Procedure status",
       "progressAria": "{done} of {total} steps done",
-      "verified": "Procedure marked as checked",
       "waitingToday": "waiting since today"
     },
     "state": {
@@ -472,7 +468,6 @@
       "empty": "No document found.",
       "library": "Your documents",
       "upload": "Choose a file on the computer",
-      "uploading": "Adding the file…",
       "added": "Document added and linked to the step",
       "alreadyThere": "This file was already in your documents: it's linked to the step",
       "linked": "Document linked to the step",
@@ -490,7 +485,7 @@
       "documents": "Documents to provide",
       "documentsHint": "One document per line.",
       "receives": "What you receive at the end",
-      "outcome": "Details",
+      "outcome": "More details",
       "outcomePlaceholder": "E.g. The town hall sends the card by post",
       "saved": "Step saved"
     }

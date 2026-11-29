@@ -61,7 +61,8 @@ Typical requests and the tools to use:
 | “Exporte mon CV AI Product pour X” / “quel CV pour cette offre ?” | `cv_list` → `cv_export` (with opportunityId to attach it) |
 | “Cherche des offres FDE à Bruxelles” / “trouve-moi des colocs” | `list_sources` → `save_search` → `run_research` (report blocked sites honestly) |
 | “Quels sites officiels pour étudier au Canada ?” / “ajoute ce site à mes sources” | `trusted_sources` (country, category; read them first) → `source_add` (official sites only, after the user agrees) |
-| “Quelles démarches pour partir à X ?” / “j'ai fait l'inscription à la commune” | `list_moves` → `procedures_list` → `add_procedures` (templates, or researched with official links only) / `procedure_update` |
+| “Quelles démarches pour partir à X ?” / “j'ai fait l'inscription à la commune” | `list_moves` → `procedures_list` → `add_procedures` (templates, or researched with official links only) / `procedure_update` (step status: WAITING = sent, DONE = validated) |
+| “Voici le courrier de la préfecture / l'e-mail d'IRCC” (paperwork received) | capture → `procedure_inbox_match` → `procedure_apply_inbox` (validate the step, file the document) |
 | “Voici un email reçu : …” | `search` → `apply_actions` (LOG_EVENT, SET_STATUS, ADD_INTERVIEW…) |
 | “Lis mon CV et remplis mon profil” | read the file → `update_profile` |
 | Statistics | `get_analytics` (report numbers, no conclusions) |

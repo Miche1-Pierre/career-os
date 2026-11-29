@@ -128,7 +128,7 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
         <TodaySection id="upcoming" title={t("sections.upcoming")} items={data.upcoming} />
         <TodaySection id="waiting" title={t("sections.waiting")} items={data.waiting} compact />
         <TodaySection id="documents" title={t("sections.documents")} items={data.missingDocuments} compact />
-        <TodaySection id="procedures" title={t("sections.procedures")} items={data.procedures} compact />
+        <ProceduresSection items={data.procedures} />
       </div>
         </div>
         <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
@@ -174,11 +174,47 @@ function MoveCard({ move }: { move: TodayMove }) {
   );
 }
 
-function TodaySection({ id, title, items, tone, empty, compact }: { id: string; title: string; items: TodayItem[]; tone?: "danger" | "warning"; empty?: string; compact?: boolean }) {
+/** Paperwork: the first next steps (waiting too long first); the others are one click away, in the move. */
+function ProceduresSection({ items }: { items: TodayItem[] }) {
+  const t = useTranslations("today");
+  const SHOWN = 5;
+  const moveIds = [...new Set(items.map((i) => (i.meta?.procedureStep as TodayProcedureStep | undefined)?.moveId).filter(Boolean))];
+  const more = items.length - SHOWN;
+  return (
+    <TodaySection id="procedures" title={t("sections.procedures")} items={items.slice(0, SHOWN)} count={items.length} compact>
+      {more > 0 && (
+        <Link href={moveIds.length === 1 ? `/moves/${moveIds[0]}?tab=procedures` : "/moves"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
+          {t("procedureStep.more", { count: more })}
+        </Link>
+      )}
+    </TodaySection>
+  );
+}
+
+function TodaySection({
+  id,
+  title,
+  items,
+  tone,
+  empty,
+  compact,
+  count,
+  children,
+}: {
+  id: string;
+  title: string;
+  items: TodayItem[];
+  tone?: "danger" | "warning";
+  empty?: string;
+  compact?: boolean;
+  /** When only some of the items are shown. */
+  count?: number;
+  children?: React.ReactNode;
+}) {
   if (!items.length && !empty) return null;
   return (
     <section id={id} className="scroll-mt-20 space-y-3">
-      <SectionHeader title={title} count={items.length} tone={tone === "danger" ? "warning" : undefined} />
+      <SectionHeader title={title} count={count ?? items.length} tone={tone === "danger" ? "warning" : undefined} />
       {items.length ? (
         <List tone={tone === "danger" ? "warning" : undefined}>
           {items.map((item) => (
@@ -188,6 +224,7 @@ function TodaySection({ id, title, items, tone, empty, compact }: { id: string; 
       ) : (
         <p className="copy-sm text-muted-foreground">{empty}</p>
       )}
+      {children}
     </section>
   );
 }
