@@ -21,10 +21,10 @@ Optional AI assistant (disclosed in the description): Claude, ChatGPT, Ollama or
 
 ## Justification de `runFullTrust`
 
-Partner Center → **Fonctionnalités restreintes** (demandé à la soumission) :
+Partner Center → **Fonctionnalités restreintes** (demandé à la soumission ; 500 caractères au plus, le champ coupe au-delà) :
 
 ```text
-Career OS is a desktop application packaged with its own Node.js runtime. At launch, CareerOS.exe starts Node.js child processes: a local web server and a local database listening on 127.0.0.1 only, which serve the app's interface in the user's browser. It reads and writes the user's documents, settings and backups in %USERPROFILE%\CareerOS and its database in %USERPROFILE%\.careeros (on its first launch, it moves the files that earlier versions kept in Documents\CareerOS to %USERPROFILE%\CareerOS), and can start the optional Claude Code or Codex command-line programs installed separately by the user. When the user clicks "Install Claude Code" or "Install Codex", it opens Windows Package Manager (winget install Anthropic.ClaudeCode or OpenAI.Codex) in a visible console. It needs no administrator rights, installs no service or driver, and sends no data to the developer. These are standard Win32 desktop behaviors that require running as a full-trust desktop application.
+Career OS bundles its own Node.js runtime. CareerOS.exe starts a local web server and database on 127.0.0.1 only, which serve the app in the user's browser. It stores documents, settings and backups in %USERPROFILE%\CareerOS and its database in %USERPROFILE%\.careeros. On the user's click, it opens winget in a visible console to install the optional Claude Code or Codex. It needs no admin rights, installs no service or driver, and sends no data to the developer.
 ```
 
 ## Questionnaire d'âge (IARC)
