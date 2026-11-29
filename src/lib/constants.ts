@@ -433,15 +433,18 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
 
 export const INBOX_STATUSES = ["NEW", "QUEUED", "PROCESSING", "READY", "CONVERTED", "ARCHIVED", "FAILED"] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
-export const INBOX_KINDS = ["UNKNOWN", "JOB_POSTING", "PROGRAM", "EMAIL", "MESSAGE", "NOTE", "OTHER"] as const;
+export const INBOX_KINDS = ["UNKNOWN", "JOB_POSTING", "PROGRAM", "HOUSING", "EMAIL", "MESSAGE", "NOTE", "CONTACT", "ORGANIZATION", "OTHER"] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 export const INBOX_KIND_LABEL: Record<InboxKind, string> = {
   UNKNOWN: "Non classé",
   JOB_POSTING: "Offre d’emploi",
   PROGRAM: "Programme / formation",
+  HOUSING: "Logement",
   EMAIL: "E-mail",
   MESSAGE: "Message",
   NOTE: "Note",
+  CONTACT: "Contact",
+  ORGANIZATION: "Entreprise / école",
   OTHER: "Autre",
 };
 export const CAPTURE_SOURCES = ["PASTE", "URL", "FILE", "MCP", "EXTENSION", "EMAIL", "API"] as const;

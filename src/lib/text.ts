@@ -81,6 +81,13 @@ export function normalizeUrl(value: string | null | undefined): string | null {
   }
 }
 
+/** « alan.com » → « https://alan.com »: a web address typed without its beginning is completed; anything else is kept. */
+export function withScheme(value: string | null | undefined): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  return /^https?:\/\//i.test(v) || !/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v) ? v : `https://${v}`;
+}
+
 export function truncate(value: string | null | undefined, max: number): string {
   if (!value) return "";
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;

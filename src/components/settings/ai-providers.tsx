@@ -98,7 +98,7 @@ function ProviderCard({
 }) {
   const t = useTranslations("settings.providers");
   return (
-    <section className={cn("rounded-2xl border bg-background", active ? "border-highlight-500 ring-1 ring-highlight-500/25" : "border-border", compact ? "p-3.5" : "p-4")}>
+    <section className={cn("rounded-2xl border bg-background", active ? "border-highlight-200 dark:border-highlight-800" : "border-border", compact ? "p-3.5" : "p-4")}>
       <div className="flex items-start gap-3">
         <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", active ? "bg-highlight-50 text-highlight-600 dark:bg-highlight-950/40" : "bg-muted-background text-muted-foreground")}>
           <Icon className="size-4.5" />
@@ -125,7 +125,8 @@ function StateLine({ status, okText }: { status: AIStatus; okText?: string }) {
   const tone = status.available ? "ok" : status.installed || status.apiKey ? "todo" : "off";
   return (
     <p className="flex items-start gap-2 copy-sm text-foreground">
-      <span className="mt-1.5">
+      {/* One line tall, so the dot sits on the middle of the first line whatever the text size. */}
+      <span className="flex h-[1lh] shrink-0 items-center">
         <StatusDot tone={tone} />
       </span>
       <span className="min-w-0">

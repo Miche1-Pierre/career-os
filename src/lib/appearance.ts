@@ -30,6 +30,7 @@ export const ACCENTS = [
   { key: "green", label: "Vert", ramp: "emerald", shift: 1 },
   { key: "pink", label: "Rose", ramp: "pink", shift: 0 },
   { key: "orange", label: "Orange", ramp: "orange", shift: 1 },
+  { key: "wine", label: "Bordeaux", ramp: "wine", shift: 1 },
   { key: "slate", label: "Ardoise", ramp: "gray", shift: 0 },
 ] as const satisfies readonly AccentDef[];
 export type AccentKey = (typeof ACCENTS)[number]["key"];

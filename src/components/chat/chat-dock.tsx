@@ -320,7 +320,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
       const text = raw.trim();
       if (!text || busy) return;
       if (!ai.available) {
-        toast.error(t("noAssistant"), { action: { label: t("connect"), onClick: () => router.push("/settings/ai") } });
+        toast.error(t("noAssistant"), { id: "chat-no-assistant", action: { label: t("connect"), onClick: () => router.push("/settings/ai") } });
         return;
       }
       const sentMentions = mentions;

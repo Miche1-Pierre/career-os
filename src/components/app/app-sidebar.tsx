@@ -89,7 +89,8 @@ function NavGroup({ label, items, children }: { label?: string; items: NavItem[]
 
 /**
  * Navigation follows the journey: what to do now, then Prepare → Apply → Settle in, then the network and the
- * review screens. Saved views live in the Applications toolbar, the inbox only shows up when captures wait.
+ * review screens. Saved views live in the Applications toolbar. « À trier » sits right under « Import rapide »: every
+ * import goes through it, and a red count says when something waits.
  */
 export function AppSidebar() {
   const t = useTranslations("nav");
@@ -99,8 +100,7 @@ export function AppSidebar() {
   const pathname = usePathname();
   const onHome = pathname === "/" || pathname.startsWith("/searches");
   const collapsed = state === "collapsed";
-  const apply: NavItem[] = [{ href: "/applications", label: t("applications"), icon: Briefcase }];
-  if (badges.inbox > 0) apply.push({ href: "/inbox", label: t("inbox"), icon: Inbox, badge: badges.inbox });
+  const inboxActive = pathname === "/inbox" || pathname.startsWith("/inbox/");
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader className="gap-2">
@@ -149,6 +149,21 @@ export function AppSidebar() {
               <Kbd className="h-4 min-w-4 px-1 text-[10px]">I</Kbd>
             </SidebarMenuBadge>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={inboxActive} tooltip={badges.inbox > 0 ? t("inboxWaiting", { count: badges.inbox }) : t("inbox")}>
+              <Link href="/inbox" onClick={() => isMobile && setOpenMobile(false)}>
+                <Inbox />
+                <span className="truncate">{t("inbox")}</span>
+                {badges.inbox > 0 && <span className="sr-only">{t("inboxWaiting", { count: badges.inbox })}</span>}
+              </Link>
+            </SidebarMenuButton>
+            {badges.inbox > 0 && (
+              <SidebarMenuBadge aria-hidden className="border-transparent bg-none bg-red-600 text-white peer-hover/menu-button:text-white peer-data-active/menu-button:text-white">
+                {badges.inbox > 99 ? "99+" : badges.inbox}
+              </SidebarMenuBadge>
+            )}
+            {badges.inbox > 0 && <span aria-hidden className="pointer-events-none absolute top-1 right-1 hidden size-2 rounded-full bg-red-600 ring-2 ring-sidebar group-data-[collapsible=icon]:block" />}
+          </SidebarMenuItem>
         </NavGroup>
         <NavGroup
           label={t("groups.prepare")}
@@ -159,7 +174,7 @@ export function AppSidebar() {
             { href: "/sources", label: t("sources"), icon: ShieldCheck },
           ]}
         />
-        <NavGroup label={t("groups.apply")} items={apply} />
+        <NavGroup label={t("groups.apply")} items={[{ href: "/applications", label: t("applications"), icon: Briefcase }]} />
         <NavGroup label={t("groups.settle")} items={[{ href: "/moves", label: t("moves"), icon: Plane }]} />
         <NavGroup
           label={t("groups.network")}

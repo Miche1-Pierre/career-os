@@ -23,5 +23,6 @@
   "open": "Open",
   "more": "More",
   "language": "Language",
-  "errorGeneric": "Something went wrong. Try again in a moment."
+  "errorGeneric": "Something went wrong. Try again in a moment.",
+  "errorInvalid": "Some information isn’t valid. Check the fields and try again."
 }

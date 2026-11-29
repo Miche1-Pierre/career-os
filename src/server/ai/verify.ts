@@ -2,7 +2,7 @@
  * Deterministic post-processing of AI output: evidence verification against the original text,
  * date/enum normalization, candidate-id validation and JSON-LD gap filling.
  */
-import type { CaptureAnalysis, StoredCaptureResult, VerifiedFieldSource } from "@/lib/capture-schema";
+import type { CaptureAnalysis, ExtractedHousing, ExtractedOrganization, StoredCaptureResult, VerifiedFieldSource } from "@/lib/capture-schema";
 import { PROMPT_VERSIONS } from "./prompts";
 import { coerceISODate } from "@/lib/dates";
 import { normalizeText } from "@/lib/text";
@@ -44,8 +44,38 @@ function valueFound(value: unknown, normalizedSource: string): boolean {
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Generated (not extracted) fields: nothing to verify against the source. */
 const GENERATED_FIELDS = new Set(["summary", "questionsToClarify", "suggestedTags", "type"]);
+/** Housing: the label is written by the assistant, the move is matched against the user's projects. */
+const HOUSING_GENERATED = new Set(["title", "matchedMoveId", "type", "furnished", "allInclusive", "privateBathroom", "currency"]);
+const ORGANIZATION_GENERATED = new Set(["kind", "description"]);
+
+const isEmptyValue = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
+const isHttpUrl = (value: string | null | undefined): value is string => !!value && /^https?:\/\/\S+$/i.test(value);
+const wholeAmount = (value: number | null) => (value === null || !Number.isFinite(value) || value < 0 || value > 1_000_000 ? null : Math.round(value));
+const inRange = (value: number | null, min: number, max: number) => (value !== null && value >= min && value <= max ? Math.round(value) : null);
+
+function sanitizeHousing(raw: ExtractedHousing, context: { timeZone: string; sourceUrl?: string | null; moveIds?: string[] }): ExtractedHousing {
+  const h = { ...raw };
+  h.url = isHttpUrl(h.url) ? h.url : isHttpUrl(context.sourceUrl) ? context.sourceUrl : null;
+  h.contactEmail = h.contactEmail && EMAIL_RE.test(h.contactEmail) ? h.contactEmail : null;
+  h.rent = wholeAmount(h.rent);
+  h.charges = wholeAmount(h.charges);
+  h.deposit = wholeAmount(h.deposit);
+  h.roomSizeM2 = inRange(h.roomSizeM2, 1, 1000);
+  h.minLeaseMonths = inRange(h.minLeaseMonths, 0, 60);
+  h.housemates = inRange(h.housemates, 0, 100);
+  h.availableFrom = h.availableFrom ? coerceISODate(h.availableFrom, context.timeZone) : null;
+  h.currency = h.currency && /^[A-Za-z]{3}$/.test(h.currency.trim()) ? h.currency.trim().toUpperCase() : null;
+  h.chargesInclude = (h.chargesInclude ?? []).map((x) => x.trim()).filter((x) => x && x.length <= 80).slice(0, 30);
+  if (h.matchedMoveId && !(context.moveIds ?? []).includes(h.matchedMoveId)) h.matchedMoveId = null;
+  return h;
+}
+
+function sanitizeOrganization(raw: ExtractedOrganization): ExtractedOrganization {
+  return { ...raw, website: isHttpUrl(raw.website) ? raw.website : null, linkedinUrl: isHttpUrl(raw.linkedinUrl) ? raw.linkedinUrl : null };
+}
 
 export function verifyCaptureAnalysis(
   analysis: CaptureAnalysis,
@@ -56,6 +86,8 @@ export function verifyCaptureAnalysis(
     candidateIds?: string[];
     stageKeys?: string[];
     sourceUrl?: string | null;
+    /** Installation projects the housing part may be matched to. */
+    moveIds?: string[];
   },
 ): StoredCaptureResult {
   const source = normalizeForMatch(`${context.sourceText}\n${context.hints ? JSON.stringify(context.hints) : ""}`);
@@ -75,11 +107,28 @@ export function verifyCaptureAnalysis(
     if (opportunity.deadlineTime && !TIME_RE.test(opportunity.deadlineTime)) opportunity.deadlineTime = null;
   }
 
+  // The housing / organization parts (capture_analysis_v2) are cleaned first: their values are checked below too.
+  const housing = analysis.housing ? sanitizeHousing(analysis.housing, context) : null;
+  const organization = analysis.organization ? sanitizeOrganization(analysis.organization) : null;
+  /** Where the value of a field source lives: "rent" → opportunity, "housing.rent" → housing. */
+  const parts: { prefix: string; values: Record<string, unknown> | null; generated: Set<string> }[] = [
+    { prefix: "", values: opportunity as Record<string, unknown> | null, generated: GENERATED_FIELDS },
+    { prefix: "housing.", values: housing as Record<string, unknown> | null, generated: HOUSING_GENERATED },
+    { prefix: "organization.", values: organization as Record<string, unknown> | null, generated: ORGANIZATION_GENERATED },
+  ];
+  const partOf = (field: string) => parts.find((p) => p.prefix && field.startsWith(p.prefix)) ?? parts[0];
+  const valueOf = (field: string) => {
+    const part = partOf(field);
+    return part.values ? part.values[field.slice(part.prefix.length)] : undefined;
+  };
+
   // Verify declared provenance
   const byField = new Map<string, VerifiedFieldSource>();
   for (const fs of analysis.fieldSources ?? []) {
     const field = fs.field?.replace(/^opportunity\./, "").trim();
-    if (!field || GENERATED_FIELDS.has(field)) continue;
+    if (!field) continue;
+    const part = partOf(field);
+    if (part.generated.has(field.slice(part.prefix.length))) continue;
     let verified = false;
     let sourceKind = fs.source;
     let note: string | null = null;
@@ -87,7 +136,7 @@ export function verifyCaptureAnalysis(
     if (fs.evidence) {
       verified = evidenceFound(fs.evidence, source);
       if (!verified && fs.source === "EXTRACTED") {
-        const value = opportunity ? (opportunity as Record<string, unknown>)[field] : undefined;
+        const value = valueOf(field);
         if (value !== undefined && valueFound(value, source)) {
           // The value is in the source but the quote is not: never display a quote that does not exist.
           verified = true;
@@ -99,8 +148,7 @@ export function verifyCaptureAnalysis(
         }
       }
     } else if (fs.source === "EXTRACTED") {
-      const value = opportunity ? (opportunity as Record<string, unknown>)[field] : undefined;
-      verified = valueFound(value, source);
+      verified = valueFound(valueOf(field), source);
       if (!verified) {
         sourceKind = "INFERRED";
         note = "No supporting quote.";
@@ -109,12 +157,12 @@ export function verifyCaptureAnalysis(
     byField.set(field, { field, source: sourceKind, confidence: fs.confidence ?? "MEDIUM", evidence, verified, note });
   }
 
-  // Fields filled without provenance → classify conservatively
-  if (opportunity) {
-    for (const [field, value] of Object.entries(opportunity)) {
-      if (GENERATED_FIELDS.has(field)) continue;
-      if (value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length)) continue;
-      if (byField.has(field)) continue;
+  // Fields filled without provenance → classify conservatively; drop provenance entries for fields left empty.
+  for (const part of parts) {
+    if (!part.values) continue;
+    for (const [key, value] of Object.entries(part.values)) {
+      const field = `${part.prefix}${key}`;
+      if (part.generated.has(key) || isEmptyValue(value) || byField.has(field)) continue;
       const found = valueFound(value, source);
       byField.set(field, {
         field,
@@ -125,11 +173,9 @@ export function verifyCaptureAnalysis(
         note: found ? null : "No provenance given by the model.",
       });
     }
-    // Drop provenance entries for fields left empty.
-    for (const [field] of byField) {
-      const value = (opportunity as Record<string, unknown>)[field];
-      if (value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length)) byField.delete(field);
-    }
+  }
+  for (const [field] of byField) {
+    if (isEmptyValue(valueOf(field))) byField.delete(field);
   }
 
   // JSON-LD gap filling (deterministic facts published by the page itself)
@@ -185,7 +231,7 @@ export function verifyCaptureAnalysis(
     .filter((c) => c.fullName?.trim())
     .map((c) => ({
       ...c,
-      email: c.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) ? c.email : null,
+      email: c.email && EMAIL_RE.test(c.email) ? c.email : null,
       linkedinUrl: c.linkedinUrl && /^https?:\/\//.test(c.linkedinUrl) ? c.linkedinUrl : null,
     }));
 
@@ -197,7 +243,10 @@ export function verifyCaptureAnalysis(
     opportunity,
     communication,
     note,
+    housing,
+    organization,
     contacts,
+    tips: [...new Set((analysis.tips ?? []).map((t) => t.trim()).filter(Boolean))].slice(0, 8),
     fieldSources: [...byField.values()],
     warnings: [...new Set(warnings)],
     version: PROMPT_VERSIONS.capture_analysis,

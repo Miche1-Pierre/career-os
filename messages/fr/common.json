@@ -23,5 +23,6 @@
   "open": "Ouvrir",
   "more": "Plus",
   "language": "Langue",
-  "errorGeneric": "Quelque chose n'a pas marché. Réessaie dans un instant."
+  "errorGeneric": "Quelque chose n’a pas marché. Réessaie dans un instant.",
+  "errorInvalid": "Certaines informations ne sont pas valides. Vérifie les champs et réessaie."
 }

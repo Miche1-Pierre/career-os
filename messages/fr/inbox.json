@@ -1,46 +1,137 @@
 {
   "meta": {
     "list": "À trier",
-    "review": "Vérifier la capture"
+    "review": "Vérifier et ranger"
   },
   "status": {
     "NEW": "Non analysé",
     "QUEUED": "En file d’attente",
     "PROCESSING": "Analyse…",
     "READY": "Prêt à vérifier",
-    "CONVERTED": "Traité",
+    "CONVERTED": "Rangé",
     "ARCHIVED": "Archivé",
-    "FAILED": "Échec de l’analyse"
+    "FAILED": "Analyse non aboutie"
   },
-  "untitled": "Capture sans titre",
+  "untitled": "Import sans titre",
   "analyze": "Analyser",
   "analysisStarted": "Analyse lancée",
   "archive": "Archiver",
   "archived": "Archivé",
   "delete": "Supprimer",
   "deleted": "Supprimé",
-  "ai": "IA",
+  "ai": "l’assistant",
+  "pipeline": {
+    "label": "Où en est cet import",
+    "steps": {
+      "imported": "Importé",
+      "analyzed": "Analysé",
+      "review": "À vérifier",
+      "filed": "Rangé"
+    },
+    "states": {
+      "done": "fait",
+      "current": "étape en cours",
+      "running": "en cours",
+      "skipped": "sans assistant",
+      "failed": "pas abouti",
+      "todo": "à venir"
+    },
+    "explain": {
+      "imported": "Tu colles un texte, un lien ou un fichier dans Import rapide.",
+      "analyzed": "L’assistant le met en forme et ajoute conseils et points d’attention.",
+      "review": "Tu vérifies la fiche et tu choisis où la ranger.",
+      "filed": "Tu valides : c’est rangé au bon endroit dans l’app."
+    },
+    "hint": {
+      "running": "L’assistant prépare la fiche. Ça prend en général moins d’une minute.",
+      "ready": "La fiche est prête : vérifie-la, choisis où la ranger, puis valide.",
+      "notAnalyzed": "Lance l’analyse pour que l’assistant prépare la fiche, ou range ce contenu toi-même ci-dessous.",
+      "manual": "Choisis où ranger ce contenu, complète la fiche, puis valide.",
+      "failed": "L’analyse n’a pas abouti : tu peux la relancer, ou ranger ce contenu toi-même ci-dessous.",
+      "filed": "C’est rangé. Rien d’autre à faire ici."
+    }
+  },
+  "destinations": {
+    "title": "Où ranger ça ?",
+    "suggested": "Suggéré",
+    "pick": "Choisis où ranger ce contenu : la fiche à vérifier s’affiche juste en dessous.",
+    "validate": "Valider et ranger",
+    "validateHint": "Rien n’est enregistré avant que tu valides.",
+    "application": {
+      "title": "Nouvelle candidature",
+      "description": "Une offre d’emploi, un stage, une alternance ou une formation à suivre dans tes candidatures."
+    },
+    "timeline": {
+      "title": "Candidature existante",
+      "description": "Un e-mail, un message ou une note à ajouter à l’historique d’une candidature que tu suis déjà.",
+      "application": "Candidature",
+      "pickApplication": "Choisir la candidature",
+      "as": "Ajouter comme",
+      "types": {
+        "NOTE": "Note",
+        "EMAIL": "E-mail",
+        "MESSAGE": "Message"
+      },
+      "titleLabel": "Titre",
+      "done": "Ajouté à l’historique de la candidature"
+    },
+    "housing": {
+      "title": "Logement",
+      "description": "Une annonce de logement, rangée dans le projet d’installation de la ville où tu pars.",
+      "move": "Installation",
+      "pickMove": "Choisir l’installation",
+      "newMove": "Nouvelle installation",
+      "newMoveTitle": "Installation à {city}",
+      "noMoveYet": "Tu n’as pas encore d’installation : on en crée une pour ranger ce logement.",
+      "moveMatched": "Choisie d’après la ville de l’annonce. Modifie-la si besoin.",
+      "validate": "Valider et ranger le logement",
+      "done": "Logement rangé dans « {move} »",
+      "updated": "Annonce déjà suivie : elle a été mise à jour"
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "Une ou plusieurs personnes à garder dans ton carnet. Celles que tu connais déjà sont complétées, pas dupliquées.",
+      "person": "Personne {index}",
+      "remove": "Retirer cette personne",
+      "noRelationship": "Non précisée",
+      "add": "Ajouter une personne",
+      "linkTo": "Lier à une candidature",
+      "linkToHint": "Facultatif",
+      "pickApplication": "Choisir la candidature",
+      "validate": "Valider et ranger le contact",
+      "validateMany": "Valider et ranger les {count} contacts",
+      "done": "{count, plural, one {Contact rangé} other {# contacts rangés}}"
+    },
+    "organization": {
+      "title": "Entreprise ou école",
+      "description": "Une entreprise ou une école à garder dans ton réseau, même sans candidature pour l’instant.",
+      "kind": "Type",
+      "completed": "Déjà connue : sa fiche a été complétée",
+      "validateCompany": "Valider et ranger l’entreprise",
+      "validateSchool": "Valider et ranger l’école"
+    }
+  },
   "list": {
     "title": "À trier",
-    "description": "Tout ce que vous capturez arrive d’abord ici. Vérifiez, puis transformez en emploi, formation, contact ou note.",
+    "description": "Tout ce que tu importes arrive ici. L’assistant le met en forme, tu vérifies, puis tu valides pour le ranger au bon endroit.",
     "quickImport": "Import rapide",
     "tabs": {
-      "active": "À traiter",
-      "converted": "Traités",
+      "active": "À trier",
+      "converted": "Rangés",
       "archived": "Archivés"
     },
     "assistant": {
-      "title": "Laisser l'assistant trier ces captures",
-      "description": "Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque capture et prépare la fiche, que tu vérifies ici.",
+      "title": "Laisser l’assistant préparer les fiches",
+      "description": "Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque import et prépare la fiche, que tu vérifies ici. Sans assistant, tu ranges toi-même en quelques clics.",
       "action": "Connecter un assistant"
     },
     "empty": {
       "title": "Rien à trier",
-      "description": "Colle une offre, une page de formation ou un e-mail : tu le vérifies ici avant de l’ajouter."
+      "description": "Colle une offre, une annonce de logement, un e-mail ou des notes dans Import rapide. Voici ce qui se passe ensuite :"
     },
     "emptyConverted": {
-      "title": "Rien de traité pour l’instant",
-      "description": "Ce que tu ajoutes depuis À trier apparaît ici."
+      "title": "Rien de rangé pour l’instant",
+      "description": "Ce que tu valides depuis À trier apparaît ici, avec un lien vers l’endroit où c’est rangé."
     },
     "emptyArchived": {
       "title": "Rien d’archivé",
@@ -49,40 +140,50 @@
     "backToInbox": "Retour à À trier",
     "demo": "démo",
     "analyzedBy": "analysé par {by}",
+    "claude": "Claude",
     "review": "Vérifier",
+    "sort": "Trier",
+    "open": "Voir",
     "deleteConfirm": {
-      "title": "Supprimer définitivement cette capture ?",
-      "description": "Le texte brut sera perdu. Les opportunités créées à partir d’elle sont conservées."
+      "title": "Supprimer définitivement cet import ?",
+      "description": "Le texte d’origine sera perdu. Ce qui a été rangé à partir de lui est conservé."
     }
   },
   "review": {
     "institution": "Établissement",
     "back": "À trier",
-    "captured": "Capturé {when} via {source}",
+    "captured": "Importé {when} via {source}",
     "source": {
       "PASTE": "collage",
-      "URL": "URL",
+      "URL": "lien",
       "FILE": "fichier",
-      "MCP": "MCP",
-      "EXTENSION": "extension",
+      "MCP": "Claude",
+      "EXTENSION": "le navigateur",
       "EMAIL": "e-mail",
-      "API": "API"
+      "API": "une autre application"
     },
     "reanalyze": "Réanalyser",
     "deleteConfirm": {
-      "title": "Supprimer cette capture ?",
-      "description": "Le texte brut est supprimé définitivement."
+      "title": "Supprimer cet import ?",
+      "description": "Le texte d’origine est supprimé définitivement."
     },
     "busy": {
-      "title": "Claude analyse cette capture…",
-      "description": "En général 15 à 60 secondes. Vous pouvez quitter la page : « À trier » l’affichera comme « Prêt à vérifier » une fois terminé."
+      "title": "L’assistant analyse ce contenu…",
+      "description": "En général 15 à 60 secondes. Tu peux quitter la page : il apparaîtra comme « Prêt à vérifier » dans À trier."
     },
-    "failed": "Échec de l’analyse",
+    "failed": "L’analyse n’a pas abouti",
+    "failedHint": "Relance l’analyse dans un moment, ou range ce contenu toi-même ci-dessous.",
+    "failedDetail": "Détail",
     "converted": {
-      "title": "Déjà traité",
-      "openOpportunity": "Ouvrir l’opportunité",
-      "openContact": "Ouvrir le contact",
-      "done": "Cette capture a été convertie."
+      "title": "C’est rangé",
+      "open": {
+        "opportunity": "Voir la candidature",
+        "listing": "Voir le logement",
+        "contact": "Voir le contact",
+        "organization": "Voir la fiche",
+        "other": "Voir où c’est rangé"
+      },
+      "done": "Ce contenu a été rangé."
     }
   },
   "summary": {
@@ -93,24 +194,29 @@
       "MEDIUM": "moyenne",
       "LOW": "faible"
     },
+    "byClaude": "Préparé par Claude",
+    "byAssistant": "Préparé par l’assistant",
+    "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+    "tips": "Bon à savoir",
+    "warnings": "Points d’attention",
     "fields": "{count, plural, one {# champ rattaché à la source} other {# champs rattachés à la source}}",
     "unverified": "{count, plural, one {# non vérifiable (marqué comme déduit)} other {# non vérifiables (marqués comme déduits)}}",
     "allVerified": "toutes les citations vérifiées",
-    "nothingCreated": "Rien n’est créé avant votre confirmation."
+    "nothingCreated": "Rien n’est enregistré avant que tu valides."
   },
   "raw": {
-    "title": "Capture d’origine",
+    "title": "Contenu d’origine",
     "characters": "{count} caractères",
-    "jsonLd": "Données structurées (JSON-LD) trouvées dans la page — utilisées comme faits fiables."
+    "jsonLd": "La page contient des informations structurées : elles servent de faits fiables."
   },
   "actions": {
     "defaultMessageTitle": "Message",
     "applied": "{done}/{count, plural, one {# action appliquée} other {# actions appliquées}}",
     "title": "Actions proposées",
-    "createOpportunity": "C’est une nouvelle opportunité — la créer",
+    "createOpportunity": "C’est une nouvelle opportunité : la créer",
     "target": "Candidature concernée",
-    "targetMatched": "Associée automatiquement — à modifier si besoin.",
-    "targetNone": "Aucune correspondance — en choisir une, ou n’appliquer que le contact / l’historique.",
+    "targetMatched": "Associée automatiquement. Modifie-la si besoin.",
+    "targetNone": "Aucune correspondance : choisis-en une, ou n’applique que le contact et l’historique.",
     "pickApplication": "Choisir la candidature",
     "logEmail": "Ajouter l’e-mail à l’historique",
     "logMessage": "Ajouter le message à l’historique",
@@ -123,11 +229,11 @@
     "createInterview": "Créer l’entretien",
     "meetingUrl": "Lien de la réunion",
     "location": "Lieu",
-    "timezone": "Heure indiquée en {from} — elle sera convertie en {to}.",
+    "timezone": "Heure indiquée en {from} : elle sera convertie en {to}.",
     "createTask": "Créer une tâche",
     "nextAction": "Prochaine action",
     "later": "Plus tard",
-    "applySelected": "Appliquer les actions sélectionnées"
+    "applySelected": "Valider les actions cochées"
   },
   "note": {
     "defaultTitle": "Note",
@@ -136,31 +242,11 @@
     "logNote": "Ajouter la note à l’historique",
     "saveContact": "Enregistrer le contact : {name}",
     "scheduleFollowUp": "Planifier la prochaine relance",
-    "apply": "Appliquer"
+    "apply": "Valider et ranger"
   },
   "manual": {
     "notAnalyzed": "Pas encore analysé",
-    "aiOn": "Cliquez sur Analyser pour que Claude la structure, ou convertissez-la manuellement ci-dessous.",
-    "aiOff": "L’IA intégrée est désactivée. Demandez à Claude Code « traite mon inbox Career OS », ou convertissez-la manuellement ci-dessous.",
-    "analyzeWithAi": "Analyser avec l’IA",
-    "toJob": {
-      "title": "Convertir en emploi",
-      "description": "Ouvre un formulaire prérempli (la capture devient la description)."
-    },
-    "toFormation": {
-      "title": "Convertir en formation",
-      "description": "Master, école, doctorat, programme…"
-    },
-    "asNote": {
-      "title": "Joindre comme note à une candidature",
-      "submit": "Enregistrer la note",
-      "done": "Enregistré comme note"
-    },
-    "asContact": {
-      "title": "En faire un contact",
-      "name": "Nom complet",
-      "submit": "Créer le contact",
-      "done": "Contact créé"
-    }
+    "aiOn": "L’assistant peut préparer la fiche pour toi en moins d’une minute.",
+    "analyzeWithAi": "Analyser avec l’assistant"
   }
 }
