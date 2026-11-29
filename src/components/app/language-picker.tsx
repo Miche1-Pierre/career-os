@@ -29,6 +29,7 @@ export function LanguagePicker({ className, size = "md" }: { className?: string;
     });
   };
   return (
+    // i18n-ignore: written in both languages on purpose, so it can be found from either one.
     <div role="radiogroup" aria-label="Langue · Language" className={cn("inline-flex items-center gap-1 rounded-xl border border-border bg-background p-1", className)}>
       {pending ? <Loader2 className="mx-1 size-3.5 animate-spin text-muted-foreground" aria-hidden /> : <Languages className="mx-1 size-3.5 text-muted-foreground" aria-hidden />}
       {LOCALES.map((l) => (
