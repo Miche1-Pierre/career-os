@@ -22,8 +22,10 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
+  <!-- The app speaks French and English (French first: the default). The Store then lists it in both languages. -->
   <Resources>
     <Resource Language="fr-FR" />
+    <Resource Language="en-US" />
   </Resources>
 
   <Applications>
