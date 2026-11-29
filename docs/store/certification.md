@@ -9,7 +9,7 @@ Partner Center → Soumission → Options de soumission → **Notes pour la cert
 ```text
 No account or sign-in is needed. Career OS runs entirely on the user's PC.
 
-CareerOS.exe (no window) starts a bundled Node.js server and a local database on 127.0.0.1 only (port 3300), then opens the app in the default browser. On the first launch of each version, a "Préparation de Career OS…" window shows for a few seconds while app.zip (inside the package, because MSIX refuses the [id] folder names the web pages use) is unpacked into the package's local storage. Nothing is downloaded. Documents, settings and backups go to %USERPROFILE%CareerOS, the database to %USERPROFILE%.careeros (both kept on uninstall). Files from earlier versions in DocumentsCareerOS are moved there once, each one checked. The app stops about 10 minutes after its last browser tab is closed.
+CareerOS.exe (no window) starts a bundled Node.js server and a local database on 127.0.0.1 only (port 3300), then opens the app in the default browser. On the first launch of each version, a "Préparation de Career OS…" window shows for a few seconds while app.zip (inside the package, because MSIX refuses the [id] folder names the web pages use) is unpacked into the package's local storage. Nothing is downloaded. Documents, settings and backups go to %USERPROFILE%\CareerOS, the database to %USERPROFILE%\.careeros (both kept on uninstall). Files from earlier versions in Documents\CareerOS are moved there once, each one checked. The app stops about 10 minutes after its last browser tab is closed.
 
 Test path:
 1. Launch Career OS from the Start menu. The welcome opens in the browser, in the browser's language (English or French; switch at the top).
