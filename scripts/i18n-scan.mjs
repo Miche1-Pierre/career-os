@@ -10,9 +10,10 @@
  *
  * Heuristic, on the TypeScript syntax tree: JSX text, user-facing JSX attributes (placeholder, title, aria-label,
  * label, description, tooltip, alt, hint…), toast messages and `success`/`error` options. Technical strings (class
- * names, URLs, keys) are ignored. A line can be silenced with an `// i18n-ignore` comment on it or just above it, and a
+ * names, URLs, keys) are ignored. A line can be silenced with an `// i18n-ignore` comment on it or just above it; a
  * block (a French data table kept as the fallback or as one language's content) between `// i18n-ignore-start: <why>`
- * and `// i18n-ignore-end`.
+ * and `// i18n-ignore-end`; a data file holding the text of every language side by side (demo content, seeded
+ * suggestions) with a line `// i18n-ignore-file`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -44,6 +45,7 @@ const files = targets.flatMap((t) => (fs.existsSync(t) ? walkDir(t, []) : []));
 const findings = [];
 for (const file of files) {
   const text = fs.readFileSync(file, "utf8");
+  if (/^\s*\/\/ i18n-ignore-file\b/m.test(text)) continue;
   const lines = text.split(/\r?\n/);
   const inBlock = [];
   for (let i = 0, on = false; i < lines.length; i++) {

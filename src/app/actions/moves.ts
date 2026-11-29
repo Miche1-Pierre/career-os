@@ -2,6 +2,7 @@
 
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import { storageConfig } from "@/server/storage";
 import * as docs from "@/server/services/documents";
 import * as procInbox from "@/server/services/procedure-inbox";
@@ -125,9 +126,10 @@ export async function moveStepAction(stepId: string, direction: -1 | 1) {
 export async function attachStepFileAction(stepId: string, formData: FormData) {
   return runAction(async () => {
     const file = formData.get("file");
-    if (!file || typeof file === "string" || (file as File).size === 0) throw new AppError("VALIDATION", "Choisis un fichier.");
+    const t = await serverT("server.errors");
+    if (!file || typeof file === "string" || (file as File).size === 0) throw new AppError("VALIDATION", t("chooseFile"));
     const f = file as File;
-    if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", `Fichier trop volumineux (max. ${Math.round(storageConfig.maxUploadBytes / 1048576)} Mo)`);
+    if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", t("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
     const result = await docs.importDocumentFile({ buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name }, USER);
     if (result.status === "unsupported" || result.status === "failed") throw new AppError("VALIDATION", result.reason);
     const label = String(formData.get("label") ?? "").trim();

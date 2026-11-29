@@ -1,0 +1,477 @@
+{
+  "key": "FR-CH",
+  "title": "France → Switzerland (internship or job)",
+  "caveats": [
+    "Arrival and departure formalities vary by canton and municipality (commune): which authority handles them (the municipality, or in Geneva the OCPM, the cantonal population and migration office), filing online or at the counter, documents and fees. The examples from Geneva, Lausanne and Zurich are only indicative: check your municipality's or canton's website.",
+    "Deadline to register: the SEM (State Secretariat for Migration) sets 14 days after arrival, but before you start working. In Zurich, appointments are sometimes only available after this deadline: the City asks you to book the first free appointment and request an extension.",
+    "This template covers settling in Switzerland with a permis L or B (short-term or residence permit). If you keep your home in France and go back there at least once a week, you come under the permis frontalier G (cross-border commuter permit), with different rules: a right of option for health insurance to be exercised within 3 months, taxation in France in 8 cantons with the 2041-AS certificate, tax withheld at source in Geneva.",
+    "If you are a cross-border commuter staying in Switzerland during the week, the SEM says you must register with the municipality where you stay. Lausanne then allows registration as a secondary residence.",
+    "Internship: the official pages consulted do not say which permit to apply for in the case of an unpaid internship or one done under a study agreement. A paid internship may be treated as salaried employment (permit, LAMal health insurance, AVS contributions, impôt à la source): ask the cantonal migration authority and your school.",
+    "Health insurance: the 3-month deadline runs from when you take up residence according to the OFSP (Federal Office of Public Health), and from your registration with the contrôle des habitants (residents' registration office) for a permis L. The deadline suggested here (60 days after arrival) leaves a margin. A change of insurer for the following year must be notified in writing before 30 November.",
+    "If you become an expatriate, ameli asks you to return your carte Vitale and your European Health Insurance Card (CEAM): your medical care in Switzerland then comes under the LAMal (Swiss compulsory health insurance). For a study internship, on the contrary, the CLEISS advises applying for a CEAM before you leave: check your situation with your CPAM (local Assurance Maladie office).",
+    "Impôt à la source (Swiss withholding tax): the 31 March date and the CHF 120,000 threshold above which a subsequent ordinary assessment is mandatory were taken from the Geneva and Vaud websites. Rates and procedures are cantonal: check with your canton's tax administration.",
+    "Tax residence: depending on your household and your ties, France may continue to consider you a tax resident, and the 1966 France-Switzerland tax treaty applies. If in doubt, ask your tax office in France and your canton's tax administration.",
+    "2nd pillar (occupational pension): the threshold of CHF 22,680 a year taken from ch.ch and the vested benefits (libre passage) rules may change; ask your employer's pension fund.",
+    "No official Swiss page on opening a bank account as a newcomer was found: conditions and fees depend on each bank.",
+    "Amounts noted on 23 November 2026, subject to change: highway vignette CHF 40, radio and TV fee CHF 335 a year, Half Fare Travelcard CHF 120 a year for ages 16 to 24 (adult prices revised from 13 December 2026), arrival registration in Zurich CHF 40 per adult, departure certificate in Geneva CHF 25.",
+    "The rules on free movement between Switzerland and the EU may change: check when the SEM and cantonal pages were last updated before you start your procedures."
+  ],
+  "procedures": {
+    "stage-etudiant": {
+      "title": "Clarify your coverage for an internship done during your studies",
+      "summary": "For an internship in Switzerland as part of studies in France, your social protection depends on the amount of your internship allowance (gratification) and on Swiss law, which may treat you as an employee.",
+      "appliesIf": "your internship is part of your studies in France, with an internship agreement (convention de stage)",
+      "steps": [
+        {
+          "title": "Check whether Switzerland considers you an employee",
+          "detail": "Depending on the length and pay of the internship, the host country's law may treat you as a salaried worker: you are then covered by its social security system. The CLEISS (French body for international social security) advises you to ask the host organization before you leave."
+        },
+        {
+          "title": "Check that your French workplace accident coverage continues",
+          "detail": "It continues if your allowance does not exceed 15% of the hourly social security ceiling, if the internship lasts no more than 6 months per academic year in the same organization, if it is covered by a three-party agreement and if your school has paid the workplace accident contribution. Above this allowance threshold, French coverage does not apply.",
+          "requiredDocuments": [
+            "Signed three-party internship agreement (school, host organization, student)"
+          ]
+        },
+        {
+          "title": "Know how to report an accident",
+          "detail": "If the internship is covered by France, notify your school within 24 hours, possibly through the host company. The school then sends the workplace accident report to the CPAM (local Assurance Maladie office) within 48 hours.",
+          "outcome": "The school sends the workplace accident report to the CPAM within 48 hours."
+        },
+        {
+          "title": "Check Swiss health insurance if the internship is paid",
+          "detail": "The OFSP (Federal Office of Public Health) only exempts EU students from Swiss health insurance if they have no gainful activity in Switzerland and remain insured in their home country. If you have a gainful activity, you must take out insurance in Switzerland."
+        }
+      ]
+    },
+    "permis-sejour": {
+      "title": "Register your arrival and apply for a permis L or B (Swiss residence permit)",
+      "summary": "As an EU citizen taking a job of more than 3 months, you register your arrival with your municipality (commune) of residence within 14 days of arriving, and before you start work, to apply for a residence permit (autorisation de séjour). It also serves as a work permit.",
+      "appliesIf": "you have an employment or internship contract of more than 3 months with an employer in Switzerland and are moving to Switzerland",
+      "steps": [
+        {
+          "title": "Gather the documents for your application",
+          "detail": "The SEM (State Secretariat for Migration) asks for a valid ID document and a declaration of employment or a work certificate signed by the employer, for example a contract stating the length of employment and the work rate (percentage of full time). Depending on the municipality, other documents are required, often proof of housing (see the examples below).",
+          "requiredDocuments": [
+            "Valid ID card or passport",
+            "Employment contract or employer's certificate stating the length of employment and the work rate",
+            "Lease, sublease agreement or certificate from the person housing you"
+          ]
+        },
+        {
+          "title": "Register within 14 days, before your first day of work",
+          "detail": "According to the SEM, you register your arrival with the municipality of residence within 14 days of arriving in Switzerland, but before you start working. The formalities can be done once you are in Switzerland."
+        },
+        {
+          "title": "In Geneva: file the application with the OCPM",
+          "detail": "The application for a residence permit with gainful activity is filed before you start work, online or by mail, by you or by your employer. For a contract of more than 4 months, you can start work as soon as the complete file has been sent to the OCPM (Geneva cantonal population and migration office), except in a regulated profession.",
+          "requiredDocuments": [
+            "Color copy of a valid ID document",
+            "Copy of the lease or certificate from the person housing you (form AL)",
+            "Form M (only for an application by mail)"
+          ],
+          "outcome": "For a contract of more than 4 months, you can start work as soon as the complete file has been sent to the OCPM, except in a regulated profession."
+        },
+        {
+          "title": "In Lausanne: go to the counter by appointment",
+          "detail": "When arriving from abroad, you must appear in person at the contrôle des habitants (residents' registration office), by appointment, within 14 days of arriving. Only complete files are processed.",
+          "requiredDocuments": [
+            "Arrival registration form for EU or EFTA nationals",
+            "Original ID document",
+            "Passport-size photo",
+            "Lease in your name, or sublease agreement with the lease and a copy of the tenant's ID document",
+            "Employment contract",
+            "Civil status document (for example a birth certificate)"
+          ]
+        },
+        {
+          "title": "In Zurich: book an appointment at the Personenmeldeamt",
+          "detail": "The City of Zurich asks you to register in person at the Personenmeldeamt Zürich Süd (residents' registration office), by appointment, within 14 days, once you have moved in (not before). If no appointment is free before the deadline, book the first available one and request an extension through the contact form. Registration costs CHF 40 per adult, plus the migration office's fees.",
+          "requiredDocuments": [
+            "Passport or ID card",
+            "Lease, sublease agreement or move-in certificate",
+            "Employment contract or certificate of studies"
+          ]
+        },
+        {
+          "title": "Check which permit you received",
+          "detail": "For work of up to 364 days, you receive an L permit for EU/EFTA nationals (livret L UE/AELE), valid for the length of the contract. For a contract of one year or more, it is a B permit for EU/EFTA nationals (livret B UE/AELE), valid for five years and renewable.",
+          "outcome": "An EU/EFTA L permit for work of up to 364 days, or an EU/EFTA B permit valid for five years for a contract of one year or more."
+        },
+        {
+          "title": "Renew your permit if your contract is extended",
+          "detail": "Apply for renewal no earlier than three months and no later than two weeks before your permit expires, with your municipality or, in some cantons, directly with the canton.",
+          "requiredDocuments": [
+            "Residence permit",
+            "Valid ID card or passport",
+            "Notice that your residence permit is expiring, if you received one"
+          ]
+        },
+        {
+          "title": "Report any move within Switzerland",
+          "detail": "The permit is valid throughout Switzerland, and the L permit lets you change salaried jobs. If you move, show your permit when you register your arrival in the new municipality so that it records your new address.",
+          "outcome": "The new municipality records your new address in your permit."
+        }
+      ]
+    },
+    "assurance-maladie": {
+      "title": "Take out Swiss compulsory health insurance (LAMal)",
+      "summary": "Basic health insurance is compulsory and private. When you settle in Switzerland, join an approved health insurer (caisse-maladie) no later than 3 months after taking up residence: your coverage is then backdated to that date.",
+      "appliesIf": "you are settling in Switzerland for a job or a paid internship (cross-border commuters and posted workers have other rules)",
+      "steps": [
+        {
+          "title": "Compare premiums",
+          "detail": "The federal government's Priminfo website publishes basic insurance premiums by insurer and by region, with a calculator."
+        },
+        {
+          "title": "Choose your deductible and insurance model",
+          "detail": "The higher the deductible (franchise), the lower the premium. After the deductible, you pay a 10% share of the costs (quote-part), up to CHF 700 a year. The standard model gives you free choice of doctor and costs more; other, cheaper models impose certain rules."
+        },
+        {
+          "title": "Send your application within 3 months",
+          "detail": "You apply directly to the insurer you choose, which must accept you for basic insurance without reservations or a waiting period. Within the deadline, the insurance takes effect from when you took up residence and you pay premiums from that date. If you are late, it only takes effect when you join, with a premium surcharge if the delay is not excusable.",
+          "outcome": "The insurer accepts you for basic insurance without reservations or a waiting period, effective from when you took up residence if you met the deadline."
+        },
+        {
+          "title": "Permis L: count the deadline from your registration with the municipality",
+          "detail": "For a permis L (short-term permit) valid for more than 3 months, the OFSP (Federal Office of Public Health) says the obligation starts on the day you register with the contrôle des habitants (residents' registration office), with 3 months to join. After this deadline, you may be enrolled automatically, and you pay for your own medical care until you are enrolled."
+        },
+        {
+          "title": "Suspend accident coverage",
+          "detail": "If you work at least 8 hours a week, your employer's accident insurance also covers non-work accidents. You can then have the accident coverage of your basic health insurance suspended, which lowers the premium.",
+          "outcome": "The accident coverage of your basic insurance is suspended, which lowers the premium."
+        },
+        {
+          "title": "Check whether an exemption applies to you",
+          "detail": "Exemptions cover specific cases, for example an EU worker posted to Switzerland for up to 24 months, an EU student with no gainful activity in Switzerland, or a person living in the EU who exercises their right of option. The competent cantonal authorities decide on applications.",
+          "outcome": "The competent cantonal authorities decide on the exemption request."
+        },
+        {
+          "title": "Think before taking out supplementary insurance",
+          "detail": "Supplementary insurance is optional and can be taken out with a different insurer from your basic insurance. The insurer may ask you to fill out a health questionnaire and may refuse to insure you."
+        },
+        {
+          "title": "Notify your French health insurance office (CPAM) if you become an expatriate",
+          "detail": "Send the declaration of transfer of residence outside France within one month after your residence in France ends, and return your carte Vitale (French health insurance card) and your European Health Insurance Card (CEAM).",
+          "requiredDocuments": [
+            "Declaration of transfer of residence outside France",
+            "Carte Vitale",
+            "European Health Insurance Card"
+          ]
+        }
+      ]
+    },
+    "assurances-sociales": {
+      "title": "Check the social contributions on your payslip",
+      "summary": "Your employer deducts social contributions from your salary and pays them to the insurance schemes: AVS (old-age and survivors' insurance), AI (disability insurance), APG (loss-of-earnings allowances), unemployment insurance, accident insurance and, depending on your salary, the 2nd pillar (occupational pension).",
+      "appliesIf": "you have a job or a paid internship with an employer in Switzerland",
+      "steps": [
+        {
+          "title": "Get your AVS number",
+          "detail": "The AVS number is your social insurance number. If you don't have one, your employer registers you with a compensation fund (caisse de compensation), which requests it. It then appears on your health insurance card and starts with 756.",
+          "outcome": "The compensation fund requests your AVS number, which then appears on your health insurance card and starts with 756."
+        },
+        {
+          "title": "Check your AVS contributions",
+          "detail": "AVS contributions amount to 8.7% of your salary, paid half by you and half by your employer, who deducts them and pays them to the compensation fund. Contributions to disability insurance, loss-of-earnings allowances and unemployment insurance come on top."
+        },
+        {
+          "title": "Check your accident insurance",
+          "detail": "Your employer must insure its employees against accidents, and a contribution is deducted from your salary. From 8 hours a week, non-work accidents are also covered; below that, only work accidents and occupational diseases. If you have an accident, tell your employer as soon as possible."
+        },
+        {
+          "title": "Check your 2nd pillar membership",
+          "detail": "The 2nd pillar is compulsory from age 17 for an employee insured with the AVS who earns at least CHF 22,680 a year. A contract of 3 months or less does not require it. Your employer deducts your contributions from your salary and pays them to its pension fund (institution de prévoyance)."
+        },
+        {
+          "title": "Request a statement of your AVS account",
+          "detail": "You can request a statement of your individual account at any time. If there is an error, ask the compensation fund to correct it within 30 days of receiving the statement.",
+          "outcome": "A statement of your individual AVS account: corrections must be requested from the compensation fund within 30 days of receiving it."
+        }
+      ]
+    },
+    "impot-source": {
+      "title": "Understand the impôt à la source (withholding tax) on your salary",
+      "summary": "A foreign worker living in Switzerland without a permis C (settlement permit) is taxed at source: each month, the employer withholds federal, cantonal and municipal income tax. The rate varies from canton to canton.",
+      "appliesIf": "you hold a permis L or B (short-term or residence permit) and live in Switzerland",
+      "steps": [
+        {
+          "title": "Check the deduction on your payslip",
+          "detail": "Your employer withholds the tax each month and pays it to the cantonal tax administration. In principle, you then have no tax return to fill out."
+        },
+        {
+          "title": "Estimate the tax with your canton's tool",
+          "detail": "Tax rates are set by each canton. Geneva, for example, offers an online calculator to estimate the amount of tax withheld at source."
+        },
+        {
+          "title": "Request a correction before 31 March",
+          "detail": "In Geneva, if your family situation or certain deductions were not taken into account, you can request a correction (DRIS) or a subsequent ordinary assessment (taxation ordinaire ultérieure, TOU), no later than 31 March of the year after the deductions."
+        },
+        {
+          "title": "Find out whether a subsequent ordinary assessment is mandatory",
+          "detail": "In the canton of Vaud, it is mandatory if your gross annual income subject to tax at source exceeds CHF 120,000, or if you have other income or assets. Otherwise, you can request it in writing no later than 31 March of the following year; the request cannot be withdrawn and applies until you are no longer taxed at source."
+        }
+      ]
+    },
+    "residence-fiscale": {
+      "title": "Clarify your tax situation between France and Switzerland",
+      "summary": "The France-Switzerland tax treaty of 9 September 1966 allocates the right to tax: a salary is in principle taxable in the country where the work is done. A special scheme covers cross-border commuters who return to France every day.",
+      "steps": [
+        {
+          "title": "Understand where your salary is taxed",
+          "detail": "Under Article 17 of the treaty, the salary of a resident of one country is taxable in that country, unless the work is done in the other country: it is then taxable in that other country. An exception, under conditions, covers temporary stays of no more than 183 days in the year."
+        },
+        {
+          "title": "If you remain resident in France: check the cross-border commuter scheme",
+          "detail": "If you work in the canton of Vaud, Valais, Bern, Solothurn, Basel-Stadt, Basel-Landschaft, Neuchâtel or Jura and, as a rule, return to France every day (no more than 45 nights a year in Switzerland for full-time work), your salary is taxable in France. Give the 2041-AS certificate to your employer before you start, then every year before 1 January.",
+          "requiredDocuments": [
+            "Tax residence certificate 2041-AS"
+          ]
+        },
+        {
+          "title": "Declare your Swiss salary in France if you remain a French tax resident",
+          "detail": "If you are domiciled in France and receive income from outside France, attach form 2047 to your income tax return. It includes a section specific to Swiss salaries."
+        },
+        {
+          "title": "Ask your canton's tax administration",
+          "detail": "Once you live in Switzerland, the tax administration of your canton of residence is the one that answers your questions."
+        }
+      ]
+    },
+    "logement": {
+      "title": "Sign the lease and pay the rental deposit",
+      "summary": "The lease sets out, among other things, the duration, the notice period, the rent and the charges. For a home, the rental deposit (garantie de loyer) cannot exceed three months' rent.",
+      "appliesIf": "you rent a home in Switzerland",
+      "steps": [
+        {
+          "title": "Reread the key clauses of the lease",
+          "detail": "The lease states, among other things, its duration, the notice period or termination dates, the monthly rent and the charges: if charges are not mentioned, they are considered included in the rent. A deposit is only due if the contract expressly provides for it. If you share the home, everyone named on the contract is jointly liable for the rent."
+        },
+        {
+          "title": "Pay the deposit into an account in the tenant's name",
+          "detail": "The deposit, of up to three months' rent, is placed in a special bank account, the rental deposit account, in the tenant's name. You get it back with interest when you leave the home.",
+          "outcome": "The deposit is placed in a rental deposit account in the tenant's name and returned with interest when you leave."
+        },
+        {
+          "title": "Do the check-in inventory",
+          "detail": "Before you move in, the landlord and the tenant do the check-in inventory (état des lieux) together and write down every defect, however minor.",
+          "outcome": "A written check-in inventory, done together, listing every defect, however minor."
+        },
+        {
+          "title": "If you sublet, have the main tenant's documents ready",
+          "detail": "In Lausanne, for example, if the lease is not in your name, arrival registration requires the sublease agreement or a certificate of accommodation, the tenant's lease and a copy of their ID document.",
+          "requiredDocuments": [
+            "Sublease agreement or certificate of accommodation",
+            "Main tenant's lease",
+            "Copy of the main tenant's ID document"
+          ]
+        },
+        {
+          "title": "Take out private liability (RC) and household contents insurance",
+          "detail": "Private liability insurance (responsabilité civile privée) is in principle optional in Switzerland, but often required to rent an apartment. Household contents insurance (assurance ménage) covers your belongings (fire, natural hazards, water damage, burglary), not damage you cause to others."
+        }
+      ]
+    },
+    "douane-demenagement": {
+      "title": "Clear customs with your household goods",
+      "summary": "If you move your residence to Switzerland, you can import your furniture and personal belongings free of customs duties, provided you have used them for at least six months and will keep using them.",
+      "appliesIf": "if you are bringing furniture, a lot of personal belongings or a vehicle",
+      "steps": [
+        {
+          "title": "Fill out form 18.44",
+          "detail": "At the customs office of entry, present form 18.44 « Traitement douanier des effets de déménagement » (customs clearance of household goods). As an EU citizen, you prove your transfer of residence by means other than a residence permit: an employment contract, a lease or a document showing that you have reported your departure in your home country.",
+          "requiredDocuments": [
+            "Completed form 18.44",
+            "Complete list of the goods imported",
+            "Passport or ID card",
+            "Employment contract, lease or proof of departure from France"
+          ]
+        },
+        {
+          "title": "Cross during the opening hours of a competent office",
+          "detail": "You must cross during the opening hours of a customs office that handles commercial goods. If you use a moving company, give them the documents."
+        },
+        {
+          "title": "Respect the two-year deadline",
+          "detail": "You have two years from the transfer of residence to import your belongings into Switzerland free of duties."
+        },
+        {
+          "title": "Declare your vehicle the first time you cross",
+          "detail": "A foreign vehicle must be declared to Swiss customs the first time you cross the border in connection with the move, even if it is imported as household goods."
+        }
+      ]
+    },
+    "permis-conduire-vehicule": {
+      "title": "Exchange your driving license and register your vehicle in Switzerland",
+      "summary": "If you live in Switzerland, you can only drive with your French license for 12 months, after which you must exchange it. A vehicle brought from abroad must get Swiss plates no later than one year after the transfer of residence.",
+      "appliesIf": "if you drive in Switzerland; the license exchange applies to a stay of more than 12 months",
+      "steps": [
+        {
+          "title": "Exchange your license before 12 months of residence",
+          "detail": "With an EU license, you get the Swiss license without any further check of your qualifications. Contact your canton's road traffic office (service des automobiles) with your original license and take an eye test. The price varies by canton and will probably exceed CHF 100. After the deadline, the exchange is still possible but you risk a fine.",
+          "requiredDocuments": [
+            "Original French driving license"
+          ],
+          "outcome": "Your Swiss license, obtained without any further check of your qualifications with an EU license."
+        },
+        {
+          "title": "Apply for Swiss plates within the year",
+          "detail": "No later than one year after the transfer of residence, apply for Swiss license plates at the cantonal road traffic office."
+        },
+        {
+          "title": "Prepare the registration file",
+          "detail": "For a vehicle from abroad, the road traffic office asks for several documents. The vehicle registration document (permis de circulation) and the plates usually cost between CHF 50 and 100 depending on the canton.",
+          "requiredDocuments": [
+            "Liability insurance certificate",
+            "Customs clearance confirmation",
+            "Foreign vehicle registration document",
+            "Inspection report (form 13.20A)",
+            "ID document or residence permit",
+            "Certificate of residence from the municipality (first registration)"
+          ],
+          "outcome": "The vehicle registration document and the plates, which usually cost between CHF 50 and 100 depending on the canton."
+        },
+        {
+          "title": "Buy the highway vignette",
+          "detail": "The vignette costs CHF 40; the 2027 vignette is valid from 1 December 2026 to 31 January 2028. The electronic version is sold on www.e-vignette.ch, the Via portal of the OFDF (Swiss customs and border security office). Driving without a vignette can get you a CHF 200 fine."
+        }
+      ]
+    },
+    "transport-cff": {
+      "title": "Get a CFF Half Fare Travelcard (demi-tarif)",
+      "summary": "The Half Fare Travelcard lets you travel at half price with the CFF (Swiss Federal Railways), most other rail companies, by boat and by PostBus, with discounts on urban transport. It is stored on the SwissPass.",
+      "steps": [
+        {
+          "title": "Check the current price",
+          "detail": "Your first travelcard costs CHF 120 a year from age 16 until the day before your 25th birthday. For adults, new prices apply from 13 December 2026: see the fares on sbb.ch. The discount can be less than 50% on short distances."
+        },
+        {
+          "title": "Cancel before you leave",
+          "detail": "The travelcard is valid for one year and renews automatically. The CFF remind you in advance of the last possible cancellation date: keep it in mind if you leave Switzerland."
+        }
+      ]
+    },
+    "banque-suisse": {
+      "title": "Organize your payments in Swiss francs",
+      "summary": "The euro is not legal tender in Switzerland: with a French card, each payment involves a currency conversion and a fee. Tell your employer which account to pay your salary into.",
+      "steps": [
+        {
+          "title": "Assess your French card's fees",
+          "detail": "Outside the euro area, a card payment involves a currency conversion and a fee shown on your statement, and ATM withdrawals are charged. Also check your payment and withdrawal limits with your bank."
+        },
+        {
+          "title": "Plan an account for the rental deposit",
+          "detail": "In Switzerland, the rental deposit is placed in a special bank account in the tenant's name."
+        }
+      ]
+    },
+    "redevance-radio-tv": {
+      "title": "Pay the radio and TV fee",
+      "summary": "Every private household in Switzerland pays an annual fee of CHF 335, collected by Serafe. There is nothing to declare: municipalities and cantons pass on household data.",
+      "appliesIf": "you live in a private household in Switzerland (alone or in a shared home)",
+      "steps": [
+        {
+          "title": "Pay the Serafe invoice",
+          "detail": "The month the invoice is sent depends on the billing group assigned to your household. The annual invoice is payable within 60 days."
+        },
+        {
+          "title": "If you share a home, split the amount",
+          "detail": "All adults in the household appear on the invoice and are jointly liable for the amount. How it is split between them is a matter of private law."
+        },
+        {
+          "title": "Report an error on the invoice",
+          "detail": "Report an error in your details to the relevant municipal or cantonal office, or to Serafe."
+        }
+      ]
+    },
+    "registre-francais": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Optional but strongly recommended for a stay of more than 6 months, registration is free and valid for 5 years. It makes consular procedures easier and lets the consulate contact you in an emergency.",
+      "appliesIf": "you want to (optional)",
+      "steps": [
+        {
+          "title": "Register online on service-public.fr",
+          "detail": "Log in to service-public.fr, section « Je pars vivre à l'étranger » (I'm moving abroad), then choose the procedure to register. The consulate you depend on then contacts you to confirm your registration.",
+          "requiredDocuments": [
+            "French national ID card or passport",
+            "Proof of residence in Switzerland",
+            "Recent ID photo"
+          ],
+          "outcome": "The consulate you depend on contacts you to confirm the registration."
+        },
+        {
+          "title": "Find your consulate",
+          "detail": "The Consulate General of France in Geneva covers the cantons of Fribourg, Geneva, Jura, Neuchâtel, Valais and Vaud. French nationals in the other cantons depend on the Consulate General of France in Zurich."
+        },
+        {
+          "title": "Choose to vote from Switzerland (optional)",
+          "detail": "When you register, you can state that you want to vote in French elections from abroad."
+        }
+      ]
+    },
+    "depart": {
+      "title": "Report your departure from Switzerland and settle your insurance",
+      "summary": "Before leaving Switzerland, report your departure to the municipality or the competent cantonal office. Then think about health insurance, the 2nd pillar (occupational pension), your lease and your rights in France.",
+      "appliesIf": "you are leaving Switzerland for good",
+      "steps": [
+        {
+          "title": "In Geneva: report your departure to the OCPM",
+          "detail": "With a permis L or B (short-term or residence permit), you can report it during the month before you leave and no later than two weeks before, online or by mail; it is free. A departure certificate costs CHF 25 per person. If you are leaving for good, destroy your permit or send it back cut in half to the OCPM (Geneva cantonal population and migration office).",
+          "requiredDocuments": [
+            "Form D (for reporting by mail)",
+            "Copy of a valid ID document"
+          ]
+        },
+        {
+          "title": "In Lausanne: report your departure and request the certificate",
+          "detail": "You report your departure when you leave, or up to one month in advance, online, by mail or at the counter. The final departure certificate, which pension funds and insurers usually ask for, is available from your departure date.",
+          "requiredDocuments": [
+            "Departure form, dated and signed",
+            "Color copy of a valid ID document"
+          ],
+          "outcome": "The final departure certificate, which pension funds and insurers ask for, is available from your departure date."
+        },
+        {
+          "title": "End your health insurance",
+          "detail": "For a permis L, the OFSP (Federal Office of Public Health) says the insurance ends on the departure date reported to the contrôle des habitants (residents' registration office), and in any case on the day you actually leave. Tell your health insurer.",
+          "outcome": "The insurance ends on the departure date reported to the contrôle des habitants (permis L), and in any case on the day you actually leave."
+        },
+        {
+          "title": "Settle your 2nd pillar",
+          "detail": "If you move to an EU country where you are compulsorily insured, the mandatory part stays in Switzerland in a blocked account until retirement; the extra-mandatory part can be paid out to you. Ask your pension fund and recover the money from any vested benefits account (compte de libre passage)."
+        },
+        {
+          "title": "Ask the Fonds de garantie LPP (Swiss pension guarantee fund) to review the mandatory part",
+          "detail": "To also get the mandatory part, you must prove that you are not subject to compulsory old-age insurance in your new country. For France, the second part of the form is filled out by your health insurance fund (the CPAM in particular), no earlier than 90 days after you leave Switzerland."
+        },
+        {
+          "title": "Know that your AVS contributions are not refunded",
+          "detail": "As an EU national, you are not entitled to a refund of your AVS (Swiss old-age insurance) contributions when you leave Switzerland."
+        },
+        {
+          "title": "Request the PD U1 form",
+          "detail": "The PD U1 certifies your insurance periods in Switzerland for calculating unemployment benefits. Send the request to the unemployment fund you were registered with, or otherwise to an unemployment fund at your last place of residence in Switzerland.",
+          "requiredDocuments": [
+            "Form « Demande d'établissement d'un PD U1 » (request for a PD U1)"
+          ],
+          "outcome": "The PD U1, which certifies your insurance periods in Switzerland for calculating unemployment benefits."
+        },
+        {
+          "title": "Know how France Travail uses the U1",
+          "detail": "France Travail (French public employment service) takes into account the work periods shown on the U1 provided you have worked in France after this work abroad."
+        },
+        {
+          "title": "Reopen your Assurance Maladie rights in France",
+          "detail": "Report your departure to your Swiss health insurer, then send your CPAM (local office of the Assurance Maladie, French public health insurance) form S1106, the application to open your rights.",
+          "requiredDocuments": [
+            "Form S1106 (application to open health insurance rights)"
+          ]
+        },
+        {
+          "title": "Terminate your lease properly",
+          "detail": "Respect the legal or contractual notice period. Everyone who signed the lease signs the termination, sent by registered mail. To leave on another date, it is up to you to find a replacement tenant if you don't want to pay the rent until the end of the term."
+        }
+      ]
+    }
+  }
+}

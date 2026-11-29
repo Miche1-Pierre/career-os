@@ -10,6 +10,7 @@ import { db } from "@/server/db";
 import { moves, shareLinks, type ShareLink } from "@/server/db/schema";
 import { badRequest, notFound, type Ctx } from "@/server/context";
 import { fitLevel, LISTING_STATUS_META, type FitIssue, type FitLevel, type HousingType, type Furnished, type ListingStatus } from "@/lib/relocation";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getMove } from "./moves";
 
@@ -40,7 +41,8 @@ export async function createShare(moveId: string, raw: ShareInput, ctx: Ctx) {
     .where(and(eq(moves.id, moveId), isNull(moves.deletedAt)));
   if (!move) throw notFound("Move");
   const active = (await listShares(moveId)).filter((s) => s.active);
-  if (active.length >= MAX_ACTIVE) throw badRequest(`${MAX_ACTIVE} liens actifs au maximum : révoque un ancien lien.`);
+  const t = await serverT("server.services.shares");
+  if (active.length >= MAX_ACTIVE) throw badRequest(t("tooMany", { max: MAX_ACTIVE }));
   const [row] = await db
     .insert(shareLinks)
     .values({
@@ -57,7 +59,7 @@ export async function createShare(moveId: string, raw: ShareInput, ctx: Ctx) {
       entityType: "move",
       entityId: moveId,
       action: "UPDATE",
-      summary: `Lien de partage créé${row.label ? ` (${row.label})` : ""}`,
+      summary: row.label ? t("createdNamed", { label: row.label }) : t("created"),
     },
     ctx,
   );
@@ -71,13 +73,14 @@ export async function revokeShare(id: string, ctx: Ctx) {
     .where(and(eq(shareLinks.id, id), isNull(shareLinks.revokedAt)))
     .returning();
   if (!row) throw notFound("Share link");
+  const t = await serverT("server.services.shares");
   await logAudit(
     db,
     {
       entityType: "move",
       entityId: row.moveId,
       action: "UPDATE",
-      summary: `Lien de partage révoqué${row.label ? ` (${row.label})` : ""}`,
+      summary: row.label ? t("revokedNamed", { label: row.label }) : t("revoked"),
     },
     ctx,
   );

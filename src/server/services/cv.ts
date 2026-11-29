@@ -16,6 +16,8 @@ import { notFound, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { languageInstruction } from "@/server/ai/prompts";
 import { renderCvPdf } from "@/server/cv/template";
+import { serverT } from "@/server/i18n";
+import { isLocale } from "@/i18n/locales";
 import { logAudit } from "./audit";
 import { addVersionFromUpload, attachDocument, createDocument } from "./documents";
 import { getSettings } from "./settings";
@@ -36,7 +38,7 @@ export async function listEntries(): Promise<CvEntryView[]> {
 export async function createEntry(raw: unknown, ctx: Ctx) {
   const input = cvEntryInputSchema.parse(raw);
   const [row] = await db.insert(cvEntries).values({ ...input, group: input.group ?? null, dates: input.dates ?? null, subtitle: input.subtitle ?? null }).returning();
-  await logAudit(db, { entityType: "document", entityId: row.id, action: "CREATE", summary: `Entrée de CV : ${row.title}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: row.id, action: "CREATE", summary: (await serverT("server.services.cv"))("entry", { title: row.title }) }, ctx);
   return view(row);
 }
 
@@ -44,14 +46,14 @@ export async function updateEntry(id: string, raw: unknown, ctx: Ctx) {
   const patch = cvEntryInputSchema.partial().parse(raw);
   const [row] = await db.update(cvEntries).set(patch).where(and(eq(cvEntries.id, id), isNull(cvEntries.deletedAt))).returning();
   if (!row) throw notFound("CV entry");
-  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: `Entrée de CV : ${row.title}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: (await serverT("server.services.cv"))("entry", { title: row.title }) }, ctx);
   return view(row);
 }
 
 export async function deleteEntry(id: string, ctx: Ctx) {
   const [row] = await db.update(cvEntries).set({ deletedAt: new Date() }).where(eq(cvEntries.id, id)).returning();
   if (!row) throw notFound("CV entry");
-  await logAudit(db, { entityType: "document", entityId: id, action: "DELETE", summary: `Entrée de CV : ${row.title}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: id, action: "DELETE", summary: (await serverT("server.services.cv"))("entry", { title: row.title }) }, ctx);
   return { deleted: true };
 }
 
@@ -78,7 +80,7 @@ async function entriesOf(sections: CvBlock[]) {
 export async function createVariant(raw: unknown, ctx: Ctx) {
   const input = cvVariantInputSchema.parse(raw);
   const [row] = await db.insert(cvVariants).values({ ...input, fileName: input.fileName ?? null }).returning();
-  await logAudit(db, { entityType: "document", entityId: row.id, action: "CREATE", summary: `CV : ${row.name}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: row.id, action: "CREATE", summary: (await serverT("server.services.cv"))("variant", { name: row.name }) }, ctx);
   return row;
 }
 
@@ -86,13 +88,13 @@ export async function updateVariant(id: string, raw: unknown, ctx: Ctx) {
   const patch = cvVariantInputSchema.partial().parse(raw);
   const [row] = await db.update(cvVariants).set(patch).where(and(eq(cvVariants.id, id), isNull(cvVariants.deletedAt))).returning();
   if (!row) throw notFound("CV variant");
-  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: `CV : ${row.name}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: (await serverT("server.services.cv"))("variant", { name: row.name }) }, ctx);
   return row;
 }
 
 export async function duplicateVariant(id: string, ctx: Ctx) {
   const v = await getVariant(id);
-  const name = `${v.name} (copie)`;
+  const name = (await serverT("server.services.cv"))("copyName", { name: v.name });
   const row = await createVariant({ name, lang: v.lang, fileName: `${fileBase(name)}.pdf`, header: v.header, sections: v.sections, style: v.style, template: v.template as "classic" }, ctx);
   if (v.design) await db.update(cvVariants).set({ design: v.design }).where(eq(cvVariants.id, row.id));
   return row;
@@ -101,10 +103,11 @@ export async function duplicateVariant(id: string, ctx: Ctx) {
 /** Renames a CV: the name is also the name of its PDF file. */
 export async function renameVariant(id: string, rawName: string, ctx: Ctx) {
   const name = rawName.trim().replace(/\.pdf$/i, "").slice(0, 120);
-  if (!name) throw badRequest("Nom vide");
+  const t = await serverT("server.services.cv");
+  if (!name) throw badRequest(t("nameRequired"));
   const [row] = await db.update(cvVariants).set({ name, fileName: `${fileBase(name)}.pdf` }).where(and(eq(cvVariants.id, id), isNull(cvVariants.deletedAt))).returning();
   if (!row) throw notFound("CV variant");
-  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: `CV renommé : ${row.name}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: id, action: "UPDATE", summary: t("renamed", { name: row.name }) }, ctx);
   return row;
 }
 
@@ -120,7 +123,9 @@ export async function saveDesign(id: string, raw: unknown) {
 export async function createBlankVariant(rawName: string, lang: CvLang, ctx: Ctx) {
   const name = rawName.trim() || "CV";
   const settings = await getSettings();
-  const row = await createVariant({ name, lang, fileName: `${fileBase(name)}.pdf`, header: { name: settings.profile.fullName || settings.general.userName || "Prénom NOM", title: "", lines: [], links: [] }, sections: [] }, ctx);
+  // The placeholder name is part of the CV: it follows the CV's language.
+  const placeholder = (await serverT("server.services.cv", isLocale(lang) ? lang : undefined))("placeholderName");
+  const row = await createVariant({ name, lang, fileName: `${fileBase(name)}.pdf`, header: { name: settings.profile.fullName || settings.general.userName || placeholder, title: "", lines: [], links: [] }, sections: [] }, ctx);
   const design: CvDesign = { version: 1, pages: [{ id: newId("p"), elements: [] }] };
   await db.update(cvVariants).set({ design }).where(eq(cvVariants.id, row.id));
   return row;
@@ -142,7 +147,7 @@ export async function listCvCards() {
 export async function deleteVariant(id: string, ctx: Ctx) {
   const [row] = await db.update(cvVariants).set({ deletedAt: new Date() }).where(eq(cvVariants.id, id)).returning();
   if (!row) throw notFound("CV variant");
-  await logAudit(db, { entityType: "document", entityId: id, action: "DELETE", summary: `CV : ${row.name}` }, ctx);
+  await logAudit(db, { entityType: "document", entityId: id, action: "DELETE", summary: (await serverT("server.services.cv"))("variant", { name: row.name }) }, ctx);
   return { deleted: true };
 }
 
@@ -173,11 +178,12 @@ export async function exportVariant(id: string, ctx: Ctx, options: { opportunity
     const [doc] = await db.select({ id: documents.id }).from(documents).where(and(eq(documents.id, documentId), isNull(documents.deletedAt)));
     if (!doc) documentId = null;
   }
+  const t = await serverT("server.services.cv");
   if (!documentId) {
-    const doc = await createDocument({ name: `CV · ${variant.name}`, kind: "CV", language: variant.lang.toUpperCase(), description: "Généré par Career OS à partir du CV structuré." }, ctx);
+    const doc = await createDocument({ name: `CV · ${variant.name}`, kind: "CV", language: variant.lang.toUpperCase(), description: t("documentDescription") }, ctx);
     documentId = doc.id;
   }
-  const version = await addVersionFromUpload(documentId, { buffer: pdf, fileName: exportFileName(variant), label: `Export du ${date}`, notes: variant.design ? "Généré par Career OS (éditeur de CV)." : "Généré par Career OS (gabarit classique)." }, ctx);
+  const version = await addVersionFromUpload(documentId, { buffer: pdf, fileName: exportFileName(variant), label: t("exportLabel", { date }), notes: variant.design ? t("exportNotesEditor") : t("exportNotesClassic") }, ctx);
   await db.update(cvVariants).set({ documentId, lastExportedAt: new Date() }).where(eq(cvVariants.id, id));
   if (options.opportunityId) await attachDocument({ opportunityId: options.opportunityId, documentVersionId: version.id, role: "CV" }, ctx);
   return { documentId, versionId: version.id, fileName: version.fileName };
@@ -233,7 +239,7 @@ export async function importCvSeed(raw: unknown, ctx: Ctx) {
     const [row] = await db.insert(cvVariants).values({ ...cvVariantInputSchema.parse({ name: v.name, lang: v.lang, fileName: v.fileName ?? null, header: v.header, sections }), documentId, position: vpos++ }).returning({ id: cvVariants.id });
     firstId ??= row.id;
   }
-  if (firstId) await logAudit(db, { entityType: "document", entityId: firstId, action: "IMPORT", summary: `CV structurés : ${seed.entries.length} entrées, ${seed.variants.length} variantes` }, ctx);
+  if (firstId) await logAudit(db, { entityType: "document", entityId: firstId, action: "IMPORT", summary: (await serverT("server.services.cv"))("imported", { entries: seed.entries.length, variants: seed.variants.length }) }, ctx);
   return { entries: seed.entries.length, variants: seed.variants.length };
 }
 
@@ -280,7 +286,8 @@ export async function translateVariant(id: string, target: CvLang, ctx: Ctx) {
     return { kind: "ENTRIES", ...base, entries: s.entries.map((x) => newIds.get(x) ?? x) };
   });
   const fileName = v.fileName ? v.fileName.replace(/-(FR|EN)\.pdf$/i, `-${target.toUpperCase()}.pdf`) : null;
-  return createVariant({ name: `${v.name.replace(/\((FR|EN)\)/i, `(${target.toUpperCase()})`)} (traduction à relire)`, lang: target, fileName, style: v.style, header: { ...header, title: data.header.title, lines: data.header.lines.length ? data.header.lines : header.lines }, sections: translated }, ctx);
+  const translatedName = (await serverT("server.services.cv"))("translatedName", { name: v.name.replace(/\((FR|EN)\)/i, `(${target.toUpperCase()})`) });
+  return createVariant({ name: translatedName, lang: target, fileName, style: v.style, header: { ...header, title: data.header.title, lines: data.header.lines.length ? data.header.lines : header.lines }, sections: translated }, ctx);
 }
 
 /** Summary ("PROFIL" text) rewritten for an offer, from the variant and the posting. Returned, not saved. */
@@ -324,7 +331,7 @@ export async function editDesignWithClaude(id: string, input: { instruction: str
   const v = await getVariant(id);
   const design = cvDesignSchema.parse(input.design);
   const instruction = input.instruction.trim().slice(0, 2000);
-  if (!instruction) throw badRequest("Instruction vide");
+  if (!instruction) throw badRequest((await serverT("server.services.cv"))("instructionRequired"));
   const settings = await getSettings();
   const profile = settings.profile;
   const posting = input.opportunityId ? await getOpportunity(input.opportunityId) : null;

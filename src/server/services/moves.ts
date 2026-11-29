@@ -36,11 +36,11 @@ import {
 } from "@/lib/relocation";
 import { badRequest, notFound, type Ctx } from "@/server/context";
 import { moveFromOffer, parseOffer } from "@/lib/offer";
+import { serverT, type ServerT, userLocale } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { geocode } from "./geocode";
 import { countryInfo } from "@/lib/countries";
-import { serverT, userLocale } from "@/server/i18n";
 
 // ---------------------------------------------------------------------------
 // Views
@@ -332,12 +332,13 @@ export async function addPlace(moveId: string, raw: PlaceInput, ctx: Ctx): Promi
   const [move] = await db.select().from(moves).where(and(eq(moves.id, moveId), isNull(moves.deletedAt)));
   if (!move) throw notFound("Move");
   const places = move.places ?? [];
-  if (places.length >= MAX_PLACES) throw badRequest(`${MAX_PLACES} lieux au maximum`);
+  const t = await serverT("server.services.moves");
+  if (places.length >= MAX_PLACES) throw badRequest(t("tooManyPlaces", { max: MAX_PLACES }));
   const hit = input.lat != null && input.lng != null ? { lat: input.lat, lng: input.lng } : await geocode(input.address, move.city, move.country);
-  if (!hit) throw badRequest("Adresse introuvable sur OpenStreetMap : précise la rue, le numéro et le code postal.");
+  if (!hit) throw badRequest(t("addressNotFound"));
   const place: MovePlace = { id: crypto.randomUUID(), label: input.label, address: input.address, lat: hit.lat, lng: hit.lng };
   await db.update(moves).set({ places: [...places, place] }).where(eq(moves.id, moveId));
-  await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: `Lieu ajouté : ${place.label}` }, ctx);
+  await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: t("placeAdded", { label: place.label }) }, ctx);
   return place;
 }
 
@@ -347,7 +348,7 @@ export async function removePlace(moveId: string, placeId: string, ctx: Ctx) {
   const place = (move.places ?? []).find((p) => p.id === placeId);
   if (!place) throw notFound("Place");
   await db.update(moves).set({ places: move.places.filter((p) => p.id !== placeId) }).where(eq(moves.id, moveId));
-  await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: `Lieu retiré : ${place.label}` }, ctx);
+  await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: (await serverT("server.services.moves"))("placeRemoved", { label: place.label }) }, ctx);
   return { removed: true };
 }
 
@@ -397,42 +398,43 @@ export async function getListing(id: string) {
   return row;
 }
 
-const FIELD_LABEL: Partial<Record<keyof ListingPatch, string>> = {
-  title: "titre",
+/** Listing fields named in the history (« Mis à jour : loyer, contacts »): key of `server.services.moves.fields`. */
+const FIELD_NAME = {
+  title: "title",
   type: "type",
-  address: "adresse",
-  district: "quartier",
-  rent: "loyer",
+  address: "address",
+  district: "district",
+  rent: "rent",
   charges: "charges",
-  chargesInclude: "ce que couvrent les charges",
-  allInclusive: "tout compris",
-  deposit: "garantie",
-  depositText: "garantie",
-  fees: "frais",
-  availableFrom: "disponibilité",
-  availableText: "disponibilité",
-  minLeaseMonths: "bail minimum",
-  leaseText: "bail",
-  furnished: "meublé",
-  roomSizeM2: "surface",
-  privateBathroom: "salle de bain",
-  housemates: "colocataires",
-  housemateProfile: "colocataires",
+  chargesInclude: "chargesInclude",
+  allInclusive: "allInclusive",
+  deposit: "deposit",
+  depositText: "deposit",
+  fees: "fees",
+  availableFrom: "available",
+  availableText: "available",
+  minLeaseMonths: "minLease",
+  leaseText: "lease",
+  furnished: "furnished",
+  roomSizeM2: "size",
+  privateBathroom: "bathroom",
+  housemates: "housemates",
+  housemateProfile: "housemates",
   contacts: "contacts",
   photos: "photos",
   sources: "sources",
   notes: "notes",
-  status: "statut",
-  excludedReason: "raison",
-  pick: "mon top",
-  rating: "note",
-  familyApproved: "avis de la famille",
-  visitDate: "visite",
-  visitTime: "visite",
+  status: "status",
+  excludedReason: "reason",
+  pick: "pick",
+  rating: "rating",
+  familyApproved: "family",
+  visitDate: "visit",
+  visitTime: "visit",
   lat: "position",
   lng: "position",
   distanceKm: "distance",
-};
+} as const satisfies Partial<Record<keyof ListingPatch, string>>;
 
 const empty = (v: unknown) => v === null || v === undefined || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -443,7 +445,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * status once reviewed, « Mon top », rating, family opinion and visits (filled only when still empty). Notes are
  * appended, contacts / provenance merged, sources and photos added. `overwrite` restores a plain replacement.
  */
-export function mergeListingUpdate(before: HousingListing, input: ListingPatch, options: { overwrite?: boolean; today?: string } = {}) {
+export function mergeListingUpdate(
+  before: HousingListing,
+  input: ListingPatch,
+  options: { overwrite?: boolean; today?: string; /** Heading of the notes added by a new reading, in the user's language. */ noteUpdate?: (date: string, text: string) => string } = {},
+) {
   const given = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) as ListingPatch;
   if (options.overwrite) {
     const updated = Object.keys(given).filter((k) => !same(given[k as keyof ListingPatch], before[k as keyof HousingListing]));
@@ -469,7 +475,10 @@ export function mergeListingUpdate(before: HousingListing, input: ListingPatch, 
     const next = patch.notes?.trim() ?? "";
     const prev = before.notes?.trim() ?? "";
     if (!next || prev.includes(next)) delete patch.notes;
-    else if (prev && !next.includes(prev)) patch.notes = `${prev}\n\nMise à jour du ${options.today ?? new Date().toISOString().slice(0, 10)} : ${next}`.slice(0, 10_000);
+    else if (prev && !next.includes(prev)) {
+      const date = options.today ?? new Date().toISOString().slice(0, 10);
+      patch.notes = `${prev}\n\n${options.noteUpdate ? options.noteUpdate(date, next) : `${date}: ${next}`}`.slice(0, 10_000);
+    }
   }
   if (patch.contacts) patch.contacts = { ...before.contacts, ...Object.fromEntries(Object.entries(patch.contacts).filter(([, v]) => !empty(v))) };
   if (patch.provenance) patch.provenance = { ...(before.provenance ?? {}), ...patch.provenance };
@@ -489,7 +498,13 @@ export function mergeListingUpdate(before: HousingListing, input: ListingPatch, 
 /** The listing fields of an input, without the move it belongs to. */
 export const withoutMove = (input: Partial<ListingInput>): ListingPatch => Object.fromEntries(Object.entries(input).filter(([k]) => k !== "moveId"));
 
-const fieldList = (keys: string[]) => [...new Set(keys.map((k) => FIELD_LABEL[k as keyof ListingPatch] ?? k))].join(", ");
+const fieldList = (keys: string[], t: ServerT<"server.services.moves">) =>
+  [...new Set(keys.map((k) => (k in FIELD_NAME ? t(`fields.${FIELD_NAME[k as keyof typeof FIELD_NAME]}`) : k)))].join(", ");
+
+/** Who did it, for the history of a listing (« Ajouté par Claude »). */
+async function byWhom(ctx: Ctx) {
+  return ctx.actor === "CLAUDE" ? "Claude" : (await serverT("labels"))(`actor.${ctx.actor}`);
+}
 
 /**
  * Creates a listing, or completes the existing one when the same URL is already tracked in this move (dedup, see
@@ -509,6 +524,7 @@ export async function upsertListing(raw: ListingInput, ctx: Ctx, options: { over
     if (dup) return completeListing(dup, { ...withoutMove(input), url }, ctx, options);
   }
   const sources = input.sources?.length ? input.sources : url ? [{ name: new URL(url).hostname.replace(/^www\./, ""), url }] : [];
+  const t = await serverT("server.services.moves");
   const [row] = await db
     .insert(housingListings)
     .values({
@@ -516,7 +532,7 @@ export async function upsertListing(raw: ListingInput, ctx: Ctx, options: { over
       url,
       sources,
       status: input.status ?? "NEW",
-      history: [historyEntry(ctx.actor === "USER" ? "Ajouté" : `Ajouté par ${ctx.actor === "CLAUDE" ? "Claude" : ctx.actor.toLowerCase()}`, ctx)],
+      history: [historyEntry(ctx.actor === "USER" ? t("added") : t("addedBy", { who: await byWhom(ctx) }), ctx)],
       ...(await locateListing(input, move)),
     })
     .returning();
@@ -526,10 +542,11 @@ export async function upsertListing(raw: ListingInput, ctx: Ctx, options: { over
 
 /** A listing already tracked, read again (same URL, or targeted by id by the assistant): see mergeListingUpdate. */
 export async function completeListing(before: HousingListing, input: ListingPatch, ctx: Ctx, options: { overwrite?: boolean } = {}) {
-  const { patch, updated, kept } = mergeListingUpdate(before, input, { overwrite: options.overwrite, today: await todayISOForUser() });
+  const t = await serverT("server.services.moves");
+  const { patch, updated, kept } = mergeListingUpdate(before, input, { overwrite: options.overwrite, today: await todayISOForUser(), noteUpdate: (date, text) => t("notesUpdate", { date, text }) });
   if (!updated.length) return { listing: before, created: false, updated, kept };
-  const who = ctx.actor === "USER" ? "" : ` par ${ctx.actor === "CLAUDE" ? "Claude" : ctx.actor.toLowerCase()}`;
-  const listing = await updateListing(before.id, patch, ctx, `Mis à jour${who} : ${fieldList(updated)}`);
+  const fields = fieldList(updated, t);
+  const listing = await updateListing(before.id, patch, ctx, ctx.actor === "USER" ? t("updated", { fields }) : t("updatedBy", { who: await byWhom(ctx), fields }));
   return { listing, created: false, updated, kept };
 }
 
@@ -540,12 +557,16 @@ export async function updateListing(id: string, raw: ListingPatch, ctx: Ctx, not
   if (patch.url !== undefined) values.url = canonicalUrl(patch.url);
   const history = [...before.history];
   if (note) history.push(historyEntry(note, ctx));
+  const t = await serverT("server.services.moves");
   if (patch.status && patch.status !== before.status) {
-    history.push(historyEntry(`${LISTING_STATUS_META[before.status].label} → ${LISTING_STATUS_META[patch.status].label}${patch.excludedReason ? ` (${patch.excludedReason})` : ""}`, ctx));
+    const labels = await serverT("labels");
+    const from = labels(`listingStatus.${before.status}`);
+    const to = labels(`listingStatus.${patch.status}`);
+    history.push(historyEntry(patch.excludedReason ? t("statusChangedBecause", { from, to, reason: patch.excludedReason }) : t("statusChanged", { from, to }), ctx));
     if (patch.status === "CONTACTED" && !before.contactedAt) values.contactedAt = new Date().toISOString().slice(0, 10);
   }
   if (patch.visitDate && patch.visitDate !== before.visitDate) {
-    history.push(historyEntry(`Visite prévue le ${patch.visitDate}${patch.visitTime ? ` ${patch.visitTime}` : ""}`, ctx));
+    history.push(historyEntry(patch.visitTime ? t("visitPlannedAt", { date: patch.visitDate, time: patch.visitTime }) : t("visitPlanned", { date: patch.visitDate }), ctx));
     if (!patch.status && ["NEW", "SHORTLISTED", "CONTACTED", "REPLIED"].includes(before.status)) values.status = "VISIT_PLANNED";
   }
   values.history = history.slice(-100);
@@ -565,7 +586,7 @@ export async function updateListing(id: string, raw: ListingPatch, ctx: Ctx, not
 export async function setListingStatus(id: string, status: ListingStatus, ctx: Ctx, reason?: string | null) {
   if (status === "EXCLUDED" && !reason) {
     const l = await getListing(id);
-    if (!l.excludedReason) throw badRequest("Indique pourquoi tu écartes cette annonce (utile pour comparer plus tard).");
+    if (!l.excludedReason) throw badRequest((await serverT("server.services.moves"))("reasonRequired"));
   }
   return updateListing(id, { status, ...(reason ? { excludedReason: reason } : {}) }, ctx);
 }
@@ -596,7 +617,7 @@ export async function draftListingMessage(id: string, language: "fr" | "en" = "f
   let reason: string | null = null;
   if (move?.opportunityId) {
     const [opp] = await db.select({ type: opportunities.type }).from(opportunities).where(eq(opportunities.id, move.opportunityId));
-    if (opp) reason = language === "fr" ? (opp.type === "INTERNSHIP" ? "un stage" : "un nouveau poste") : opp.type === "INTERNSHIP" ? "an internship" : "a new job";
+    if (opp) reason = (await serverT("server.services.moves", language))(opp.type === "INTERNSHIP" ? "reasonInternship" : "reasonJob");
   }
   return draftFirstMessage(
     { ...l, chargesInclude: l.chargesInclude ?? [] },
@@ -610,33 +631,36 @@ export async function draftListingMessage(id: string, language: "fr" | "en" = "f
 
 export async function exportListingsCsv(moveId: string) {
   const move = await getMove(moveId);
+  const t = await serverT("server.services.moves.csv");
+  const labels = await serverT("labels");
+  const answer = { YES: t("yes"), NO: t("no"), MAYBE: t("maybe"), SEMI: t("semi"), UNKNOWN: "?" } as const;
   const cols: [string, (l: ListingView) => unknown][] = [
-    ["Statut", (l) => LISTING_STATUS_META[l.status].label],
-    ["Mon top", (l) => (l.pick === "YES" ? "Oui" : l.pick === "NO" ? "Non" : l.pick === "MAYBE" ? "Peut-être" : "")],
-    ["Logement", (l) => l.title],
-    ["Adresse", (l) => [l.address, l.district].filter(Boolean).join(", ")],
-    ["Total / mois", (l) => l.total ?? ""],
-    ["Loyer", (l) => l.rent ?? ""],
-    ["Charges", (l) => l.charges ?? ""],
-    ["Charges couvrent", (l) => (l.chargesInclude ?? []).join(", ")],
-    ["Garantie", (l) => l.deposit ?? l.depositText ?? ""],
-    ["Disponible", (l) => l.availableFrom ?? l.availableText ?? ""],
-    ["Bail minimum (mois)", (l) => l.minLeaseMonths ?? l.leaseText ?? ""],
-    ["Meublé", (l) => ({ YES: "Oui", SEMI: "Semi", NO: "Non", UNKNOWN: "?" })[l.furnished]],
-    ["Distance (km)", (l) => l.commuteKm ?? ""],
-    ["À pied (min)", (l) => l.walkMin ?? ""],
-    ["Épargne / mois", (l) => l.budget?.savings ?? ""],
-    ["Points bloquants", (l) => l.issues.map((i) => i.label).join(" · ")],
-    ["Site / app", (l) => l.contacts?.app ?? ""],
-    ["Email", (l) => l.contacts?.email ?? ""],
-    ["Téléphone / WhatsApp", (l) => [l.contacts?.phone, l.contacts?.whatsapp].filter(Boolean).join(" / ")],
-    ["Lien", (l) => l.url ?? ""],
-    ["Notes", (l) => l.notes ?? ""],
+    [t("status"), (l) => labels(`listingStatus.${l.status}`)],
+    [t("pick"), (l) => (l.pick === "YES" || l.pick === "NO" || l.pick === "MAYBE" ? answer[l.pick] : "")],
+    [t("listing"), (l) => l.title],
+    [t("address"), (l) => [l.address, l.district].filter(Boolean).join(", ")],
+    [t("total"), (l) => l.total ?? ""],
+    [t("rent"), (l) => l.rent ?? ""],
+    [t("charges"), (l) => l.charges ?? ""],
+    [t("chargesInclude"), (l) => (l.chargesInclude ?? []).join(", ")],
+    [t("deposit"), (l) => l.deposit ?? l.depositText ?? ""],
+    [t("available"), (l) => l.availableFrom ?? l.availableText ?? ""],
+    [t("minLease"), (l) => l.minLeaseMonths ?? l.leaseText ?? ""],
+    [t("furnished"), (l) => answer[l.furnished]],
+    [t("distance"), (l) => l.commuteKm ?? ""],
+    [t("walk"), (l) => l.walkMin ?? ""],
+    [t("savings"), (l) => l.budget?.savings ?? ""],
+    [t("issues"), (l) => l.issues.map((i) => i.label).join(" · ")],
+    [t("app"), (l) => l.contacts?.app ?? ""],
+    [t("email"), (l) => l.contacts?.email ?? ""],
+    [t("phone"), (l) => [l.contacts?.phone, l.contacts?.whatsapp].filter(Boolean).join(" / ")],
+    [t("link"), (l) => l.url ?? ""],
+    [t("notes"), (l) => l.notes ?? ""],
   ];
   const esc = (v: unknown) => {
     const s = String(v ?? "");
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [cols.map(([h]) => h).join(";"), ...move.listings.map((l) => cols.map(([, f]) => esc(f(l))).join(";"))];
-  return { fileName: `${move.title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "logements"} - logements.csv`, content: "﻿" + lines.join("\r\n") };
+  return { fileName: t("fileName", { name: move.title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || t("fileFallback") }), content: "﻿" + lines.join("\r\n") };
 }

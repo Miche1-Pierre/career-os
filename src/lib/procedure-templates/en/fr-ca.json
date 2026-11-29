@@ -1,0 +1,383 @@
+{
+  "key": "FR-CA",
+  "title": "France → Canada, Quebec / Montreal (internship or job)",
+  "caveats": [
+    "IEC (International Experience Canada, Expérience internationale Canada): the pools for the 2026 season are closed (checked on 2026-11-23). New profiles will be possible when the pools reopen for 2027. Quotas, fees and the calendar change every season.",
+    "The amount of the IEC participation fee was not shown on the IRCC (Immigration, Refugees and Citizenship Canada) page when this was checked: look at the fee list before you pay.",
+    "The deadline for giving your biometrics after the instruction letter is not stated on the pages consulted: follow the one given in the letter.",
+    "RAMQ (Régie de l'assurance maladie du Québec, Quebec's public health insurance): according to CLEISS (the French body for international social security), an open permit (Working Holiday, Vacances-travail) does not give access to the RAMQ. For an International Co-op (Stage coop) or a short internship, eligibility depends on the permit and the internship stipend (gratification): confirm with the RAMQ and CLEISS.",
+    "VIE (Volontariat international en entreprise, French international corporate volunteer program): it goes through the IEC Young Professionals (Jeunes professionnels) category, but its social protection falls under the VIE scheme. Check with Business France.",
+    "The Francophone Mobility stream (Mobilité francophone: a permit without a Labour Market Impact Assessment, or LMIA, for French speakers) only applies to jobs outside Quebec.",
+    "Driving license: the page of the SAAQ (Société de l'assurance automobile du Québec, Quebec's driver licensing authority) does not list the countries with an exchange agreement. Check with the SAAQ which conditions apply to a French license. The 180-day marker matches the 6 months of driving allowed.",
+    "Tax residence: the date on which you become a tax resident of Canada and a non-resident of France depends on your personal and economic ties. If in doubt, ask the CRA (Canada Revenue Agency, Agence du revenu du Canada or ARC), Revenu Québec (Quebec's tax authority) and your tax office (centre des finances publiques)."
+  ],
+  "procedures": {
+    "eic": {
+      "title": "Get a permit through International Experience Canada (IEC, Expérience internationale Canada)",
+      "summary": "An IRCC (Immigration, Refugees and Citizenship Canada) program open to French nationals aged 18 to 35: Working Holiday / Vacances-travail (open permit, 24 months max), Young Professionals / Jeunes professionnels (employer-specific permit, 24 months max) or International Co-op (Internship) / Stage coop international (employer-specific permit, 12 months max).",
+      "appliesIf": "you are a French citizen aged 18 to 35 inclusive (only one participation per category)",
+      "steps": [
+        {
+          "title": "Check your eligibility and choose a category",
+          "detail": "After a first participation in Working Holiday or Young Professionals, you can take part a second time in International Co-op, and vice versa. A VIE in Canada goes through the Young Professionals category."
+        },
+        {
+          "title": "Create your IEC profile in your IRCC account",
+          "detail": "You must submit the profile within 60 days of creating it. It then enters a pool while you wait for an invitation to apply (ITA, invitation à présenter une demande).",
+          "requiredDocuments": [
+            "Valid passport"
+          ],
+          "outcome": "Your profile enters a pool while you wait for an invitation to apply (ITA)."
+        },
+        {
+          "title": "Get the job offer number from your employer",
+          "detail": "Young Professionals and International Co-op: the employer submits the offer in the Employer Portal (Portail des employeurs) and pays the CAD 230 compliance fee, then gives you a number starting with A, before you submit your application.",
+          "requiredDocuments": [
+            "Job offer or signed employment contract"
+          ],
+          "outcome": "The employer gives you a job offer number starting with A."
+        },
+        {
+          "title": "Accept the invitation and submit your permit application",
+          "detail": "You have 10 days to accept the ITA, then exactly 20 days to submit the application online and pay the fees (IEC fee, plus CAD 100 for the open permit in Working Holiday). An upfront medical exam is required in some cases (stays in certain countries, work in health care, education or child care).",
+          "requiredDocuments": [
+            "Copy of your passport",
+            "CV",
+            "Police certificates from the other countries where you have lived for 6 months or more since age 18",
+            "Medical exam results, if required"
+          ],
+          "outcome": "Once the application is approved, IRCC issues a letter of introduction valid for one year."
+        },
+        {
+          "title": "Check the rule on the French police certificate",
+          "detail": "As a French citizen, you do not have to include a French police certificate with your application, but an IRCC officer may ask for one later (bulletin n°3 du casier judiciaire, French criminal record extract)."
+        },
+        {
+          "title": "Receive your letter of introduction",
+          "detail": "Once the application is approved, IRCC issues a letter of introduction valid for one year: you must show it at the border no later than its expiry date.",
+          "outcome": "A letter of introduction valid for one year, to show at the border no later than its expiry date."
+        }
+      ]
+    },
+    "permis-employeur": {
+      "title": "Get an employer-specific permit outside IEC",
+      "summary": "Without IEC, you generally need an offer from a Quebec employer that has obtained a Labour Market Impact Assessment (LMIA, étude d'impact sur le marché du travail or EIMT), a Quebec Acceptance Certificate (CAQ, Certificat d'acceptation du Québec), then the IRCC permit.",
+      "appliesIf": "you are not going through IEC (age, participation already used…) and have a job offer in Quebec",
+      "steps": [
+        {
+          "title": "Have your employer obtain the LMIA",
+          "detail": "Most jobs require an LMIA. In Quebec, the employer obtains a joint authorization from the governments of Quebec and Canada.",
+          "requiredDocuments": [
+            "Written employment contract with the Quebec employer"
+          ],
+          "outcome": "In Quebec, the employer obtains a joint authorization from the governments of Quebec and Canada."
+        },
+        {
+          "title": "Get the Quebec Acceptance Certificate (CAQ, Certificat d'acceptation du Québec)",
+          "detail": "Specific to Quebec: the CAQ comes on top of the federal permit. It is not required when no joint LMIA is needed.",
+          "outcome": "The Quebec Acceptance Certificate (CAQ), which comes on top of the federal permit."
+        },
+        {
+          "title": "Apply to IRCC for the work permit",
+          "detail": "Include the documents provided by your employer and follow the instructions for an application made from abroad.",
+          "requiredDocuments": [
+            "LMIA letter and Annex A",
+            "CAQ",
+            "Job offer",
+            "Passport"
+          ]
+        }
+      ]
+    },
+    "biometrie": {
+      "title": "Give your biometrics",
+      "summary": "Fingerprints and a photo are required for a work permit and are valid for 10 years. You give them by appointment at a Visa Application Centre (VAC, centre de réception des demandes de visa or CRDV), in Paris or Lyon.",
+      "appliesIf": "you have submitted your permit application, unless you gave your biometrics less than 10 years ago",
+      "steps": [
+        {
+          "title": "Pay the biometrics fee with your application",
+          "detail": "CAD 85 for one person, paid at the same time as the permit application fees."
+        },
+        {
+          "title": "Book an appointment at a VAC",
+          "detail": "Book as soon as you receive the instruction letter. Booking is free: do not pay anyone to get an appointment.",
+          "outcome": "An appointment at a Visa Application Centre (VAC, CRDV in French), in Paris or Lyon."
+        },
+        {
+          "title": "Go to your appointment",
+          "detail": "The permit processing time only starts once your biometrics have been given.",
+          "requiredDocuments": [
+            "Biometric instruction letter",
+            "Valid passport"
+          ],
+          "outcome": "The permit processing time starts once your biometrics have been given."
+        }
+      ]
+    },
+    "attestation-se401q207": {
+      "title": "Ask your CPAM for the SE 401-Q-207 certificate",
+      "summary": "Issued under the France-Quebec social security agreement, this certificate lets you register with the RAMQ (Régie de l'assurance maladie du Québec, Quebec's public health insurance) without a waiting period when you have a work permit tied to an employer in Quebec.",
+      "appliesIf": "you have an employer-specific permit in Quebec (Young Professionals, International Co-op, LMIA) and are insured in France when you leave",
+      "steps": [
+        {
+          "title": "Request the form before you leave",
+          "detail": "Send the request to your health insurance fund (CPAM, local office of the Assurance Maladie, French public health insurance). You then include the certificate, with your \"closed\" work permit, when you register with the RAMQ.",
+          "requiredDocuments": [
+            "Contract or job offer in Quebec"
+          ],
+          "outcome": "The SE 401-Q-207 certificate, to include with your closed work permit when you register with the RAMQ."
+        },
+        {
+          "title": "Check your permit type",
+          "detail": "With an open permit (Working Holiday, Vacances-travail), you are not eligible for the RAMQ, even with this form: a private insurance policy must cover your whole stay."
+        },
+        {
+          "title": "If you do an internship during your studies",
+          "detail": "For an unpaid internship, the CPAM issues the SE 401-Q-104 form instead. Above an internship stipend (gratification) of CAD 1,000 per month, the protocol no longer applies.",
+          "outcome": "For an unpaid internship, the CPAM issues the SE 401-Q-104 form instead."
+        }
+      ]
+    },
+    "assurance-privee": {
+      "title": "Take out private health insurance for your whole stay",
+      "summary": "IEC requires, on arrival, insurance covering medical care, hospitalization and repatriation for the whole length of your stay. It also covers you when you have no RAMQ (open permit) or during the waiting period.",
+      "appliesIf": "for IEC (mandatory), recommended in other cases",
+      "steps": [
+        {
+          "title": "Cover the whole planned period",
+          "detail": "If your insurance does not cover the whole stay, your IEC permit ends on the insurance end date and cannot be extended afterwards."
+        },
+        {
+          "title": "Include repatriation",
+          "detail": "Quebec's health insurance plan does not cover repatriation: you still need additional insurance even if you are eligible for the RAMQ."
+        },
+        {
+          "title": "Plan for prescription drugs",
+          "detail": "People aged 18 or over on a temporary stay in Quebec are not eligible for the public prescription drug insurance plan. Check your employer's group plan or a private insurance policy."
+        },
+        {
+          "title": "Compare with the CFE's offer",
+          "detail": "The Caisse des Français de l'Étranger (CFE, French health insurance fund for expatriates) offers health plans for expatriates (JeunExpat before age 30, MondExpat after). Check that they meet the IEC requirements, including repatriation."
+        },
+        {
+          "title": "Take it out promptly if you do it in Quebec",
+          "detail": "For private insurance taken out locally, the Quebec government says to act no later than within the first 5 days after arrival."
+        }
+      ]
+    },
+    "impots-france": {
+      "title": "Tell the French tax authorities you are leaving",
+      "summary": "Give your new address to your last tax office (centre des finances publiques), and the following year declare the income for the year you left.",
+      "steps": [
+        {
+          "title": "Create your personal account on impots.gouv.fr before you leave",
+          "detail": "It then lets you report your new address and file your return online from abroad.",
+          "outcome": "A personal account on impots.gouv.fr to report your new address and file online from abroad."
+        },
+        {
+          "title": "Report your new address",
+          "detail": "Do it online from your personal account on impots.gouv.fr, with your last tax office (centre des finances publiques)."
+        },
+        {
+          "title": "Declare the income for the year you left",
+          "detail": "The following year, declare on form 2042 your income from 1 January to your departure date, and add a form 2042-NR if you keep French-source income taxable in France."
+        },
+        {
+          "title": "Keep an account in France or in the SEPA area",
+          "detail": "You need it to pay online any tax due in France."
+        }
+      ]
+    },
+    "point-entree": {
+      "title": "Activate your permit at the port of entry",
+      "summary": "On arrival, the border services officer issues your work permit when you show your letter of introduction, if satisfied that you are eligible.",
+      "appliesIf": "for IEC, before your letter of introduction expires",
+      "steps": [
+        {
+          "title": "Get proof of funds",
+          "detail": "A bank certificate issued no earlier than one week before you leave, showing at least CAD 2,500 for the first three months.",
+          "requiredDocuments": [
+            "Bank certificate"
+          ],
+          "outcome": "A bank certificate showing at least CAD 2,500 for the first three months."
+        },
+        {
+          "title": "Show your documents to the officer",
+          "detail": "Keep them in your carry-on bag so you can show them on arrival.",
+          "requiredDocuments": [
+            "Passport",
+            "Letter of introduction",
+            "Proof of health insurance",
+            "Proof of funds",
+            "Return ticket or enough funds to buy one",
+            "Copies of the documents included with your permit application"
+          ],
+          "outcome": "The border services officer issues your work permit if satisfied that you are eligible."
+        },
+        {
+          "title": "Declare cash of CAD 10,000 or more",
+          "detail": "Any amount of CAD 10,000 or more must be declared to the border services officer."
+        },
+        {
+          "title": "Check the length of the permit you receive",
+          "detail": "Its validity cannot exceed the length set by the agreement, nor the expiry date of your passport, biometrics, insurance or contract (Young Professionals, International Co-op)."
+        }
+      ]
+    },
+    "nas": {
+      "title": "Apply for your Social Insurance Number (SIN, numéro d'assurance sociale or NAS)",
+      "summary": "You need a SIN to work in Canada. Apply as soon as possible after you arrive, online, by mail or at a Service Canada Centre. It starts with 9 and expires with your permit.",
+      "steps": [
+        {
+          "title": "Apply online or in person",
+          "detail": "Online, your SIN is visible in about 5 working days. By mail, allow about 20 working days. Emails from IRCC are not accepted as proof.",
+          "requiredDocuments": [
+            "Work permit issued by IRCC",
+            "Passport"
+          ],
+          "outcome": "Your SIN, which starts with 9 and expires with your permit: visible in about 5 working days online, about 20 by mail."
+        },
+        {
+          "title": "Give your SIN to your employer",
+          "detail": "You can start working as soon as you have applied. Give the number to your employer as soon as you have it."
+        }
+      ]
+    },
+    "ramq": {
+      "title": "Register with Quebec's public health insurance (RAMQ, Régie de l'assurance maladie du Québec)",
+      "summary": "Specific to Quebec: with an eligible work permit valid for more than 6 months, register online as soon as you arrive. The SE 401-Q-207 certificate spares you the waiting period of up to 3 months.",
+      "appliesIf": "you have an employer-specific permit in Quebec valid for more than 6 months (the open Working Holiday permit is not eligible)",
+      "steps": [
+        {
+          "title": "Check your eligibility",
+          "detail": "A permit tied to a specific employer in Quebec is one of the eligible permits. You must also not leave Quebec for more than 21 consecutive days."
+        },
+        {
+          "title": "Register online once you are in Quebec",
+          "detail": "You can only register after you arrive. Documents that are in neither French nor English must be translated at your own expense.",
+          "requiredDocuments": [
+            "Work permit",
+            "SE 401-Q-207 certificate"
+          ],
+          "outcome": "The eligibility letter and the card then arrive by mail, in 2 separate mailings."
+        },
+        {
+          "title": "Understand the waiting period",
+          "detail": "Without a certificate from a signatory country, coverage starts after a maximum of 3 months from registration, and care received before then is not reimbursed."
+        },
+        {
+          "title": "Receive your card by mail",
+          "detail": "The eligibility letter and the card arrive in 2 separate mailings at the address given on the form.",
+          "outcome": "The eligibility letter and the RAMQ card arrive in 2 separate mailings at the address given on the form."
+        }
+      ]
+    },
+    "logement": {
+      "title": "Find a home and sign a lease in Quebec",
+      "summary": "Plan temporary accommodation for your arrival, then sign a lease on the mandatory form of the Tribunal administratif du logement (TAL, Quebec's housing tribunal), which oversees tenants' rights in Quebec.",
+      "steps": [
+        {
+          "title": "Have an address as soon as you arrive",
+          "detail": "An address in Quebec lets you receive your RAMQ card by mail and prove your residence when you exchange your driving license."
+        },
+        {
+          "title": "Insist on the TAL lease form",
+          "detail": "It is mandatory for every new residential lease. For a verbal lease, the landlord must give you the « Écrit obligatoire » (mandatory written notice) within 10 days.",
+          "outcome": "A lease on the TAL form or, for a verbal lease, the « Écrit obligatoire » given by the landlord within 10 days."
+        },
+        {
+          "title": "Refuse any rental deposit",
+          "detail": "The landlord can require at most the first month's rent in advance, but neither a rental deposit nor postdated checks."
+        },
+        {
+          "title": "Protect your personal information",
+          "detail": "The landlord can look at an ID document but not photocopy it, and must get your consent for a credit check."
+        },
+        {
+          "title": "Plan ahead if you leave before the lease ends",
+          "detail": "You can sublet or assign the lease by notifying the landlord in writing."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a Canadian bank account",
+      "summary": "Someone who is not a Canadian citizen can open an account by showing original ID documents. You may need to go to a branch.",
+      "steps": [
+        {
+          "title": "Show your original ID documents",
+          "detail": "Two documents from reliable sources (a foreign passport is accepted), or one document plus confirmation of your identity by a client in good standing with the bank.",
+          "requiredDocuments": [
+            "Passport",
+            "Second original ID document"
+          ]
+        }
+      ]
+    },
+    "consulat": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Optional but strongly recommended for a stay of more than 6 months, registration is free, done online on Service-Public.fr and valid for 5 years.",
+      "appliesIf": "for a stay of more than 6 months (optional)",
+      "steps": [
+        {
+          "title": "Register online",
+          "detail": "You are attached to the consulate responsible for where you live (Montreal or Quebec City for the province).",
+          "requiredDocuments": [
+            "French national ID card or passport",
+            "Proof of residence in Canada",
+            "Recent ID photo"
+          ]
+        }
+      ]
+    },
+    "permis-conduire": {
+      "title": "Exchange your driving license at the SAAQ",
+      "summary": "Specific to Quebec: a new resident can drive for 6 consecutive months with a foreign license, then must hold a Quebec license. The exchange requires the right to stay in Canada for more than 6 months.",
+      "appliesIf": "you drive and your main residence is in Quebec",
+      "steps": [
+        {
+          "title": "Request an exchange appointment",
+          "detail": "Fill in the online form as soon as you settle in. The SAAQ (Société de l'assurance automobile du Québec, Quebec's driver licensing authority) gets back to you within 20 working days.",
+          "outcome": "The SAAQ gets back to you within 20 working days to set the exchange appointment."
+        },
+        {
+          "title": "Bring the original documents",
+          "detail": "Documents that are in neither French nor English must come with an official translation.",
+          "requiredDocuments": [
+            "French driving license",
+            "Proof of your right to stay in Canada (work permit)",
+            "Proof of residence in Quebec",
+            "Proof of residence in France if your license is less than 3 years old",
+            "Driving record (recommended)"
+          ]
+        },
+        {
+          "title": "If your main residence stays in France",
+          "detail": "You can drive for 6 consecutive months with your French license, then you need an international driving permit, which is only issued in the country that issued your license."
+        }
+      ]
+    },
+    "impots-canada-quebec": {
+      "title": "File your federal and Quebec tax returns",
+      "summary": "As a Quebec tax resident on 31 December, you file two separate returns, with the Canada Revenue Agency (CRA, Agence du revenu du Canada) and with Revenu Québec (Quebec's tax authority), no later than 30 April of the following year.",
+      "appliesIf": "you become a tax resident of Canada (residential ties)",
+      "steps": [
+        {
+          "title": "Determine your tax residence status",
+          "detail": "For most newcomers, tax residence starts on the first day they live in Canada. It is separate from immigration status."
+        },
+        {
+          "title": "File your federal return",
+          "detail": "To be filed no later than 30 April of the following year."
+        },
+        {
+          "title": "File your Quebec return",
+          "detail": "Specific to Quebec: a separate provincial return to Revenu Québec, on your worldwide income from all sources for the period of residence."
+        },
+        {
+          "title": "Avoid double taxation",
+          "detail": "If you are also a French tax resident, apply the tax treaties signed with France or, failing that, the foreign tax credit."
+        }
+      ]
+    }
+  }
+}

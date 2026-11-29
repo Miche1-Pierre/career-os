@@ -15,16 +15,27 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 export const defaultFetchJson = async (url: string): Promise<unknown> => {
   const res = await fetch(url, { headers: { accept: "application/json", "user-agent": "CareerOS/1.0 (personal job search)" }, signal: AbortSignal.timeout(25_000) });
-  if (res.status === 404) throw new ConnectorError("introuvable (404)");
-  if (res.status === 401 || res.status === 403) throw new ConnectorError(`accès refusé (${res.status})`);
-  if (res.status === 429) throw new ConnectorError("trop de requêtes, réessayer plus tard (429)");
-  if (!res.ok) throw new ConnectorError(`erreur ${res.status}`);
+  if (res.status === 404) throw new ConnectorError("NOT_FOUND", res.status);
+  if (res.status === 401 || res.status === 403) throw new ConnectorError("FORBIDDEN", res.status);
+  if (res.status === 429) throw new ConnectorError("RATE_LIMITED", res.status);
+  if (!res.ok) throw new ConnectorError("HTTP", res.status);
   const length = Number(res.headers.get("content-length") ?? 0);
-  if (length > MAX_BYTES) throw new ConnectorError("réponse trop volumineuse");
+  if (length > MAX_BYTES) throw new ConnectorError("TOO_LARGE");
   return res.json();
 };
 
-export class ConnectorError extends Error {}
+/** Why a connector could not be read: a code (worded in the user's language by the run report) and the HTTP status. */
+export type ConnectorErrorCode = "NOT_FOUND" | "FORBIDDEN" | "RATE_LIMITED" | "HTTP" | "TOO_LARGE" | "MISSING_KEY" | "UNKNOWN";
+export class ConnectorError extends Error {
+  constructor(
+    public code: ConnectorErrorCode,
+    public status: number | null = null,
+    detail?: string,
+  ) {
+    super([status ? `${code} (${status})` : code, detail].filter(Boolean).join(": "));
+    this.name = "ConnectorError";
+  }
+}
 
 const text = (html: unknown, max = 6000) => (typeof html === "string" && html ? htmlToText(html).slice(0, max) : null);
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -127,7 +138,7 @@ const ADZUNA_COUNTRIES: Record<string, string> = { FR: "fr", BE: "be", CA: "ca",
 export async function fetchAdzuna(c: JobsCriteria, deps: ConnectorDeps): Promise<JobResult[]> {
   const id = deps.env("ADZUNA_APP_ID");
   const key = deps.env("ADZUNA_APP_KEY");
-  if (!id || !key) throw new ConnectorError("clé manquante : ADZUNA_APP_ID et ADZUNA_APP_KEY (gratuites sur developer.adzuna.com)");
+  if (!id || !key) throw new ConnectorError("MISSING_KEY", null, "ADZUNA_APP_ID and ADZUNA_APP_KEY are not set");
   const countries = (c.countries.length ? c.countries : ["FR"]).map((x) => ADZUNA_COUNTRIES[x]).filter(Boolean);
   const out: JobResult[] = [];
   // One call per keyword (all its words required) and country, at most 3 × 2.
@@ -148,7 +159,7 @@ export async function fetchAdzuna(c: JobsCriteria, deps: ConnectorDeps): Promise
         remote: null,
         postedAt: isoDay(j.created),
         description: text(j.description),
-        salaryText: min || max ? [min, max].filter(Boolean).join(" à ") : null,
+        salaryText: min || max ? [min, max].filter(Boolean).join(" – ") : null,
         contractType: str(j.contract_type),
       });
     }
@@ -165,6 +176,6 @@ export async function runJobConnector(key: string, c: JobsCriteria, deps: Connec
   else if (key === "greenhouse" || key === "lever" || key === "ashby") {
     all = [];
     for (const board of c.companies.filter((b) => b.ats === key)) all.push(...(await fetchBoard(board, deps)));
-  } else throw new ConnectorError("connecteur inconnu");
+  } else throw new ConnectorError("UNKNOWN");
   return all.filter((j) => /^https:\/\//i.test(j.url) && j.title && matchesJob(j, c, deps.today));
 }

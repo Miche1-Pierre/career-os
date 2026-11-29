@@ -14,6 +14,7 @@ import type { OrgKind } from "@/lib/constants";
 import { normalizeText } from "@/lib/text";
 import { normalizedContains } from "@/server/db/sql-helpers";
 import { notFound, type Ctx } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { diffFields, logAudit } from "./audit";
 import { findOrCreateOrganization } from "./organizations";
 import { canonicalizeTags } from "./tags";
@@ -178,7 +179,7 @@ export async function upsertContactFromRef(
   }
   return createContact(
     {
-      fullName: fullName || (validEmail ?? "Unknown contact"),
+      fullName: fullName || (validEmail ?? (await serverT("server.services.contacts"))("unknown")),
       organizationId: context.organizationId ?? null,
       role: ref.role ?? null,
       email: validEmail,

@@ -1,0 +1,421 @@
+{
+  "key": "FR-NL",
+  "title": "France → Netherlands (internship or job)",
+  "caveats": [
+    "Internship and health insurance: according to the SVB (Dutch social insurance bank), since 1 September 2025, an EU student on a paid internship must take out Dutch health insurance if they fall under at least one employee insurance scheme. Whether the CEAM is enough therefore depends on the allowance and your status: ask the company or the UWV (Dutch employee insurance agency), or ask the SVB for an assessment, before you leave.",
+    "Registering with the municipality: netherlandsworldwide.nl says an appointment is needed in most cases, whereas Amsterdam says you can walk into a municipal office without an appointment (except in Weesp). The documents required and the languages accepted for the birth certificate also vary by municipality.",
+    "Length-of-stay thresholds: registration in the BRP (personal records database) is for stays of more than 4 months. Separately, the IND (Dutch immigration service) sets conditions for staying more than 3 months as an EU citizen (work, sufficient resources or studies), with no procedure to complete with the IND.",
+    "The internship rules cited come from a business.gov.nl page checked by the government in February 2021. A bill provides for a mandatory internship allowance for students at Dutch institutions (MBO, HBO, WO), with no known date of entry into force.",
+    "Taxes: tax residence is assessed case by case. The treaty cited is the one of 16 March 1973, in the version consolidated with the multilateral convention (MLI) published on impots.gouv.fr. The rule for interns (article 21) has precise conditions: have your case confirmed by the Belastingdienst (Dutch tax administration) or by your tax office (centre des finances publiques).",
+    "Amounts noted on 23 November 2026 and subject to change: health insurance deductible (€385 in 2026, €400 announced for 2027), 30% ruling thresholds (the page consulted only gives the thresholds for 2024 to 2026), zorgtoeslag (health care allowance) ceilings (not included here).",
+    "CEAM: ameli advises applying at least 15 days before you leave, while service-public.fr says 20 days. It covers a temporary stay, not a long-term move.",
+    "Leases: the rules on temporary leases changed on 1 July 2024 and may change again. For a room in a shared apartment or a short-term rental, check the type of contract before signing.",
+    "Transport: NS is the national railway company. City networks (bus, tram, metro) have their own tickets and passes, and the OV-chipkaart (public transport smart card) is being replaced by the OV-pas: check with the local operator.",
+    "Driving license: according to the French embassy, a French license in the new format (issued after 18 January 2013) can still be used until it expires, and an old pink license for two years after you settle. The RDW (Dutch vehicle authority) explains the Dutch rules.",
+    "Canceling Dutch health insurance when you leave: no official page describing the procedure was found, so follow your insurer's instructions.",
+    "Cross-border workers: if you live in France or Belgium and work in the Netherlands, you come under the RNI (non-residents register) and other social security and tax rules, which this template does not cover.",
+    "Some pages could not be read automatically (amsterdam.nl, gvb.nl): the information on Amsterdam comes from its page on the national portal sdg.government.nl."
+  ],
+  "procedures": {
+    "stage": {
+      "title": "Check the terms of your internship",
+      "summary": "A student from the EEA does not need a work permit for an internship in the Netherlands. The internship allowance is not mandatory, unless a collective labor agreement (CAO) requires it, but it affects your insurance and your health coverage.",
+      "appliesIf": "you do an internship in the Netherlands",
+      "steps": [
+        {
+          "title": "Get an internship agreement drawn up",
+          "detail": "According to the official Dutch business portal, the company must provide an internship agreement (stageovereenkomst) setting out the tasks, working hours and allowance. Also keep the internship agreement (convention de stage) signed with your school.",
+          "requiredDocuments": [
+            "Signed internship agreement"
+          ],
+          "outcome": "The company provides an internship agreement (stageovereenkomst) setting out the tasks, working hours and allowance."
+        },
+        {
+          "title": "Check that no work permit is needed",
+          "detail": "A student from an EEA country does not need a work permit (TWV) for an internship. Clear agreements between the company, you and your school are still needed."
+        },
+        {
+          "title": "Check the internship allowance",
+          "detail": "The allowance is not mandatory, unless the company's collective labor agreement (CAO) provides for it. If you do ordinary work, focused on production rather than learning, you are entitled to the statutory minimum wage."
+        },
+        {
+          "title": "Understand how the allowance affects your insurance",
+          "detail": "With an internship allowance, the intern is insured under the Sickness Benefits Act (ZW) and the Wajong (disability benefit for young people), without continued pay during sickness. According to the SVB (Dutch social insurance bank), an EU student on a paid internship who falls under at least one employee insurance scheme is insured under the Wlz (Long-term Care Act), and must therefore take out Dutch health insurance (see the health insurance procedure). Check your situation with the company or the UWV (Dutch employee insurance agency)."
+        },
+        {
+          "title": "Check your coverage on the French side",
+          "detail": "For an internship done as part of studies in France, French work accident coverage no longer applies if the internship allowance (gratification) exceeds 15% of the hourly social security ceiling. The host country's laws may also treat you as an employee and enroll you in its system."
+        },
+        {
+          "title": "Know the tax rule for interns",
+          "detail": "Under the France-Netherlands tax treaty (article 21), the pay of an intern who comes to the Netherlands solely for training is not taxable there if the job is directly linked to their training and does not exceed 183 days per tax year."
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "The CEAM covers medically necessary care during a temporary stay. It is no longer useful if you come under the Dutch system, for example when you work for a Dutch employer.",
+      "appliesIf": "while you remain covered by the French Assurance Maladie (French public health insurance), for example during an unpaid study internship (check for your situation)",
+      "steps": [
+        {
+          "title": "Order the card on your ameli account",
+          "detail": "Ameli advises applying at least 15 days before you leave, on your ameli account, by calling 36 46 or through your local health insurance office (caisse). The card is valid for up to 2 years, and no longer than your entitlement.",
+          "outcome": "A CEAM valid for up to 2 years, and no longer than your entitlement."
+        },
+        {
+          "title": "Use the provisional certificate if you leave soon",
+          "detail": "If you leave in less than 15 days, your health insurance office issues a provisional replacement certificate valid for 3 months, which you use like the CEAM.",
+          "outcome": "Your health insurance office issues a provisional replacement certificate valid for 3 months, used like the CEAM."
+        },
+        {
+          "title": "Check that the CEAM suits your stay",
+          "detail": "The CEAM covers medically necessary care, but not private care, rescue and repatriation costs, or planned treatment. If you are going to live in another European country, service-public.fr refers you to the S1 form."
+        },
+        {
+          "title": "Students: check how a job affects your coverage",
+          "detail": "If you work in the country where you are studying, you come under the local social security system and are no longer covered by the French system."
+        }
+      ]
+    },
+    "logement": {
+      "title": "Sign the lease and check the deposit",
+      "summary": "Leases signed since 1 July 2023 must be in writing, and the deposit is capped at two months' basic rent. Housing is scarce and demand is high: plan your search ahead.",
+      "appliesIf": "you rent a home in the Netherlands",
+      "steps": [
+        {
+          "title": "Get a written lease",
+          "detail": "For a lease dated 1 July 2023 or later, the contract must be in writing; a verbal agreement must be confirmed in writing by the landlord. The landlord must also inform you in writing about the different types of lease and the protections that come with them.",
+          "requiredDocuments": [
+            "Lease contract (huurcontract)"
+          ],
+          "outcome": "A written lease, and written information from the landlord on the types of lease and the protections that come with them."
+        },
+        {
+          "title": "Check the deposit amount",
+          "detail": "For these leases, the deposit cannot exceed two months' basic rent."
+        },
+        {
+          "title": "Check that the rent is fair",
+          "detail": "The Rent Check of the Huurcommissie (Rent Tribunal) compares the rent with the quality of the home. If you are paying too much, ask the landlord for a reduction, then go to the Huurcommissie if you cannot agree."
+        },
+        {
+          "title": "Check the length of the lease",
+          "detail": "Since 1 July 2024, the open-ended lease is the standard. A temporary lease of up to 2 years is only possible for certain groups, for example students who need to rent elsewhere for their studies."
+        },
+        {
+          "title": "Check that you can register at this address",
+          "detail": "The municipality (gemeente) asks for proof of address for registration. In Amsterdam, for example: the original current lease, or a consent form signed by the main occupant with a copy of their ID document.",
+          "requiredDocuments": [
+            "Original current lease",
+            "Or consent form from the main occupant, with a copy of their ID document"
+          ]
+        },
+        {
+          "title": "Watch out for fraudulent listings",
+          "detail": "According to the French embassy in the Netherlands, misleading or fraudulent housing listings are regularly reported online."
+        }
+      ]
+    },
+    "brp": {
+      "title": "Register with the municipality (BRP) and get your BSN",
+      "summary": "If you live in the Netherlands for more than 4 months, you must register in person in the personal records database (BRP) of your municipality (gemeente), within 5 days of arrival. Registration is free and gives you your citizen service number (BSN).",
+      "appliesIf": "for a stay of more than 4 months",
+      "steps": [
+        {
+          "title": "Know that no residence permit is needed",
+          "detail": "As an EU citizen, you do not need a residence permit and do not need to report to the IND (Dutch immigration service). Your passport or ID card proves that you are staying legally."
+        },
+        {
+          "title": "Order your birth certificate",
+          "detail": "The request is free, online on service-public.fr or at the town hall (mairie) of your place of birth. If you were born abroad, apply to the Service central d'état civil (central civil registry) in Nantes. Beware of websites that charge for it."
+        },
+        {
+          "title": "Check which form of certificate the municipality accepts",
+          "detail": "Civil status documents do not need to be legalized to be used in another EU country. A multilingual standard form sometimes has to be attached: ask your municipality."
+        },
+        {
+          "title": "Make an appointment with the municipality",
+          "detail": "Registration is done in person, and in most cases by appointment. Contact the municipality well in advance, as waiting times can be long, and ask for the list of documents to bring.",
+          "outcome": "An appointment at the municipality, and the list of documents to bring."
+        },
+        {
+          "title": "Bring the required documents",
+          "detail": "Amsterdam example: bring the originals of your birth certificate (in Dutch, English, French or German, otherwise translated by a sworn translator) and proof of address. Registration is free, but you pay any translation or legalization costs yourself.",
+          "requiredDocuments": [
+            "Valid passport or ID card",
+            "Birth certificate (original)",
+            "Original lease, or consent from the main occupant with a copy of their ID document"
+          ],
+          "outcome": "Registration in the BRP, during which your BSN is assigned."
+        },
+        {
+          "title": "Get your BSN",
+          "detail": "Your BSN is assigned when you register in the BRP. You use it for all your dealings with the Dutch government, including taxes.",
+          "outcome": "Your BSN, assigned when you register in the BRP and used for all dealings with the Dutch government, taxes included."
+        }
+      ]
+    },
+    "rni": {
+      "title": "Register in the RNI for a stay of less than 4 months",
+      "summary": "If you stay in the Netherlands for less than 4 months, or if you live outside the Netherlands, you can register as a non-resident (RNI) in one of the 19 municipalities that have an RNI desk. You also receive a BSN (citizen service number).",
+      "appliesIf": "for a stay of less than 4 months, or if you work in the Netherlands while living outside the Netherlands",
+      "steps": [
+        {
+          "title": "Choose an RNI desk and make an appointment",
+          "detail": "EU nationals can choose any of the 19 RNI desks, for example in Amsterdam, Rotterdam, The Hague, Utrecht or Groningen. You make the appointment directly with the municipality.",
+          "outcome": "An appointment at the chosen RNI desk, made directly with the municipality."
+        },
+        {
+          "title": "Fill in the online form (optional)",
+          "detail": "To save time, fill in the RNI form online first: you receive a personal QR code to show at the desk.",
+          "outcome": "A personal QR code to show at the desk."
+        },
+        {
+          "title": "Go to the desk in person",
+          "detail": "Registration is done in person so that your identity can be checked. You leave with a summary of your data in the RNI and a letter stating your BSN.",
+          "requiredDocuments": [
+            "Valid passport or ID card"
+          ],
+          "outcome": "A summary of the data registered in the RNI and a letter stating your BSN, handed to you at the desk."
+        }
+      ]
+    },
+    "zorgverzekering": {
+      "title": "Take out Dutch health insurance (zorgverzekering)",
+      "summary": "If you come to live or work in the Netherlands, you must take out Dutch health insurance as soon as possible, and no later than 4 months after arrival, even if you are already insured in another country. There are exceptions (employer based outside the Netherlands, some students and interns): if in doubt, the SVB (Dutch social insurance bank) decides.",
+      "appliesIf": "you work in the Netherlands, or do a paid internship that makes you insured under the employee insurance schemes (check this)",
+      "steps": [
+        {
+          "title": "Job: you must be insured in the Netherlands",
+          "detail": "If you come to work in the Netherlands, take out Dutch insurance even if you already have insurance in another country. The only exception cited is an employer based outside the Netherlands: the SVB provides information on this case."
+        },
+        {
+          "title": "Internship: check whether the obligation applies to you",
+          "detail": "A student who comes only to study is normally not insured under the Wlz (Long-term Care Act) and generally does not need to take out insurance. Since 1 September 2025, an EU student on a paid internship is insured under the Wlz if they fall under at least one employee insurance scheme, such as sickness benefits insurance: ask the company or the UWV (Dutch employee insurance agency)."
+        },
+        {
+          "title": "Ask the SVB for an assessment if in doubt",
+          "detail": "If the SVB finds that you are insured under the Wlz, you must take out Dutch health insurance. You apply online on My SVB or with a paper form, with supporting documents; processing can take up to 8 weeks. If you have received a letter from the CAK (Dutch agency that contacts uninsured people), send the request immediately.",
+          "outcome": "The SVB states whether you are insured under the Wlz: if so, Dutch health insurance is mandatory."
+        },
+        {
+          "title": "Take out basic insurance within 4 months",
+          "detail": "Coverage must start from your arrival. If you take out insurance after 4 months, it is not backdated: premiums only run from the start of the contract and care received before then is not reimbursed. Waiting too long can also lead to a fine."
+        },
+        {
+          "title": "Know the deductible (eigen risico)",
+          "detail": "From age 18, a mandatory deductible applies: €385 in 2026, €400 from 2027. Care from your general practitioner (huisarts), including the out-of-hours GP service (huisartsenpost), is not subject to it."
+        },
+        {
+          "title": "Check whether you qualify for the health care allowance (zorgtoeslag)",
+          "detail": "This help with premiums is reserved for people aged 18 or over who have Dutch health insurance, subject to other conditions. Its amount depends in particular on your income."
+        },
+        {
+          "title": "Apply on Mijn toeslagen",
+          "detail": "You apply online on Mijn toeslagen (the allowances portal, in Dutch), with DigiD (Dutch government login) and your BSN (citizen service number). You can apply for a given year's allowance until 31 December of the following year."
+        },
+        {
+          "title": "Reply promptly to a letter from the CAK",
+          "detail": "If the CAK writes to you because you are not insured, you have 3 months to take out insurance or show that you are not required to. Otherwise, you receive a fine."
+        },
+        {
+          "title": "Tell your CPAM you are leaving if you come under the Dutch system",
+          "detail": "Send your CPAM (local office of the Assurance Maladie, French public health insurance) the declaration of transfer of residence outside France within a month of the end of your residence in France, and return your carte Vitale (French health insurance card) and your CEAM. Joining the Caisse des Français de l'étranger (health insurance fund for French people abroad) remains optional, on top of the Dutch system.",
+          "requiredDocuments": [
+            "Declaration of transfer of residence outside France",
+            "Carte Vitale (French health insurance card)",
+            "European Health Insurance Card (CEAM)"
+          ]
+        }
+      ]
+    },
+    "digid": {
+      "title": "Apply for your DigiD",
+      "summary": "DigiD is your login for the Dutch government's online services, including the Belastingdienst (Dutch tax administration), Mijn toeslagen (allowances portal) and the SVB (Dutch social insurance bank). You need a BSN (citizen service number) and an address registered with your municipality.",
+      "appliesIf": "when you have registered with the municipality (BRP)",
+      "steps": [
+        {
+          "title": "Apply online",
+          "detail": "You need your BSN, a registered address in a Dutch municipality and a mobile phone. Remember the username and password you choose: you need them for activation.",
+          "outcome": "The activation code is sent by mail to your address registered in the BRP."
+        },
+        {
+          "title": "Activate DigiD with the code received by mail",
+          "detail": "The activation code is sent by mail to your address registered in the BRP (personal records database). digid.nl gives a delay of 3 working days, and up to 5 working days depending on your region."
+        },
+        {
+          "title": "Use DigiD for your procedures",
+          "detail": "The Belastingdienst states that DigiD is needed to file your tax return online and for certain applications, such as allowances."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Sort out your bank account",
+      "summary": "A French account in euros in principle allows SEPA transfers and direct debits. According to the French embassy, you need a BSN (citizen service number) to open a Dutch account.",
+      "steps": [
+        {
+          "title": "Check whether your French account can be used",
+          "detail": "For a SEPA transfer or direct debit, your account cannot be refused on the grounds that it is in another EU country. This rule applies if the other party accepts these transactions from domestic accounts."
+        },
+        {
+          "title": "Open a Dutch account if needed",
+          "detail": "A BSN is essential to open a bank account in the Netherlands, so wait until you have registered with the municipality.",
+          "requiredDocuments": [
+            "BSN (citizen service number)"
+          ]
+        },
+        {
+          "title": "Request a basic payment account if you are refused",
+          "detail": "If you are legally resident in the EU, you are entitled to a basic payment account. The bank cannot refuse on the grounds that you do not live in its country. Annual fees, which must remain reasonable, may apply."
+        },
+        {
+          "title": "Give your account number to the Belastingdienst",
+          "detail": "The Dutch tax administration needs your account number to pay you tax refunds. The form is only available in Dutch.",
+          "outcome": "The Belastingdienst can pay tax refunds into this account."
+        }
+      ]
+    },
+    "residence-fiscale": {
+      "title": "Clarify your tax residence",
+      "summary": "As soon as you settle in the Netherlands, you become a resident taxpayer there. France may also consider you a resident: in case of conflict, the France-Netherlands tax treaty decides.",
+      "steps": [
+        {
+          "title": "Check the criteria for French tax residence",
+          "detail": "A single criterion is enough to have your tax residence in France: home or main place of stay, main professional activity, or center of economic interests."
+        },
+        {
+          "title": "Know that you become a Dutch tax resident",
+          "detail": "According to the Belastingdienst (Dutch tax administration), you become a resident taxpayer as soon as you settle in the Netherlands. Your foreign income is not automatically taxed there."
+        },
+        {
+          "title": "Apply the treaty criteria if you are resident in both countries",
+          "detail": "The treaty first looks at the country where you have a permanent home. If you have one in both countries, it looks at the center of your vital interests, then your habitual place of stay, then your nationality."
+        },
+        {
+          "title": "Give your new address to the French tax authorities",
+          "detail": "Give your new address to your last tax office (centre des finances publiques) from your personal account on impots.gouv.fr."
+        }
+      ]
+    },
+    "declaration-revenus": {
+      "title": "File your income tax returns in the Netherlands and in France",
+      "summary": "Under the France-Netherlands treaty, a salary is in principle taxable in the country where the work is done. In the Netherlands, your employer withholds tax from your pay, and the year of arrival is declared with the M form.",
+      "appliesIf": "you earn income from work in the Netherlands",
+      "steps": [
+        {
+          "title": "Fill in the data form for payroll tax",
+          "detail": "This form gives your employer the information needed to withhold payroll taxes. State whether the payroll tax credit (loonheffingskorting) should be applied: only one employer or organization at a time can apply it."
+        },
+        {
+          "title": "Check where your salary is taxable",
+          "detail": "A salary is taxable in the country where the work is done. It remains taxable only in France if you spend no more than 183 days in the Netherlands during the tax year, your employer is not resident in the Netherlands and your pay is not borne by an establishment your employer has there. For an internship, see also the rule for interns."
+        },
+        {
+          "title": "Declare your year of arrival with the M form",
+          "detail": "The year of your arrival is declared only with the M form, in Dutch, online on Mijn Belastingdienst (your Dutch tax account) with DigiD (Dutch government login) or on paper. You receive a letter about it at your Dutch address if your details in the BRP (personal records database) are correct."
+        },
+        {
+          "title": "Declare your income for the year you leave in France",
+          "detail": "The French tax return for the year you leave is mandatory. Foreign-source income is declared on form 2047."
+        },
+        {
+          "title": "Understand how double taxation is eliminated",
+          "detail": "For a resident of France, income taxable in the Netherlands under the treaty is exempt from French tax. France may however take it into account to calculate the tax rate on your other income."
+        }
+      ]
+    },
+    "regime-30": {
+      "title": "Check whether you qualify for the 30% ruling (30%-regeling)",
+      "summary": "With the expat scheme (30% facility), your employer can pay you up to 30% of your salary tax-free, allowance included. It is reserved for employees recruited from abroad who have specific expertise.",
+      "appliesIf": "you are employed by an employer in the Netherlands, recruited from abroad, with a salary above the threshold",
+      "steps": [
+        {
+          "title": "Check the salary condition",
+          "detail": "The scheme requires salaried employment. In 2026, specific expertise is recognized if your annual salary, excluding the tax-free allowance, exceeds €48,013 (€36,497 if you are under 30 and have a Dutch master's degree or equivalent)."
+        },
+        {
+          "title": "Check the recruitment-from-abroad condition",
+          "detail": "You must have lived more than 150 km as the crow flies from the Dutch border for more than 16 of the 24 months before your first working day in the Netherlands. The Belastingdienst (Dutch tax administration) lists parts of France among the excluded areas: check your place of residence."
+        },
+        {
+          "title": "Apply with your employer",
+          "detail": "Fill in the application form with your employer. The Belastingdienst replies within 8 weeks; the decision is valid for up to 5 years, less if you have already worked or lived in the Netherlands.",
+          "outcome": "The Belastingdienst replies within 8 weeks: the decision is valid for up to 5 years, less after previous work or residence in the Netherlands."
+        }
+      ]
+    },
+    "transport": {
+      "title": "Pay for public transport",
+      "summary": "On NS (Dutch national railways) trains, you can check in and out with a contactless bank card, a credit card or a phone. The OV-chipkaart (public transport smart card) is gradually being replaced by a new card, the OV-pas.",
+      "steps": [
+        {
+          "title": "Use your bank card for occasional trips",
+          "detail": "NS lets you check in and out with a contactless bank or credit card, or with a phone. NS presents this option as suitable if you take the train now and then."
+        },
+        {
+          "title": "Get ready for the switch to the OV-pas",
+          "detail": "The OV-chipkaart is being phased out after nearly 15 years and replaced by the OV-pas. Check with NS how to get it and when to switch cards."
+        }
+      ]
+    },
+    "registre-francais": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Registration is optional but strongly recommended if you settle for more than 6 months. It is free and valid for 5 years. It makes consular procedures easier and means you can be reached in an emergency.",
+      "appliesIf": "you want to (optional)",
+      "steps": [
+        {
+          "title": "Register online on service-public.fr",
+          "detail": "Complete the procedure online with scanned documents. The Consulate General of France in Amsterdam then contacts you to validate your registration; your certificates are then available in your service-public.fr account.",
+          "requiredDocuments": [
+            "Valid French national ID card or passport",
+            "Proof of residence in the Netherlands",
+            "Recent ID photo"
+          ],
+          "outcome": "The Consulate General of France in Amsterdam contacts you to validate the registration, then the certificates are available on service-public.fr."
+        },
+        {
+          "title": "Choose where to vote (optional)",
+          "detail": "During registration, you can say that you want to vote in French elections from abroad. You can change this choice later."
+        },
+        {
+          "title": "Renew your registration before it expires",
+          "detail": "Registration is valid for 5 years. You receive a reminder 3 months before it expires."
+        }
+      ]
+    },
+    "depart": {
+      "title": "Deregister from the municipality before you leave",
+      "summary": "When you leave the Netherlands, report your departure to your municipality (gemeente), no earlier than 5 days before you leave and no later than the day you leave. Your data then moves to the RNI (non-residents register) and your BSN (citizen service number) remains valid.",
+      "appliesIf": "you leave the Netherlands for more than 8 months within a year",
+      "steps": [
+        {
+          "title": "Report your departure to the municipality",
+          "detail": "You do this between 5 days before you leave and the day you leave. The procedure varies by municipality and must be done in person if not everyone at your address is leaving with you.",
+          "outcome": "Your data moves to the RNI and your BSN remains valid."
+        },
+        {
+          "title": "Ask for proof of deregistration if needed",
+          "detail": "An international certificate of deregistration may be useful to register elsewhere. It is only issued if the deregistration date is the same as your departure date.",
+          "outcome": "An international certificate of deregistration, issued only if the deregistration date is your departure date."
+        },
+        {
+          "title": "Get your deposit back",
+          "detail": "At the end of the lease, the deposit must in principle be returned within 14 days. If you still owe the landlord money, they can deduct it but must return the rest within 30 days.",
+          "outcome": "Your deposit, returned in principle within 14 days, or the rest within 30 days after deduction of any amounts owed."
+        },
+        {
+          "title": "Cancel your Dutch health insurance",
+          "detail": "Tell your insurer your departure date and follow its cancellation procedure."
+        },
+        {
+          "title": "Declare your year of departure in the Netherlands",
+          "detail": "The year of departure is also declared with the M form. You receive a letter at your address abroad if your details in the RNI are correct; filing online requires DigiD (Dutch government login) or a recognized European means of identification."
+        },
+        {
+          "title": "Restore your French health coverage (Assurance Maladie) when you return",
+          "detail": "If you came under the Dutch system, let it know you are leaving, then send your CPAM (local office of the Assurance Maladie, French public health insurance) the S1106 form to request the opening of your rights."
+        }
+      ]
+    }
+  }
+}

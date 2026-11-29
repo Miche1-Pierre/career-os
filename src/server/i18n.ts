@@ -47,7 +47,8 @@ async function messagesFor(locale: Locale): Promise<Messages> {
   let m = cache.get(locale);
   if (!m) {
     m = (await loadMessages(locale)) as Messages;
-    cache.set(locale, m);
+    // In development the message files change while the server runs: read them again each time.
+    if (process.env.NODE_ENV === "production") cache.set(locale, m);
   }
   return m;
 }

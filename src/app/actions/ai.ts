@@ -12,12 +12,12 @@ import { startCodexLogin } from "@/server/ai/providers/codex";
 
 function providerId(value: unknown): ProviderId {
   if (typeof value === "string" && (PROVIDER_IDS as readonly string[]).includes(value)) return value as ProviderId;
-  throw new AppError("VALIDATION", "Assistant inconnu.");
+  throw new AppError("VALIDATION", "Unknown assistant");
 }
 
 const cli = (value: unknown): InstallableCli => {
   if (value === "claude-code" || value === "codex") return value;
-  throw new AppError("VALIDATION", "Programme inconnu.");
+  throw new AppError("VALIDATION", "Unknown program");
 };
 
 /** Fresh state of every assistant (« Vérifier », and while a sign-in window is open). */
@@ -33,7 +33,7 @@ export async function aiOverviewAction() {
 
 export async function connectKeyAction(provider: "anthropic" | "openai", key: string) {
   return runAction(async () => {
-    if (provider !== "anthropic" && provider !== "openai") throw new AppError("VALIDATION", "Assistant inconnu.");
+    if (provider !== "anthropic" && provider !== "openai") throw new AppError("VALIDATION", "Unknown assistant");
     await connectWithKey(provider, String(key ?? ""));
     return aiOverview();
   });

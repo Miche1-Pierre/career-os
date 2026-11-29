@@ -15,7 +15,7 @@ export async function renderEmailTemplate(opportunityId: string, templateId?: st
   const education = ["FORMATION", "PHD", "PROGRAM"].includes(opp.type);
   const template =
     templates.find((t) => t.id === templateId) ??
-    (education ? templates.find((t) => t.id === "program-follow-up-fr") : null) ??
+    (education ? templates.find((t) => t.id.startsWith("program-follow-up-")) : null) ??
     templates.find((t) => t.purpose === "FOLLOW_UP") ??
     templates[0];
   const contact = opp.contacts.find((c) => c.relationship === "RECRUITER" || c.relationship === "ADMISSIONS") ?? opp.contacts[0] ?? null;

@@ -1,0 +1,331 @@
+{
+  "key": "FR-DE",
+  "title": "France → Germany (internship or job)",
+  "caveats": [
+    "Residence registration follows a federal law (Bundesmeldegesetz), but each municipality organizes its own appointments, forms and online services. The examples given come from Berlin and Munich: check your municipality's website.",
+    "Appointments at the Bürgeramt (citizens' office): there may be none available within the two-week deadline. Bremen (service.bremen.de) says it is then enough to book an appointment in time; check your municipality's rule.",
+    "Short-stay exception (§ 27 BMG): for a person who usually lives abroad and is not registered in Germany, the obligation to register only applies after three months. For a stay of 6 to 12 months, check with your municipality whether this exception applies to you; otherwise the deadline is two weeks.",
+    "Online procedures (Anmeldung, Abmeldung): Berlin requires a compatible eID card and a BundID account. Whether a French ID card is enough has not been checked: plan for an in-person appointment.",
+    "Compulsory internship in a French program: the German exceptions (minimum wage, exemption from social security contributions) cover internships required by study regulations. The pages consulted do not say whether French study regulations count: ask the company or a Krankenkasse (German health insurance fund) to confirm.",
+    "Health coverage: whether you stay covered by the French Assurance Maladie (CEAM, S1 form) or join a Krankenkasse depends on your status (internship as part of your studies, local contract, posting). Ask your CPAM (local Assurance Maladie office) and a Krankenkasse before you leave.",
+    "CEAM: ameli advises applying at least 15 days before you leave; service-public.fr says 20 days.",
+    "Taxes: the 1959 France-Germany tax treaty has been amended by several protocols, and the BOFiP commentaries cited (French tax administration guidance) date from 2012 and 2014. Arriving or leaving during the year makes things more complicated: if in doubt, ask your Finanzamt (German tax office) and your French tax office.",
+    "Cross-border workers (living and working in the border area, returning home every day) fall under a special tax regime not covered here (BOFiP BOI-INT-CVB-DEU-10-30).",
+    "Liability insurance and home insurance: no official German source has been checked. Check whether your French policies cover you in Germany.",
+    "The federal portal make-it-in-germany.com could not be consulted (anti-bot page): no link points to it.",
+    "Amounts noted on 23 November 2026: minimum wage €13.90/hour (€14.60 from 1 January 2027), Deutschlandticket €63/month (€66.80 from 1 January 2027), Rundfunkbeitrag (broadcasting fee) €18.36/month, 2026 health insurance thresholds (€603/month, €77,400/year). They change regularly."
+  ],
+  "procedures": {
+    "praktikum": {
+      "title": "Check your internship contract (Praktikumsvertrag)",
+      "summary": "The company must give you the essential terms of the internship in writing, at the latest before it starts. Depending on the type of internship, the statutory minimum wage may apply.",
+      "appliesIf": "you do an internship (Praktikum) at a company in Germany",
+      "steps": [
+        {
+          "title": "Ask for the written statement of the internship terms",
+          "detail": "Under the law on proof of employment terms (Nachweisgesetz), the company gives it to you without delay after the contract is concluded, and at the latest before the internship starts. It states, among other things, the learning objectives, the start date and duration, the daily internship hours, the pay and the length of leave.",
+          "outcome": "The company gives you the written statement of the internship terms, at the latest before it starts."
+        },
+        {
+          "title": "Check whether the minimum wage applies",
+          "detail": "The statutory minimum wage has been €13.90 gross per hour since 1 January 2026 and rises to €14.60 on 1 January 2027. It does not apply to compulsory internships (required by school, training or university regulations), nor to voluntary internships of up to 3 months done to help you choose a path before training or studies, or during them. A voluntary internship of more than 3 months is paid the minimum wage from the first day."
+        },
+        {
+          "title": "Check your work accident insurance",
+          "detail": "According to the DGUV (German statutory accident insurance), a student doing an internship at a company is insured against work accidents as an employee of the company, whether the internship is compulsory or voluntary. The body in charge is the company's Berufsgenossenschaft or Unfallkasse (accident insurance fund), which pays the contributions."
+        },
+        {
+          "title": "If you are a student in France, read the CLEISS internship fact sheet",
+          "detail": "Above an internship allowance (gratification) of 15% of the French social security hourly ceiling, French protection against work accidents does not apply. Depending on the duration and the pay, the host country may also treat you as an employee and enroll you in its system: check with the company before you leave."
+        }
+      ]
+    },
+    "bail": {
+      "title": "Sign the lease and pay the deposit (Kaution)",
+      "summary": "The German Civil Code (BGB, § 551) caps the rental deposit and regulates how the landlord invests it.",
+      "appliesIf": "you rent a home in Germany",
+      "steps": [
+        {
+          "title": "Check the deposit amount",
+          "detail": "It cannot exceed three months' rent, excluding service charges billed as a flat rate or as advance payments. If it is a sum of money, you can pay it in three equal monthly installments: the first at the start of the lease, the other two with the following rent payments."
+        },
+        {
+          "title": "Check how the deposit is invested",
+          "detail": "The landlord places it with a bank, separately from their own assets, at the usual interest rate for a savings account with three months' notice, unless another investment is agreed. The interest is yours and is added to the deposit, except in student or youth residences."
+        }
+      ]
+    },
+    "anmeldung": {
+      "title": "Register your address (Anmeldung) at the Bürgeramt (citizens' office)",
+      "summary": "Anyone who moves into a home must register with the municipality (Meldebehörde, registration office) within two weeks of moving in.",
+      "appliesIf": "for a stay of more than 3 months",
+      "steps": [
+        {
+          "title": "Get your landlord's confirmation (Wohnungsgeberbestätigung)",
+          "detail": "Your landlord must confirm in writing that you have moved in, within the same deadline, or confirm it online directly to the municipality. The certificate states their name and address, the move-in date, the address of the home and the names of the people to be registered. If they refuse or it does not arrive in time, inform the municipality without delay.",
+          "outcome": "Your landlord confirms your move-in in writing (Wohnungsgeberbestätigung) or online directly to the municipality."
+        },
+        {
+          "title": "Book an appointment at the Bürgeramt",
+          "detail": "In Berlin, the procedure is free and done in person by appointment. Online, it requires a BundID account (federal account for online services) and a German electronic ID card or an EU citizen eID card with the online function activated. A lease does not replace the Wohnungsgeberbestätigung.",
+          "requiredDocuments": [
+            "Valid ID card or passport",
+            "Wohnungsgeberbestätigung completed and signed by the landlord",
+            "Completed registration form (Anmeldung)"
+          ],
+          "outcome": "An appointment at the Bürgeramt to register in person."
+        },
+        {
+          "title": "Go in person or send someone on your behalf",
+          "detail": "In Munich, for example, you register in person or through someone holding a written power of attorney. You receive a written confirmation of registration: keep it.",
+          "outcome": "A written confirmation of registration, to keep."
+        },
+        {
+          "title": "Meet the deadline",
+          "detail": "Failing to register, or registering inaccurately or late, is an administrative offense punishable by a fine of up to €1,000."
+        }
+      ]
+    },
+    "steuer-id": {
+      "title": "Receive your tax identification number (Steuer-ID)",
+      "summary": "After your Anmeldung (residence registration), the Bundeszentralamt für Steuern (BZSt, Federal Central Tax Office) assigns you a tax number valid for life, sent only by mail. Your employer needs it to withhold wage tax.",
+      "steps": [
+        {
+          "title": "Wait for the letter from the BZSt",
+          "detail": "The BZSt assigns the number as soon as the municipality has sent it your data. Put your name on the mailbox so the letter reaches you.",
+          "outcome": "The BZSt assigns the tax identification number, valid for life, sent only by mail."
+        },
+        {
+          "title": "Give the number to your employer",
+          "detail": "Give them your tax number and your date of birth, and say whether this is your main job. If there is still no number after three months, the employer must apply tax class 6."
+        },
+        {
+          "title": "Contact the BZSt if nothing arrives after three months",
+          "detail": "Send the BZSt a copy of your ID document and of your registration confirmation from the municipality: it contacts the municipality itself.",
+          "requiredDocuments": [
+            "Copy of your ID card or passport",
+            "Copy of your Anmeldung confirmation"
+          ],
+          "outcome": "The BZSt contacts the municipality itself."
+        },
+        {
+          "title": "Request the number again if you lose it",
+          "detail": "An online form lets you receive it again by mail at your registered address, never by email or phone. The BZSt says processing can currently take up to four weeks.",
+          "outcome": "The number is sent again by mail to your registered address, never by email or phone."
+        }
+      ]
+    },
+    "sozialversicherungsnummer": {
+      "title": "Receive your social security number (Versicherungsnummer)",
+      "summary": "Your employer must register you with the pension insurance from your first day of work. The Deutsche Rentenversicherung (DRV, German pension insurance) then sends you a letter with your personal number.",
+      "appliesIf": "you have a job or a paid internship in Germany",
+      "steps": [
+        {
+          "title": "Check that your employer has registered you",
+          "detail": "You do not need to request the number yourself: your employer registers you with the Rentenversicherung (pension insurance) from the first day. The number then appears on DRV letters; include it in all your requests.",
+          "outcome": "The DRV then sends a letter with your personal social security number."
+        },
+        {
+          "title": "Keep the Versicherungsnummernachweis (proof of your number)",
+          "detail": "This document (formerly Sozialversicherungsausweis) is free. If you do not receive it or you lose it, request it free of charge from the DRV or your Krankenkasse (health insurance fund): some private websites charge for it and are not government agencies."
+        }
+      ]
+    },
+    "krankenkasse": {
+      "title": "Join a health insurance fund (Krankenkasse)",
+      "summary": "Employees are normally covered by compulsory statutory health insurance (GKV). You choose your fund and tell your employer.",
+      "appliesIf": "you have a job or a paid internship subject to German social security (check for a compulsory internship during your studies)",
+      "steps": [
+        {
+          "title": "Check whether insurance is compulsory for you",
+          "detail": "Compulsory insurance applies in particular to employees whose gross income is above €603 per month and below €77,400 per year (2026 figures)."
+        },
+        {
+          "title": "Check the special case of internships",
+          "detail": "According to the DRV, a compulsory internship required by the study regulations is exempt from all branches of social security, whatever the pay and working hours. A voluntary internship during your studies paid up to €603 per month is a minijob (above that, get advice). An internship before or after your studies is normally subject to contributions."
+        },
+        {
+          "title": "Choose a Krankenkasse",
+          "detail": "You are free to choose, for example the AOK where you work or live, any Ersatzkasse, or a BKK or IKK open to everyone. You are normally bound by this choice for twelve months."
+        },
+        {
+          "title": "Tell your employer promptly",
+          "detail": "Tell your employer which fund you chose as soon as the job starts. If your choice does not reach them within two weeks of the start of compulsory insurance, they register you with a fund themselves and inform you."
+        },
+        {
+          "title": "Report your change of residence to the CPAM",
+          "detail": "If you are leaving to work abroad, send the CPAM (local Assurance Maladie office) the declaration of transfer of residence outside France within a month of the end of your residence in France, and return your carte Vitale (French health insurance card) and your CEAM."
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "The CEAM covers care that becomes necessary during a temporary stay in Germany, under German rules, with contracted doctors.",
+      "appliesIf": "while you remain covered by the French Assurance Maladie (for example during an internship as part of studies in France: check this)",
+      "steps": [
+        {
+          "title": "Order the card on your ameli account",
+          "detail": "Request it online, on 36 46 or at a service point, at least 15 days before you leave according to ameli. It is valid for up to 2 years, and never beyond the end of your entitlement. If your departure is too close, a provisional certificate valid for 3 months replaces it.",
+          "outcome": "A CEAM valid for up to 2 years, or a provisional certificate valid for 3 months if your departure is too close."
+        },
+        {
+          "title": "Get medical care with the CEAM in Germany",
+          "detail": "Go directly to a contracted doctor (Vertragsarzt) with your CEAM and an ID document. The practice has you fill in the \"Patientenerklärung Europäische Krankenversicherung\" (patient declaration for European health insurance), where you choose a German fund to handle the coverage. A private bill for this care is not allowed.",
+          "requiredDocuments": [
+            "European Health Insurance Card (or provisional certificate)",
+            "ID card or passport"
+          ],
+          "outcome": "A German fund, chosen in the Patientenerklärung, handles the coverage."
+        },
+        {
+          "title": "Check that the CEAM suits your stay",
+          "detail": "The CEAM is for temporary stays. If you are going to live in another European country, service-public.fr says you must use the S1 form, not the CEAM."
+        }
+      ]
+    },
+    "rundfunkbeitrag": {
+      "title": "Register your home for the broadcasting fee (Rundfunkbeitrag)",
+      "summary": "The Rundfunkbeitrag is due for each home, whatever the number of occupants: €18.36 per month. In a shared apartment, only one person registers the home and pays.",
+      "steps": [
+        {
+          "title": "Check whether a roommate already pays",
+          "detail": "Only one person per home registers it. If someone already pays, give the Beitragsservice (fee collection service) their contribution number (Beitragsnummer), with the ten-digit reference from the letter you received."
+        },
+        {
+          "title": "Otherwise, register the home online",
+          "detail": "The online form for registering a home is the simplest way. You then receive a nine-digit contribution number. The fee comes to €55.08 per quarter.",
+          "outcome": "A nine-digit contribution number."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a German bank account if needed",
+      "summary": "A French account in euros normally works for SEPA transfers and direct debits. If you open an account in Germany, you are entitled to a basic account (Basiskonto).",
+      "appliesIf": "your French account is not enough",
+      "steps": [
+        {
+          "title": "Check whether your French account can be used",
+          "detail": "For a SEPA transfer or direct debit, an account cannot be refused solely because it is located in another EU country. This rule applies if the other party accepts these transactions from domestic accounts."
+        },
+        {
+          "title": "Request a Basiskonto if you are refused",
+          "detail": "Anyone legally resident in the EU who has no payment account in Germany is entitled to one. Once you hand in the completed form, the bank has ten working days to reply. Fees must remain reasonable, and the bank can only refuse in cases provided for by law, for example if you already have an account in Germany.",
+          "requiredDocuments": [
+            "Valid ID card or passport"
+          ],
+          "outcome": "The bank replies within ten working days of receiving the completed form."
+        }
+      ]
+    },
+    "deutschlandticket": {
+      "title": "Get a Deutschlandticket",
+      "summary": "A subscription valid throughout Germany on local and regional buses and trains, excluding long-distance services (IC, EC, ICE). It has cost €63 per month since January 2026.",
+      "steps": [
+        {
+          "title": "Subscribe",
+          "detail": "You can buy it from all transport companies and transport associations, including online, as a digital ticket. The subscription can be canceled every month.",
+          "outcome": "A subscription as a digital ticket, which can be canceled every month."
+        },
+        {
+          "title": "Plan for the price increase on 1 January 2027",
+          "detail": "The price rises from €63 to €66.80 per month. It is often adjusted automatically on existing subscriptions; if your consent is needed, the transport company contacts you."
+        },
+        {
+          "title": "Ask your employer for the Jobticket",
+          "detail": "If your employer pays at least 25% of the price, an additional 5% discount may be granted."
+        }
+      ]
+    },
+    "impots-allemagne": {
+      "title": "Declare your income in Germany and in France",
+      "summary": "Under the France-Germany tax treaty, private-sector salaries are normally taxable in the country where the work is done. German tax is withheld from your pay; your filing obligations depend on your tax residence.",
+      "appliesIf": "you earn income from work in Germany",
+      "steps": [
+        {
+          "title": "Find out whether Germany considers you a tax resident",
+          "detail": "Anyone who has a home (Wohnsitz) or their habitual residence in Germany is taxable there on all their income."
+        },
+        {
+          "title": "Count the length of your stay",
+          "detail": "A continuous stay of more than six months in Germany counts as habitual residence from its start; short interruptions do not count."
+        },
+        {
+          "title": "Take the French criteria and the treaty into account",
+          "detail": "A single criterion is enough to have your tax residence in France: your household or main place of stay, your main professional activity, or your center of economic interests. If both countries consider you a resident, the tax treaty decides."
+        },
+        {
+          "title": "Check whether a German tax return is mandatory",
+          "detail": "It is in some cases, for example with more than €410 of income without tax withheld during the year, or a tax allowance applied to your withholding. The 2025 return, for example, had to be filed by 31 July 2026. Otherwise, you can file voluntarily within four years after the year concerned."
+        },
+        {
+          "title": "File online with ELSTER",
+          "detail": "You file on Mein ELSTER (German online tax portal) after registering, which can take up to two weeks. The four-year deadline for a voluntary return cannot be extended."
+        },
+        {
+          "title": "Declare your income for the year you leave in France",
+          "detail": "The return for the year you leave is mandatory. Foreign-source income is declared on form 2047 and then carried over to form 2042."
+        },
+        {
+          "title": "Understand how double taxation is eliminated",
+          "detail": "For a resident of France, salaries taxable in Germany are included in total income, then France grants a tax credit equal to the French tax on those salaries, whatever tax was paid in Germany."
+        }
+      ]
+    },
+    "registre-francais": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "If you leave for more than 6 months, registration is optional but strongly recommended. It is free and valid for 5 years.",
+      "appliesIf": "you want to (optional)",
+      "steps": [
+        {
+          "title": "Register online on service-public.fr",
+          "detail": "For a first registration, log in on service-public.fr and upload the documents. Your consulate then contacts you, and you receive an email once your registration is approved.",
+          "requiredDocuments": [
+            "French national ID card or passport",
+            "Proof of residence in Germany",
+            "Recent ID photo"
+          ],
+          "outcome": "The consulate contacts you, then an email confirms that your registration is approved."
+        },
+        {
+          "title": "Find your consulate",
+          "detail": "The consular section of the embassy in Berlin covers ten Länder (states): Berlin, Lower Saxony, Brandenburg, Bremen, Hamburg, Mecklenburg-Western Pomerania, Saxony, Saxony-Anhalt, Schleswig-Holstein and Thuringia. For the others, use the « Trouver mon consulat » (find my consulate) tool on the website."
+        },
+        {
+          "title": "Choose where to vote (optional)",
+          "detail": "Registering on a new electoral roll, municipal or consular, automatically removes you from the previous one."
+        }
+      ]
+    },
+    "abmeldung": {
+      "title": "Deregister from your municipality before you leave (Abmeldung)",
+      "summary": "If you leave your home without moving into another one in Germany, you must deregister within two weeks after leaving, and at the earliest one week before.",
+      "appliesIf": "you leave Germany with no other home in Germany",
+      "steps": [
+        {
+          "title": "Report your departure",
+          "detail": "In Berlin, the procedure is free: online with a BundID account and a compatible eID card, by mail to the Bürgeramt (citizens' office) with the \"Abmeldung bei der Meldebehörde\" form and a copy of your ID document, or by appointment. You receive a deregistration confirmation (Abmeldebestätigung).",
+          "requiredDocuments": [
+            "ID card or passport (a copy if sending by mail)",
+            "Signed \"Abmeldung bei der Meldebehörde\" form (if sending by mail)"
+          ],
+          "outcome": "A deregistration confirmation (Abmeldebestätigung)."
+        },
+        {
+          "title": "Stop the Rundfunkbeitrag (broadcasting fee)",
+          "detail": "If you are moving abroad for the long term and leaving the home entirely, you can deregister by providing proof of your Abmeldung. If roommates stay, one of them must register the home.",
+          "requiredDocuments": [
+            "Abmeldebestätigung from the municipality"
+          ]
+        },
+        {
+          "title": "Cancel the Deutschlandticket",
+          "detail": "The subscription can be canceled every month: stop it before you leave."
+        },
+        {
+          "title": "Restore your Assurance Maladie rights when you return",
+          "detail": "If you were covered by the German system, tell your Krankenkasse (health insurance fund) you are leaving, then send form S1106 to your CPAM (local Assurance Maladie office)."
+        }
+      ]
+    }
+  }
+}

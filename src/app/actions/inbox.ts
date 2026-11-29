@@ -2,6 +2,7 @@
 
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import type { ContactInput, OpportunityInput } from "@/lib/schemas";
 import * as inbox from "@/server/services/inbox";
 import { storageConfig } from "@/server/storage";
@@ -16,7 +17,7 @@ export async function captureAction(formData: FormData) {
     let upload: { buffer: Buffer; fileName: string; mimeType: string | null } | null = null;
     if (file && typeof file !== "string" && (file as File).size > 0) {
       const f = file as File;
-      if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", "Fichier trop volumineux");
+      if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
       upload = { buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name, mimeType: f.type || null };
     }
     const result = await inbox.createCapture({ text, url, file: upload }, USER, { analyze });

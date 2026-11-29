@@ -1,0 +1,313 @@
+{
+  "key": "FR-GENERIC",
+  "title": "Leaving France (any country)",
+  "caveats": [
+    "This template only covers the procedures on the French side: the visa, the residence permit (titre de séjour) and registering with the local system are covered by the destination country's template.",
+    "Health coverage depends on your status (posting, local contract, internship, VIE (international corporate volunteer program), PVT (working holiday program)) and on the social security agreement with the country: check the country page on cleiss.fr or ask your health insurance office (caisse).",
+    "Tax residence is assessed case by case under French law and the tax treaty: working abroad does not necessarily mean you lose your French tax residence. If in doubt, ask your tax office.",
+    "The caf.fr website could not be consulted during the check: confirm with your Caf (French family benefits office) the rules on keeping benefits during a stay abroad.",
+    "Ordering time for the CEAM: service-public.gouv.fr says 20 days before you leave, ameli.fr says 15 days.",
+    "The processing time for the international driving permit could not be checked on the ANTS website; service-public.gouv.fr advises applying at least 1 month before you leave.",
+    "The source does not say whether a first job or a transfer abroad gives you the right to the reduced 1-month notice period: check with your local Adil (departmental housing information agency).",
+    "Moving abroad is not listed among the legitimate reasons for cancelling a home internet box or a mobile plan free of charge: check with your provider.",
+    "Prices (tax stamp, La Poste, international driving permit) checked on 2026-11-23: they may change."
+  ],
+  "procedures": {
+    "identity-documents": {
+      "title": "Check your passport and ID card",
+      "summary": "Make sure your documents stay valid for your whole stay: they are not made on the spot, and waiting times vary by place and time of year.",
+      "steps": [
+        {
+          "title": "Check the destination country's requirements",
+          "detail": "Read the Entrée / séjour (entry and stay) section of the country page: a minimum validity period after entry is sometimes required."
+        },
+        {
+          "title": "Renew your passport",
+          "detail": "You can do this in the year before it expires, at any town hall (mairie) equipped for it, often by appointment. €86 tax stamp (timbre fiscal), longer waits before summer, and you collect it in person within 3 months.",
+          "requiredDocuments": [
+            "Current passport",
+            "ID photo less than 6 months old",
+            "Proof of address less than 1 year old",
+            "€86 tax stamp (timbre fiscal)",
+            "Online pre-application number (optional)"
+          ],
+          "outcome": "You collect the new passport in person, within 3 months."
+        },
+        {
+          "title": "Renew your ID card",
+          "detail": "You can do this in the year before it expires, free of charge if you hand in the old card. Allow several weeks for it to be made."
+        },
+        {
+          "title": "Be careful with an ID card extended by 5 years",
+          "detail": "A card issued to an adult and still valid on 1 January 2014 is extended by 5 years, but not all countries accept it: use a valid passport if you can."
+        }
+      ]
+    },
+    "housing-france": {
+      "title": "Leave or sublet your home in France",
+      "summary": "Give notice within the required notice period, do the check-out inventory, then cancel your energy contracts and home insurance.",
+      "appliesIf": "you rent your home in France",
+      "steps": [
+        {
+          "title": "Send your notice to the landlord",
+          "detail": "Notice period of 3 months for an unfurnished rental, reduced to 1 month in a high-demand area (zone tendue) or in some cases (first job, transfer, job loss) if your letter says so, with proof; 1 month for a furnished rental. Send it by registered mail with acknowledgment of receipt, through a commissaire de justice (bailiff), or by hand against a receipt.",
+          "requiredDocuments": [
+            "Notice letter",
+            "Proof of the reason for the reduced notice, if applicable"
+          ]
+        },
+        {
+          "title": "Do the check-out inventory (état des lieux)",
+          "detail": "It is done when you hand back the keys, with the landlord or their representative; set the date by registered mail. If one party refuses, a commissaire de justice (bailiff) can draw it up, with the costs shared."
+        },
+        {
+          "title": "Or sublet with the landlord's written consent",
+          "detail": "In private housing, the written consent covers both the sublet and the rent, which cannot be higher than yours per m². Subletting an entire social housing unit is forbidden."
+        },
+        {
+          "title": "Cancel electricity and gas",
+          "detail": "Tell your suppliers your departure date, read the meters on the day you leave and give the address for the final bill. If you don't cancel, you still owe the subscription and the consumption.",
+          "outcome": "The final bill is sent to the address you gave."
+        },
+        {
+          "title": "Cancel your home insurance",
+          "detail": "Moving lets you cancel without waiting for the renewal date: apply within 3 months with proof, and it takes effect 1 month after receipt. After 1 year of contract, you can cancel at any time.",
+          "requiredDocuments": [
+            "Proof of the move"
+          ],
+          "outcome": "The cancellation takes effect 1 month after your request is received."
+        }
+      ]
+    },
+    "international-driving-permit": {
+      "title": "Apply for an international driving permit",
+      "summary": "Not needed in the EU, the EEA, Switzerland and the UK; elsewhere, some countries require it in addition to your French license.",
+      "appliesIf": "you plan to drive outside the EU, the EEA, Switzerland and the UK",
+      "steps": [
+        {
+          "title": "Check the country's rules",
+          "detail": "Your French license may be enough, sometimes for a limited time (1 year in Morocco or Tunisia, 6 months in Turkey according to service-public.gouv.fr); otherwise an international permit is required."
+        },
+        {
+          "title": "Apply online before you leave",
+          "detail": "Apply on the website of the ANTS (French agency for secure documents), at least 1 month before you leave. Only people whose normal residence is in France can apply. Fee: €7.25.",
+          "requiredDocuments": [
+            "Proof of identity",
+            "Proof of address less than 6 months old",
+            "Valid driving license",
+            "E-photo less than 6 months old"
+          ]
+        },
+        {
+          "title": "Drive with both licenses",
+          "detail": "The international permit is valid for 3 years, or less if your national license expires sooner, and must always be shown together with your French license."
+        }
+      ]
+    },
+    "france-travail": {
+      "title": "Inform France Travail",
+      "summary": "Contact France Travail (French public employment service) as early as possible before you leave: any benefits paid in error will have to be repaid.",
+      "appliesIf": "you are registered with France Travail",
+      "steps": [
+        {
+          "title": "Report that you are starting work",
+          "detail": "If you do not want to stay registered, report it as soon as possible in your personal account: \"Mon suivi d'inscription\" (my registration), then \"Signaler un changement de situation\" (report a change of situation)."
+        },
+        {
+          "title": "Report any absence of more than 7 days",
+          "detail": "As long as you stay registered, an absence of more than 7 days must be reported before you leave: online, by email to your adviser or by calling 39 49."
+        }
+      ]
+    },
+    "caf": {
+      "title": "Tell the Caf you are leaving",
+      "summary": "Inform your Caf (French family benefits office) or your MSA (farmers' social security fund) before you leave and ask how the stay affects your rights, especially housing benefit.",
+      "appliesIf": "you receive benefits from the Caf or the MSA",
+      "steps": [
+        {
+          "title": "Report your departure and your new address",
+          "detail": "Do it before you leave, from your Caf or MSA online account, and ask which benefits continue during your stay."
+        }
+      ]
+    },
+    "health-insurance-status": {
+      "title": "Review your coverage with the Assurance Maladie (French public health insurance)",
+      "summary": "Your coverage depends on your status: a posted employee stays registered in France, while an employee on a local contract (expatriate) comes under the host country's system.",
+      "steps": [
+        {
+          "title": "Identify your situation",
+          "detail": "Posting, expatriation, internship or PVT (working holiday program): the rules change depending on your status and on the social security agreement between France and the country."
+        },
+        {
+          "title": "Expatriate: declare your change of residence",
+          "detail": "Send your health insurance office (caisse) the « Déclaration de transfert de résidence hors de France » (declaration of residence transfer outside France) within one month after your residence in France ends, and return your carte Vitale (French health insurance card) and your CEAM.",
+          "requiredDocuments": [
+            "Declaration of residence transfer outside France form",
+            "Your carte Vitale",
+            "European Health Insurance Card (CEAM)"
+          ]
+        },
+        {
+          "title": "Posted employee: keep your A1 form",
+          "detail": "Your employer gets the A1 form from the Urssaf (French social security contributions office); if you live in the country you are posted to, also ask your caisse for the S1 form.",
+          "outcome": "Your employer gets the A1 form from the Urssaf."
+        },
+        {
+          "title": "Student intern: check your coverage",
+          "detail": "Your cover depends on the country and on the amount of your internship allowance (gratification): above 15% of the hourly social security ceiling, French cover for work accidents no longer applies."
+        }
+      ]
+    },
+    "complementary-cover": {
+      "title": "Review your top-up health insurance (mutuelle) and health cover",
+      "summary": "Decide what to do with your mutuelle and make sure you will be covered abroad, including for repatriation.",
+      "steps": [
+        {
+          "title": "Cancel or keep your mutuelle",
+          "detail": "An individual contract can be cancelled at the annual renewal date or at any time after one year; the procedure is set out in the general terms and conditions."
+        },
+        {
+          "title": "Consider joining the CFE (Caisse des Français de l'étranger)",
+          "detail": "As an expatriate, you can join the CFE (social security fund for French nationals abroad) on top of the local system, paying into both, to avoid waiting periods and lost pension quarters when you come back."
+        },
+        {
+          "title": "Get health and repatriation insurance",
+          "detail": "Repatriation insurance is recommended: the cover that comes with a bank card only applies to stays of less than 3 months. In a country with no social security agreement, specific health insurance can be useful."
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "The CEAM proves your rights to the French Assurance Maladie (public health insurance) during temporary stays in Europe; to live in another European country, you use the S1 form.",
+      "appliesIf": "for a stay in the EU, the EEA, Switzerland or the UK while you remain covered by the French Assurance Maladie",
+      "steps": [
+        {
+          "title": "Order the card on your ameli account",
+          "detail": "The card is free and personal. Request it at least 20 days before you leave (15 days according to ameli.fr). It is valid for up to 2 years, and never beyond the end of your rights.",
+          "outcome": "A free, personal CEAM, valid for up to 2 years and never beyond the end of your rights."
+        },
+        {
+          "title": "Download a provisional certificate if you leave soon",
+          "detail": "If you apply too late, you can immediately download a provisional certificate valid for 3 months from your ameli account.",
+          "outcome": "A provisional certificate valid for 3 months, downloaded immediately from your ameli account."
+        },
+        {
+          "title": "Renew the card if it expires during your stay",
+          "detail": "You can apply for renewal 2 months before it expires."
+        }
+      ]
+    },
+    "vote": {
+      "title": "Arrange to vote while you are away",
+      "summary": "Set up a proxy vote (procuration) before you leave if you stay registered in your municipality (commune), or register on the consular electoral roll once you arrive.",
+      "steps": [
+        {
+          "title": "Set up a proxy vote before you leave",
+          "detail": "Apply online on Maprocuration with FranceConnect (French government login), then have your identity checked at a police station or gendarmerie, or online with a certified France Identité digital ID. It can cover up to 1 year if you are registered in a municipality.",
+          "requiredDocuments": [
+            "ID document",
+            "Maprocuration reference number"
+          ]
+        },
+        {
+          "title": "Choose between the municipal and the consular electoral roll",
+          "detail": "The consular roll lets you vote from abroad in presidential, legislative and European elections and in referendums; municipal, departmental and regional elections require registration in a municipality."
+        }
+      ]
+    },
+    "taxes": {
+      "title": "Tell the tax office you are leaving",
+      "summary": "Give your address abroad and review your tax residence: if it stays in France, you are taxed there on all your income.",
+      "steps": [
+        {
+          "title": "Create your account and report your new address",
+          "detail": "Create your personal account on impots.gouv.fr before you leave and take your login details with you; report your address abroad through the secure messaging service."
+        },
+        {
+          "title": "Check your tax residence",
+          "detail": "You remain a resident if your home, your main professional activity or the center of your economic interests is in France, subject to the tax treaty with the host country."
+        },
+        {
+          "title": "Declare your income for the year you leave",
+          "detail": "The following year, declare on form 2042 your income from 1 January to your departure date (foreign income on form 2047), and on form 2042-NR your French-source income received after you left."
+        },
+        {
+          "title": "Declare accounts held abroad",
+          "detail": "As long as your tax residence is in France, declare every account opened, used or closed abroad with your income tax return; the fine is €1,500 per undeclared account."
+        }
+      ]
+    },
+    "bank": {
+      "title": "Organize your bank accounts",
+      "summary": "You need an account in France or in a SEPA-zone country to pay your taxes online: tell your bank you are leaving.",
+      "steps": [
+        {
+          "title": "Give your bank your new address",
+          "detail": "If you keep your accounts, give them your address abroad; to close them, follow the terms of your account agreement."
+        },
+        {
+          "title": "Check your card, limits and fees",
+          "detail": "Make sure your card works outside France and check your payment and withdrawal limits; outside the euro zone, every payment comes with a currency exchange fee."
+        },
+        {
+          "title": "Check your savings and investments",
+          "detail": "Some savings and investment products are reserved for French tax residents: ask your bank before you leave."
+        }
+      ]
+    },
+    "phone-internet": {
+      "title": "Adjust your mobile plan and home internet",
+      "summary": "Cancel your internet box if you are leaving your home, and check what your mobile plan allows abroad.",
+      "steps": [
+        {
+          "title": "Cancel your internet box",
+          "detail": "With no minimum term, cancellation takes effect no later than 10 days after your request; during the minimum term, fees apply unless you have a legitimate reason. Return the equipment as set out in your contract.",
+          "outcome": "Cancellation takes effect no later than 10 days after your request."
+        },
+        {
+          "title": "Check your mobile plan's roaming",
+          "detail": "In the EEA, after watching your use for at least 4 months and sending you an alert, your operator can charge capped extra fees if you spend more days and use more abroad than in France. Outside the EEA, rates depend on your operator."
+        }
+      ]
+    },
+    "mail-address": {
+      "title": "Forward your mail and change your address",
+      "summary": "Sign up for La Poste (French postal service) mail forwarding abroad, and report your departure online to the Assurance Maladie and the tax office.",
+      "steps": [
+        {
+          "title": "Sign up for international mail forwarding",
+          "detail": "A paid La Poste service, permanent (6 or 12 months, from €134) or temporary (15 days to 12 months, from €60), for items up to 2 kg. It starts 3 working days after you sign up.",
+          "outcome": "Forwarding starts 3 working days after you sign up."
+        },
+        {
+          "title": "Report your departure online",
+          "detail": "When you leave France, the online change-of-address service lets you notify the CPAM (your local health insurance office) and the tax office in a single step.",
+          "outcome": "The CPAM and the tax office are notified in a single step."
+        },
+        {
+          "title": "Under 25: inform the CSNJ",
+          "detail": "After your recensement (national service census), any absence of more than 4 months must be reported until you turn 25; if you move abroad, write to the CSNJ (national service and youth center) in Perpignan by email or with cerfa form no. 11718."
+        }
+      ]
+    },
+    "consular-registry": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Registration is free, valid for 5 years and strongly recommended: it makes consular procedures easier and means you can be contacted in an emergency.",
+      "steps": [
+        {
+          "title": "Register online once you arrive",
+          "detail": "Log in with a service-public or FranceConnect account (one account per adult) and upload your supporting documents; you can also register at the embassy or consulate.",
+          "requiredDocuments": [
+            "French ID card or passport",
+            "Recent ID photo",
+            "Proof of residence in the consular district"
+          ]
+        },
+        {
+          "title": "Decide whether to join the consular electoral roll",
+          "detail": "You are offered this when you join the register; registering on a new electoral roll automatically removes you from the previous one, for example your municipality's."
+        }
+      ]
+    }
+  }
+}

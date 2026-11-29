@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { AppError, errorMessage } from "./context";
+import { serverT } from "./i18n";
 
 /**
  * `code`: the AppError code, `INVALID_INPUT` for a form value the schema refused, `INTERNAL` for anything unexpected
@@ -19,6 +20,9 @@ export async function runAction<T>(fn: () => Promise<T>, options: { revalidate?:
   } catch (error) {
     unstable_rethrow(error);
     if (!(error instanceof AppError)) console.error("[action]", error);
-    return { ok: false, error: errorMessage(error), code: error instanceof AppError ? error.code : isSchemaError(error) ? "INVALID_INPUT" : "INTERNAL" };
+    // « Opportunity not found » (notFound()) is for the logs and the API: the screen says it plainly.
+    const gone = error instanceof AppError && error.code === "NOT_FOUND" && / not found$/.test(error.message);
+    const message = gone ? await serverT("server.errors").then((t) => t("notFound")).catch(() => errorMessage(error)) : errorMessage(error);
+    return { ok: false, error: message, code: error instanceof AppError ? error.code : isSchemaError(error) ? "INVALID_INPUT" : "INTERNAL" };
   }
 }
