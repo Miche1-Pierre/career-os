@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getCalendarEvents } from "@/server/services/calendar";
 import { getExternalEvents, listCalendarSources } from "@/server/services/calendar-sources";
 import { getSettings } from "@/server/services/settings";
@@ -6,7 +7,10 @@ import { addDays, endOfMonth, isISODate, startOfMonth, startOfWeek, todayISO } f
 import { needsRefresh } from "@/lib/calendar-sync";
 import { CalendarView } from "@/components/calendar/calendar-view";
 
-export const metadata: Metadata = { title: "Calendrier" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("calendar");
+  return { title: t("meta.title") };
+}
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;

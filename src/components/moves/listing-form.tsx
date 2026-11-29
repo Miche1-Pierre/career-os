@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DateInput, FormField, NumberInput } from "@/components/app/fields";
 import { useAction } from "@/hooks/use-action";
 import { createListingAction, updateListingAction } from "@/app/actions/moves";
-import { FURNISHED, HOUSING_TYPES, HOUSING_TYPE_LABEL, type Furnished, type HousingType, type ListingContacts } from "@/lib/relocation";
+import { FURNISHED, HOUSING_TYPES, type Furnished, type HousingType, type ListingContacts } from "@/lib/relocation";
 import type { HousingListing } from "@/server/db/schema";
 
 interface FormState {
@@ -91,8 +92,6 @@ function fromListing(l: HousingListing): FormState {
   };
 }
 
-const FURNISHED_LABEL: Record<Furnished, string> = { YES: "Meublé", SEMI: "Semi-meublé", NO: "Non meublé", UNKNOWN: "Inconnu" };
-
 export function ListingFormDialog({
   open,
   onOpenChange,
@@ -135,6 +134,10 @@ function ListingFormBody({
   near?: { lat: number; lng: number } | null;
   onSaved?: (id: string) => void;
 }) {
+  const t = useTranslations("moves.listingForm");
+  const tf = useTranslations("moves.furnished");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [f, setF] = useState<FormState>(() => (listing ? fromListing(listing) : empty));
   /** Coordinates of a picked address suggestion (typed addresses are located by the server). */
@@ -173,10 +176,10 @@ function ListingFormBody({
       notes: f.notes.trim() || null,
     };
     if (listing) {
-      run(() => updateListingAction(listing.id, payload), { success: "Annonce enregistrée", onSuccess: () => (onOpenChange(false), onSaved?.(listing.id)) });
+      run(() => updateListingAction(listing.id, payload), { success: t("saved"), onSuccess: () => (onOpenChange(false), onSaved?.(listing.id)) });
     } else {
       run(() => createListingAction({ ...payload, moveId }), {
-        success: (d) => (d.created ? "Annonce ajoutée" : "Déjà suivie : annonce mise à jour"),
+        success: (d) => (d.created ? t("added") : t("alreadyTracked")),
         onSuccess: (d) => (onOpenChange(false), onSaved?.(d.id)),
       });
     }
@@ -185,33 +188,33 @@ function ListingFormBody({
   return (
     <>
         <DialogHeader>
-          <DialogTitle>{listing ? "Modifier l'annonce" : "Ajouter une annonce"}</DialogTitle>
-          <DialogDescription>Saisis ce que dit l’annonce. Laisse vide ce qui n’est pas indiqué : ce sera une question à poser.</DialogDescription>
+          <DialogTitle>{listing ? t("editTitle") : t("addTitle")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Titre" htmlFor="l-title" required className="sm:col-span-2">
-              <Input id="l-title" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Cohabs Saint-Gilles, chambre avec douche privée" autoFocus />
+            <FormField label={t("title")} htmlFor="l-title" required className="sm:col-span-2">
+              <Input id="l-title" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={t("titlePlaceholder")} autoFocus />
             </FormField>
-            <FormField label="Lien de l'annonce" htmlFor="l-url" className="sm:col-span-2" hint="Un même lien n'est jamais ajouté deux fois : il met à jour l'annonce existante.">
+            <FormField label={t("url")} htmlFor="l-url" className="sm:col-span-2" hint={t("urlHint")}>
               <Input id="l-url" value={f.url} onChange={(e) => set("url", e.target.value)} placeholder="https://…" />
             </FormField>
-            <FormField label="Type">
+            <FormField label={t("type")}>
               <Select value={f.type || "none"} onValueChange={(v) => set("type", v === "none" ? "" : (v as HousingType))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Non précisé</SelectItem>
-                  {HOUSING_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {HOUSING_TYPE_LABEL[t]}
+                  <SelectItem value="none">{t("notSpecified")}</SelectItem>
+                  {HOUSING_TYPES.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {tl(`housingType.${type}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </FormField>
-            <FormField label="Meublé">
+            <FormField label={t("furnished")}>
               <Select value={f.furnished} onValueChange={(v) => set("furnished", v as Furnished)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -219,7 +222,7 @@ function ListingFormBody({
                 <SelectContent>
                   {FURNISHED.map((x) => (
                     <SelectItem key={x} value={x}>
-                      {FURNISHED_LABEL[x]}
+                      {tf(x)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -228,66 +231,66 @@ function ListingFormBody({
           </section>
 
           <section className="space-y-3">
-            <h3 className="heading-sm text-foreground">Coût ({currency} / mois)</h3>
+            <h3 className="heading-sm text-foreground">{t("cost", { currency })}</h3>
             <div className="grid gap-3 sm:grid-cols-3">
-              <FormField label="Loyer (hors charges)" htmlFor="l-rent">
+              <FormField label={t("rent")} htmlFor="l-rent">
                 <NumberInput id="l-rent" value={f.rent} onChange={(v) => set("rent", v)} />
               </FormField>
-              <FormField label="Charges" htmlFor="l-charges">
+              <FormField label={t("charges")} htmlFor="l-charges">
                 <NumberInput id="l-charges" value={f.charges} onChange={(v) => set("charges", v)} />
               </FormField>
               <div className="flex items-end gap-2 pb-2">
                 <Switch id="l-allin" checked={f.allInclusive} onCheckedChange={(v) => set("allInclusive", v)} />
                 <label htmlFor="l-allin" className="text-sm">
-                  Tout compris
+                  {t("allInclusive")}
                 </label>
               </div>
-              <FormField label="Les charges couvrent (séparés par des virgules)" htmlFor="l-incl" className="sm:col-span-3">
-                <Input id="l-incl" value={f.chargesInclude} onChange={(e) => set("chargesInclude", e.target.value)} placeholder="eau, gaz, électricité, Wi-Fi, ménage hebdo" />
+              <FormField label={t("chargesInclude")} htmlFor="l-incl" className="sm:col-span-3">
+                <Input id="l-incl" value={f.chargesInclude} onChange={(e) => set("chargesInclude", e.target.value)} placeholder={t("chargesIncludePlaceholder")} />
               </FormField>
-              <FormField label="Garantie" htmlFor="l-dep">
+              <FormField label={t("deposit")} htmlFor="l-dep">
                 <NumberInput id="l-dep" value={f.deposit} onChange={(v) => set("deposit", v)} />
               </FormField>
-              <FormField label="Détail de la garantie" htmlFor="l-dept" className="sm:col-span-2">
-                <Input id="l-dept" value={f.depositText} onChange={(e) => set("depositText", e.target.value)} placeholder="2 mois de loyer, compte bloqué" />
+              <FormField label={t("depositText")} htmlFor="l-dept" className="sm:col-span-2">
+                <Input id="l-dept" value={f.depositText} onChange={(e) => set("depositText", e.target.value)} placeholder={t("depositTextPlaceholder")} />
               </FormField>
             </div>
           </section>
 
           <section className="space-y-3">
-            <h3 className="heading-sm text-foreground">Conditions</h3>
+            <h3 className="heading-sm text-foreground">{t("conditions")}</h3>
             <div className="grid gap-3 sm:grid-cols-3">
-              <FormField label="Disponible à partir du" htmlFor="l-av">
+              <FormField label={t("availableFrom")} htmlFor="l-av">
                 <DateInput id="l-av" value={f.availableFrom} onChange={(v) => set("availableFrom", v)} />
               </FormField>
-              <FormField label="Bail minimum (mois)" htmlFor="l-lease">
+              <FormField label={t("minLease")} htmlFor="l-lease">
                 <NumberInput id="l-lease" value={f.minLeaseMonths} onChange={(v) => set("minLeaseMonths", v)} />
               </FormField>
-              <FormField label="Surface de la chambre (m²)" htmlFor="l-m2">
+              <FormField label={t("roomSize")} htmlFor="l-m2">
                 <NumberInput id="l-m2" value={f.roomSizeM2} onChange={(v) => set("roomSizeM2", v)} />
               </FormField>
-              <FormField label="Détail du bail" htmlFor="l-leaset" className="sm:col-span-3">
-                <Input id="l-leaset" value={f.leaseText} onChange={(e) => set("leaseText", e.target.value)} placeholder="Contrat de 6 mois renouvelable" />
+              <FormField label={t("leaseText")} htmlFor="l-leaset" className="sm:col-span-3">
+                <Input id="l-leaset" value={f.leaseText} onChange={(e) => set("leaseText", e.target.value)} placeholder={t("leaseTextPlaceholder")} />
               </FormField>
-              <FormField label="Personnes dans le logement" htmlFor="l-hm">
+              <FormField label={t("housemates")} htmlFor="l-hm">
                 <NumberInput id="l-hm" value={f.housemates} onChange={(v) => set("housemates", v)} />
               </FormField>
-              <FormField label="Colocataires" htmlFor="l-hmp" className="sm:col-span-2">
-                <Input id="l-hmp" value={f.housemateProfile} onChange={(e) => set("housemateProfile", e.target.value)} placeholder="Jeunes actifs, stagiaires" />
+              <FormField label={t("housemateProfile")} htmlFor="l-hmp" className="sm:col-span-2">
+                <Input id="l-hmp" value={f.housemateProfile} onChange={(e) => set("housemateProfile", e.target.value)} placeholder={t("housemateProfilePlaceholder")} />
               </FormField>
               <div className="flex items-center gap-2">
                 <Switch id="l-bath" checked={f.privateBathroom} onCheckedChange={(v) => set("privateBathroom", v)} />
                 <label htmlFor="l-bath" className="text-sm">
-                  Salle de bain privée
+                  {t("privateBathroom")}
                 </label>
               </div>
             </div>
           </section>
 
           <section className="space-y-3">
-            <h3 className="heading-sm text-foreground">Emplacement</h3>
+            <h3 className="heading-sm text-foreground">{t("location")}</h3>
             <div className="grid gap-3 sm:grid-cols-3">
-              <FormField label="Adresse" htmlFor="l-addr" className="sm:col-span-2" hint="Choisis une suggestion pour placer l'annonce sur la carte.">
+              <FormField label={t("address")} htmlFor="l-addr" className="sm:col-span-2" hint={t("addressHint")}>
                 <PlaceInput
                   id="l-addr"
                   value={f.address}
@@ -297,49 +300,49 @@ function ListingFormBody({
                     setCoords(null);
                   }}
                   onSelect={(p) => setCoords({ lat: p.lat, lng: p.lng })}
-                  placeholder="Rue Jourdan 155, 1060 Saint-Gilles"
+                  placeholder={t("addressPlaceholder")}
                 />
               </FormField>
-              <FormField label="Quartier" htmlFor="l-dist">
+              <FormField label={t("district")} htmlFor="l-dist">
                 <Input id="l-dist" value={f.district} onChange={(e) => set("district", e.target.value)} />
               </FormField>
-              <FormField label="Distance au travail (km)" htmlFor="l-km" hint="Seulement si l'adresse est inconnue.">
+              <FormField label={t("distance")} htmlFor="l-km" hint={t("distanceHint")}>
                 <NumberInput id="l-km" value={f.distanceKm} onChange={(v) => set("distanceKm", v)} step={0.1} />
               </FormField>
             </div>
           </section>
 
           <section className="space-y-3">
-            <h3 className="heading-sm text-foreground">Contact (par ordre de préférence)</h3>
+            <h3 className="heading-sm text-foreground">{t("contact")}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="1. Site / app" htmlFor="l-app">
+              <FormField label={t("app")} htmlFor="l-app">
                 <Input id="l-app" value={f.contacts.app ?? ""} onChange={(e) => setContact("app", e.target.value)} placeholder="https://cohabs.com" />
               </FormField>
-              <FormField label="2. Email" htmlFor="l-mail">
+              <FormField label={t("email")} htmlFor="l-mail">
                 <Input id="l-mail" value={f.contacts.email ?? ""} onChange={(e) => setContact("email", e.target.value)} />
               </FormField>
-              <FormField label="3. Téléphone" htmlFor="l-phone">
+              <FormField label={t("phone")} htmlFor="l-phone">
                 <Input id="l-phone" value={f.contacts.phone ?? ""} onChange={(e) => setContact("phone", e.target.value)} />
               </FormField>
-              <FormField label="WhatsApp" htmlFor="l-wa">
+              <FormField label={t("whatsapp")} htmlFor="l-wa">
                 <Input id="l-wa" value={f.contacts.whatsapp ?? ""} onChange={(e) => setContact("whatsapp", e.target.value)} />
               </FormField>
-              <FormField label="Agence / propriétaire" htmlFor="l-mgr" className="sm:col-span-2">
+              <FormField label={t("manager")} htmlFor="l-mgr" className="sm:col-span-2">
                 <Input id="l-mgr" value={f.contacts.manager ?? ""} onChange={(e) => setContact("manager", e.target.value)} />
               </FormField>
             </div>
           </section>
 
-          <FormField label="Notes" htmlFor="l-notes">
+          <FormField label={t("notes")} htmlFor="l-notes">
             <Textarea id="l-notes" value={f.notes} onChange={(e) => set("notes", e.target.value)} rows={3} />
           </FormField>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Annuler
+            {tc("cancel")}
           </Button>
           <Button variant="highlight" onClick={submit} disabled={!f.title.trim() || pending}>
-            {listing ? "Enregistrer" : "Ajouter l'annonce"}
+            {listing ? tc("save") : t("submitAdd")}
           </Button>
         </DialogFooter>
     </>

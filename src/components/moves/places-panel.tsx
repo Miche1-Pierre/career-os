@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { MapPinned, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,8 @@ import type { MoveView } from "@/server/services/moves";
 
 /** Places that matter besides the workplace (club, station, school…): shown on the map, with walking times per listing. */
 export function PlacesPanel({ move }: { move: MoveView }) {
+  const t = useTranslations("moves.places");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [label, setLabel] = useState("");
   const [address, setAddress] = useState("");
@@ -20,7 +23,7 @@ export function PlacesPanel({ move }: { move: MoveView }) {
 
   const add = () =>
     run(() => addPlaceAction(move.id, { label: label.trim(), address: address.trim(), ...(coords ?? {}) }), {
-      success: "Lieu ajouté",
+      success: t("added"),
       onSuccess: () => {
         setLabel("");
         setAddress("");
@@ -31,8 +34,8 @@ export function PlacesPanel({ move }: { move: MoveView }) {
   return (
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <p className="flex items-center gap-1.5 heading-sm text-foreground">
-        <MapPinned className="size-4 text-muted-foreground" /> Lieux importants
-        <span className="text-xs font-normal text-muted-foreground">: club, gare, école… avec le temps à pied depuis chaque annonce</span>
+        <MapPinned className="size-4 text-muted-foreground" /> {t("title")}
+        <span className="text-xs font-normal text-muted-foreground">{t("hint")}</span>
       </p>
       {places.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
@@ -40,7 +43,7 @@ export function PlacesPanel({ move }: { move: MoveView }) {
             <li key={p.id} className="flex items-center gap-1 rounded-full bg-muted-background py-0.5 pr-1 pl-2.5 text-xs" title={p.address}>
               <span className="size-2 rounded-full bg-violet-500" />
               {p.label}
-              <button type="button" disabled={pending} onClick={() => run(() => removePlaceAction(move.id, p.id), { success: "Lieu retiré" })} aria-label={`Retirer ${p.label}`} className="rounded-full p-0.5 hover:bg-hover">
+              <button type="button" disabled={pending} onClick={() => run(() => removePlaceAction(move.id, p.id), { success: t("removed") })} aria-label={t("remove", { label: p.label })} className="rounded-full p-0.5 hover:bg-hover">
                 <X className="size-3" />
               </button>
             </li>
@@ -48,7 +51,7 @@ export function PlacesPanel({ move }: { move: MoveView }) {
         </ul>
       )}
       <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nom (ex. Salle de sport)" maxLength={80} />
+        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("namePlaceholder")} maxLength={80} />
         <PlaceInput
           value={address}
           near={near}
@@ -60,10 +63,10 @@ export function PlacesPanel({ move }: { move: MoveView }) {
             setCoords({ lat: p.lat, lng: p.lng });
             if (!label.trim() && p.kind === "poi") setLabel(p.title.slice(0, 80));
           }}
-          placeholder="Adresse ou nom du lieu"
+          placeholder={t("addressPlaceholder")}
         />
         <Button variant="outline" onClick={add} disabled={pending || !label.trim() || address.trim().length < 3}>
-          <Plus /> Ajouter
+          <Plus /> {tc("add")}
         </Button>
       </div>
     </div>

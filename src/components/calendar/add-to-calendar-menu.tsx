@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CalendarPlus, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -8,12 +9,12 @@ import { buildICS } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 
 /** Downloads one event as a small .ics file (Apple Calendrier opens it directly, every app can import it). */
-function downloadEvent(event: CalendarLinkEvent, uid: string) {
+function downloadEvent(event: CalendarLinkEvent, uid: string, fileName: string) {
   const blob = new Blob([buildICS([linkEventToIcs(event, uid)], { name: event.title })], { type: "text/calendar;charset=utf-8" });
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = href;
-  a.download = "career-os-evenement.ics";
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -25,6 +26,7 @@ function downloadEvent(event: CalendarLinkEvent, uid: string) {
  * user saves it there), or downloads it for Apple Calendrier and the others. No account is connected to Career OS.
  */
 export function AddToCalendarMenu({ event, uid, label, className, align = "end" }: { event: CalendarLinkEvent; uid: string; label?: string; className?: string; align?: "start" | "end" }) {
+  const t = useTranslations("calendar.addTo");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -32,8 +34,8 @@ export function AddToCalendarMenu({ event, uid, label, className, align = "end" 
           variant={label ? "outline" : "ghost-secondary"}
           size={label ? "sm" : "icon-sm"}
           className={cn(className)}
-          aria-label={label ?? "Ajouter à mon agenda"}
-          title={label ? undefined : "Ajouter à mon agenda"}
+          aria-label={label ?? t("label")}
+          title={label ? undefined : t("label")}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
@@ -42,25 +44,25 @@ export function AddToCalendarMenu({ event, uid, label, className, align = "end" 
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-60" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuLabel>Ajouter à mon agenda</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("label")}</DropdownMenuLabel>
         <DropdownMenuItem asChild>
           <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
-            Google Agenda
+            {t("google")}
           </a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <a href={outlookCalendarUrl(event, "personal")} target="_blank" rel="noopener noreferrer">
-            Outlook (compte personnel)
+            {t("outlookPersonal")}
           </a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <a href={outlookCalendarUrl(event, "work")} target="_blank" rel="noopener noreferrer">
-            Outlook (travail ou école)
+            {t("outlookWork")}
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => downloadEvent(event, uid)}>
-          <Download /> Apple Calendrier ou autre
+        <DropdownMenuItem onSelect={() => downloadEvent(event, uid, t("fileName"))}>
+          <Download /> {t("appleOrOther")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

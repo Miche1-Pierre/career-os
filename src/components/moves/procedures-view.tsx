@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { BadgeCheck, Building2, ChevronDown, ExternalLink, FileText, HeartPulse, Landmark, Plus, Receipt, ShieldCheck, Sparkles, Stamp, TramFront, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { addProcedureAction, addStepAction, addTemplateProceduresAction, deleteProcedureAction, deleteStepAction, researchProceduresAction, updateProcedureAction, updateStepAction } from "@/app/actions/moves";
-import { OPEN_PROCEDURE_STATUSES, PROCEDURE_CATEGORIES, PROCEDURE_CATEGORY_LABEL, PROCEDURE_STATUSES, PROCEDURE_STATUS_LABEL, type ProcedureCategory, type ProcedureStatus } from "@/lib/procedures";
+import { OPEN_PROCEDURE_STATUSES, PROCEDURE_CATEGORIES, PROCEDURE_STATUSES, type ProcedureCategory, type ProcedureStatus } from "@/lib/procedures";
 import { formatISODate } from "@/lib/dates";
 import type { ProcedureView } from "@/server/services/procedures";
 import { cn } from "@/lib/utils";
@@ -38,22 +39,34 @@ const CATEGORY_ICON: Record<ProcedureCategory, React.ComponentType<{ className?:
   OTHER: FileText,
 };
 
+/** "A et B" / "A and B", in the interface language. */
+function listOf(items: string[], locale: string) {
+  try {
+    return new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+  } catch {
+    return items.join(", ");
+  }
+}
+
 /** Procedures tab of a move: templates, Claude research, steps to tick, official links. */
 export function ProceduresView({ moveId, country, procedures, templates }: { moveId: string; country: string | null; procedures: ProcedureView[]; templates: ProcedureTemplatesInfo }) {
+  const t = useTranslations("moves.procedures");
+  const locale = useLocale();
+  const { dateLocale } = useAppData();
   const { run, pending } = useAction();
   const [researching, setResearching] = useState(false);
   const [adding, setAdding] = useState(false);
   const open = procedures.filter((p) => OPEN_PROCEDURE_STATUSES.includes(p.status));
   const closed = procedures.filter((p) => !OPEN_PROCEDURE_STATUSES.includes(p.status));
-  const toApply = templates.all.filter((t) => templates.suggested.includes(t.key) && !t.applied);
+  const toApply = templates.all.filter((tpl) => templates.suggested.includes(tpl.key) && !tpl.applied);
   const toCheck = procedures.filter((p) => p.toCheck).length;
   const steps = procedures.flatMap((p) => p.steps);
 
-  const applyTemplates = (keys?: string[]) => run(() => addTemplateProceduresAction(moveId, keys), { success: (d) => (d.added ? `${d.added} démarche${d.added > 1 ? "s" : ""} ajoutée${d.added > 1 ? "s" : ""}` : "Déjà toutes présentes") });
+  const applyTemplates = (keys?: string[]) => run(() => addTemplateProceduresAction(moveId, keys), { success: (d) => (d.added ? t("added", { count: d.added }) : t("allPresent")) });
   const research = () => {
     setResearching(true);
     run(() => researchProceduresAction(moveId), {
-      success: (d) => (d.added ? `${d.added} démarche${d.added > 1 ? "s" : ""} trouvée${d.added > 1 ? "s" : ""}, à vérifier` : "Rien de nouveau trouvé"),
+      success: (d) => (d.added ? t("found", { count: d.added }) : t("nothingNew")),
       onSuccess: () => setResearching(false),
       onError: () => setResearching(false),
     });
@@ -62,15 +75,15 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
   const actions = (
     <div className="flex flex-wrap gap-2">
       {toApply.length > 0 && (
-        <Button variant="outline" onClick={() => applyTemplates(toApply.map((t) => t.key))} disabled={pending}>
-          <Plus /> Ajouter : {toApply.map((t) => t.title).join(" + ")}
+        <Button variant="outline" onClick={() => applyTemplates(toApply.map((tpl) => tpl.key))} disabled={pending}>
+          <Plus /> {t("addTemplates", { titles: toApply.map((tpl) => tpl.title).join(" + ") })}
         </Button>
       )}
       <Button variant="highlight" onClick={research} disabled={researching}>
-        {researching ? <Spinner /> : <Sparkles />} Rechercher avec Claude
+        {researching ? <Spinner /> : <Sparkles />} {t("research")}
       </Button>
       <Button variant="ghost" onClick={() => setAdding((v) => !v)}>
-        <Plus /> Démarche
+        <Plus /> {t("newProcedure")}
       </Button>
     </div>
   );
@@ -80,11 +93,17 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
       {procedures.length === 0 ? (
         <EmptyState
           icon={Stamp}
-          title="Aucune démarche pour l’instant"
+          title={t("emptyTitle")}
           description={
             toApply.length
-              ? `Ajoute les modèles ${toApply.map((t) => t.title).join(" et ")} (sources officielles, vérifiés le ${formatISODate(toApply[0].checkedAt, "medium")}), puis complète avec Claude.`
-              : `Pas de modèle pour ${country ?? "ce pays"} : Claude peut chercher les démarches sur les sites officiels.`
+              ? t("emptyWithTemplates", {
+                  titles: listOf(
+                    toApply.map((tpl) => tpl.title),
+                    locale,
+                  ),
+                  date: formatISODate(toApply[0].checkedAt, "medium", dateLocale),
+                })
+              : t("emptyNoTemplate", { country: country ?? t("thisCountry") })
           }
         >
           {actions}
@@ -92,19 +111,19 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="copy-sm text-muted-foreground">
-            {open.length} à faire · {steps.filter((s) => s.done).length}/{steps.length} étapes cochées
-            {toCheck ? ` · ${toCheck} à vérifier` : ""}
+            {t("summary", { open: open.length, done: steps.filter((s) => s.done).length, total: steps.length })}
+            {toCheck ? ` · ${t("toCheckCount", { count: toCheck })}` : ""}
           </p>
           {actions}
         </div>
       )}
 
-      {researching && <p className="copy-sm text-muted-foreground">Claude lit d’abord tes sources fiables pour ce pays, puis d’autres sites officiels (plusieurs minutes). Tu peux continuer ailleurs, les démarches apparaîtront ici.</p>}
+      {researching && <p className="copy-sm text-muted-foreground">{t("researching")}</p>}
       {adding && <NewProcedureForm moveId={moveId} onDone={() => setAdding(false)} />}
 
       {open.length > 0 && (
         <section className="space-y-2">
-          <SectionHeader title="À faire" count={open.length} />
+          <SectionHeader title={t("toDo")} count={open.length} />
           {open.map((p) => (
             <ProcedureCard key={p.id} p={p} />
           ))}
@@ -112,19 +131,19 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
       )}
       {closed.length > 0 && (
         <section className="space-y-2">
-          <SectionHeader title="Faites ou pas nécessaires" count={closed.length} />
+          <SectionHeader title={t("closed")} count={closed.length} />
           {closed.map((p) => (
             <ProcedureCard key={p.id} p={p} />
           ))}
         </section>
       )}
-      {templates.all.some((t) => t.applied && t.caveats.length > 0) && (
+      {templates.all.some((tpl) => tpl.applied && tpl.caveats.length > 0) && (
         <details className="surface px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium text-foreground">Points à vérifier pour ta situation</summary>
+          <summary className="cursor-pointer text-sm font-medium text-foreground">{t("caveats")}</summary>
           <ul className="mt-2 space-y-1.5">
             {templates.all
-              .filter((t) => t.applied)
-              .flatMap((t) => t.caveats.map((c) => ({ key: `${t.key}:${c}`, text: c })))
+              .filter((tpl) => tpl.applied)
+              .flatMap((tpl) => tpl.caveats.map((c) => ({ key: `${tpl.key}:${c}`, text: c })))
               .map((c) => (
                 <li key={c.key} className="copy-sm text-muted-foreground">
                   · {c.text}
@@ -133,12 +152,15 @@ export function ProceduresView({ moveId, country, procedures, templates }: { mov
           </ul>
         </details>
       )}
-      {procedures.length > 0 && <p className="text-xs text-faint">Les règles changent : chaque démarche indique sa source et la date de vérification. Ce n’est pas un avis juridique.</p>}
+      {procedures.length > 0 && <p className="text-xs text-faint">{t("disclaimer")}</p>}
     </div>
   );
 }
 
 function ProcedureCard({ p }: { p: ProcedureView }) {
+  const t = useTranslations("moves.procedures");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { dateLocale } = useAppData();
   const { run } = useAction();
   const confirm = useConfirm();
@@ -149,6 +171,9 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
   const doneSteps = p.steps.filter((s) => s.done).length;
   const closed = !OPEN_PROCEDURE_STATUSES.includes(p.status);
   const update = (patch: Record<string, unknown>, success?: string) => run(() => updateProcedureAction(p.id, patch), { success });
+  // Conditions written as a full clause ("si…", "en cas de…", "if…") are shown as they are.
+  const appliesIf = p.appliesIf ? (/^(si|en|tant|pour|lors|if|when|unless|for|while)\b/i.test(p.appliesIf) ? p.appliesIf : t("appliesIf", { condition: p.appliesIf })) : null;
+  const source = p.source === "TEMPLATE" ? t("sourceTemplate", { key: p.templateKey ?? "" }) : p.source === "AI" ? t("sourceAi") : t("sourceManual");
 
   return (
     <div className={cn("overflow-hidden rounded-2xl border border-border bg-background", closed && "opacity-70")}>
@@ -162,14 +187,14 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
             {p.dueDate && !closed && <DueBadge date={p.dueDate} />}
             {p.toCheck && (
               <Badge size="sm" variant="destructive">
-                À vérifier
+                {t("toCheck")}
               </Badge>
             )}
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {PROCEDURE_CATEGORY_LABEL[p.category]}
-            {p.steps.length ? ` · ${doneSteps}/${p.steps.length} étapes` : ""}
-            {p.appliesIf ? ` · ${/^(si|en|tant|pour|lors)\b/i.test(p.appliesIf) ? p.appliesIf : `si ${p.appliesIf}`}` : ""}
+            {tl(`procedureCategory.${p.category}`)}
+            {p.steps.length ? ` · ${t("stepsCount", { done: doneSteps, total: p.steps.length })}` : ""}
+            {appliesIf ? ` · ${appliesIf}` : ""}
           </p>
         </button>
         <Select value={p.status} onValueChange={(s) => update({ status: s as ProcedureStatus })}>
@@ -179,12 +204,12 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
           <SelectContent>
             {PROCEDURE_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {PROCEDURE_STATUS_LABEL[s]}
+                {tl(`procedureStatus.${s}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Button variant="ghost" size="icon-sm" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? "Replier" : "Déplier"}>
+        <Button variant="ghost" size="icon-sm" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? t("collapse") : t("expand")}>
           <ChevronDown className={cn("transition-transform", expanded && "rotate-180")} />
         </Button>
       </div>
@@ -196,7 +221,7 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
             {p.officialUrl && (
               <Button size="xs" variant="outline" asChild>
                 <a href={p.officialUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Page officielle
+                  <ExternalLink /> {t("officialPage")}
                 </a>
               </Button>
             )}
@@ -206,8 +231,8 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
               </a>
             ))}
             <span className="text-xs text-faint">
-              {p.source === "TEMPLATE" ? `Modèle ${p.templateKey ?? ""}` : p.source === "AI" ? "Recherche Claude" : "Ajoutée à la main"}
-              {p.checkedAt ? `, vérifié le ${formatISODate(p.checkedAt, "medium", dateLocale)}` : ""}
+              {source}
+              {p.checkedAt ? `, ${t("checkedOn", { date: formatISODate(p.checkedAt, "medium", dateLocale) })}` : ""}
             </span>
           </div>
 
@@ -220,7 +245,7 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
                     <p className={cn("text-sm text-foreground", s.done && "text-muted-foreground line-through")}>
                       {s.title}
                       {s.officialUrl && (
-                        <a href={s.officialUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-foreground" aria-label="Lien officiel">
+                        <a href={s.officialUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-foreground" aria-label={t("officialLink")}>
                           <ExternalLink className="size-3.5" />
                         </a>
                       )}
@@ -236,7 +261,7 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
                       </div>
                     )}
                   </div>
-                  <button type="button" onClick={() => run(() => deleteStepAction(s.id))} className="rounded p-0.5 text-faint opacity-0 hover:text-foreground group-hover/step:opacity-100" aria-label={`Retirer l’étape ${s.title}`}>
+                  <button type="button" onClick={() => run(() => deleteStepAction(s.id))} className="rounded p-0.5 text-faint opacity-0 hover:text-foreground group-hover/step:opacity-100" aria-label={t("removeStep", { title: s.title })}>
                     <Trash2 className="size-3.5" />
                   </button>
                 </li>
@@ -251,27 +276,27 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
                 run(() => addStepAction(p.id, { title: step.trim() }), { onSuccess: () => setStep("") });
               }
             }}
-            placeholder="Ajouter une étape…"
+            placeholder={t("addStepPlaceholder")}
             className="h-8 w-full rounded-lg border border-dashed border-border bg-transparent px-2 text-sm outline-none placeholder:text-faint focus:border-solid focus:border-border-form-active"
-            aria-label="Ajouter une étape"
+            aria-label={t("addStep")}
           />
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (p.notes ?? "") && update({ notes: notes.trim() || null }, "Note enregistrée")} rows={2} placeholder="Notes (numéro de dossier, rendez-vous…)" className="text-sm" />
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (p.notes ?? "") && update({ notes: notes.trim() || null }, t("noteSaved"))} rows={2} placeholder={t("notesPlaceholder")} className="text-sm" />
           <div className="flex flex-wrap items-center gap-2">
             {p.toCheck && (
-              <Button size="xs" variant="outline" onClick={() => update({ verified: true }, "Marquée comme vérifiée")}>
-                <BadgeCheck /> J’ai vérifié les liens
+              <Button size="xs" variant="outline" onClick={() => update({ verified: true }, t("markedChecked"))}>
+                <BadgeCheck /> {t("iChecked")}
               </Button>
             )}
             <div className="ml-auto flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Échéance</span>
-              <Input type="date" value={p.dueDate ?? ""} onChange={(e) => update({ dueDate: e.target.value || null })} className="h-7 w-36 text-xs" aria-label="Échéance" />
+              <span className="text-xs text-muted-foreground">{t("due")}</span>
+              <Input type="date" value={p.dueDate ?? ""} onChange={(e) => update({ dueDate: e.target.value || null })} className="h-7 w-36 text-xs" aria-label={t("due")} />
               <Button
                 size="icon-xs"
                 variant="ghost"
                 onClick={async () => {
-                  if (await confirm({ title: "Retirer cette démarche ?", description: p.title, confirmLabel: "Retirer", destructive: true })) run(() => deleteProcedureAction(p.id), { success: "Démarche retirée" });
+                  if (await confirm({ title: t("removeTitle"), description: p.title, confirmLabel: tc("remove"), destructive: true })) run(() => deleteProcedureAction(p.id), { success: t("removed") });
                 }}
-                aria-label="Retirer la démarche"
+                aria-label={t("removeAria")}
               >
                 <Trash2 />
               </Button>
@@ -284,16 +309,19 @@ function ProcedureCard({ p }: { p: ProcedureView }) {
 }
 
 function NewProcedureForm({ moveId, onDone }: { moveId: string; onDone: () => void }) {
+  const t = useTranslations("moves.procedures");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ProcedureCategory>("OTHER");
   const [dueDate, setDueDate] = useState("");
   const [officialUrl, setOfficialUrl] = useState("");
   const submit = () =>
-    run(() => addProcedureAction(moveId, { title: title.trim(), category, dueDate: dueDate || null, officialUrl: officialUrl.trim() || null }), { success: "Démarche ajoutée", onSuccess: onDone });
+    run(() => addProcedureAction(moveId, { title: title.trim(), category, dueDate: dueDate || null, officialUrl: officialUrl.trim() || null }), { success: t("addedOne"), onSuccess: onDone });
   return (
     <div className="surface grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-      <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Démarche (ex. Ouvrir un compte bancaire)" aria-label="Titre de la démarche" />
+      <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("titlePlaceholder")} aria-label={t("titleAria")} />
       <Select value={category} onValueChange={(c) => setCategory(c as ProcedureCategory)}>
         <SelectTrigger className="w-full">
           <SelectValue />
@@ -301,15 +329,15 @@ function NewProcedureForm({ moveId, onDone }: { moveId: string; onDone: () => vo
         <SelectContent>
           {PROCEDURE_CATEGORIES.map((c) => (
             <SelectItem key={c} value={c}>
-              {PROCEDURE_CATEGORY_LABEL[c]}
+              {tl(`procedureCategory.${c}`)}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-label="Échéance" />
-      <Input value={officialUrl} onChange={(e) => setOfficialUrl(e.target.value)} placeholder="Lien officiel (https://…)" className="sm:col-span-2" aria-label="Lien officiel" />
+      <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-label={t("due")} />
+      <Input value={officialUrl} onChange={(e) => setOfficialUrl(e.target.value)} placeholder={t("officialUrlPlaceholder")} className="sm:col-span-2" aria-label={t("officialLink")} />
       <Button onClick={submit} disabled={!title.trim() || pending}>
-        Ajouter
+        {tc("add")}
       </Button>
     </div>
   );

@@ -1,1 +1,77 @@
-{}
+{
+  "meta": {
+    "title": "Trusted sources"
+  },
+  "scope": {
+    "EU": "European Union",
+    "INT": "International"
+  },
+  "view": {
+    "title": "Trusted sources",
+    "description": "The sites you trust, country by country. Searches, paperwork and the assistant read them first, in your order.",
+    "add": "Add a source",
+    "countries": "Countries",
+    "searchCountry": "Search for a country",
+    "noSourceYet": "No source yet:",
+    "noMatch": "No country matches your search."
+  },
+  "hint": {
+    "EU": "Valid in every country of the European Union, the European Economic Area and Switzerland.",
+    "INT": "Valid everywhere, read after the country's own sources.",
+    "member": "European Union sources are read right after these."
+  },
+  "panel": {
+    "emptyTitle": "No sources for this country",
+    "emptyDescription": "Add the sites you actually use: the public employment service, the platform for applying to studies, the visa portal, housing support.",
+    "reorderHint": "Drag a row or use the arrows to change the order: the first one is read first.",
+    "softLimit": "That's already a good list for this country. Keep mainly the ones you really use: the first ones are read first, and the assistant won't add any more here.",
+    "restoredOne": "Suggestion restored",
+    "restoredMany": "{count} suggestions restored",
+    "restoreOne": "Bring back the removed Career OS suggestion",
+    "restoreMany": "Bring back the {count} removed Career OS suggestions"
+  },
+  "row": {
+    "removeTitle": "Remove {name}?",
+    "removeSeed": "This is a Career OS suggestion: it won't come back on its own. You can bring it back from this page.",
+    "removeOwn": "Searches and the assistant will no longer read it first.",
+    "removed": "Source removed",
+    "move": "Move {name}",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "more": "More actions for {name}",
+    "suggested": "Suggested by Career OS",
+    "byAssistant": "Added by the assistant",
+    "openSite": "Open the site"
+  },
+  "natureShort": {
+    "OFFICIAL": "Official",
+    "RECOGNIZED": "Recognized organization",
+    "PLATFORM": "Well-known platform",
+    "OTHER": "Other"
+  },
+  "dialog": {
+    "invalidUrl": "This address doesn't look like a website. Example: gov.uk",
+    "noCategory": "Choose at least one use.",
+    "updated": "Source updated",
+    "alreadyThere": "This site is already in your list for this country",
+    "restored": "Source back in your list",
+    "added": "Source added",
+    "editTitle": "Edit source",
+    "addTitle": "Add a trusted source",
+    "description": "A site you consider reliable for this country. Searches and the assistant will read it before the rest of the web.",
+    "url": "Site address",
+    "urlPlaceholder": "gov.uk",
+    "name": "Name",
+    "nameHint": "Without a name, the address is kept: {domain}",
+    "namePlaceholder": "GOV.UK",
+    "country": "Country",
+    "usage": "What it's for",
+    "nature": "Type of site",
+    "natureHint": "Recognized government address: marked as an official site.",
+    "note": "Note",
+    "notePlaceholder": "Why you trust it, what you find there…",
+    "crowded": "This country already has a good list. You can add this one, and maybe remove a source you use less.",
+    "searchCountry": "Search for a country…",
+    "noCountry": "No country matches."
+  }
+}

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import "leaflet/dist/leaflet.css";
 import type { ListingView, MoveView } from "@/server/services/moves";
-import { money } from "./format";
+import { useMoney } from "./use-money";
 
 const FIT_COLOR: Record<ListingView["fit"], string> = { ok: "#16a34a", unknown: "#2563eb", warn: "#d97706", ko: "#a8a29e" };
 
@@ -16,6 +17,8 @@ function escapeHtml(s: string) {
  * (colour = fit: green OK, blue to check, amber warning, grey blocking). Click a pin to open the listing.
  */
 export function HousingMap({ move, listings, onOpen }: { move: MoveView; listings: ListingView[]; onOpen: (id: string) => void }) {
+  const t = useTranslations("moves.map");
+  const { money } = useMoney();
   const ref = useRef<HTMLDivElement | null>(null);
   const onOpenRef = useRef(onOpen);
   useEffect(() => {
@@ -42,9 +45,9 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
         points.push(work);
         L.circle(work, { radius: move.budgetPlan.walkThresholdKm * 1000, color: "#2563eb", weight: 1, fillOpacity: 0.05, dashArray: "4 4" }).addTo(map);
         L.marker(work, {
-          icon: L.divIcon({ className: "", html: '<div style="background:#111827;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">Travail</div>', iconAnchor: [24, 10] }),
+          icon: L.divIcon({ className: "", html: `<div style="background:#111827;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${escapeHtml(t("work"))}</div>`, iconAnchor: [24, 10] }),
         })
-          .bindTooltip(escapeHtml(move.workAddress ?? "Lieu de travail"))
+          .bindTooltip(escapeHtml(move.workAddress ?? t("workplace")))
           .addTo(map);
       }
       for (const place of move.places ?? []) {
@@ -64,8 +67,10 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
         if (l.lat === null || l.lng === null) continue;
         const p: [number, number] = [l.lat, l.lng];
         points.push(p);
-        const trips = l.trips.map((t) => `${escapeHtml(t.label)} : ${t.walkMin} min`).join("<br/>");
-        const label = `${escapeHtml(l.title)}<br/>${l.total !== null ? money(l.total, move.currency) : "prix ?"}${l.walkMin !== null ? ` · travail : ${l.walkMin} min à pied` : ""}${trips ? `<br/>${trips}` : ""}`;
+        const trips = l.trips.map((trip) => escapeHtml(t("trip", { label: trip.label, minutes: trip.walkMin }))).join("<br/>");
+        const price = l.total !== null ? money(l.total, move.currency) : t("priceUnknown");
+        const work = l.walkMin !== null ? ` · ${t("workWalk", { minutes: l.walkMin })}` : "";
+        const label = `${escapeHtml(l.title)}<br/>${escapeHtml(`${price}${work}`)}${trips ? `<br/>${trips}` : ""}`;
         L.circleMarker(p, { radius: l.pick === "YES" ? 9 : 7, color: "#fff", weight: 2, fillColor: FIT_COLOR[l.fit], fillOpacity: 0.95 })
           .bindTooltip(label)
           .on("click", () => onOpenRef.current(l.id))
@@ -79,7 +84,7 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
       disposed = true;
       map?.remove();
     };
-  }, [move, listings]);
+  }, [move, listings, t, money]);
 
   const located = listings.filter((l) => l.lat !== null).length;
   return (
@@ -87,15 +92,13 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
       {/* isolate: Leaflet panes use z-index up to 1000; keep them inside the map so sheets and dialogs stay on top. */}
       <div ref={ref} className="relative isolate z-0 h-[520px] w-full overflow-hidden rounded-2xl border border-border" />
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          {located}/{listings.length} annonces localisées
-        </span>
+        <span>{t("located", { located, total: listings.length })}</span>
         {(
           [
-            ["ok", "compatible"],
-            ["unknown", "à vérifier"],
-            ["warn", "point d'attention"],
-            ["ko", "bloquant"],
+            ["ok", t("fitOk")],
+            ["unknown", t("fitUnknown")],
+            ["warn", t("fitWarn")],
+            ["ko", t("fitKo")],
           ] as const
         ).map(([k, label]) => (
           <span key={k} className="inline-flex items-center gap-1.5">
@@ -103,11 +106,11 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
             {label}
           </span>
         ))}
-        <span>Cercle : distance à pied ({move.budgetPlan.walkThresholdKm} km)</span>
+        <span>{t("circle", { km: move.budgetPlan.walkThresholdKm })}</span>
         {(move.places ?? []).length > 0 && (
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-violet-600" />
-            lieux importants
+            {t("places")}
           </span>
         )}
       </p>
