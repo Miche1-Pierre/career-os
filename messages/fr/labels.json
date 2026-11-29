@@ -188,9 +188,12 @@
     "UNKNOWN": "Non classé",
     "JOB_POSTING": "Offre d’emploi",
     "PROGRAM": "Programme / formation",
+    "HOUSING": "Logement",
     "EMAIL": "E-mail",
     "MESSAGE": "Message",
     "NOTE": "Note",
+    "CONTACT": "Contact",
+    "ORGANIZATION": "Entreprise ou école",
     "OTHER": "Autre"
   },
   "cvSection": {

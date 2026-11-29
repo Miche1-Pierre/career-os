@@ -1,10 +1,11 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { inboxItems, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxItem } from "@/server/db/schema";
+import { contacts as contactsTable, housingListings, inboxItems, moves, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxItem } from "@/server/db/schema";
 import { captureAnalysisLenientSchema, type CaptureAnalysis, type StoredCaptureResult } from "@/lib/capture-schema";
-import { CHANNELS, EVENT_TYPES, INTERVIEW_KINDS, PRIORITIES, familyOf, type InboxKind } from "@/lib/constants";
-import { opportunityContactRefSchema, opportunityInputSchema, contactInputSchema, type OpportunityInput } from "@/lib/schemas";
+import { CHANNELS, EVENT_TYPES, INTERVIEW_KINDS, ORG_KINDS, PRIORITIES, RELATIONSHIPS, familyOf, type InboxKind } from "@/lib/constants";
+import { opportunityContactRefSchema, opportunityInputSchema, contactInputSchema, organizationInputSchema, type OpportunityInput } from "@/lib/schemas";
+import { listingPatchSchema, moveInputSchema } from "@/lib/relocation";
 import { todayISO, zonedTimeToInstant, isISODate } from "@/lib/dates";
 import { truncate } from "@/lib/text";
 import { AppError, notFound, type Ctx } from "@/server/context";
@@ -18,6 +19,8 @@ import { getSettings } from "./settings";
 import { listStages } from "./stages";
 import { createOpportunity, changeStatus, updateOpportunity, getOpportunity } from "./opportunities";
 import { createContact, linkContactToOpportunity, upsertContactFromRef } from "./contacts";
+import { createOrganization, findOrCreateOrganization, findOrganizationByName } from "./organizations";
+import { createMove, upsertListing } from "./moves";
 import { logCommunication } from "./timeline";
 import { createInterview } from "./interviews";
 import { createTask } from "./tasks";
@@ -142,7 +145,7 @@ export async function deleteInboxItem(id: string, ctx: Ctx) {
 
 export async function analysisContext() {
   const settings = await getSettings();
-  const [stages, tagRows, candidates] = await Promise.all([
+  const [stages, tagRows, candidates, moveRows] = await Promise.all([
     listStages(),
     db.select({ name: tagsTable.name }).from(tagsTable),
     db
@@ -153,6 +156,12 @@ export async function analysisContext() {
       .where(and(isNull(opportunities.deletedAt), sql`${pipelineStages.category} not in ('WON','LOST')`))
       .orderBy(desc(opportunities.updatedAt))
       .limit(80),
+    db
+      .select({ id: moves.id, title: moves.title, city: moves.city, country: moves.country })
+      .from(moves)
+      .where(and(isNull(moves.deletedAt), isNull(moves.archivedAt)))
+      .orderBy(desc(moves.updatedAt))
+      .limit(30),
   ]);
   return {
     settings,
@@ -161,6 +170,7 @@ export async function analysisContext() {
     stageKeys: { JOB: stages.filter((s) => s.pipeline === "JOB").map((s) => s.key), EDUCATION: stages.filter((s) => s.pipeline === "EDUCATION").map((s) => s.key) },
     existingTags: tagRows.map((t) => t.name),
     candidates,
+    moves: moveRows,
   };
 }
 
@@ -186,6 +196,7 @@ export async function runCaptureAnalysis(id: string) {
         existingTags: ctx.existingTags,
         stageKeys: ctx.stageKeys,
         candidates: ctx.candidates,
+        moves: ctx.moves,
         content,
         truncated: item.rawText.length > MAX_AI_CHARS || !!item.extras?.truncated,
       }),
@@ -197,6 +208,7 @@ export async function runCaptureAnalysis(id: string) {
       candidateIds: ctx.candidates.map((c) => c.id),
       stageKeys: [...ctx.stageKeys.JOB, ...ctx.stageKeys.EDUCATION],
       sourceUrl: item.sourceUrl,
+      moveIds: ctx.moves.map((m) => m.id),
     });
     const [row] = await db
       .update(inboxItems)
@@ -238,6 +250,7 @@ export async function submitAnalysis(id: string, raw: unknown, ctx: Ctx, meta: {
     candidateIds: c.candidates.map((x) => x.id),
     stageKeys: [...c.stageKeys.JOB, ...c.stageKeys.EDUCATION],
     sourceUrl: item.sourceUrl,
+    moveIds: c.moves.map((m) => m.id),
   });
   const [row] = await db
     .update(inboxItems)
@@ -283,15 +296,22 @@ export async function convertToContact(id: string, raw: z.input<typeof contactIn
   return contact;
 }
 
-/** Keeps the capture as a note in the timeline of an opportunity, organization or contact. */
-export async function convertToNote(id: string, target: { opportunityId?: string | null; organizationId?: string | null; contactId?: string | null; title?: string | null }, ctx: Ctx) {
+/**
+ * Keeps the capture in the timeline of an opportunity, organization or contact: as a note, or as the email / message
+ * it is (`type`).
+ */
+export async function convertToNote(
+  id: string,
+  target: { opportunityId?: string | null; organizationId?: string | null; contactId?: string | null; title?: string | null; type?: "NOTE" | "EMAIL" | "MESSAGE" },
+  ctx: Ctx,
+) {
   const item = await getInboxItem(id);
   const event = await logCommunication(
     {
       opportunityId: target.opportunityId ?? null,
       organizationId: target.organizationId ?? null,
       contactId: target.contactId ?? null,
-      type: "NOTE",
+      type: target.type ?? "NOTE",
       title: target.title?.trim() || item.title || "Note",
       body: item.rawText,
     },
@@ -299,6 +319,120 @@ export async function convertToNote(id: string, target: { opportunityId?: string
   );
   await markConverted(id, "note", target.opportunityId ?? target.organizationId ?? target.contactId ?? event.id);
   return event;
+}
+
+/** A housing listing filed into an installation project: an existing one, or one created on the way. */
+export const inboxListingSchema = z.object({
+  moveId: z.string().uuid().nullish(),
+  newMove: moveInputSchema.pick({ title: true, city: true, country: true }).nullish(),
+  listing: listingPatchSchema.required({ title: true }),
+});
+
+export async function convertToListing(id: string, raw: z.input<typeof inboxListingSchema>, ctx: Ctx) {
+  await getInboxItem(id);
+  const input = inboxListingSchema.parse(raw);
+  let moveId = input.moveId ?? null;
+  let moveCreated = false;
+  if (!moveId) {
+    if (!input.newMove) throw new AppError("VALIDATION", "Choisis l’installation où ranger ce logement.");
+    moveId = (await createMove(input.newMove, ctx)).id;
+    moveCreated = true;
+  }
+  const result = await upsertListing({ ...input.listing, moveId }, ctx);
+  await markConverted(id, "listing", result.listing.id);
+  return { listingId: result.listing.id, moveId, created: result.created, moveCreated };
+}
+
+/** A company or a school: completes the one already known under the same name instead of creating a twin. */
+export async function convertToOrganization(id: string, raw: z.input<typeof organizationInputSchema>, ctx: Ctx) {
+  await getInboxItem(id);
+  const input = organizationInputSchema.parse(raw);
+  const existing = await findOrganizationByName(db, input.name, input.kind);
+  let organization;
+  if (existing && existing.kind === input.kind) {
+    const fill: Partial<typeof organizations.$inferInsert> = {};
+    for (const key of ["website", "linkedinUrl", "industry", "size", "city", "country", "description"] as const) {
+      if (!existing[key] && input[key]) fill[key] = input[key];
+    }
+    if (existing.deletedAt) fill.deletedAt = null;
+    organization = Object.keys(fill).length ? (await db.update(organizations).set(fill).where(eq(organizations.id, existing.id)).returning())[0] : existing;
+  } else {
+    organization = await createOrganization(input, ctx);
+  }
+  await markConverted(id, "organization", organization.id);
+  return { id: organization.id, kind: organization.kind, created: !existing || existing.kind !== input.kind };
+}
+
+export const inboxContactsSchema = z.object({
+  contacts: z
+    .array(
+      z.object({
+        fullName: z.string().trim().min(1).max(200),
+        role: z.string().trim().max(200).nullish(),
+        organizationName: z.string().trim().max(200).nullish(),
+        organizationKind: z.enum(ORG_KINDS).nullish(),
+        email: z.string().trim().max(320).nullish(),
+        phone: z.string().trim().max(50).nullish(),
+        linkedinUrl: z.string().trim().max(2048).nullish(),
+        relationship: z.enum(RELATIONSHIPS).nullish(),
+      }),
+    )
+    .min(1)
+    .max(20),
+  opportunityId: z.string().uuid().nullish(),
+});
+
+/** One or several people: matched with the contacts already known (email, then name), else created. */
+export async function convertToContacts(id: string, raw: z.input<typeof inboxContactsSchema>, ctx: Ctx) {
+  await getInboxItem(id);
+  const input = inboxContactsSchema.parse(raw);
+  const saved = await db.transaction(async (tx) => {
+    const out: { id: string; fullName: string }[] = [];
+    for (const c of input.contacts) {
+      const org = c.organizationName ? await findOrCreateOrganization(tx, { name: c.organizationName, kind: c.organizationKind ?? "COMPANY" }, ctx) : null;
+      const contact = await upsertContactFromRef(tx, { fullName: c.fullName, role: c.role ?? null, email: c.email || null, phone: c.phone || null, linkedinUrl: c.linkedinUrl || null, relationship: c.relationship ?? null }, { organizationId: org?.id ?? null }, ctx);
+      if (!contact) continue;
+      if (input.opportunityId) await linkContactToOpportunity(tx, input.opportunityId, contact.id, c.role ?? null);
+      out.push({ id: contact.id, fullName: contact.fullName });
+    }
+    return out;
+  });
+  if (!saved.length) throw new AppError("VALIDATION", "Aucun contact à enregistrer.");
+  await markConverted(id, "contact", saved[0].id);
+  return saved;
+}
+
+/** Where a filed capture went, for the « Rangé » link (null when the target no longer exists). */
+export async function convertedTarget(item: Pick<InboxItem, "convertedType" | "convertedId">): Promise<{ type: string; href: string } | null> {
+  const id = item.convertedId;
+  if (!id) return null;
+  const opportunity = async () => {
+    const [row] = await db.select({ id: opportunities.id }).from(opportunities).where(eq(opportunities.id, id));
+    return row ? { type: "opportunity", href: `/applications/${id}` } : null;
+  };
+  const organization = async () => {
+    const [row] = await db.select({ kind: organizations.kind }).from(organizations).where(eq(organizations.id, id));
+    return row ? { type: "organization", href: `/${row.kind === "INSTITUTION" ? "institutions" : "companies"}/${id}` } : null;
+  };
+  const contact = async () => {
+    const [row] = await db.select({ id: contactsTable.id }).from(contactsTable).where(eq(contactsTable.id, id));
+    return row ? { type: "contact", href: `/contacts/${id}` } : null;
+  };
+  switch (item.convertedType) {
+    case "opportunity":
+      return opportunity();
+    case "organization":
+      return organization();
+    case "contact":
+      return contact();
+    case "listing": {
+      const [row] = await db.select({ moveId: housingListings.moveId }).from(housingListings).where(eq(housingListings.id, id));
+      return row ? { type: "listing", href: `/moves/${row.moveId}?listing=${id}` } : null;
+    }
+    default:
+      // A note is kept on an opportunity, an organization or a contact: the id says which.
+      return (await opportunity()) ?? (await organization()) ?? (await contact());
+  }
 }
 
 // Generic actions (emails, messages, notes, natural-language commands)
