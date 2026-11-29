@@ -5,7 +5,8 @@
  */
 import { AppError } from "@/server/context";
 import { explainHttpError, explainNetworkError, parseJsonLoose, parseToolArguments, readLines, withTimeout, type FetchLike } from "./http";
-import { WEB_UNSUPPORTED } from "./openai";
+import { webUnsupported } from "./openai";
+import { aiT } from "../text";
 import type { AgentMessage, ChatModel, ModelTurn, ProviderCall, ProviderResult, ToolCall, ToolSpec } from "./types";
 
 export const OLLAMA_DOWNLOAD_URL = "https://ollama.com/download";
@@ -69,13 +70,14 @@ async function showModel(baseUrl: string, name: string, doFetch: FetchLike): Pro
 
 /** Models installed in Ollama that can chat (embedding-only models are left out), tool-capable first. */
 export async function listOllamaModels(baseUrl: string, doFetch: FetchLike = fetch): Promise<OllamaModel[]> {
+  const t = await aiT();
   let res: Response;
   try {
     res = await doFetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(4000) });
   } catch (error) {
-    throw explainNetworkError(SERVICE, error, true);
+    throw explainNetworkError(t, SERVICE, error, true);
   }
-  if (!res.ok) throw explainHttpError(SERVICE, res.status, await res.text().catch(() => ""));
+  if (!res.ok) throw explainHttpError(t, SERVICE, res.status, await res.text().catch(() => ""));
   const body = (await res.json()) as { models?: { name?: string; model?: string; size?: number; details?: { parameter_size?: string; family?: string } }[] };
   const models = await Promise.all(
     (body.models ?? []).map(async (m) => {
@@ -110,7 +112,8 @@ export function pickOllamaModel(models: OllamaModel[]): string | null {
 // ---------------------------------------------------------------------------
 
 export async function ollamaGenerate(cfg: OllamaConfig, input: ProviderCall, info?: OllamaModel | null): Promise<ProviderResult> {
-  if (input.webTools) throw new AppError("UNAVAILABLE", WEB_UNSUPPORTED("Ollama"));
+  const t = await aiT();
+  if (input.webTools) throw new AppError("UNAVAILABLE", webUnsupported(t, "Ollama"));
   const doFetch = cfg.fetch ?? fetch;
   const model = input.model || cfg.model;
   let res: Response;
@@ -133,12 +136,12 @@ export async function ollamaGenerate(cfg: OllamaConfig, input: ProviderCall, inf
       signal: AbortSignal.timeout(Math.max(input.timeoutMs, 300_000)),
     });
   } catch (error) {
-    throw explainNetworkError(SERVICE, error, true);
+    throw explainNetworkError(t, SERVICE, error, true);
   }
   const text = await res.text();
-  if (!res.ok) throw explainHttpError(SERVICE, res.status, text, model);
+  if (!res.ok) throw explainHttpError(t, SERVICE, res.status, text, model);
   const body = JSON.parse(text) as { message?: { content?: string }; model?: string };
-  return { value: parseJsonLoose(body.message?.content ?? ""), model: body.model ?? model, costUsd: null };
+  return { value: parseJsonLoose(body.message?.content ?? "", t), model: body.model ?? model, costUsd: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -174,7 +177,8 @@ export function ollamaChatModel(cfg: OllamaConfig, info?: OllamaModel | null, op
     local: true,
     serverWebTools: false,
     async turn({ system, messages, tools, signal, onText }): Promise<ModelTurn> {
-      if (info && !info.tools && tools.length) throw new AppError("UNAVAILABLE", `Le modèle « ${cfg.model} » ne sait pas utiliser les outils de Career OS. Choisis un modèle marqué « recommandé » dans Paramètres → Assistant IA.`);
+      const t = await aiT();
+      if (info && !info.tools && tools.length) throw new AppError("UNAVAILABLE", t("errors.http.modelNoTools", { model: cfg.model }));
       let res: Response;
       try {
         res = await doFetch(`${cfg.baseUrl}/api/chat`, {
@@ -193,9 +197,9 @@ export function ollamaChatModel(cfg: OllamaConfig, info?: OllamaModel | null, op
           signal: withTimeout(signal, timeoutMs),
         });
       } catch (error) {
-        throw explainNetworkError(SERVICE, error, true);
+        throw explainNetworkError(t, SERVICE, error, true);
       }
-      if (!res.ok || !res.body) throw explainHttpError(SERVICE, res.status, await res.text().catch(() => ""), cfg.model);
+      if (!res.ok || !res.body) throw explainHttpError(t, SERVICE, res.status, await res.text().catch(() => ""), cfg.model);
       let text = "";
       let doneReason: string | null = null;
       const toolCalls: ToolCall[] = [];
@@ -207,7 +211,7 @@ export function ollamaChatModel(cfg: OllamaConfig, info?: OllamaModel | null, op
           } catch {
             continue;
           }
-          if (chunk.error) throw explainHttpError(SERVICE, 400, JSON.stringify({ error: chunk.error }), cfg.model);
+          if (chunk.error) throw explainHttpError(t, SERVICE, 400, JSON.stringify({ error: chunk.error }), cfg.model);
           const delta = chunk.message?.content ?? "";
           if (delta) {
             text += delta;
@@ -222,7 +226,7 @@ export function ollamaChatModel(cfg: OllamaConfig, info?: OllamaModel | null, op
         }
       } catch (error) {
         if (error instanceof AppError) throw error;
-        throw explainNetworkError(SERVICE, error, true);
+        throw explainNetworkError(t, SERVICE, error, true);
       }
       return { text, toolCalls, stop: toolCalls.length ? "tool_use" : doneReason === "length" ? "max_tokens" : "end", model: cfg.model };
     },

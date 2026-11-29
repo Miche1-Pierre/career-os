@@ -27,6 +27,7 @@ import { logAudit } from "./audit";
 import { resolveVersionFile } from "./documents";
 import { getSettings } from "./settings";
 import { addEvent } from "./timeline";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 const CONTRACT_MAX_CHARS = 120_000;
 
@@ -169,7 +170,7 @@ export async function analyzeContract(id: string, options: { documentVersionId?:
     `OFFER DETAILS ALREADY KNOWN (from emails, may differ from the contract):\n${JSON.stringify(offerTerms, null, 1)}`,
     `CONTRACT (${contract.fileName}${contract.truncated ? ", truncated" : ""}):\n<<<CONTRACT\n${truncate(contract.text, CONTRACT_MAX_CHARS)}\nCONTRACT>>>`,
   ].join("\n\n");
-  const { data, meta } = await generateStructured({ ...contractTask, system: contractSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 420_000 });
+  const { data, meta } = await generateStructured({ ...contractTask, system: contractSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 420_000 });
   const [doc] = await db
     .select({ name: documents.name })
     .from(documentVersions)

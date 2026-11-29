@@ -84,10 +84,10 @@ export async function testProviderAction(provider: string) {
 
 /** Opens the window that installs Claude Code or Codex (winget shows the terms and asks for consent itself). */
 export async function installCliAction(program: string) {
-  return runAction(async () => ({ started: startCliInstall(cli(program)), url: cliSetupUrl(cli(program)) }), { revalidate: false });
+  return runAction(async () => ({ started: await startCliInstall(cli(program)), url: cliSetupUrl(cli(program)) }), { revalidate: false });
 }
 
 /** Opens the sign-in window of Claude Code or Codex (it opens the browser on the publisher's sign-in page). */
 export async function loginCliAction(program: string) {
-  return runAction(async () => ({ started: cli(program) === "codex" ? startCodexLogin() : startClaudeLogin() }), { revalidate: false });
+  return runAction(async () => ({ started: await (cli(program) === "codex" ? startCodexLogin() : startClaudeLogin()) }), { revalidate: false });
 }

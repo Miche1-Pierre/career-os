@@ -22,6 +22,7 @@ import { getSettings } from "./settings";
 import { getInboxItem, storedResult } from "./inbox";
 import { importDocumentFile, updateDocument } from "./documents";
 import { activeProcedures, addReceivedDocument, appendStepNote, getStepContext, listProcedures, updateStep, type ActiveProcedure } from "./procedures";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 /** Kinds of imported items that can be about a procedure (a job posting or a programme cannot). */
 const RELEVANT_KINDS = new Set(["EMAIL", "MESSAGE", "NOTE", "UNKNOWN", "OTHER"]);
@@ -180,7 +181,7 @@ export async function matchInboxWithAssistant(inboxId: string, options: { agent?
   if (!options.agent && !(await aiStatus({ fresh: true })).available) throw new AppError("UNAVAILABLE", "L’assistant n’est pas disponible.");
   const settings = await getSettings();
   const today = todayISO(settings.general.timezone);
-  const { data } = await agent({ ...stepMatchTask, system: stepMatchSystemPrompt(settings.ai.outputLanguage), prompt: stepMatchPrompt({ rawText: item.rawText, title: item.title, fileName: item.fileName, email: item.extras?.email ?? null }, list, today), timeoutMs: 180_000 });
+  const { data } = await agent({ ...stepMatchTask, system: stepMatchSystemPrompt(await aiOutputLanguage(settings)), prompt: stepMatchPrompt({ rawText: item.rawText, title: item.title, fileName: item.fileName, email: item.extras?.email ?? null }, list, today), timeoutMs: 180_000 });
   const stepIds = new Map(list.flatMap((p) => p.steps.map((s) => [s.id, p.id] as const)));
   const match = verifyStepMatch(data, stepIds, [item.title, item.extras?.email?.subject, item.rawText].filter(Boolean).join("\n"));
   const extra: ProcedureMatchExtra = { analyzedAt: new Date().toISOString(), match };

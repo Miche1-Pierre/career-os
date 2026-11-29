@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openAiChatModel, openAiGenerate, pickOpenAiModel, openAiChatModels, listOpenAiModels } from "@/server/ai/providers/openai";
 import { listOllamaModels, ollamaChatModel, ollamaGenerate, pickOllamaModel } from "@/server/ai/providers/ollama";
 import { anthropicChatModel, toAnthropicMessages } from "@/server/ai/providers/anthropic";
-import { explainHttpError, TOOLS_UNSUPPORTED_MESSAGE } from "@/server/ai/providers/http";
+import { explainHttpError } from "@/server/ai/providers/http";
 import type { ProviderCall } from "@/server/ai/providers/types";
+import { aiT } from "@/server/ai/text";
+
+vi.mock("@/server/i18n", async (importOriginal) => (await import("./helpers/locale")).frenchByDefault(importOriginal));
 
 interface Call {
   url: string;
@@ -115,13 +118,17 @@ describe("OpenAI and compatible services", () => {
     expect(pickOpenAiModel([])).toBe("gpt-4.1-mini");
   });
 
-  it("turns HTTP failures into plain French", () => {
-    expect(explainHttpError("OpenAI", 401, '{"error":{"message":"Incorrect API key provided"}}').message).toMatch(/refuse la clé/);
-    expect(explainHttpError("OpenAI", 429, '{"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}').message).toMatch(/Plus de crédit/);
-    expect(explainHttpError("Mistral", 429, '{"message":"Rate limit exceeded"}').message).toMatch(/très sollicité/);
-    expect(explainHttpError("Ollama", 404, '{"error":"model \\"llama9\\" not found, try pulling it first"}', "llama9").message).toMatch(/« llama9 » n'est pas disponible/);
-    expect(explainHttpError("Ollama", 400, '{"error":"registry.ollama.ai/library/gemma:2b does not support tools"}').message).toBe(TOOLS_UNSUPPORTED_MESSAGE);
-    expect(explainHttpError("Groq", 503, "").message).toMatch(/souci de son côté/);
+  it("turns HTTP failures into plain words, in the user's language", async () => {
+    const t = await aiT("fr");
+    expect(explainHttpError(t, "OpenAI", 401, '{"error":{"message":"Incorrect API key provided"}}').message).toMatch(/refuse la clé/);
+    expect(explainHttpError(t, "OpenAI", 429, '{"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}').message).toMatch(/Plus de crédit/);
+    expect(explainHttpError(t, "Mistral", 429, '{"message":"Rate limit exceeded"}').message).toMatch(/très sollicité/);
+    expect(explainHttpError(t, "Ollama", 404, '{"error":"model \\"llama9\\" not found, try pulling it first"}', "llama9").message).toMatch(/« llama9 » n'est pas disponible/);
+    expect(explainHttpError(t, "Ollama", 400, '{"error":"registry.ollama.ai/library/gemma:2b does not support tools"}').message).toBe(t("errors.http.toolsUnsupported"));
+    expect(explainHttpError(t, "Groq", 503, "").message).toMatch(/souci de son côté/);
+    const en = await aiT("en");
+    expect(explainHttpError(en, "OpenAI", 401, "").message).toBe("OpenAI refuses the key: check that it's complete and still active, then paste it again in Settings → AI assistant.");
+    expect(explainHttpError(en, "Groq", 418, '{"error":{"message":"teapot"}}').message).toBe("Groq refused the request (error 418): teapot");
   });
 });
 

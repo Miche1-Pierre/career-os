@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AppError } from "@/server/context";
-import { runAgent, MAX_STEPS_NOTE, type AgentTool } from "@/server/chat/agent";
+import { runAgent, type AgentTool } from "@/server/chat/agent";
 import type { AgentMessage, ChatModel, ModelTurn } from "@/server/ai/providers/types";
+import { serverT } from "@/server/i18n";
+
+vi.mock("@/server/i18n", async (importOriginal) => (await import("./helpers/locale")).frenchByDefault(importOriginal));
 
 /** A model that plays a script: each call returns the next turn (and records what it was sent). */
 function scripted(turns: (ModelTurn | Error)[], options: Partial<ChatModel> = {}) {
@@ -64,7 +67,7 @@ describe("in-app agent loop", () => {
     expect(result.stopped).toBe("max_steps");
     expect(runs).toBe(3);
     expect(calls()).toBe(4);
-    expect(result.text).toContain(MAX_STEPS_NOTE);
+    expect(result.text).toContain((await serverT("server.chat", "fr"))("agent.maxSteps"));
   });
 
   it("reports unknown tools, invalid arguments and tool errors to the model instead of failing", async () => {

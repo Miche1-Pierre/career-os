@@ -4,30 +4,31 @@
  */
 import { AppError } from "@/server/context";
 import { normalizeApiKey, removeAnthropicKey, removeSecret, saveAnthropicKey, saveSecret, storedSecret } from "./credentials";
-import { activeProviderId, chosenModel, isLocalUrl, normalizeBaseUrl, OPENAI_BASE_URL, PROVIDER_LABEL, readConnection, writeConnection, type ProviderId } from "./connection";
+import { activeProviderId, chosenModel, isLocalUrl, normalizeBaseUrl, OPENAI_BASE_URL, providerLabel, readConnection, writeConnection, type ProviderId } from "./connection";
 import { invalidateAiStatus, ollamaState, providerGenerate, providerStatus } from "./index";
 import { checkAnthropicAccess } from "./providers/anthropic";
 import { listOpenAiModels, openAiChatModels, pickOpenAiModel } from "./providers/openai";
 import { pickOllamaModel } from "./providers/ollama";
 import type { FetchLike } from "./providers/http";
+import { aiT, type AiT } from "./text";
 
 /** Cleans what people paste for an OpenAI key and checks its shape. */
-export function normalizeOpenAiKey(raw: string): string {
+export function normalizeOpenAiKey(raw: string, t: AiT): string {
   const key = raw
     .trim()
     .replace(/^OPENAI_API_KEY\s*=\s*/i, "")
     .replace(/^["'`]+|["'`]+$/g, "")
     .replace(/\s+/g, "");
-  if (key.startsWith("sk-ant-")) throw new AppError("VALIDATION", "C'est une clé Claude : colle-la dans la carte Claude, option « Avec une clé ».");
-  if (!/^sk-[A-Za-z0-9_-]{20,400}$/.test(key)) throw new AppError("VALIDATION", "Ce n'est pas une clé OpenAI : elle commence par « sk- ». Copie-la depuis platform.openai.com, rubrique API keys.");
+  if (key.startsWith("sk-ant-")) throw new AppError("VALIDATION", t("errors.keys.openAiIsClaude"));
+  if (!/^sk-[A-Za-z0-9_-]{20,400}$/.test(key)) throw new AppError("VALIDATION", t("errors.keys.openAiFormat"));
   return key;
 }
 
 /** Key of a compatible service: anything without spaces (some local servers need none). */
-export function normalizeServiceKey(raw: string | null | undefined): string | null {
+export function normalizeServiceKey(raw: string | null | undefined, t: AiT): string | null {
   const key = (raw ?? "").trim().replace(/^Bearer\s+/i, "").replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, "");
   if (!key) return null;
-  if (key.length > 500) throw new AppError("VALIDATION", "Cette clé est trop longue : vérifie ce que tu as collé.");
+  if (key.length > 500) throw new AppError("VALIDATION", t("errors.keys.tooLong"));
   return key;
 }
 
@@ -43,7 +44,7 @@ export async function connectWithKey(provider: "anthropic" | "openai", raw: stri
     activate("anthropic");
     return;
   }
-  const key = normalizeOpenAiKey(raw);
+  const key = normalizeOpenAiKey(raw, await aiT());
   const models = openAiChatModels(await listOpenAiModels({ baseUrl: OPENAI_BASE_URL, apiKey: key, service: "OpenAI", local: false, fetch: deps.fetch }));
   saveSecret("openaiApiKey", key);
   activate("openai", chosenModel("openai") && models.includes(chosenModel("openai")!) ? chosenModel("openai") : pickOpenAiModel(models));
@@ -51,10 +52,11 @@ export async function connectWithKey(provider: "anthropic" | "openai", raw: stri
 
 /** Models of an OpenAI-compatible service (also checks its address and key). */
 export async function listServiceModels(input: { baseUrl: string; apiKey?: string | null; name?: string | null }, deps: { fetch?: FetchLike } = {}) {
+  const t = await aiT();
   const baseUrl = normalizeBaseUrl(input.baseUrl);
-  if (!/^https?:\/\/[^/]+/.test(baseUrl)) throw new AppError("VALIDATION", "Cette adresse n'est pas valide : elle ressemble à https://api.exemple.com/v1.");
-  const apiKey = normalizeServiceKey(input.apiKey) ?? savedServiceKey(baseUrl);
-  return listOpenAiModels({ baseUrl, apiKey, service: input.name || "Ce service", local: isLocalUrl(baseUrl), fetch: deps.fetch });
+  if (!/^https?:\/\/[^/]+/.test(baseUrl)) throw new AppError("VALIDATION", t("errors.connect.badAddress"));
+  const apiKey = normalizeServiceKey(input.apiKey, t) ?? savedServiceKey(baseUrl);
+  return listOpenAiModels({ baseUrl, apiKey, service: input.name || t("labels.thisServiceStart"), local: isLocalUrl(baseUrl), fetch: deps.fetch });
 }
 
 /** The key already stored for this same service, so changing the model does not need the key again. */
@@ -64,12 +66,13 @@ function savedServiceKey(baseUrl: string) {
 }
 
 export async function connectCompatible(input: { name?: string | null; baseUrl: string; apiKey?: string | null; model: string }, deps: { fetch?: FetchLike } = {}) {
+  const t = await aiT();
   const baseUrl = normalizeBaseUrl(input.baseUrl);
   const model = input.model.trim();
-  if (!model) throw new AppError("VALIDATION", "Choisis un modèle.");
-  const apiKey = normalizeServiceKey(input.apiKey) ?? savedServiceKey(baseUrl);
+  if (!model) throw new AppError("VALIDATION", t("errors.connect.chooseModel"));
+  const apiKey = normalizeServiceKey(input.apiKey, t) ?? savedServiceKey(baseUrl);
   const models = await listServiceModels({ baseUrl, apiKey, name: input.name }, deps);
-  if (models.length && !models.includes(model)) throw new AppError("VALIDATION", `Ce service ne propose pas le modèle « ${model} ». Choisis-en un dans la liste.`);
+  if (models.length && !models.includes(model)) throw new AppError("VALIDATION", t("errors.connect.modelNotOffered", { model }));
   if (apiKey) saveSecret("compatibleApiKey", apiKey);
   else removeSecret("compatibleApiKey");
   writeConnection({ compatible: { baseUrl, name: input.name?.trim() || null } });
@@ -77,11 +80,12 @@ export async function connectCompatible(input: { name?: string | null; baseUrl: 
 }
 
 export async function connectOllama(model?: string | null) {
+  const t = await aiT();
   const state = await ollamaState({ fresh: true });
-  if (state.version === null) throw new AppError("UNAVAILABLE", "Ollama ne répond pas sur cet ordinateur : lance-le, puis réessaie.");
-  if (!state.models.length) throw new AppError("UNAVAILABLE", "Aucun modèle n'est installé dans Ollama : télécharges-en un dans Ollama, puis réessaie.");
+  if (state.version === null) throw new AppError("UNAVAILABLE", t("errors.connect.ollamaDown"));
+  if (!state.models.length) throw new AppError("UNAVAILABLE", t("errors.connect.ollamaNoModel"));
   const name = model?.trim() || pickOllamaModel(state.models);
-  if (!name || !state.models.some((m) => m.name === name)) throw new AppError("VALIDATION", "Ce modèle n'est pas installé dans Ollama.");
+  if (!name || !state.models.some((m) => m.name === name)) throw new AppError("VALIDATION", t("errors.connect.ollamaModelMissing"));
   activate("ollama", name);
 }
 
@@ -127,9 +131,10 @@ export async function testProvider(provider: ProviderId): Promise<{ ok: boolean;
       effort: null,
       timeoutMs: provider === "ollama" || isLocalUrl(String(readConnection().compatible?.baseUrl ?? "")) ? 240_000 : 120_000,
     });
-    if (!result.value || typeof result.value !== "object") return { ok: false, message: "L'assistant a répondu, mais pas comme prévu. Réessaie, ou choisis un autre modèle." };
+    const t = await aiT();
+    if (!result.value || typeof result.value !== "object") return { ok: false, message: t("test.unexpected") };
     const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
-    return { ok: true, message: `Ça marche : ${status.label || PROVIDER_LABEL[provider]} a répondu en ${seconds} s.` };
+    return { ok: true, message: t("test.ok", { name: status.label || providerLabel(provider, t), seconds }) };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) };
   }

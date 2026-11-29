@@ -1,1 +1,259 @@
-{}
+{
+  "ai": {
+    "labels": {
+      "compatible": "Compatible service",
+      "none": "No assistant",
+      "thisService": "this service",
+      "thisServiceStart": "This service"
+    },
+    "status": {
+      "anthropic": {
+        "noKey": "No Claude key is saved.",
+        "noKeySetup": "Paste your Claude key (it starts with “sk-ant-”).",
+        "keyApp": "Claude key saved on this computer.",
+        "keyEnv": "Claude key set at installation."
+      },
+      "openai": {
+        "noKey": "No OpenAI key is saved.",
+        "noKeySetup": "Paste your OpenAI key (it starts with “sk-”).",
+        "keyApp": "OpenAI key saved on this computer.",
+        "keyEnv": "OpenAI key set at installation."
+      },
+      "ollama": {
+        "notRunning": "Ollama isn't answering: it isn't installed, or it isn't running.",
+        "notRunningSetup": "Install Ollama (free) from its website, or start it if it's already installed, then click “Check”.",
+        "noModel": "Ollama is running on this computer, but no model is installed.",
+        "noModelSetup": "In Ollama, download a model (for example Qwen 3), then click “Check”.",
+        "modelGone": "The model “{model}” is no longer installed in Ollama.",
+        "chooseOther": "Choose another model.",
+        "runningNoTools": "Ollama is running · model {model}. This model can't act in Career OS from the chat: choose a recommended model.",
+        "running": "Ollama is running on this computer · model {model}."
+      },
+      "compatible": {
+        "none": "No service is set up.",
+        "noneSetup": "Choose the service, paste its key, then choose a model.",
+        "noModel": "{name} is set up, but no model is chosen.",
+        "chooseModel": "Choose a model.",
+        "ready": "{name} · model {model}."
+      },
+      "none": {
+        "detail": "No assistant is connected.",
+        "setup": "Choose an assistant in Settings → AI assistant. Everything else in Career OS works without one."
+      },
+      "claude": {
+        "notInstalled": "Claude Code isn't installed on this computer. It's Anthropic's free program that uses your Claude subscription.",
+        "setupDocker": "For development: rebuild the image with INSTALL_CLAUDE_CLI=true, or use the host bridge.",
+        "setupInstall": "Click “Install Claude Code”: a window opens, accept Anthropic's terms, then come back here.",
+        "setupManual": "Install Claude Code from Anthropic's website, then come back here.",
+        "connected": "Connected to your Claude account.",
+        "notSignedIn": "Claude Code is installed, but not connected to your Claude account.",
+        "notSignedInSetup": "Click “Sign in”: a window opens, then your browser, so you can sign in with your Claude account (Pro or Max).",
+        "bridgeToken": "The host bridge answers, but its token doesn't match.",
+        "bridgeTokenSetup": "For development: use the same CLAUDE_BRIDGE_TOKEN for the app and the bridge.",
+        "bridgeNoClaude": "The host bridge answers, but Claude Code isn't installed on the computer.",
+        "bridgeNoClaudeSetup": "Install Claude Code on the host computer.",
+        "bridgeReady": "Claude Code {version} through the host bridge.",
+        "bridgeDown": "The host bridge isn't answering.",
+        "bridgeDownSetup": "For development: run `npm run bridge` on the host computer, or set CLAUDE_CODE_OAUTH_TOKEN.",
+        "notConfigured": "Claude Code isn't set up in this container.",
+        "notConfiguredSetup": "For development: set CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or CLAUDE_BRIDGE_URL."
+      },
+      "codex": {
+        "docker": "The ChatGPT subscription isn't available in a Docker container.",
+        "dockerSetup": "Use an OpenAI key, Ollama or a compatible service.",
+        "notInstalled": "Codex isn't installed on this computer. It's OpenAI's free program that uses your ChatGPT subscription.",
+        "setupInstall": "Click “Install Codex”: a window opens, accept the terms, then come back here.",
+        "setupManual": "Install Codex from OpenAI's website, then come back here.",
+        "notSignedIn": "Codex is installed, but not connected to your ChatGPT account.",
+        "notSignedInSetup": "Click “Sign in”: a window opens, then your browser, so you can sign in with your ChatGPT account.",
+        "apiKey": "Codex is connected with an OpenAI key.",
+        "connected": "Connected to your ChatGPT account."
+      }
+    },
+    "errors": {
+      "needsKey": "To turn on the assistant, connect it in Settings → AI assistant.",
+      "noClaudeKey": "No Claude key is saved: paste it in Settings → AI assistant.",
+      "noOpenAiKey": "No OpenAI key is saved: paste it in Settings → AI assistant.",
+      "ollamaDown": "Ollama isn't answering: start it, then try again.",
+      "ollamaNoModel": "No model is installed in Ollama.",
+      "compatibleNotConfigured": "The compatible service isn't set up: finish setting it up in Settings → AI assistant.",
+      "noAssistant": "No assistant is connected: choose one in Settings → AI assistant.",
+      "noUsableResult": "The assistant didn't send back a usable result. Try again.",
+      "unreadableResult": "The assistant didn't send back a readable result. Try again.",
+      "stopped": "Stopped.",
+      "keys": {
+        "claudeFormat": "This isn't a Claude key: it starts with “sk-ant-”. Copy it from console.anthropic.com → API Keys.",
+        "openAiIsClaude": "This is a Claude key: paste it in the Claude card, “With a key” option.",
+        "openAiFormat": "This isn't an OpenAI key: it starts with “sk-”. Copy it from platform.openai.com, under API keys.",
+        "tooLong": "This key is too long: check what you pasted.",
+        "anthropicRefused": "Anthropic refuses this key: check that it's complete and hasn't been disabled.",
+        "noApiAccess": "This key has no access to the Claude API.",
+        "anthropicError": "Anthropic answered with an error ({status}). Try again in a moment."
+      },
+      "connect": {
+        "badAddress": "This address isn't valid: it looks like https://api.example.com/v1.",
+        "chooseModel": "Choose a model.",
+        "modelNotOffered": "This service doesn't offer the model “{model}”. Choose one from the list.",
+        "ollamaDown": "Ollama isn't answering on this computer: start it, then try again.",
+        "ollamaNoModel": "No model is installed in Ollama: download one in Ollama, then try again.",
+        "ollamaModelMissing": "This model isn't installed in Ollama."
+      },
+      "claude": {
+        "keyInvalid": "Your Claude key doesn't work (Anthropic refused it). Replace it in Settings → AI assistant.",
+        "noCredit": "No credit left on the Anthropic account of this key. Add credit on console.anthropic.com, or paste another key in Settings → AI assistant.",
+        "signedOut": "Claude is no longer signed in on this computer. In Settings → AI assistant, click “Sign in” in the Claude card.",
+        "busy": "Claude is very busy right now: try again in a minute.",
+        "bridgeDown": "The host bridge isn't answering: {error}",
+        "bridgeError": "Host bridge error ({status})",
+        "notConfigured": "Claude Code isn't set up."
+      },
+      "anthropic": {
+        "keyRefused": "Anthropic refuses your Claude key: check that it's complete and still active, then paste it again in Settings → AI assistant.",
+        "noModelAccess": "This key has no access to this Claude model. Check your account on console.anthropic.com.",
+        "modelUnavailable": "This Claude model isn't available with your key: choose another one in Settings → AI assistant.",
+        "rateLimited": "Claude is very busy or your limit is reached: try again in a minute.",
+        "timeout": "Claude is taking too long to answer. Try again in a moment.",
+        "unreachable": "Can't reach Anthropic: check your internet connection.",
+        "serverError": "Anthropic has a problem on its side (error {status}). Try again in a moment.",
+        "refused": "Anthropic refused the request (error {status}).",
+        "tooManySteps": "Claude's search took too many steps. Try again with a more precise request.",
+        "refusal": "Claude refused this request.",
+        "cutOff": "Claude's answer was cut off (too long). Try again with less content."
+      },
+      "codex": {
+        "notInstalled": "Codex isn't installed on this computer: install it from Settings → AI assistant.",
+        "signedOut": "ChatGPT is no longer signed in on this computer. In Settings → AI assistant, click “Sign in” in the ChatGPT card.",
+        "limit": "You've reached the usage limit of your ChatGPT subscription for now: try again later.",
+        "mcp": "Codex couldn't reach Career OS. Try again; if it keeps happening, restart Career OS.",
+        "stopped": "Codex stopped.",
+        "stoppedCode": "Codex stopped (code {code}).",
+        "tooLongChat": "Codex took too long to answer (15 minutes): the request was stopped.",
+        "tooLong": "Codex took too long to answer. Try again.",
+        "noResult": "Codex didn't send back any result."
+      },
+      "http": {
+        "toolsUnsupported": "This model can't use Career OS's tools (search, create, update). Choose a model marked “recommended” in Settings → AI assistant.",
+        "noCredit": "No credit left on your {service} account. Add credit on its website, or choose another assistant in Settings → AI assistant.",
+        "keyRefused": "{service} refuses the key: check that it's complete and still active, then paste it again in Settings → AI assistant.",
+        "modelUnavailable": "The model “{model}” isn't available at {service}: choose another one in Settings → AI assistant.",
+        "notFound": "{service} can't find what was requested (error 404): check the address and the model in Settings → AI assistant.",
+        "contextTooLong": "The conversation has become too long for this model: start a new conversation.",
+        "rateLimited": "{service} is very busy or your usage limit is reached: try again in a minute.",
+        "serverError": "{service} has a problem on its side (error {status}). Try again in a moment.",
+        "refused": "{service} refused the request (error {status}).",
+        "refusedDetail": "{service} refused the request (error {status}): {detail}",
+        "slowLocal": "{service} is taking too long to answer: the first message loads the model, try again. If it keeps happening, choose a lighter model.",
+        "slow": "{service} is taking too long to answer. Try again in a moment.",
+        "localDown": "{service} isn't answering on this computer: start it (it usually starts with Windows), then try again.",
+        "unreachable": "Can't reach {service}: check your internet connection, then try again.",
+        "notCompatible": "{service} answered, but not like an OpenAI-compatible service: check the address.",
+        "refusal": "The assistant refused this request.",
+        "webUnsupported": "Searching the internet isn't possible with {service}. It works with Claude (subscription or key) or ChatGPT (subscription): choose one in Settings → AI assistant.",
+        "modelNoTools": "The model “{model}” can't use Career OS's tools. Choose a model marked “recommended” in Settings → AI assistant."
+      }
+    },
+    "test": {
+      "unexpected": "The assistant answered, but not as expected. Try again, or choose another model.",
+      "ok": "It works: {name} answered in {seconds} s."
+    },
+    "usage": {
+      "onlySubscription": "Usage tracking only exists for the Claude subscription.",
+      "rateLimited": "The quota service's call limit is reached: trying again in a few minutes.",
+      "needsBridge": "The quota is read through the host bridge (npm run bridge): set CLAUDE_BRIDGE_URL.",
+      "oldBridge": "The bridge is too old: restart it to show the quota.",
+      "bridgeError": "Bridge: error {status}",
+      "bridgeDown": "Host bridge unreachable: start it (npm run bridge) to see the quota."
+    },
+    "dictation": {
+      "disabled": "Dictation is turned off (TRANSCRIBE=off).",
+      "tooLong": "Recording too long ({minutes} minutes maximum).",
+      "failed": "Couldn't transcribe: {error}"
+    },
+    "window": {
+      "claudeLogin": "Sign in to Claude",
+      "chatgptLogin": "Sign in to ChatGPT",
+      "loginDone": "Done: you can close this window and go back to Career OS.",
+      "install": "Install {name}",
+      "installDone": "{name} is installed. You can close this window and go back to Career OS."
+    }
+  },
+  "chat": {
+    "tools": {
+      "WebSearch": "Web search",
+      "WebFetch": "Reading a page",
+      "web_search": "Web search",
+      "web_fetch": "Reading a page",
+      "read_web_page": "Reading a page",
+      "get_today": "Reading today's actions",
+      "search": "Searching Career OS",
+      "list_opportunities": "Reading applications",
+      "get_opportunity": "Reading an application",
+      "check_duplicates": "Checking for duplicates",
+      "create_opportunity": "Creating an application",
+      "update_opportunity": "Updating an application",
+      "set_status": "Changing status",
+      "add_interview": "Adding an interview",
+      "update_interview": "Updating an interview",
+      "follow_up": "Follow-up",
+      "render_email_template": "Preparing an email",
+      "get_profile": "Reading the profile",
+      "update_profile": "Updating the profile",
+      "save_analysis": "Saving an analysis",
+      "get_calendar": "Reading the calendar",
+      "get_analytics": "Reading statistics",
+      "capture": "Capture",
+      "list_moves": "Reading moves",
+      "get_move": "Reading the move",
+      "create_move": "Creating a move",
+      "update_move": "Updating the move",
+      "update_budget": "Updating the budget",
+      "list_listings": "Reading listings",
+      "get_listing": "Reading a listing",
+      "upsert_housing_listing": "Saving a listing",
+      "set_listing_status": "Changing a listing's status",
+      "draft_listing_message": "Preparing a message",
+      "get_reference": "Reading statuses",
+      "log_event": "Adding to the history",
+      "add_task": "Adding a task",
+      "update_task": "Updating a task",
+      "upsert_contact": "Saving a contact",
+      "upsert_organization": "Saving an organization",
+      "list_documents": "Reading documents",
+      "attach_document": "Adding a document",
+      "list_inbox": "Reading “To sort”",
+      "get_inbox_item": "Reading a capture",
+      "submit_inbox_analysis": "Analyzing a capture",
+      "convert_inbox_item": "Creating from a capture",
+      "apply_actions": "Updating from a message",
+      "update_offer": "Updating the offer",
+      "get_contract_text": "Reading the contract",
+      "save_contract_analysis": "Analyzing the contract",
+      "cv_list": "Reading CVs",
+      "cv_export": "Exporting a CV",
+      "list_sources": "Reading sources",
+      "save_search": "Saving a search",
+      "run_research": "Searching for offers",
+      "procedures_list": "Reading paperwork",
+      "add_procedures": "Adding paperwork",
+      "procedure_update": "Updating a procedure",
+      "add_move_place": "Adding a place"
+    },
+    "toolWithDetail": "{label} · {detail}",
+    "emptyAnswer": "(empty answer)",
+    "errors": {
+      "notReady": "The assistant isn't ready: {detail} {setup}",
+      "claudeNotConfigured": "Claude Code isn't set up (Settings → AI assistant).",
+      "busy": "An answer is already in progress in this conversation.",
+      "noAnswer": "No answer from the assistant.",
+      "unknown": "Error",
+      "bridge": "Host bridge error ({status}): restart it"
+    },
+    "agent": {
+      "stopped": "Stopped.",
+      "maxSteps": "I had to stop here: this request takes a lot of steps at once. Tell me “continue” and I'll pick up where I left off.",
+      "timeout": "The answer took too long (more than {minutes, plural, one {# minute} other {# minutes}}): it was stopped.",
+      "refused": "The assistant refused to answer this request.",
+      "cutOff": "(Answer cut off: it was too long.)"
+    }
+  }
+}

@@ -1,1 +1,259 @@
-{}
+{
+  "ai": {
+    "labels": {
+      "compatible": "Service compatible",
+      "none": "Aucun assistant",
+      "thisService": "ce service",
+      "thisServiceStart": "Ce service"
+    },
+    "status": {
+      "anthropic": {
+        "noKey": "Aucune clé Claude n'est enregistrée.",
+        "noKeySetup": "Colle ta clé Claude (elle commence par « sk-ant- »).",
+        "keyApp": "Clé Claude enregistrée sur cet ordinateur.",
+        "keyEnv": "Clé Claude définie à l'installation."
+      },
+      "openai": {
+        "noKey": "Aucune clé OpenAI n'est enregistrée.",
+        "noKeySetup": "Colle ta clé OpenAI (elle commence par « sk- »).",
+        "keyApp": "Clé OpenAI enregistrée sur cet ordinateur.",
+        "keyEnv": "Clé OpenAI définie à l'installation."
+      },
+      "ollama": {
+        "notRunning": "Ollama ne répond pas : il n'est pas installé, ou pas lancé.",
+        "notRunningSetup": "Installe Ollama (gratuit) depuis son site, ou lance-le s'il est déjà installé, puis clique sur « Vérifier ».",
+        "noModel": "Ollama tourne sur cet ordinateur, mais aucun modèle n'est installé.",
+        "noModelSetup": "Dans Ollama, télécharge un modèle (par exemple Qwen 3), puis clique sur « Vérifier ».",
+        "modelGone": "Le modèle « {model} » n'est plus installé dans Ollama.",
+        "chooseOther": "Choisis un autre modèle.",
+        "runningNoTools": "Ollama tourne · modèle {model}. Ce modèle ne peut pas agir dans Career OS depuis le chat : choisis un modèle recommandé.",
+        "running": "Ollama tourne sur cet ordinateur · modèle {model}."
+      },
+      "compatible": {
+        "none": "Aucun service n'est configuré.",
+        "noneSetup": "Choisis le service, colle sa clé, puis choisis un modèle.",
+        "noModel": "{name} est configuré, mais aucun modèle n'est choisi.",
+        "chooseModel": "Choisis un modèle.",
+        "ready": "{name} · modèle {model}."
+      },
+      "none": {
+        "detail": "Aucun assistant n'est connecté.",
+        "setup": "Choisis un assistant dans Paramètres → Assistant IA. Tout le reste de Career OS marche sans."
+      },
+      "claude": {
+        "notInstalled": "Claude Code n'est pas installé sur cet ordinateur. C'est le programme gratuit d'Anthropic qui utilise ton abonnement Claude.",
+        "setupDocker": "Pour le développement : reconstruis l'image avec INSTALL_CLAUDE_CLI=true, ou utilise le pont hôte.",
+        "setupInstall": "Clique sur « Installer Claude Code » : une fenêtre s'ouvre, accepte les conditions d'Anthropic, puis reviens ici.",
+        "setupManual": "Installe Claude Code depuis le site d'Anthropic, puis reviens ici.",
+        "connected": "Connecté à ton compte Claude.",
+        "notSignedIn": "Claude Code est installé, mais pas connecté à ton compte Claude.",
+        "notSignedInSetup": "Clique sur « Se connecter » : une fenêtre s'ouvre, puis ton navigateur pour te connecter avec ton compte Claude (Pro ou Max).",
+        "bridgeToken": "Le pont hôte répond, mais son jeton ne correspond pas.",
+        "bridgeTokenSetup": "Pour le développement : utilise le même CLAUDE_BRIDGE_TOKEN pour l'app et le pont.",
+        "bridgeNoClaude": "Le pont hôte répond, mais Claude Code n'est pas installé sur l'ordinateur.",
+        "bridgeNoClaudeSetup": "Installe Claude Code sur l'ordinateur hôte.",
+        "bridgeReady": "Claude Code {version} via le pont hôte.",
+        "bridgeDown": "Le pont hôte ne répond pas.",
+        "bridgeDownSetup": "Pour le développement : lance `npm run bridge` sur l'ordinateur hôte, ou configure CLAUDE_CODE_OAUTH_TOKEN.",
+        "notConfigured": "Claude Code n'est pas configuré dans ce conteneur.",
+        "notConfiguredSetup": "Pour le développement : configure CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) ou CLAUDE_BRIDGE_URL."
+      },
+      "codex": {
+        "docker": "L'abonnement ChatGPT n'est pas disponible dans un conteneur Docker.",
+        "dockerSetup": "Utilise une clé OpenAI, Ollama ou un service compatible.",
+        "notInstalled": "Codex n'est pas installé sur cet ordinateur. C'est le programme gratuit d'OpenAI qui utilise ton abonnement ChatGPT.",
+        "setupInstall": "Clique sur « Installer Codex » : une fenêtre s'ouvre, accepte les conditions, puis reviens ici.",
+        "setupManual": "Installe Codex depuis le site d'OpenAI, puis reviens ici.",
+        "notSignedIn": "Codex est installé, mais pas connecté à ton compte ChatGPT.",
+        "notSignedInSetup": "Clique sur « Se connecter » : une fenêtre s'ouvre, puis ton navigateur pour te connecter avec ton compte ChatGPT.",
+        "apiKey": "Codex est connecté avec une clé OpenAI.",
+        "connected": "Connecté à ton compte ChatGPT."
+      }
+    },
+    "errors": {
+      "needsKey": "Pour activer l'assistant, connecte-le dans Paramètres → Assistant IA.",
+      "noClaudeKey": "Aucune clé Claude n'est enregistrée : colle-la dans Paramètres → Assistant IA.",
+      "noOpenAiKey": "Aucune clé OpenAI n'est enregistrée : colle-la dans Paramètres → Assistant IA.",
+      "ollamaDown": "Ollama ne répond pas : lance-le, puis réessaie.",
+      "ollamaNoModel": "Aucun modèle n'est installé dans Ollama.",
+      "compatibleNotConfigured": "Le service compatible n'est pas configuré : termine sa configuration dans Paramètres → Assistant IA.",
+      "noAssistant": "Aucun assistant n'est connecté : choisis-en un dans Paramètres → Assistant IA.",
+      "noUsableResult": "L'assistant n'a renvoyé aucun résultat exploitable. Réessaie.",
+      "unreadableResult": "L'assistant n'a pas renvoyé de résultat lisible. Réessaie.",
+      "stopped": "Arrêté.",
+      "keys": {
+        "claudeFormat": "Ce n'est pas une clé Claude : elle commence par « sk-ant- ». Copie-la depuis console.anthropic.com → API Keys.",
+        "openAiIsClaude": "C'est une clé Claude : colle-la dans la carte Claude, option « Avec une clé ».",
+        "openAiFormat": "Ce n'est pas une clé OpenAI : elle commence par « sk- ». Copie-la depuis platform.openai.com, rubrique API keys.",
+        "tooLong": "Cette clé est trop longue : vérifie ce que tu as collé.",
+        "anthropicRefused": "Anthropic refuse cette clé : vérifie qu'elle est complète et qu'elle n'a pas été désactivée.",
+        "noApiAccess": "Cette clé n'a pas accès à l'API Claude.",
+        "anthropicError": "Anthropic a répondu une erreur ({status}). Réessaie dans un instant."
+      },
+      "connect": {
+        "badAddress": "Cette adresse n'est pas valide : elle ressemble à https://api.exemple.com/v1.",
+        "chooseModel": "Choisis un modèle.",
+        "modelNotOffered": "Ce service ne propose pas le modèle « {model} ». Choisis-en un dans la liste.",
+        "ollamaDown": "Ollama ne répond pas sur cet ordinateur : lance-le, puis réessaie.",
+        "ollamaNoModel": "Aucun modèle n'est installé dans Ollama : télécharges-en un dans Ollama, puis réessaie.",
+        "ollamaModelMissing": "Ce modèle n'est pas installé dans Ollama."
+      },
+      "claude": {
+        "keyInvalid": "Ta clé Claude ne fonctionne pas (refusée par Anthropic). Remplace-la dans Paramètres → Assistant IA.",
+        "noCredit": "Plus de crédit sur le compte Anthropic de cette clé. Ajoute du crédit sur console.anthropic.com, ou colle une autre clé dans Paramètres → Assistant IA.",
+        "signedOut": "Claude n'est plus connecté sur cet ordinateur. Dans Paramètres → Assistant IA, clique sur « Se connecter » dans la carte Claude.",
+        "busy": "Claude est très sollicité en ce moment : réessaie dans une minute.",
+        "bridgeDown": "Le pont hôte ne répond pas : {error}",
+        "bridgeError": "Erreur du pont hôte ({status})",
+        "notConfigured": "Claude Code n'est pas configuré."
+      },
+      "anthropic": {
+        "keyRefused": "Anthropic refuse ta clé Claude : vérifie qu'elle est complète et toujours active, puis colle-la à nouveau dans Paramètres → Assistant IA.",
+        "noModelAccess": "Cette clé n'a pas accès à ce modèle Claude. Vérifie ton compte sur console.anthropic.com.",
+        "modelUnavailable": "Ce modèle Claude n'est pas disponible avec ta clé : choisis-en un autre dans Paramètres → Assistant IA.",
+        "rateLimited": "Claude est très sollicité ou ta limite est atteinte : réessaie dans une minute.",
+        "timeout": "Claude met trop de temps à répondre. Réessaie dans un instant.",
+        "unreachable": "Impossible de joindre Anthropic : vérifie ta connexion internet.",
+        "serverError": "Anthropic a un souci de son côté (erreur {status}). Réessaie dans un instant.",
+        "refused": "Anthropic a refusé la demande (erreur {status}).",
+        "tooManySteps": "La recherche de Claude a pris trop d'étapes. Réessaie avec une demande plus précise.",
+        "refusal": "Claude a refusé cette demande.",
+        "cutOff": "La réponse de Claude a été coupée (trop longue). Réessaie avec moins de contenu."
+      },
+      "codex": {
+        "notInstalled": "Codex n'est pas installé sur cet ordinateur : installe-le depuis Paramètres → Assistant IA.",
+        "signedOut": "ChatGPT n'est plus connecté sur cet ordinateur. Dans Paramètres → Assistant IA, clique sur « Se connecter » dans la carte ChatGPT.",
+        "limit": "Tu as atteint la limite d'utilisation de ton abonnement ChatGPT pour le moment : réessaie plus tard.",
+        "mcp": "Codex n'a pas pu joindre Career OS. Réessaie ; si ça continue, redémarre Career OS.",
+        "stopped": "Codex s'est arrêté.",
+        "stoppedCode": "Codex s'est arrêté (code {code}).",
+        "tooLongChat": "Codex a mis trop de temps à répondre (15 minutes) : la demande a été arrêtée.",
+        "tooLong": "Codex a mis trop de temps à répondre. Réessaie.",
+        "noResult": "Codex n'a renvoyé aucun résultat."
+      },
+      "http": {
+        "toolsUnsupported": "Ce modèle ne sait pas utiliser les outils de Career OS (chercher, créer, mettre à jour). Choisis un modèle marqué « recommandé » dans Paramètres → Assistant IA.",
+        "noCredit": "Plus de crédit sur ton compte {service}. Ajoute du crédit sur son site, ou choisis un autre assistant dans Paramètres → Assistant IA.",
+        "keyRefused": "{service} refuse la clé : vérifie qu'elle est complète et toujours active, puis colle-la à nouveau dans Paramètres → Assistant IA.",
+        "modelUnavailable": "Le modèle « {model} » n'est pas disponible chez {service} : choisis-en un autre dans Paramètres → Assistant IA.",
+        "notFound": "{service} ne trouve pas ce qui est demandé (erreur 404) : vérifie l'adresse et le modèle dans Paramètres → Assistant IA.",
+        "contextTooLong": "La conversation est devenue trop longue pour ce modèle : commence une nouvelle conversation.",
+        "rateLimited": "{service} est très sollicité ou ta limite d'utilisation est atteinte : réessaie dans une minute.",
+        "serverError": "{service} a un souci de son côté (erreur {status}). Réessaie dans un instant.",
+        "refused": "{service} a refusé la demande (erreur {status}).",
+        "refusedDetail": "{service} a refusé la demande (erreur {status}) : {detail}",
+        "slowLocal": "{service} met trop de temps à répondre : le premier message charge le modèle, réessaie. Si ça dure, choisis un modèle plus léger.",
+        "slow": "{service} met trop de temps à répondre. Réessaie dans un instant.",
+        "localDown": "{service} ne répond pas sur cet ordinateur : lance-le (il démarre en général avec Windows), puis réessaie.",
+        "unreachable": "Impossible de joindre {service} : vérifie ta connexion internet, puis réessaie.",
+        "notCompatible": "{service} a répondu, mais pas comme un service compatible OpenAI : vérifie l'adresse.",
+        "refusal": "L'assistant a refusé cette demande.",
+        "webUnsupported": "La recherche sur internet n'est pas possible avec {service}. Elle marche avec Claude (abonnement ou clé) ou ChatGPT (abonnement) : choisis-en un dans Paramètres → Assistant IA.",
+        "modelNoTools": "Le modèle « {model} » ne sait pas utiliser les outils de Career OS. Choisis un modèle marqué « recommandé » dans Paramètres → Assistant IA."
+      }
+    },
+    "test": {
+      "unexpected": "L'assistant a répondu, mais pas comme prévu. Réessaie, ou choisis un autre modèle.",
+      "ok": "Ça marche : {name} a répondu en {seconds} s."
+    },
+    "usage": {
+      "onlySubscription": "Le suivi de consommation n'existe que pour l'abonnement Claude.",
+      "rateLimited": "Limite d'appels du service de quota atteinte : nouvel essai dans quelques minutes.",
+      "needsBridge": "Le quota se lit via le bridge hôte (npm run bridge) : configure CLAUDE_BRIDGE_URL.",
+      "oldBridge": "Bridge trop ancien : redémarre-le pour afficher le quota.",
+      "bridgeError": "Bridge : erreur {status}",
+      "bridgeDown": "Bridge hôte injoignable : lance-le (npm run bridge) pour voir le quota."
+    },
+    "dictation": {
+      "disabled": "La dictée est désactivée (TRANSCRIBE=off).",
+      "tooLong": "Enregistrement trop long ({minutes} minutes maximum).",
+      "failed": "Transcription impossible : {error}"
+    },
+    "window": {
+      "claudeLogin": "Connexion à Claude",
+      "chatgptLogin": "Connexion à ChatGPT",
+      "loginDone": "C'est fait : tu peux fermer cette fenêtre et revenir dans Career OS.",
+      "install": "Installer {name}",
+      "installDone": "{name} est installé. Tu peux fermer cette fenêtre et revenir dans Career OS."
+    }
+  },
+  "chat": {
+    "tools": {
+      "WebSearch": "Recherche web",
+      "WebFetch": "Lecture d'une page",
+      "web_search": "Recherche web",
+      "web_fetch": "Lecture d'une page",
+      "read_web_page": "Lecture d'une page",
+      "get_today": "Lecture des actions du jour",
+      "search": "Recherche dans Career OS",
+      "list_opportunities": "Lecture des candidatures",
+      "get_opportunity": "Lecture d'une candidature",
+      "check_duplicates": "Vérification des doublons",
+      "create_opportunity": "Création d'une candidature",
+      "update_opportunity": "Mise à jour d'une candidature",
+      "set_status": "Changement de statut",
+      "add_interview": "Ajout d'un entretien",
+      "update_interview": "Mise à jour d'un entretien",
+      "follow_up": "Relance",
+      "render_email_template": "Préparation d'un e-mail",
+      "get_profile": "Lecture du profil",
+      "update_profile": "Mise à jour du profil",
+      "save_analysis": "Enregistrement d'une analyse",
+      "get_calendar": "Lecture du calendrier",
+      "get_analytics": "Lecture des statistiques",
+      "capture": "Capture",
+      "list_moves": "Lecture des installations",
+      "get_move": "Lecture de l'installation",
+      "create_move": "Création d'une installation",
+      "update_move": "Mise à jour de l'installation",
+      "update_budget": "Mise à jour du budget",
+      "list_listings": "Lecture des annonces",
+      "get_listing": "Lecture d'une annonce",
+      "upsert_housing_listing": "Enregistrement d'une annonce",
+      "set_listing_status": "Changement de statut d'une annonce",
+      "draft_listing_message": "Préparation d'un message",
+      "get_reference": "Lecture des statuts",
+      "log_event": "Ajout au suivi",
+      "add_task": "Ajout d'une tâche",
+      "update_task": "Mise à jour d'une tâche",
+      "upsert_contact": "Enregistrement d'un contact",
+      "upsert_organization": "Enregistrement d'une organisation",
+      "list_documents": "Lecture des documents",
+      "attach_document": "Ajout d'un document",
+      "list_inbox": "Lecture de « À trier »",
+      "get_inbox_item": "Lecture d'une capture",
+      "submit_inbox_analysis": "Analyse d'une capture",
+      "convert_inbox_item": "Création depuis une capture",
+      "apply_actions": "Mise à jour depuis un message",
+      "update_offer": "Mise à jour de l'offre",
+      "get_contract_text": "Lecture du contrat",
+      "save_contract_analysis": "Analyse du contrat",
+      "cv_list": "Lecture des CV",
+      "cv_export": "Export d'un CV",
+      "list_sources": "Lecture des sources",
+      "save_search": "Enregistrement d'une recherche",
+      "run_research": "Recherche d'offres",
+      "procedures_list": "Lecture des démarches",
+      "add_procedures": "Ajout de démarches",
+      "procedure_update": "Mise à jour d'une démarche",
+      "add_move_place": "Ajout d'un lieu"
+    },
+    "toolWithDetail": "{label} · {detail}",
+    "emptyAnswer": "(réponse vide)",
+    "errors": {
+      "notReady": "L'assistant n'est pas prêt : {detail} {setup}",
+      "claudeNotConfigured": "Claude Code n'est pas configuré (Paramètres → Assistant IA).",
+      "busy": "Une réponse est déjà en cours dans cette conversation.",
+      "noAnswer": "Pas de réponse de l'assistant.",
+      "unknown": "Erreur",
+      "bridge": "Erreur du pont hôte ({status}) : redémarre-le"
+    },
+    "agent": {
+      "stopped": "Arrêté.",
+      "maxSteps": "J'ai dû m'arrêter là : cette demande demande beaucoup d'étapes d'un coup. Dis-moi « continue » pour que je reprenne.",
+      "timeout": "La réponse a pris trop de temps (plus de {minutes, plural, one {# minute} other {# minutes}}) : elle a été arrêtée.",
+      "refused": "L'assistant a refusé de répondre à cette demande.",
+      "cutOff": "(Réponse coupée : elle était trop longue.)"
+    }
+  }
+}

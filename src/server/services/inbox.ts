@@ -28,6 +28,7 @@ import { createInterview } from "./interviews";
 import { createTask } from "./tasks";
 import { markFollowUpDone, scheduleFollowUp } from "./followups";
 import { enqueueAnalysis } from "@/server/jobs";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 const ACTIVE_STATUSES = ["NEW", "QUEUED", "PROCESSING", "READY", "FAILED"] as const;
 
@@ -201,7 +202,7 @@ export async function runCaptureAnalysis(id: string) {
     const content = item.rawText.slice(0, MAX_AI_CHARS);
     const { data, meta } = await generateStructured({
       ...captureTask,
-      system: captureSystemPrompt(ctx.settings.ai.outputLanguage),
+      system: captureSystemPrompt(await aiOutputLanguage(ctx.settings)),
       prompt: capturePrompt({
         today: ctx.today,
         timezone: ctx.timezone,
