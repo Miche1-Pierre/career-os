@@ -99,6 +99,26 @@ export function DocumentPreview({ version, name, hasThumb, className }: { versio
   );
 }
 
+/** A PDF that is not a stored document (the PDF preview of a CV being edited), in the same viewer. */
+export function PdfUrlPreview({ url, title, className }: { url: string; title: string; className?: string }) {
+  const t = useTranslations("documents");
+  const frame = (toolbar: React.ReactNode, body: React.ReactNode) => (
+    <div className={cn("flex h-[75dvh] min-h-[360px] flex-col overflow-hidden rounded-xl border border-separator bg-muted-background", className)}>
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-separator bg-background px-2 pl-3">
+        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{title}</p>
+        {toolbar}
+        <Button variant="ghost-secondary" size="icon-sm" asChild>
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={t("viewer.openTab")} title={t("viewer.openTab")}>
+            <ExternalLink />
+          </a>
+        </Button>
+      </div>
+      {body}
+    </div>
+  );
+  return <PdfViewer key={url} url={url} versionId={null} keepThumb={false} frame={frame} name={title} />;
+}
+
 function Message({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center copy-sm text-muted-foreground">{children}</div>;
 }
@@ -131,7 +151,7 @@ function TextPreview({ url }: { url: string }) {
   );
 }
 
-function PdfViewer({ url, versionId, keepThumb, frame, name }: { url: string; versionId: string; keepThumb: boolean; frame: (toolbar: React.ReactNode, body: React.ReactNode) => React.ReactNode; name: string }) {
+function PdfViewer({ url, versionId, keepThumb, frame, name }: { url: string; versionId: string | null; keepThumb: boolean; frame: (toolbar: React.ReactNode, body: React.ReactNode) => React.ReactNode; name: string }) {
   const t = useTranslations("documents");
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [sizes, setSizes] = useState<{ w: number; h: number }[]>([]);
@@ -200,7 +220,7 @@ function PdfViewer({ url, versionId, keepThumb, frame, name }: { url: string; ve
 
   return frame(
     toolbar,
-    <div ref={scroller} className="min-h-0 flex-1 overflow-auto overscroll-contain">
+    <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain">
       {failed ? (
         <Message>{t("viewer.failed")}</Message>
       ) : !pdf ? (
@@ -210,7 +230,7 @@ function PdfViewer({ url, versionId, keepThumb, frame, name }: { url: string; ve
       ) : (
         <div className="mx-auto flex w-max min-w-full flex-col items-center gap-4 p-4 pb-28">
           {sizes.map((s, i) => (
-            <PdfPage key={i} pdf={pdf} index={i} width={Math.round(s.w * scale)} height={Math.round(s.h * scale)} label={t("viewer.pageAlt", { number: i + 1, name })} onFirstDrawn={i === 0 && keepThumb ? (c) => void keepThumbnailFrom(versionId, c) : undefined} />
+            <PdfPage key={i} pdf={pdf} index={i} width={Math.round(s.w * scale)} height={Math.round(s.h * scale)} label={t("viewer.pageAlt", { number: i + 1, name })} onFirstDrawn={i === 0 && keepThumb && versionId ? (c) => void keepThumbnailFrom(versionId, c) : undefined} />
           ))}
         </div>
       )}

@@ -93,6 +93,7 @@ import {
 import { CV_SECTIONS, type CvBlock, type CvEntryView, type CvHeader, type CvLang, type CvStyle } from "@/lib/cv";
 import { CV_SECTION_HREF } from "@/lib/documents-catalog";
 import { cn } from "@/lib/utils";
+import { PdfUrlPreview } from "@/components/documents/document-preview";
 import { ElementView, FitPageThumb, TextContent, createDomMeasure, fillTextBox, textCss } from "./design-view";
 
 export interface EditorVariant {
@@ -1614,7 +1615,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
           <DialogHeader>
             <DialogTitle>{t("editor.previewTitle")}</DialogTitle>
           </DialogHeader>
-          {preview && <iframe title={t("editor.previewTitle")} src={preview} className="h-[75vh] w-full rounded-lg border border-border" />}
+          {preview && <PdfUrlPreview url={preview} title={`${name.trim() || variant.name}.pdf`} />}
         </DialogContent>
       </Dialog>
     </div>
