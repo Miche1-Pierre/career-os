@@ -291,6 +291,8 @@ export const LEGACY_TEMPLATE_SUBJECTS: Record<string, [string, string]> = {
 export const onboardingSettingsSchema = z.object({
   completedAt: z.string().nullable().default(null),
   demoLoaded: z.boolean().default(false),
+  /** Welcome step reached (lib/onboarding ONBOARDING_STEPS): the window can be closed midway and reopened there. */
+  step: z.string().max(40).nullable().default(null),
 });
 
 /** Calendar page view preferences (remembered show / hide of Career OS's own categories). */
