@@ -98,7 +98,7 @@ export function DocThumb({
           loading="lazy"
           decoding="async"
           draggable={false}
-          className={cn("size-full bg-white", kind === "image" ? "object-cover" : "object-contain object-top")}
+          className={cn("size-full bg-white object-contain", kind === "image" ? "object-center" : "object-top")}
           onError={() => (hasThumb && src === thumbnailUrl(version!.id) ? setSrc(null) : setFailed(true))}
         />
       ) : failed ? (

@@ -75,6 +75,7 @@ import {
   mainFont,
   newId,
   pushBelow,
+  rowLeaders,
   scaleText,
   snapBox,
   snapTargets,
@@ -731,7 +732,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     const before = designRef.current;
     const next = fn(before);
     if (next === before) return;
-    watchGrowth(before, before.pages.flatMap((pg) => pg.elements.filter((el) => el.type === "text").map((el) => el.id)));
+    watchGrowth(before, rowLeaders(before));
     commit(next, before);
   };
 

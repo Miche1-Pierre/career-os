@@ -18,6 +18,7 @@ import {
   parseRuns,
   plainText,
   pushBelow,
+  rowLeaders,
   scaleText,
   snapBox,
   snapTargets,
@@ -241,6 +242,17 @@ describe("design of the whole CV (Design panel)", () => {
     expect(ink.pages[0].elements.find((e) => e.id === "rule")).toMatchObject({ color: "#9a9a9a" });
     expect(accentOf(ink)).toBe("#111111");
     expect(applyAccent(blue, "red")).toBe(blue);
+  });
+
+  it("lets only the tallest text of a row push the content below when the whole CV changes", () => {
+    const d: CvDesign = {
+      version: 1,
+      pages: [
+        { id: "p1", elements: [text("title", 44, 100, 12), text("dates", 400, 100.5, 11), text("bullets", 48, 112, 30), { type: "line", id: "l", x: 44, y: 150, w: 400, h: 0.6, color: "#9a9a9a" }] },
+        { id: "p2", elements: [text("second", 44, 100, 12)] },
+      ],
+    };
+    expect(rowLeaders(d)).toEqual(["title", "bullets", "second"]);
   });
 
   it("makes every text a bit bigger or smaller, within the allowed sizes", () => {

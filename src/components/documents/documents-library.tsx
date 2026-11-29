@@ -117,9 +117,11 @@ export function DocumentsLibrary({
     window.history.replaceState(null, "", url);
   };
 
-  // CVs never opened in the editor: laid out once like their PDF (measured with the real fonts), then saved.
-  const [designs, setDesigns] = useState<Record<string, CvDesign>>(() => Object.fromEntries(cvs.filter((c) => c.design).map((c) => [c.id, c.design!])));
-  const missing = cvs.filter((c) => !designs[c.id]);
+  // CVs never opened in the editor (no layout yet): laid out once like their PDF (measured with the real fonts), then
+  // saved. A CV that has a layout (edited, duplicated) is always shown as it is.
+  const [laidOut, setLaidOut] = useState<Record<string, CvDesign>>({});
+  const designOf = (c: CvCard) => c.design ?? laidOut[c.id] ?? null;
+  const missing = cvs.filter((c) => !c.design && !laidOut[c.id]);
   useEffect(() => {
     if (!missing.length) return;
     let alive = true;
@@ -134,7 +136,7 @@ export function DocumentsLibrary({
         dispose();
       }
       if (!alive) return;
-      setDesigns((d) => ({ ...d, ...made }));
+      setLaidOut((d) => ({ ...d, ...made }));
       for (const [id, design] of Object.entries(made)) await saveDesignAction(id, design);
     });
     return () => {
@@ -273,7 +275,7 @@ export function DocumentsLibrary({
                   {group.items.map((item) => (
                     <li key={item.key} className="min-w-0">
                       {item.type === "cv" ? (
-                        <CvTile item={item} design={designs[item.cv.id] ?? null} onRename={() => setRenaming(item.cv)} />
+                        <CvTile item={item} design={designOf(item.cv)} onRename={() => setRenaming(item.cv)} />
                       ) : (
                         <DocTile doc={item.doc} hasThumb={!!item.doc.latest && hasThumb.has(item.doc.latest.id)} onNewVersion={() => setVersionFor({ id: item.doc.id, path: item.doc.latest?.relativePath ?? null })} />
                       )}
@@ -293,7 +295,7 @@ export function DocumentsLibrary({
                     </li>
                   )}
                   {group.items.map((item) => (
-                    <Row key={item.key} item={item} design={item.type === "cv" ? (designs[item.cv.id] ?? null) : null} hasThumb={!!item.doc?.latest && hasThumb.has(item.doc.latest.id)} onNewVersion={(doc) => setVersionFor({ id: doc.id, path: doc.latest?.relativePath ?? null })} onRename={(cv) => setRenaming(cv)} />
+                    <Row key={item.key} item={item} design={item.type === "cv" ? designOf(item.cv) : null} hasThumb={!!item.doc?.latest && hasThumb.has(item.doc.latest.id)} onNewVersion={(doc) => setVersionFor({ id: doc.id, path: doc.latest?.relativePath ?? null })} onRename={(cv) => setRenaming(cv)} />
                   ))}
                 </ul>
               )}

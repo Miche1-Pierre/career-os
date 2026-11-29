@@ -409,6 +409,24 @@ export function scaleText(design: CvDesign, factor: number): CvDesign {
   });
 }
 
+/**
+ * Texts that decide how a row grows when the whole CV is restyled: of the texts starting on the same line (an entry
+ * title and its dates), only the tallest pushes the content below, so a row moves once, not once per box. Pure.
+ */
+export function rowLeaders(design: CvDesign): string[] {
+  const leaders: string[] = [];
+  for (const pg of design.pages) {
+    const texts = pg.elements.filter((el): el is TextElement => el.type === "text").sort((a, b) => a.y - b.y || heightOf(b) - heightOf(a));
+    let rowY = Number.NEGATIVE_INFINITY;
+    for (const el of texts) {
+      if (Math.abs(el.y - rowY) <= 1) continue;
+      rowY = el.y;
+      leaders.push(el.id);
+    }
+  }
+  return leaders;
+}
+
 // ---------------------------------------------------------------------------
 // Claude's edits: a list of operations, checked before being applied
 // ---------------------------------------------------------------------------
