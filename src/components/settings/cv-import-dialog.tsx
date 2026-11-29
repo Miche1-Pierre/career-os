@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { AlertTriangle, FileText, FileUp, RotateCcw, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -12,7 +13,6 @@ import { importProfileFromCvAction } from "@/app/actions/profile-import";
 import type { Profile } from "@/lib/schemas";
 import {
   CV_MAX_BYTES,
-  PROFILE_FIELD_LABELS,
   PROFILE_LIST_FIELDS,
   PROFILE_TEXT_FIELDS,
   applyCvChoices,
@@ -31,6 +31,12 @@ const TEXT_KEYS = PROFILE_TEXT_FIELDS;
 const LIST_KEYS = PROFILE_LIST_FIELDS;
 
 export function CvImportDialog({ open, onOpenChange, current, onApply, saving }: { open: boolean; onOpenChange: (open: boolean) => void; current: Profile; onApply: (next: Profile) => void; saving: boolean }) {
+  const t = useTranslations("settings.cvImport");
+  const tc = useTranslations("common");
+  const tl = useTranslations("labels.profileField");
+  const format = useFormatter();
+  const formatSize = (bytes: number) =>
+    bytes < 1024 * 1024 ? t("sizeKb", { size: Math.max(1, Math.round(bytes / 1024)) }) : t("sizeMb", { size: format.number(bytes / 1024 / 1024, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -43,8 +49,8 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
     setError(null);
     if (!f) return;
     const name = f.name.toLowerCase();
-    if (!name.endsWith(".pdf") && !name.endsWith(".docx")) return void setError("Format non pris en charge : choisissez un fichier PDF ou DOCX.");
-    if (f.size > CV_MAX_BYTES) return void setError("Fichier trop volumineux (4 Mo maximum).");
+    if (!name.endsWith(".pdf") && !name.endsWith(".docx")) return void setError(t("badFormat"));
+    if (f.size > CV_MAX_BYTES) return void setError(t("tooBig"));
     setFile(f);
   };
 
@@ -62,7 +68,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
         setChoices(initialCvChoices(current, result.data));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "L’analyse a échoué. Réessayez.");
+      setError(e instanceof Error ? e.message : t("failed"));
     } finally {
       setAnalyzing(false);
     }
@@ -89,12 +95,8 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
     >
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{proposal ? "Vérifiez les valeurs proposées" : "Importer depuis un CV"}</DialogTitle>
-          <DialogDescription>
-            {proposal
-              ? "Cochez les champs à reprendre. Les valeurs actuelles sont celles du formulaire ; rien n’est enregistré avant votre validation."
-              : "Votre CV (PDF ou DOCX, 4 Mo maximum) est lu sur ce serveur, puis son texte est envoyé au fournisseur d’IA configuré pour préremplir le profil. Seules les informations présentes dans le CV sont proposées."}
-          </DialogDescription>
+          <DialogTitle>{proposal ? t("titleReview") : t("title")}</DialogTitle>
+          <DialogDescription>{proposal ? t("descriptionReview") : t("description")}</DialogDescription>
         </DialogHeader>
 
         {!proposal && (
@@ -125,17 +127,15 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
                   <span className="max-w-full truncate text-sm font-medium text-foreground" title={file.name}>
                     {file.name}
                   </span>
-                  <span className="text-xs text-muted-foreground">{formatSize(file.size)} · cliquez pour changer de fichier</span>
+                  <span className="text-xs text-muted-foreground">{t("changeFile", { size: formatSize(file.size) })}</span>
                 </span>
               ) : (
-                <span className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Choisissez un fichier</span> ou déposez-le ici
-                </span>
+                <span className="text-sm text-muted-foreground">{t.rich("choose", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}</span>
               )}
             </button>
             {analyzing && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-                <Spinner className="size-4" /> Lecture du CV et extraction des champs… (de quelques secondes à une minute)
+                <Spinner className="size-4" /> {t("reading")}
               </p>
             )}
           </div>
@@ -144,7 +144,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
         {error && (
           <Alert variant="destructive">
             <AlertTriangle />
-            <AlertTitle>Import impossible</AlertTitle>
+            <AlertTitle>{t("impossible")}</AlertTitle>
             <AlertDescription className="break-words">{error}</AlertDescription>
           </Alert>
         )}
@@ -158,18 +158,18 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
               </Alert>
             ))}
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <AlertTriangle className="size-3.5 shrink-0 text-warning-500" /> Valeur non retrouvée telle quelle dans le CV : vérifiez-la avant de l’accepter.
+              <AlertTriangle className="size-3.5 shrink-0 text-warning-500" /> {t("unverifiedNote")}
             </p>
             <ul className="surface-list">
               <li aria-hidden className="hidden px-3 py-2 text-[11px] font-medium text-faint uppercase sm:grid sm:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)] sm:gap-4">
-                <span className="pl-6">Champ</span>
-                <span>Actuel</span>
-                <span>Proposé</span>
+                <span className="pl-6">{t("field")}</span>
+                <span>{t("current")}</span>
+                <span>{t("proposed")}</span>
               </li>
               {TEXT_KEYS.map((key) => (
                 <ReviewRow
                   key={key}
-                  label={PROFILE_FIELD_LABELS[key]}
+                  label={tl(key)}
                   checked={choices.text[key]}
                   disabled={!proposal.proposed[key]}
                   onCheckedChange={(b) => setChoices({ ...choices, text: { ...choices.text, [key]: b } })}
@@ -185,7 +185,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
                 />
               ))}
               <ReviewRow
-                label={PROFILE_FIELD_LABELS.yearsOfExperience}
+                label={tl("yearsOfExperience")}
                 checked={choices.years}
                 disabled={proposal.proposed.yearsOfExperience == null}
                 onCheckedChange={(b) => setChoices({ ...choices, years: b })}
@@ -207,7 +207,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
                 return (
                   <ReviewRow
                     key={key}
-                    label={PROFILE_FIELD_LABELS[key]}
+                    label={tl(key)}
                     checked={c.accept}
                     disabled={!items.length}
                     onCheckedChange={(b) => setList({ accept: b })}
@@ -224,16 +224,16 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
                                   key={item}
                                   type="button"
                                   aria-pressed={on}
-                                  title={on ? "Cliquez pour exclure" : "Cliquez pour inclure"}
+                                  title={on ? t("exclude") : t("include")}
                                   onClick={() => setList({ included: on ? c.included.filter((x) => x !== item) : [...c.included, item], accept: on ? c.accept : true })}
                                   className={cn(
                                     "inline-flex max-w-full min-w-0 items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs transition-colors",
                                     on ? "border-transparent bg-highlight-50 text-highlight-700" : "border-dashed border-border text-muted-foreground line-through",
                                   )}
                                 >
-                                  {flagged.includes(item) && <AlertTriangle className="size-3 shrink-0 text-warning-500" aria-label="Non retrouvé dans le CV" />}
+                                  {flagged.includes(item) && <AlertTriangle className="size-3 shrink-0 text-warning-500" aria-label={t("notFound")} />}
                                   <span className="truncate">{item}</span>
-                                  {on && !isNew && <span className="shrink-0 text-[10px] text-muted-foreground">(déjà présent)</span>}
+                                  {on && !isNew && <span className="shrink-0 text-[10px] text-muted-foreground">{t("alreadyThere")}</span>}
                                 </button>
                               );
                             })}
@@ -246,13 +246,13 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
                               spacing={0}
                               value={c.mode}
                               onValueChange={(m) => m && setList({ mode: m as CvListChoice["mode"] })}
-                              aria-label={`Mode d’import pour ${PROFILE_FIELD_LABELS[key]}`}
+                              aria-label={t("modeAria", { field: tl(key) })}
                             >
-                              <ToggleGroupItem value="merge" className="whitespace-nowrap" title="Garder les valeurs actuelles et ajouter les nouvelles">
-                                Ajouter
+                              <ToggleGroupItem value="merge" className="whitespace-nowrap" title={t("mergeTitle")}>
+                                {t("merge")}
                               </ToggleGroupItem>
                               <ToggleGroupItem value="replace" className="whitespace-nowrap">
-                                Remplacer
+                                {t("replace")}
                               </ToggleGroupItem>
                             </ToggleGroup>
                           )}
@@ -264,8 +264,9 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
               })}
             </ul>
             <p className="text-xs text-muted-foreground">
-              Analyse : {proposal.meta.provider}
-              {proposal.meta.model ? ` · ${proposal.meta.model}` : ""} · {Math.max(1, Math.round(proposal.meta.durationMs / 1000))} s
+              {proposal.meta.model
+                ? t("analysisWithModel", { provider: proposal.meta.provider, model: proposal.meta.model, seconds: Math.max(1, Math.round(proposal.meta.durationMs / 1000)) })
+                : t("analysis", { provider: proposal.meta.provider, seconds: Math.max(1, Math.round(proposal.meta.durationMs / 1000)) })}
             </p>
           </div>
         )}
@@ -274,23 +275,23 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
           {proposal ? (
             <>
               <Button variant="ghost" onClick={reset} disabled={saving} className="sm:mr-auto">
-                <RotateCcw /> Autre fichier
+                <RotateCcw /> {t("otherFile")}
               </Button>
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-                Annuler
+                {tc("cancel")}
               </Button>
               <Button variant="highlight" disabled={!next || changes === 0 || saving} onClick={() => next && onApply(next)}>
                 {saving ? <Spinner /> : null}
-                {changes ? `Enregistrer ${changes} champ${changes > 1 ? "s" : ""}` : "Aucune modification"}
+                {changes ? t("saveFields", { count: changes }) : t("noChanges")}
               </Button>
             </>
           ) : (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={analyzing}>
-                Annuler
+                {tc("cancel")}
               </Button>
               <Button variant="highlight" onClick={analyze} disabled={!file || analyzing}>
-                {analyzing ? <Spinner /> : <Sparkles />} Analyser le CV
+                {analyzing ? <Spinner /> : <Sparkles />} {t("analyze")}
               </Button>
             </>
           )}
@@ -300,12 +301,9 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
   );
 }
 
-function formatSize(bytes: number) {
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} Ko` : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
-}
-
 function Unverified() {
-  return <AlertTriangle className="mr-1 inline size-3.5 -translate-y-px text-warning-500" aria-label="Non retrouvé dans le CV" />;
+  const t = useTranslations("settings.cvImport");
+  return <AlertTriangle className="mr-1 inline size-3.5 -translate-y-px text-warning-500" aria-label={t("notFound")} />;
 }
 
 function Chips({ items }: { items: string[] }) {
@@ -335,6 +333,7 @@ function ReviewRow({
   current: React.ReactNode;
   proposed: React.ReactNode;
 }) {
+  const t = useTranslations("settings.cvImport");
   const id = `cv-${label.replace(/\W+/g, "-")}`;
   return (
     <li className={cn("grid gap-2 px-3 py-3 sm:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)] sm:gap-4", disabled && "opacity-60")}>
@@ -345,12 +344,12 @@ function ReviewRow({
         </label>
       </div>
       <div className="min-w-0">
-        <p className="mb-1 text-[11px] font-medium text-faint uppercase sm:hidden">Actuel</p>
-        {current ?? <p className="text-sm text-faint">Vide</p>}
+        <p className="mb-1 text-[11px] font-medium text-faint uppercase sm:hidden">{t("current")}</p>
+        {current ?? <p className="text-sm text-faint">{t("empty")}</p>}
       </div>
       <div className="min-w-0">
-        <p className="mb-1 text-[11px] font-medium text-faint uppercase sm:hidden">Proposé</p>
-        {proposed ?? <p className="text-sm text-faint">Absent du CV</p>}
+        <p className="mb-1 text-[11px] font-medium text-faint uppercase sm:hidden">{t("proposed")}</p>
+        {proposed ?? <p className="text-sm text-faint">{t("absent")}</p>}
       </div>
     </li>
   );
