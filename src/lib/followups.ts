@@ -58,16 +58,3 @@ export function computeNextFollowUp(
   }
   return next;
 }
-
-export function describeInterval(interval: ResolvedInterval): string {
-  const plural = interval.businessDays ? (interval.days === 1 ? "jour ouvré" : "jours ouvrés") : interval.days === 1 ? "jour" : "jours";
-  const why =
-    interval.reason === "custom"
-      ? "personnalisé"
-      : interval.reason === "recruiter"
-        ? "règle recruteur"
-        : interval.reason === "post_interview"
-          ? "après entretien"
-          : "par défaut";
-  return interval.days <= 0 ? "Pas de relance automatique" : `+${interval.days} ${plural} (${why})`;
-}

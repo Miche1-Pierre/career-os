@@ -18,7 +18,7 @@ import { certificationSchema, profilePatchSchema, profileSchema } from "@/lib/sc
 import { handleMcpPayload } from "@/server/mcp/server";
 import { dispatch } from "@/server/api/router";
 import { canOpenLibraryFolder, isLoopbackHost, libraryLocation, openFolderCommand } from "@/server/open-folder";
-import { backupDateText, backupKindOf, backupLabel, backupScheduleText, restorableBackups } from "@/lib/backups";
+import { backupKindOf, restorableBackups } from "@/lib/backups";
 
 let db: Awaited<ReturnType<typeof createTestDb>>["db"];
 let root: string;
@@ -253,19 +253,7 @@ describe("backups in plain words", () => {
     expect(backupKindOf("career-os-manual-20261128-140500.json.gz")).toBe("manual");
     expect(backupKindOf("career-os-pre-restore-20261128-140500.json.gz")).toBe("pre-restore");
     expect(backupKindOf("careeros-20261128.dump")).toBeNull();
-    expect(backupLabel("auto")).toBe("automatique");
-    expect(backupLabel("manual")).toBe("faite par toi");
-    expect(backupLabel("pre-restore")).toBe("avant une restauration");
-    expect(backupLabel("pre")).toBe("avant une restauration");
-    expect(restorableBackups([{ name: "a", size: 1, createdAt: "", kind: "auto" }, { name: "b.dump", size: 1, createdAt: "", kind: "pg_dump" }]).map((b) => b.name)).toEqual(["a"]);
-  });
-
-  it("describes the schedule and the date simply", () => {
-    expect(backupScheduleText(24)).toBe("Career OS sauvegarde automatiquement toutes tes données chaque jour.");
-    expect(backupScheduleText(12)).toBe("Career OS sauvegarde automatiquement toutes tes données toutes les 12 heures.");
-    expect(backupScheduleText(48)).toBe("Career OS sauvegarde automatiquement toutes tes données tous les 2 jours.");
-    expect(backupScheduleText(0)).toBe("Les sauvegardes automatiques sont désactivées sur cet ordinateur.");
-    expect(backupDateText("2026-11-28T13:05:00.000Z", "Europe/Paris")).toBe("28 novembre 2026 à 14:05");
+    expect(restorableBackups([{ name: "a", size: 1, createdAt: "", kind: "auto" }, { name: "b.dump", size: 1, createdAt: "", kind: "pg_dump" }, { name: "c", size: 1, createdAt: "", kind: "pre" }]).map((b) => b.name)).toEqual(["a", "c"]);
   });
 
   it("lists the files with a clean kind", async () => {

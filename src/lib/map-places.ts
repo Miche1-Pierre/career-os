@@ -118,13 +118,3 @@ export function placeHref(place: Pick<MapPlace, "city" | "opportunities" | "move
   if (place.opportunities > 0) return placeApplicationsHref(place);
   return place.moves.length === 1 ? `/moves/${place.moves[0].id}` : "/moves";
 }
-
-/** « 3 candidatures · 1 entretien · 1 offre · 1 installation » */
-export function placeSummary(place: Pick<MapPlace, "applied" | "interviews" | "offers" | "moves">): string {
-  const parts: string[] = [];
-  if (place.applied) parts.push(place.applied === 1 ? "1 candidature envoyée" : `${place.applied} candidatures envoyées`);
-  if (place.interviews) parts.push(place.interviews === 1 ? "1 en entretien" : `${place.interviews} en entretien`);
-  if (place.offers) parts.push(place.offers === 1 ? "1 offre" : `${place.offers} offres`);
-  if (place.moves.length) parts.push(place.moves.length === 1 ? "1 installation" : `${place.moves.length} installations`);
-  return parts.join(" · ");
-}

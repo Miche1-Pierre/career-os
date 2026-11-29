@@ -12,6 +12,7 @@ import {
   fitLevel,
   LISTING_STATUS_META,
   listingFit,
+  fitIssueText,
   listingInputSchema,
   listingPatchSchema,
   listingTotal,
@@ -39,6 +40,7 @@ import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { geocode } from "./geocode";
 import { countryInfo } from "@/lib/countries";
+import { serverT, userLocale } from "@/server/i18n";
 
 // ---------------------------------------------------------------------------
 // Views
@@ -203,6 +205,7 @@ export interface ListingLine {
  */
 export async function listListingLines(moveId: string, options: { status?: "open" | "excluded" | "all"; offset?: number; limit?: number } = {}) {
   const m = await getMove(moveId);
+  const issuesT = await serverT("moves.issues");
   const status = options.status ?? "all";
   const rows = m.listings.filter((l) => status === "all" || (status === "open" ? l.open : l.status === "EXCLUDED"));
   const offset = Math.max(0, options.offset ?? 0);
@@ -227,7 +230,7 @@ export async function listListingLines(moveId: string, options: { status?: "open
         minLeaseMonths: l.minLeaseMonths,
         furnished: l.furnished,
         pick: l.pick,
-        issues: l.issues.map((i) => i.label),
+        issues: l.issues.map((i) => fitIssueText(i, issuesT)),
       }),
     ),
   };
@@ -242,7 +245,7 @@ async function locateWork(values:{ workAddress?: string | null; workLat?: number
 export async function createMove(raw: MoveInput, ctx: Ctx) {
   const input = moveInputSchema.parse(raw);
   const settings = await getSettings();
-  const budget = normalizeBudget(input.budget ?? {}, input.budget?.income ?? 0);
+  const budget = normalizeBudget(input.budget ?? {}, input.budget?.income ?? 0, await userLocale());
   const [row] = await db
     .insert(moves)
     .values({

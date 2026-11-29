@@ -29,7 +29,7 @@ const MOVE_COLOR = "var(--color-violet-500)";
 export function PlacesMap({ initial }: { initial: MapPlacesResult }) {
   const t = useTranslations("dashboard.map");
   const router = useRouter();
-  // Same summary as placeSummary() in src/lib/map-places, in the language of the interface.
+  // « 2 candidatures envoyées · 1 en entretien · 1 installation », in the language of the interface.
   const placeSummary = useCallback(
     (p: Pick<MapPlace, "applied" | "interviews" | "offers" | "moves">) =>
       [

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { canonicalCountry, groupMapPlaces, placeApplicationsHref, placeHref, placeKey, placeSummary, type MapOpportunityInput } from "@/lib/map-places";
+import { canonicalCountry, groupMapPlaces, placeApplicationsHref, placeHref, placeKey, type MapOpportunityInput } from "@/lib/map-places";
 import { parseListFilters } from "@/lib/filters";
 import { createTestDb } from "./helpers/db";
 import { USER } from "@/server/context";
@@ -56,7 +56,6 @@ describe("map grouping", () => {
     expect(parseListFilters(new URLSearchParams(href.split("?")[1]))).toMatchObject({ cities: ["Genève"], categories: ["APPLIED", "INTERVIEW", "OFFER", "WON"] });
     expect(placeHref({ city: "X", opportunities: 0, moves: [{ id: "m1", title: "A" }] })).toBe("/moves/m1");
     expect(placeHref({ city: "X", opportunities: 0, moves: [{ id: "m1", title: "A" }, { id: "m2", title: "B" }] })).toBe("/moves");
-    expect(placeSummary({ applied: 2, interviews: 1, offers: 0, moves: [{ id: "m", title: "t" }] })).toBe("2 candidatures envoyées · 1 en entretien · 1 installation");
   });
 });
 

@@ -2,6 +2,8 @@
  * Relocation (« Move ») — pure, client-safe logic: housing listing statuses, budget plan, commute and fit.
  * Everything here is deterministic and unit-tested (tests/relocation.test.ts). No AI, no I/O.
  */
+import type { Locale } from "@/i18n/locales";
+import type { Translator } from "./translator";
 import { z } from "zod";
 import { isISODate } from "./dates";
 
@@ -11,6 +13,7 @@ import { isISODate } from "./dates";
 
 export const MOVE_STATUSES = ["PLANNING", "SEARCHING", "READY", "MOVED", "DONE"] as const;
 export type MoveStatus = (typeof MOVE_STATUSES)[number];
+// i18n-ignore-start: French fallback labels (the screens use messages `labels.moveStatus` / `labels.listingStatus`)
 export const MOVE_STATUS_LABEL: Record<MoveStatus, string> = {
   PLANNING: "En préparation",
   SEARCHING: "Recherche de logement",
@@ -35,6 +38,7 @@ export const LISTING_STATUS_META: Record<ListingStatus, { label: string; tone: "
   GONE: { label: "Plus disponible", tone: "muted", open: false },
   EXCLUDED: { label: "Écarté", tone: "muted", open: false },
 };
+// i18n-ignore-end
 /** Columns shown on the housing board (closed statuses are grouped in a single « Closed » column). */
 export const BOARD_STATUSES: ListingStatus[] = ["NEW", "SHORTLISTED", "CONTACTED", "REPLIED", "VISIT_PLANNED", "VISITED", "APPLIED", "CHOSEN"];
 
@@ -170,16 +174,25 @@ export const movePatchSchema = moveInputSchema.partial();
 // Default budget (sensible starting point, every number editable)
 // ---------------------------------------------------------------------------
 
-export function defaultBudget(income = 0): BudgetPlan {
+/** Names of the starting budget lines, in the language of the person creating the move (stored with the move). */
+const BUDGET_LINE_LABEL: Record<Locale, Record<"phone" | "sport" | "leisure", string>> = {
+  // i18n-ignore-start: one language's content (the English one follows)
+  fr: { phone: "Téléphone", sport: "Sport", leisure: "Loisirs et imprévus" },
+  // i18n-ignore-end
+  en: { phone: "Phone", sport: "Sport", leisure: "Leisure and extras" },
+};
+
+export function defaultBudget(income = 0, locale: Locale = "fr"): BudgetPlan {
+  const label = BUDGET_LINE_LABEL[locale];
   return {
     income,
     incomeNote: null,
     foodAllowance: 0,
     food: 350,
     lines: [
-      { id: "phone", label: "Téléphone", amount: 15, kind: "EXPENSE", note: null },
-      { id: "sport", label: "Sport", amount: 40, kind: "EXPENSE", note: null },
-      { id: "leisure", label: "Loisirs et imprévus", amount: 150, kind: "EXPENSE", note: null },
+      { id: "phone", label: label.phone, amount: 15, kind: "EXPENSE", note: null },
+      { id: "sport", label: label.sport, amount: 40, kind: "EXPENSE", note: null },
+      { id: "leisure", label: label.leisure, amount: 150, kind: "EXPENSE", note: null },
     ],
     transitMonthly: 50,
     walkThresholdKm: 2,
@@ -189,9 +202,10 @@ export function defaultBudget(income = 0): BudgetPlan {
   };
 }
 
-export function normalizeBudget(raw: unknown, income = 0): BudgetPlan {
-  const parsed = budgetPlanSchema.safeParse({ ...defaultBudget(income), ...(raw && typeof raw === "object" ? raw : {}) });
-  return parsed.success ? parsed.data : defaultBudget(income);
+/** A stored (or new) budget, completed with the defaults; `locale` names the starting lines of a new budget. */
+export function normalizeBudget(raw: unknown, income = 0, locale: Locale = "fr"): BudgetPlan {
+  const parsed = budgetPlanSchema.safeParse({ ...defaultBudget(income, locale), ...(raw && typeof raw === "object" ? raw : {}) });
+  return parsed.success ? parsed.data : defaultBudget(income, locale);
 }
 
 // ---------------------------------------------------------------------------
@@ -309,7 +323,31 @@ export type FitLevel = "ok" | "warn" | "ko" | "unknown";
 export interface FitIssue {
   key: "availability" | "lease" | "furnished" | "budget" | "distance" | "price";
   level: Exclude<FitLevel, "ok">;
+  /** What the sentence needs: the date it becomes available, the lease and stay in months, the amount over budget. */
+  values?: { date?: string; months?: number; stay?: number; over?: number };
+  /** The sentence in French, kept for callers that don't word issues yet: use `fitIssueText` instead. */
   label: string;
+}
+
+/** An issue in the user's language (messages `moves.issues`: `useTranslations` or `serverT`). */
+export function fitIssueText(issue: FitIssue, t: Translator<"moves.issues">): string {
+  const v = issue.values ?? {};
+  switch (issue.key) {
+    case "availability":
+      return v.date ? t("availability", { date: v.date }) : issue.label;
+    case "lease":
+      if (issue.level === "unknown") return t("leaseUnknown");
+      return v.months !== undefined && v.stay !== undefined ? t("lease", { months: v.months, stay: v.stay }) : issue.label;
+    case "furnished":
+      return issue.level === "ko" ? t("unfurnished") : issue.level === "warn" ? t("semiFurnished") : t("furnishedUnknown");
+    case "budget":
+      if (issue.level === "unknown") return t("priceUnknown");
+      return v.over !== undefined ? t(issue.level === "ko" ? "overBudget" : "aboveBudget", { over: v.over }) : issue.label;
+    case "price":
+      return t("tooCheap");
+    case "distance":
+      return t("far");
+  }
 }
 
 export interface FitContext {
@@ -337,14 +375,15 @@ export function monthsBetween(from: string, to: string): number {
   return Math.max(0, months);
 }
 
+// i18n-ignore-start: French `label` kept as the fallback (fitIssueText words the issues)
 export function listingFit(l: FitListing, ctx: FitContext): FitIssue[] {
   const issues: FitIssue[] = [];
   if (l.availableFrom && ctx.arrivalDate && l.availableFrom > ctx.arrivalDate) {
-    issues.push({ key: "availability", level: "ko", label: `Disponible le ${l.availableFrom}, après ton arrivée` });
+    issues.push({ key: "availability", level: "ko", values: { date: l.availableFrom }, label: `Disponible le ${l.availableFrom}, après ton arrivée` });
   }
   if (l.minLeaseMonths && ctx.arrivalDate && ctx.departureDate) {
     const stay = monthsBetween(ctx.arrivalDate, ctx.departureDate);
-    if (l.minLeaseMonths > stay) issues.push({ key: "lease", level: "ko", label: `Bail minimum ${l.minLeaseMonths} mois (séjour de ${stay})` });
+    if (l.minLeaseMonths > stay) issues.push({ key: "lease", level: "ko", values: { months: l.minLeaseMonths, stay }, label: `Bail minimum ${l.minLeaseMonths} mois (séjour de ${stay})` });
   } else if (l.minLeaseMonths === null) {
     issues.push({ key: "lease", level: "unknown", label: "Bail minimum inconnu" });
   }
@@ -353,14 +392,15 @@ export function listingFit(l: FitListing, ctx: FitContext): FitIssue[] {
   else if (l.furnished === "UNKNOWN") issues.push({ key: "furnished", level: "unknown", label: "Meublé ?" });
   const total = listingTotal(l);
   if (total === null) issues.push({ key: "budget", level: "unknown", label: "Prix inconnu" });
-  else if (ctx.housingTarget && total > ctx.housingTarget * 1.15) issues.push({ key: "budget", level: "ko", label: `Hors budget (+${total - ctx.housingTarget})` });
-  else if (ctx.housingTarget && total > ctx.housingTarget) issues.push({ key: "budget", level: "warn", label: `Un peu au-dessus du budget (+${total - ctx.housingTarget})` });
+  else if (ctx.housingTarget && total > ctx.housingTarget * 1.15) issues.push({ key: "budget", level: "ko", values: { over: total - ctx.housingTarget }, label: `Hors budget (+${total - ctx.housingTarget})` });
+  else if (ctx.housingTarget && total > ctx.housingTarget) issues.push({ key: "budget", level: "warn", values: { over: total - ctx.housingTarget }, label: `Un peu au-dessus du budget (+${total - ctx.housingTarget})` });
   if (total !== null && ctx.medianTotal && total < ctx.medianTotal * 0.6) {
     issues.push({ key: "price", level: "warn", label: "Bien moins cher que les autres annonces : vérifie avant de payer quoi que ce soit" });
   }
   if (l.distanceKm !== null && l.distanceKm > ctx.walkThresholdKm * 2.5) issues.push({ key: "distance", level: "warn", label: "Loin du travail" });
   return issues;
 }
+// i18n-ignore-end
 
 export function fitLevel(issues: FitIssue[]): FitLevel {
   if (issues.some((i) => i.level === "ko")) return "ko";
@@ -404,6 +444,7 @@ export interface DraftContext {
   reason: string | null;
 }
 
+// i18n-ignore-start: the first message is written in the language asked for (French or English content)
 const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function humanDate(iso: string, lang: "fr" | "en") {
@@ -458,6 +499,7 @@ export function draftFirstMessage(l: DraftListing, c: DraftContext): { subject: 
       ];
   return { subject, body: lines.join("\n").trimEnd(), questions: q };
 }
+// i18n-ignore-end
 
 /** wa.me link from a phone number in any format (digits only, international). */
 export function whatsappLink(phone: string, text?: string): string | null {
