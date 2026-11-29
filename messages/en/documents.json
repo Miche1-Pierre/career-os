@@ -34,7 +34,7 @@
     "description": "All your documents in one place: CVs, letters, diplomas, certificates. Every version you sent stays easy to find.",
     "scan": "Scan the folder",
     "add": "Add a document",
-    "readOnly": "Career OS can read your documents but can't add new ones: check that the Documents folder isn't read-only.",
+    "readOnly": "Career OS can read your documents but can't add new ones right now. Restart the app; if it keeps happening, check that your computer still has free space.",
     "folderMissing": "Career OS can't find your documents folder. Restart the app.",
     "filter": "Search documents…",
     "showArchived": "Show archived",
@@ -162,7 +162,8 @@
     "tags": "Tags",
     "submit": "Add the document",
     "added": "Document added",
-    "defaultName": "Document"
+    "defaultName": "Document",
+    "scanFailed": "Career OS couldn't look into your folder right now. You can try again, or upload the file."
   },
   "newVersion": {
     "title": "New version",
@@ -192,7 +193,8 @@
     "submit": "Save the selection",
     "registered": "{count, plural, one {# document saved} other {# documents saved}}",
     "updatedLabel": "File updated",
-    "versionCreated": "New version created"
+    "versionCreated": "New version created",
+    "failed": "Career OS couldn't look into your folder right now. Try again in a moment."
   },
   "drop": {
     "prompt": "Drop your CV, your cover letters and your other useful documents (diplomas, certificates, transcripts…)",

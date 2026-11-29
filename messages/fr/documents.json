@@ -34,7 +34,7 @@
     "description": "Tous tes documents au même endroit : CV, lettres, diplômes, certificats. Chaque version envoyée reste retrouvable.",
     "scan": "Analyser le dossier",
     "add": "Ajouter un document",
-    "readOnly": "Career OS peut lire tes documents mais pas en ajouter : vérifie que le dossier Documents n'est pas en lecture seule.",
+    "readOnly": "Career OS peut lire tes documents mais n'arrive pas à en ajouter pour l'instant. Relance l'application ; si ça continue, vérifie qu'il reste de la place sur ton ordinateur.",
     "folderMissing": "Career OS ne trouve pas ton dossier de documents. Relance l'application.",
     "filter": "Rechercher un document…",
     "showArchived": "Afficher les archivés",
@@ -162,7 +162,8 @@
     "tags": "Tags",
     "submit": "Ajouter le document",
     "added": "Document ajouté",
-    "defaultName": "Document"
+    "defaultName": "Document",
+    "scanFailed": "Career OS n'a pas pu regarder dans ton dossier pour l'instant. Tu peux réessayer, ou téléverser le fichier."
   },
   "newVersion": {
     "title": "Nouvelle version",
@@ -192,7 +193,8 @@
     "submit": "Enregistrer la sélection",
     "registered": "{count, plural, one {# document enregistré} other {# documents enregistrés}}",
     "updatedLabel": "Fichier mis à jour",
-    "versionCreated": "Nouvelle version créée"
+    "versionCreated": "Nouvelle version créée",
+    "failed": "Career OS n'a pas pu regarder dans ton dossier pour l'instant. Réessaie dans un moment."
   },
   "drop": {
     "prompt": "Dépose ton CV, tes lettres de motivation et tes autres documents utiles (diplômes, certificats, relevés…)",
