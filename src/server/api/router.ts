@@ -446,7 +446,7 @@ export async function dispatch(req: Request, segments: string[]): Promise<Respon
     const from = url.searchParams.get("from") ?? new Date(today.getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
     const to = url.searchParams.get("to") ?? new Date(today.getTime() + 180 * 86_400_000).toISOString().slice(0, 10);
     // Links back to the app use the address the user opened it with (unless APP_URL says otherwise).
-    const ics = eventsToICS(await getCalendarEvents(from, to), { appUrl: process.env.APP_URL || url.origin });
+    const ics = await eventsToICS(await getCalendarEvents(from, to), { appUrl: process.env.APP_URL || url.origin });
     const download = url.searchParams.get("download") === "1";
     return new Response(ics, {
       headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `${download ? "attachment" : "inline"}; filename="${ICS_FILE_NAME}"`, "cache-control": "no-store" },

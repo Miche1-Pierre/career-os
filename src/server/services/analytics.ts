@@ -17,15 +17,18 @@ import {
 } from "@/server/db/schema";
 import {
   CLOSED_CATEGORIES,
-  OPPORTUNITY_TYPE_META,
-  REMOTE_LABEL,
+  OPPORTUNITY_TYPES,
+  REMOTE_POLICIES,
+  SOURCES,
   STAGE_CATEGORIES,
-  STAGE_CATEGORY_META,
   familyOf,
-  sourceLabel,
   type OpportunityFamily,
+  type OpportunityType,
+  type RemotePolicy,
+  type Source,
   type StageCategory,
 } from "@/lib/constants";
+import { serverT, type ServerT } from "@/server/i18n";
 import { addDays, addMonths, diffDays, startOfMonth, startOfWeek, toISODate, todayISO, type ISODate } from "@/lib/dates";
 import { z } from "zod";
 import { getSettings } from "./settings";
@@ -168,15 +171,22 @@ function summarize(facts: OppFacts[]) {
   };
 }
 
+/** What a breakdown row is named after, in the user's language (values from the data model are translated). */
+interface SegmentText {
+  labels: ServerT<"labels">;
+  t: ServerT<"server.services.analytics">;
+}
+const isOneOf = <T extends string>(list: readonly T[], value: string | null | undefined): value is T => !!value && (list as readonly string[]).includes(value);
+
 export const SEGMENTS = {
-  source: { label: "Source", get: (f: OppFacts) => [sourceLabel(f.source)] },
-  type: { label: "Type", get: (f: OppFacts) => [OPPORTUNITY_TYPE_META[f.type as keyof typeof OPPORTUNITY_TYPE_META]?.label ?? f.type] },
-  industry: { label: "Secteur", get: (f: OppFacts) => [f.industry ?? "Inconnu"] },
-  country: { label: "Lieu", get: (f: OppFacts) => [f.country ?? "Inconnu"] },
-  remote: { label: "Télétravail", get: (f: OppFacts) => [f.remotePolicy ? (REMOTE_LABEL[f.remotePolicy as keyof typeof REMOTE_LABEL] ?? f.remotePolicy) : "Inconnu"] },
-  cv: { label: "Version du CV", get: (f: OppFacts) => [f.cvDocument ?? "Aucun CV joint"] },
-  size: { label: "Taille de l’entreprise", get: (f: OppFacts) => [f.companySize ?? "Inconnue"] },
-  tag: { label: "Tag", get: (f: OppFacts) => (f.tags.length ? f.tags : ["Sans tag"]) },
+  source: { get: (f: OppFacts, { labels }: SegmentText) => [isOneOf<Source>(SOURCES, f.source) ? labels(`source.${f.source}`) : (f.source ?? "—")] },
+  type: { get: (f: OppFacts, { labels }: SegmentText) => [isOneOf<OpportunityType>(OPPORTUNITY_TYPES, f.type) ? labels(`opportunityType.${f.type}`) : f.type] },
+  industry: { get: (f: OppFacts, { t }: SegmentText) => [f.industry ?? t("unknown")] },
+  country: { get: (f: OppFacts, { t }: SegmentText) => [f.country ?? t("unknown")] },
+  remote: { get: (f: OppFacts, { labels, t }: SegmentText) => [f.remotePolicy ? (isOneOf<RemotePolicy>(REMOTE_POLICIES, f.remotePolicy) ? labels(`remote.${f.remotePolicy}`) : f.remotePolicy) : t("unknown")] },
+  cv: { get: (f: OppFacts, { t }: SegmentText) => [f.cvDocument ?? t("noCv")] },
+  size: { get: (f: OppFacts, { t }: SegmentText) => [f.companySize ?? t("unknownSize")] },
+  tag: { get: (f: OppFacts, { t }: SegmentText) => (f.tags.length ? f.tags : [t("noTag")]) },
 } as const;
 export type SegmentKey = keyof typeof SEGMENTS;
 
@@ -204,14 +214,16 @@ export async function getAnalytics(options: { family?: OpportunityFamily | "ALL"
 
   const segmentKey = options.segment ?? "source";
   const segment = SEGMENTS[segmentKey];
+  const text: SegmentText = { labels: await serverT("labels"), t: await serverT("server.services.analytics") };
+  const ta = await serverT("analytics");
   const groups = new Map<string, OppFacts[]>();
-  for (const f of facts) for (const key of segment.get(f)) groups.set(key, [...(groups.get(key) ?? []), f]);
+  for (const f of facts) for (const key of segment.get(f, text)) groups.set(key, [...(groups.get(key) ?? []), f]);
   const segments = [...groups.entries()]
     .map(([key, list]) => ({ key, ...summarize(list) }))
     .filter((s) => s.applications > 0)
     .sort((a, b) => b.applications - a.applications);
 
-  const byCategory = STAGE_CATEGORIES.map((c) => ({ category: c, label: STAGE_CATEGORY_META[c].label, count: facts.filter((f) => f.category === c).length }));
+  const byCategory = STAGE_CATEGORIES.map((c) => ({ category: c, label: text.labels(`stageCategory.${c}`), count: facts.filter((f) => f.category === c).length }));
 
   const education = facts.filter((f) => f.family === "EDUCATION");
   const educationStats = {
@@ -227,17 +239,11 @@ export async function getAnalytics(options: { family?: OpportunityFamily | "ALL"
     overall: summarize(facts),
     months,
     segmentKey,
-    segmentLabel: segment.label,
+    segmentLabel: ta(`segments.${segmentKey}`),
     segments,
     byCategory,
     education: educationStats,
-    funnel: [
-      { key: "applications", label: "Candidatures envoyées" },
-      { key: "responses", label: "Réponses" },
-      { key: "interviews", label: "Entretiens" },
-      { key: "offers", label: "Offres / admissions" },
-      { key: "accepted", label: "Acceptées" },
-    ],
+    funnel: (["applications", "responses", "interviews", "offers", "accepted"] as const).map((key) => ({ key, label: ta(`funnel.${key}`) })),
     totalTracked: facts.length,
   };
 }
@@ -280,9 +286,10 @@ export async function getDashboard() {
     .orderBy(desc(timelineEvents.occurredAt))
     .limit(12);
 
+  const labels = await serverT("labels");
   const pipeline = STAGE_CATEGORIES.map((c) => ({
     category: c,
-    label: STAGE_CATEGORY_META[c].label,
+    label: labels(`stageCategory.${c}`),
     jobs: facts.filter((f) => f.category === c && f.family === "JOB").length,
     education: facts.filter((f) => f.category === c && f.family === "EDUCATION").length,
   }));
@@ -315,17 +322,13 @@ export async function getDashboard() {
 // Goals
 // ---------------------------------------------------------------------------
 
-export const GOAL_METRICS = {
-  APPLICATIONS_SENT: "Candidatures envoyées",
-  OPPORTUNITIES_ADDED: "Opportunités ajoutées",
-  INTERVIEWS: "Entretiens",
-  FOLLOW_UPS: "Relances envoyées",
-} as const;
-export type GoalMetric = keyof typeof GOAL_METRICS;
+/** What a goal counts (named on screen by `lib/goal-labels` and the settings messages). */
+export const GOAL_METRICS = ["APPLICATIONS_SENT", "OPPORTUNITIES_ADDED", "INTERVIEWS", "FOLLOW_UPS"] as const;
+export type GoalMetric = (typeof GOAL_METRICS)[number];
 
 export const goalInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  metric: z.enum(Object.keys(GOAL_METRICS) as [GoalMetric, ...GoalMetric[]]),
+  metric: z.enum(GOAL_METRICS),
   target: z.number().int().min(1).max(10_000),
   period: z.enum(["WEEK", "MONTH", "QUARTER", "CUSTOM"]).default("MONTH"),
   filters: z

@@ -27,6 +27,7 @@ import {
   type CalendarSourceKind,
 } from "@/lib/calendar-sync";
 import { isISODate, type ISODate } from "@/lib/dates";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings, updateSettingsSection } from "./settings";
 
@@ -153,7 +154,7 @@ export async function listCalendarSources(): Promise<CalendarSourceView[]> {
 
 async function getRow(id: string): Promise<SourceMeta> {
   const [row] = await db.select(META_COLUMNS).from(calendarSources).where(eq(calendarSources.id, id));
-  if (!row) throw new AppError("NOT_FOUND", "Cet agenda n’est plus dans Career OS.");
+  if (!row) throw new AppError("NOT_FOUND", (await serverT("server.services.calendarSources"))("gone"));
   return row;
 }
 
@@ -217,8 +218,9 @@ export async function addCalendarFromUrl(input: { url: string; name?: string | n
   const normalized = normalizeCalendarUrl(String(input.url ?? ""));
   if (!normalized.ok) throw calm("INVALID_URL");
   const url = normalized.url;
+  const t = await serverT("server.services.calendarSources");
   const existing = (await db.select({ name: calendarSources.name, url: calendarSources.url }).from(calendarSources).where(eq(calendarSources.kind, "URL"))).find((r) => r.url === url);
-  if (existing) throw new AppError("CONFLICT", `Cet agenda est déjà dans Career OS (« ${existing.name} »).`);
+  if (existing) throw new AppError("CONFLICT", t("duplicate", { name: existing.name }));
   let downloaded: Awaited<ReturnType<typeof download>>;
   try {
     downloaded = await download(url);
@@ -237,12 +239,12 @@ export async function addCalendarFromUrl(input: { url: string; name?: string | n
         .values({ name, color, kind: "URL", url, visible: true, position, eventCount: downloaded.calendar.eventCount, lastAttemptAt: now, lastSuccessAt: now })
         .returning(META_COLUMNS);
       await tx.insert(calendarSourceCache).values({ sourceId: created.id, content: downloaded.text, fetchedAt: now });
-      await logAudit(tx, { entityType: "calendar", entityId: created.id, action: "CREATE", summary: `Agenda ajouté : ${name}` }, ctx);
+      await logAudit(tx, { entityType: "calendar", entityId: created.id, action: "CREATE", summary: t("added", { name }) }, ctx);
       return created;
     });
   } catch {
     // A failed query quotes its parameters (the address) in its message: never passed on, never logged.
-    throw new AppError("UNAVAILABLE", "L’agenda n’a pas pu être enregistré. Réessaie dans un instant.");
+    throw new AppError("UNAVAILABLE", t("notSaved"));
   }
   remember(row.id, String(now.getTime()), downloaded.calendar);
   return toView(row, true);
@@ -266,27 +268,28 @@ export async function addCalendarFromFile(input: { content: string; fileName?: s
     .insert(calendarSources)
     .values({ name, color, kind: "FILE", fileContent: content, fileName, visible: true, position: await nextPosition(), eventCount: calendar.eventCount, lastAttemptAt: now, lastSuccessAt: now })
     .returning(META_COLUMNS);
-  await logAudit(db, { entityType: "calendar", entityId: row.id, action: "CREATE", summary: `Agenda importé : ${name}` }, ctx);
+  await logAudit(db, { entityType: "calendar", entityId: row.id, action: "CREATE", summary: (await serverT("server.services.calendarSources"))("imported", { name }) }, ctx);
   remember(row.id, "file", calendar);
   return toView(row, true);
 }
 
 export async function updateCalendarSource(id: string, patch: { name?: string | null; color?: string | null; visible?: boolean }, ctx: Ctx): Promise<CalendarSourceView> {
   const row = await getRow(id);
+  const t = await serverT("server.services.calendarSources");
   const values: Partial<SourceMeta> = {};
   if (patch.name !== undefined) {
     const name = cleanName(patch.name);
-    if (!name) throw new AppError("VALIDATION", "Donne un nom à cet agenda.");
+    if (!name) throw new AppError("VALIDATION", t("nameRequired"));
     values.name = name;
   }
   if (patch.color !== undefined) {
-    if (!isCalendarColor(patch.color)) throw new AppError("VALIDATION", "Choisis une des couleurs proposées.");
+    if (!isCalendarColor(patch.color)) throw new AppError("VALIDATION", t("colorRequired"));
     values.color = patch.color.toLowerCase();
   }
   if (patch.visible !== undefined) values.visible = Boolean(patch.visible);
   if (!Object.keys(values).length) return toView(row, true);
   const [updated] = await db.update(calendarSources).set(values).where(eq(calendarSources.id, id)).returning(META_COLUMNS);
-  if (values.name || values.color) await logAudit(db, { entityType: "calendar", entityId: id, action: "UPDATE", summary: `Agenda modifié : ${updated.name}` }, ctx);
+  if (values.name || values.color) await logAudit(db, { entityType: "calendar", entityId: id, action: "UPDATE", summary: t("updated", { name: updated.name }) }, ctx);
   const [copy] = await db.select({ id: calendarSourceCache.sourceId }).from(calendarSourceCache).where(eq(calendarSourceCache.sourceId, id));
   return toView(updated, Boolean(copy));
 }
@@ -296,7 +299,7 @@ export async function removeCalendarSource(id: string, ctx: Ctx) {
   const row = await getRow(id);
   await db.delete(calendarSources).where(eq(calendarSources.id, id));
   parsedCache.delete(id);
-  await logAudit(db, { entityType: "calendar", entityId: id, action: "DELETE", summary: `Agenda retiré : ${row.name}` }, ctx);
+  await logAudit(db, { entityType: "calendar", entityId: id, action: "DELETE", summary: (await serverT("server.services.calendarSources"))("removed", { name: row.name }) }, ctx);
   return { id };
 }
 

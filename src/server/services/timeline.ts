@@ -2,7 +2,8 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, type DBOrTx } from "@/server/db";
 import { contacts, opportunities, timelineEvents, type TimelineEvent } from "@/server/db/schema";
 import { timelineEventInputSchema, type TimelineEventInput } from "@/lib/schemas";
-import { EVENT_TYPE_LABEL, type Channel, type EventType } from "@/lib/constants";
+import type { Channel, EventType } from "@/lib/constants";
+import { serverT } from "@/server/i18n";
 import { DEFAULT_TIMEZONE, maxISO, minISO, toISODate, zonedTimeToInstant } from "@/lib/dates";
 import { notFound, type Ctx } from "@/server/context";
 import { logAudit } from "./audit";
@@ -95,7 +96,7 @@ export async function logCommunication(raw: TimelineEventInput, ctx: Ctx) {
         organizationId,
         contactId: input.contactId ?? null,
         type: input.type,
-        title: input.title?.trim() || EVENT_TYPE_LABEL[input.type],
+        title: input.title?.trim() || (await serverT("labels"))(`eventType.${input.type}`),
         body: input.body ?? null,
         occurredAt,
         channel: input.channel ?? null,
