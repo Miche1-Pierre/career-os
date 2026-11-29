@@ -14,6 +14,7 @@ import { createTranslator } from "next-intl";
 import { getSettings } from "@/server/services/settings";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/locales";
 import { loadMessages } from "@/i18n/request";
+import type { MessageNamespace } from "@/lib/translator";
 import type messagesFr from "../../messages/fr/index";
 
 type Messages = typeof messagesFr;
@@ -56,7 +57,7 @@ async function messagesFor(locale: Locale): Promise<Messages> {
  * A translator for one namespace ("server.errors", "server.services.today"…), in the given language or the user's.
  * Same API as next-intl's `t` (ICU plurals, placeholders).
  */
-export async function serverT<N extends Parameters<typeof createTranslator<Messages>>[0]["namespace"]>(namespace: N, locale?: Locale) {
+export async function serverT<N extends MessageNamespace>(namespace: N, locale?: Locale) {
   const lang = locale ?? (await userLocale());
-  return createTranslator({ locale: lang, messages: await messagesFor(lang), namespace });
+  return createTranslator<Messages, N>({ locale: lang, messages: await messagesFor(lang), namespace });
 }
