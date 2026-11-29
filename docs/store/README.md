@@ -22,8 +22,10 @@ installé (rien n'est téléchargé, tes vraies données ne sont jamais ouvertes
 node scripts/screens.mjs
 ```
 
-Elle fabrique l'app, puis prend les 10 captures du Store (`images/`), celles du site (`site/screens/`, mêmes noms, mêmes
-tailles) et l'image d'aperçu des liens (`site/og.png`). Options : `--only home,today`, `--no-build`.
+Elle fabrique l'app, puis prend les 10 captures du Store (`images/`) et celles du site (`site/screens/`, les mêmes pour
+les pages française et anglaise), et recale les zones de zoom du site. Options : `--only home,today`, `--no-build`.
+Ensuite `node scripts/store-art.mjs` refait les visuels de la fiche et les aperçus des liens du site (`site/og.png`,
+`site/en/og.png`) ; `node scripts/store-art.mjs og` ne refait que ces aperçus.
 
 ## 1. Ouvrir le compte développeur (gratuit pour un particulier)
 
