@@ -44,7 +44,7 @@ for (const file of files) {
   const text = fs.readFileSync(file, "utf8");
   const lines = text.split(/\r?\n/);
   const ignored = (line) => /i18n-ignore/.test(lines[line] ?? "") || /i18n-ignore/.test(lines[line - 1] ?? "");
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const report = (node, value) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
     if (!ignored(line)) findings.push({ file, line: line + 1, value: value.replace(/\s+/g, " ").trim().slice(0, 90) });
