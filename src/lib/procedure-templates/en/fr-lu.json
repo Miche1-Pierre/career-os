@@ -1,0 +1,402 @@
+{
+  "key": "FR-LU",
+  "title": "France → Luxembourg (internship or job)",
+  "caveats": [
+    "Registration deadline: on guichet.lu (the official Luxembourg government portal), the page on residence for EU citizens says 3 months after arrival, and the page on the déclaration d'arrivée (arrival declaration) says 90 days. For the déclaration d'arrivée, guichet.lu says \"as soon as you arrive\" and the Ville de Luxembourg (City of Luxembourg) says eight days. Check with your municipality (commune).",
+    "Interns: the registration form has no intern category (employee, self-employed, inactive, student, family member). The pages consulted do not say whether the European Health Insurance Card (CEAM) is accepted as health insurance covering all risks in Luxembourg: ask the municipality before you go.",
+    "Health coverage for a student intern: according to the CCSS (Centre commun de la sécurité sociale, Luxembourg's joint social security center), a student living in Luxembourg on an internship required by a foreign school is not declared to the CCSS. Whether the CEAM is enough, or you need an S1 form or insurance in Luxembourg, depends on your situation: ask your CPAM (your local office of the French Assurance Maladie) and the CCSS before you leave.",
+    "A voluntary internship (stage pratique) cannot last more than 6 months over 24 months with the same host organization (patron de stage). For an assignment of 6 to 12 months that is not a mandatory internship, check the form of contract with the employer (mandatory internship, or CDD fixed-term contract).",
+    "The amounts of the social minimum wage (salaire social minimum, SSM) change with indexation: they are not given here, so check guichet.lu when you sign the internship agreement (convention de stage).",
+    "This template is for settling in Luxembourg. If you keep your home in France (cross-border commuter, or frontalier), the residence procedures do not apply and other rules come into play: your salary remains taxable in Luxembourg if you work no more than 34 days a year in France or in a third country (amendment of 7 November 2022); for social security, the framework agreement covers remote work of 25% to less than 50% of working time.",
+    "The tax treaty of 20 March 2018 has been amended (2019, 2022): check the consolidated version on impots.gouv.fr before relying on it.",
+    "Luxembourg tax in the year you arrive or leave: the law distinguishes periods of residence and non-residence, and the décompte annuel (annual tax adjustment) has special rules for people resident for only part of the year. If in doubt, contact the RTS office (bureau RTS, which handles wage tax withholding) or the ACD (Administration des contributions directes, the Luxembourg tax administration).",
+    "Several official pages consulted are old and may be out of date: affiliation of a resident employee (2017), declaration to the CCSS and free public transport on guichet.lu (2020), fixed-term contract (2021).",
+    "The pages consulted mention neither a general obligation for tenants to take out home insurance, nor any fees for the déclaration d'enregistrement (registration declaration): check your lease and ask your municipality.",
+    "Vehicle registration: the guichet.lu page is about settling in Luxembourg. For a stay of 6 to 12 months, check with the SNCA (Luxembourg's national vehicle registration agency) whether the requirement applies to you.",
+    "The U1 document is issued by the unemployment institution of the last country where you worked: the competent Luxembourg service has not been verified on an official Luxembourg website.",
+    "The link on SEPA direct debits points to the official EU portal (Your Europe), as no equivalent Luxembourg page could be verified.",
+    "Information gathered on 23 November 2026: deadlines, thresholds and procedures may change."
+  ],
+  "procedures": {
+    "stage": {
+      "title": "Check your internship agreement (convention de stage)",
+      "summary": "In Luxembourg, every internship must be covered by an internship agreement. The maximum length, the minimum allowance and the social protection depend on the type of internship: a mandatory internship (stage obligatoire) required by your school, or a voluntary internship (stage pratique).",
+      "appliesIf": "you do an internship with a host organization (patron de stage) in Luxembourg",
+      "steps": [
+        {
+          "title": "Identify the type of internship",
+          "detail": "A mandatory internship is an integral part of your studies (for example an internship required in a Bachelor's or Master's program). A voluntary internship is open to enrolled pupils and students, and to holders of certain diplomas (end of secondary school, BTS, Bachelor's) if the whole internship falls within the 12 months after their last enrollment ended. A voluntary internship cannot last more than 6 months over a 24-month period with the same host organization."
+        },
+        {
+          "title": "Check the mandatory clauses of the agreement",
+          "detail": "The agreement is signed by the host organization, the intern and, where applicable, the school. It specifies in particular the tasks assigned, the start and end dates, the maximum weekly attendance, the allowance, the tutor, the social protection (including accident insurance) and how the agreement can be terminated.",
+          "requiredDocuments": [
+            "Signed internship agreement"
+          ]
+        },
+        {
+          "title": "Check the minimum allowance",
+          "detail": "Under 4 weeks: the allowance is optional. Mandatory internship of 4 weeks or more: 30% of the social minimum wage (salaire social minimum, SSM) for unskilled workers. Voluntary internship: 40% of the unskilled SSM from 4 to 12 weeks inclusive, 75% from more than 12 up to 26 weeks inclusive. On a voluntary internship, if you have a BTS or a Bachelor's, the reference is the SSM for skilled workers."
+        },
+        {
+          "title": "Ask for an exemption before the internship if your school forbids an allowance",
+          "detail": "For a mandatory internship, the host organization is exempt from paying you only if your school expressly forbids payment and makes this a condition for recognizing the internship. Send the certificate request and the agreement (as a PDF) to stage@mt.etat.lu before the internship starts.",
+          "requiredDocuments": [
+            "Internship agreement (PDF)",
+            "Request for a certificate of exemption from the allowance"
+          ]
+        },
+        {
+          "title": "Internship required by your school: check the declaration to the CCSS",
+          "detail": "According to the CCSS (Centre commun de la sécurité sociale, Luxembourg's joint social security center), a student living in Luxembourg who does an internship required by a foreign school is not declared: they are covered by school accident insurance. The agreement must be countersigned by the school."
+        },
+        {
+          "title": "Internship on your own initiative: check your affiliation",
+          "detail": "A training internship you do on your own initiative, paid or unpaid, is declared to social security for all risks. If it lasts no more than 3 months per calendar year (counting several internships together), only the accident and occupational health contributions are due."
+        },
+        {
+          "title": "Check the tax withheld from your allowance",
+          "detail": "For a resident intern on a voluntary internship, the employer withholds tax. A resident intern on a mandatory internship is exempt, at the employer's request to the RTS office (bureau RTS, which handles wage tax withholding). You can settle up at the end of the year with a décompte annuel (annual adjustment) or a tax return."
+        }
+      ]
+    },
+    "contrat-travail": {
+      "title": "Check your employment contract and the pre-employment medical exam",
+      "summary": "A fixed-term contract (contrat à durée déterminée, CDD) must state its purpose and duration in writing: without a written document stating the fixed term, it is presumed to be open-ended. The signed contract also serves as proof when you register with the municipality (commune).",
+      "appliesIf": "you are an employee of a Luxembourg employer",
+      "steps": [
+        {
+          "title": "Check the clauses of the CDD",
+          "detail": "In addition to the clauses of any employment contract, a CDD states the purpose of and reason for using a CDD, the end date (or the minimum duration), the length of any trial period and, where applicable, a renewal clause. Its maximum duration is 24 months, renewals included.",
+          "requiredDocuments": [
+            "Employment contract dated and signed by both parties"
+          ]
+        },
+        {
+          "title": "Know that a CDD cannot be ended before its term",
+          "detail": "Except during the trial period, for serious misconduct or by mutual agreement recorded in writing, neither party can end the CDD before the agreed date."
+        },
+        {
+          "title": "Have your pre-employment medical exam",
+          "detail": "The employer requests the exam from the occupational health service. It takes place no later than 2 months after you start work, and before you start for night work or a high-risk job."
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "As long as you remain covered by the Assurance Maladie (French public health insurance), for example during a study internship, the CEAM covers care that becomes necessary during your stay in Luxembourg, under Luxembourg rules.",
+      "appliesIf": "while you remain covered by the French Assurance Maladie (check for your status)",
+      "steps": [
+        {
+          "title": "Order the card from your ameli account",
+          "detail": "Ameli advises requesting it at least 15 days before you leave, online, by calling 36 46 or at a service desk. It is valid for up to 2 years, and never longer than your entitlement.",
+          "outcome": "A CEAM valid for up to 2 years, and never longer than your entitlement."
+        },
+        {
+          "title": "Use the provisional certificate if you leave soon",
+          "detail": "If you leave in less than 15 days, your local health insurance office issues a provisional replacement certificate valid for 3 months.",
+          "outcome": "Your local health insurance office issues a provisional replacement certificate valid for 3 months."
+        },
+        {
+          "title": "Check that the CEAM suits your stay",
+          "detail": "The CEAM is for temporary stays. If you are going to live in another European country, service-public.fr says you must use the S1 form to register with the healthcare system of your new country of residence."
+        },
+        {
+          "title": "If you are a student, read the CLEISS internship page",
+          "detail": "The CLEISS (French body for international social security) advises requesting the CEAM before a study internship. If your internship stipend exceeds 15% of the hourly social security ceiling (plafond horaire de la Sécurité sociale), French cover for work accidents does not apply, and depending on the length and the pay, the host country may consider you an employee."
+        },
+        {
+          "title": "Know that a local job moves you to another system",
+          "detail": "If you work in the country where you are studying, you are covered by the local social security system and are no longer covered by the French system."
+        }
+      ]
+    },
+    "commune": {
+      "title": "Declare your arrival and register with the municipality (commune)",
+      "summary": "For a stay of more than 3 months, an EU citizen declares their arrival (déclaration d'arrivée) to the municipality of residence, then completes a déclaration d'enregistrement (registration declaration) there within 3 months. The Ville de Luxembourg (City of Luxembourg) asks you to declare your arrival within eight days.",
+      "appliesIf": "for a stay of more than 3 months while living in Luxembourg",
+      "steps": [
+        {
+          "title": "Declare your arrival at the population office (bureau de la population)",
+          "detail": "When you arrive from abroad, declare your usual residence at your municipality's population office. The Ville de Luxembourg sets a deadline of eight days after arrival. Check which documents your municipality asks for.",
+          "requiredDocuments": [
+            "Valid ID card or passport",
+            "Proof of residence: lease, or electricity, water or landline bill less than 3 months old",
+            "Otherwise, a certificate of accommodation (certificat d'hébergement) signed by the owner or the tenant",
+            "Where applicable, civil status records (marriage, children's births)"
+          ]
+        },
+        {
+          "title": "Complete the registration declaration",
+          "detail": "Within 3 months of arrival, complete the registration declaration for EU citizens at your municipality of residence, in your category: employee, self-employed, inactive, student or family member.",
+          "requiredDocuments": [
+            "Registration declaration form for an EU citizen",
+            "Copy of your valid ID card or passport",
+            "Employee: employment contract complying with Luxembourg law, dated and signed by both parties, or a dated and signed job offer (promesse d'embauche)",
+            "Inactive: proof of sufficient resources and of health insurance covering all risks in Luxembourg"
+          ],
+          "outcome": "The attestation d'enregistrement (registration certificate) is handed to you immediately when you register."
+        },
+        {
+          "title": "Intern: check your category with the municipality",
+          "detail": "The form has no intern category. The employee category requires an employment contract (a secondary activity of less than 10 hours a week is not enough) and the student category requires enrollment in an approved institution in Luxembourg. Otherwise, the inactive category requires sufficient resources and health insurance covering all risks in Luxembourg."
+        },
+        {
+          "title": "Receive your registration certificate (attestation d'enregistrement)",
+          "detail": "It is handed to you immediately when you register. It shows your surname, first names and address, the date and number of the registration, and its validity is not limited in time.",
+          "outcome": "A registration certificate handed over immediately, showing the date and number of the registration, with no limit on its validity."
+        },
+        {
+          "title": "Have documents translated if needed",
+          "detail": "Documents that are not in French, German or English must come with a certified translation by a sworn translator. The municipality may ask for additional documents: find out before you go."
+        },
+        {
+          "title": "Activate MyGuichet.lu with your French digital identity",
+          "detail": "MyGuichet.lu (the Luxembourg online government services platform) accepts eIDAS identification methods from several countries, including France. You need a 13-digit Luxembourg national identification number (matricule); if you do not have one, an eIDAS registration procedure lets you request it online."
+        }
+      ]
+    },
+    "bail": {
+      "title": "Sign the lease and pay the rental deposit",
+      "summary": "In Luxembourg, a residential lease must be in writing. The rental deposit (garantie locative) cannot exceed 2 months' rent, and real estate agency fees are split equally between landlord and tenant.",
+      "appliesIf": "you rent a home in Luxembourg",
+      "steps": [
+        {
+          "title": "Check the written contract",
+          "detail": "The lease must be in writing, or it is void, in as many copies as there are parties. It states in particular the identity of the parties, the start date and duration, the rooms rented, the address, the rent excluding charges and any advance payments for charges."
+        },
+        {
+          "title": "Choose a duration that fits your stay",
+          "detail": "A fixed-term lease is tacitly renewed when it ends. A tenant who ends the lease on their own must respect the end date set in the contract. The notice period is 3 months, unless a clause provides for a longer one."
+        },
+        {
+          "title": "Pay the rental deposit",
+          "detail": "It cannot exceed 2 months' rent and can take 5 forms, including a bank guarantee. If a deposit is paid, the check-in inventory (état des lieux) must be signed no later than the day you move in.",
+          "requiredDocuments": [
+            "Signed lease",
+            "Check-in inventory (état des lieux d'entrée)"
+          ]
+        },
+        {
+          "title": "Split the agency fees",
+          "detail": "If a real estate agent or another third party is involved, their fees are split equally between the landlord and the tenant."
+        },
+        {
+          "title": "If you share housing, sign the co-tenancy agreement (pacte de colocation)",
+          "detail": "It is drawn up in writing and signed by all co-tenants no later than the date the lease is signed. A co-tenant who leaves before the end date gives the landlord and the other co-tenants 3 months' notice, by registered letter with acknowledgment of receipt, and looks for a replacement (or proves an active search)."
+        }
+      ]
+    },
+    "affiliation-ccss": {
+      "title": "Get covered by Luxembourg social security",
+      "summary": "An employee is declared by their employer to the Centre commun de la sécurité sociale (CCSS, Luxembourg's joint social security center). In the private sector, health insurance is managed by the Caisse nationale de santé (CNS, the national health fund).",
+      "appliesIf": "you are an employee, or your employer declares your internship to the CCSS",
+      "steps": [
+        {
+          "title": "Check the entry declaration made by your employer",
+          "detail": "Your employer declares your start to the CCSS: entry and exit declarations must reach the CCSS within 8 days of the event.",
+          "outcome": "After the entry declaration, the social security card is sent by post within 3 weeks."
+        },
+        {
+          "title": "Receive your social security card",
+          "detail": "It is free, produced when you are affiliated and sent by post to your official residence address, within 3 weeks of the entry declaration. Its European side serves as a European Health Insurance Card.",
+          "outcome": "A free social security card, sent by post to your official residence address, whose European side serves as a European Health Insurance Card (CEAM)."
+        },
+        {
+          "title": "Register your bank account with the CNS",
+          "detail": "Reimbursements are made by bank transfer. You register your bank details once via MyGuichet.lu, the online government services platform (request to change bank account with a health insurance fund).",
+          "outcome": "CNS reimbursements are made by bank transfer."
+        },
+        {
+          "title": "Ask your doctor whether they use the PID",
+          "detail": "With direct immediate payment (paiement immédiat direct, PID), the doctor receives the covered share directly from the CNS and you only pay your personal contribution. There is no public list of doctors who are set up for it."
+        },
+        {
+          "title": "Otherwise, send your bills to the CNS",
+          "detail": "Send the original paid invoices and fee notes (mémoires d'honoraires) by post, within two years of payment. Each document must show the 13-digit identification number of the patient; keep a copy."
+        },
+        {
+          "title": "Declare your change of residence to your CPAM (local Assurance Maladie office)",
+          "detail": "If you are leaving to work abroad, send the declaration of transfer of residence outside France within the month after your residence in France ends, and return your carte Vitale (French health insurance card) and your CEAM.",
+          "requiredDocuments": [
+            "Declaration of transfer of residence outside France",
+            "Carte Vitale (French health insurance card)",
+            "French European Health Insurance Card (CEAM)"
+          ]
+        }
+      ]
+    },
+    "fiche-impot": {
+      "title": "Get your Luxembourg tax withholding card (fiche de retenue d'impôt)",
+      "summary": "In Luxembourg, tax on salaries is withheld at source based on the tax withholding card. For an employee starting work, the ACD (Administration des contributions directes, the Luxembourg tax administration) issues it automatically after affiliation with the CCSS (Luxembourg social security).",
+      "appliesIf": "you receive a salary or internship allowance from a Luxembourg employer",
+      "steps": [
+        {
+          "title": "Wait for the card to be issued automatically",
+          "detail": "It arrives on average within 30 working days of your affiliation with the CCSS. Your employer receives an electronic version from the ACD.",
+          "outcome": "The ACD issues the tax withholding card, on average within 30 working days of affiliation: your employer receives an electronic version."
+        },
+        {
+          "title": "Contact the RTS office if it does not arrive",
+          "detail": "If you have no card within 30 working days of your first day of work, contact the relevant RTS office (bureau RTS, which handles wage tax withholding) and tell your employer. Without a card, tax is withheld at tax class 1 and cannot be less than 33%, then corrected once the card is provided or at the end of the year."
+        },
+        {
+          "title": "Activate eDelivery on MyGuichet.lu (optional)",
+          "detail": "On MyGuichet.lu (the Luxembourg online government services platform), subscribe to ACD mail to receive the card in your private space. Only documents sent after you subscribe are available there.",
+          "outcome": "ACD mail sent after you subscribe, including the card, arrives in your private MyGuichet.lu space."
+        },
+        {
+          "title": "Settle up the following year if needed",
+          "detail": "The décompte annuel (annual adjustment, form 163) lets you adjust the tax withheld at source; you file the request with the RTS office by 31 December of the following year at the latest. If you were resident for only part of the year, special rules apply."
+        },
+        {
+          "title": "Tax return: no online assistant in the year you change country",
+          "detail": "If you file a tax return (form 100), whether required or on request, you file it by 31 December of the following year at the latest. The MyGuichet.lu online assistant cannot be used if you changed country of residence during the tax year."
+        }
+      ]
+    },
+    "residence-fiscale": {
+      "title": "Clarify your tax residence between France and Luxembourg",
+      "summary": "France and Luxembourg may each consider you a tax resident. The France-Luxembourg tax treaty of 20 March 2018 settles the question and sets where your salary is taxable.",
+      "steps": [
+        {
+          "title": "Check the criteria for French tax residence",
+          "detail": "A single criterion is enough to be a French tax resident: your home or main place of stay, your main professional activity, or the center of your economic interests."
+        },
+        {
+          "title": "Apply the treaty if both countries consider you a resident",
+          "detail": "If both countries consider you a resident, you are resident in the one where you have a permanent home. If you have one in both, it is the country where the center of your vital interests lies."
+        },
+        {
+          "title": "Know where your salary is taxable",
+          "detail": "Private-sector salaries are taxable in the country where the work is done. Salary for work done in Luxembourg is therefore taxable there, except for a short-term exception (183 days at most, employer not resident in Luxembourg and salary not borne by an establishment in Luxembourg, all conditions must be met)."
+        },
+        {
+          "title": "If you remain a French tax resident, avoid double taxation",
+          "detail": "For a resident of France, income taxable in Luxembourg remains taxable in France, with a tax credit against French tax under article 22 of the treaty."
+        },
+        {
+          "title": "Attach form 2047 if you remain domiciled in France",
+          "detail": "If you are domiciled in France and receive income from outside France, form 2047 is attached to your main income tax return (déclaration d'ensemble des revenus)."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a Luxembourg bank account if needed",
+      "summary": "A French account in euros normally allows SEPA transfers and direct debits. Open a Luxembourg account if you are asked to, or if it makes your payments simpler.",
+      "appliesIf": "if your French account is not enough",
+      "steps": [
+        {
+          "title": "Check whether your French account can be used",
+          "detail": "For a SEPA transfer or direct debit, an account cannot be refused solely because it is located in another EU country. This rule applies if the other party accepts these transactions from domestic accounts."
+        },
+        {
+          "title": "Request a basic payment account if needed",
+          "detail": "Every consumer legally resident in the EU is entitled to one. Banque et Caisse d'Épargne de l'État, Banque Raiffeisen, BGL BNP Paribas and POST Luxembourg must offer it. The bank accepts or refuses no later than 10 working days after receiving a complete application.",
+          "requiredDocuments": [
+            "ID card or passport"
+          ],
+          "outcome": "The bank accepts or refuses no later than 10 working days after receiving a complete application."
+        }
+      ]
+    },
+    "transports": {
+      "title": "Use free public transport",
+      "summary": "Since 1 March 2020, buses, trains (except 1st class) and trams have been free throughout Luxembourg, for residents, cross-border commuters and tourists.",
+      "steps": [
+        {
+          "title": "Travel without a ticket in 2nd class within Luxembourg",
+          "detail": "Domestic journeys in 2nd class are free on the RGTR, CFL, AVL, Luxtram and TICE networks. Travelers must carry a valid ID card."
+        },
+        {
+          "title": "Buy a ticket to leave the country",
+          "detail": "Free travel stops at the border: you need a cross-border ticket or pass to travel beyond Luxembourg."
+        },
+        {
+          "title": "Know the exceptions",
+          "detail": "1st class train travel is charged from age 12. The stations of Audun-le-Tiche and Volmerange-les-Mines (France) and Athus (Belgium), operated under the Luxembourg domestic system, do not require a ticket in 2nd class."
+        }
+      ]
+    },
+    "vehicule": {
+      "title": "Register your vehicle in Luxembourg",
+      "summary": "If you move to Luxembourg with your vehicle, it must be registered there within 6 months of your déclaration d'arrivée (arrival declaration) at the municipality.",
+      "appliesIf": "if you bring a vehicle that you own",
+      "steps": [
+        {
+          "title": "Follow the steps in order",
+          "detail": "Apply for a registration number if needed, take out liability insurance (responsabilité civile), pay the tax stamp (timbre fiscal), have the vehicle cleared through customs (vignette 705), then go to your appointment at the SNCA (Luxembourg's national vehicle registration agency) to get the registration certificate.",
+          "outcome": "The registration certificate, obtained at the SNCA appointment."
+        },
+        {
+          "title": "Check the roadworthiness test",
+          "detail": "At the time of the new registration, the vehicle must be up to date with its roadworthiness test (contrôle technique)."
+        },
+        {
+          "title": "Have your driving license transcribed (optional)",
+          "detail": "Anyone who moves to Luxembourg can have their foreign license transcribed. This makes things simpler in case of loss, theft or renewal."
+        }
+      ]
+    },
+    "registre-francais": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Optional but strongly recommended, registration is free and valid for 5 years. It makes consular procedures easier and lets the consulate contact you in an emergency.",
+      "appliesIf": "you want to (optional)",
+      "steps": [
+        {
+          "title": "Register online on service-public.fr",
+          "detail": "Complete the procedure online with scanned documents. Your consulate (the consular section of the French embassy in Luxembourg) then contacts you to validate the registration.",
+          "requiredDocuments": [
+            "French national ID card or passport",
+            "Proof of residence in Luxembourg",
+            "Recent ID photo"
+          ],
+          "outcome": "Your consulate contacts you to validate the registration."
+        },
+        {
+          "title": "Choose where to vote (optional)",
+          "detail": "When you register, you can indicate that you want to vote from abroad. Registration is renewed every five years, with a reminder three months before it expires."
+        }
+      ]
+    },
+    "depart": {
+      "title": "Prepare to leave Luxembourg",
+      "summary": "Declare your departure to the municipality (commune) no later than the day before you leave. Also think about the lease notice period, the rental deposit, your unemployment rights and your Assurance Maladie (French public health insurance) when you return to France.",
+      "appliesIf": "you are leaving Luxembourg for good",
+      "steps": [
+        {
+          "title": "Declare your departure to the municipality",
+          "detail": "You make the declaration at your municipality of residence no later than the day before you leave, and it must be signed. You can also do it online on MyGuichet.lu, the online government services platform (Déclaration de changement de résidence habituelle: declaration of change of usual residence), with authentication."
+        },
+        {
+          "title": "Return your registration certificate (attestation d'enregistrement)",
+          "detail": "In the Ville de Luxembourg (City of Luxembourg), a foreign national who leaves the country for more than six months hands in their registration certificate before leaving.",
+          "requiredDocuments": [
+            "Attestation d'enregistrement (registration certificate)"
+          ]
+        },
+        {
+          "title": "Give notice on your lease in time",
+          "detail": "Respect the end date set in the contract and the notice period (3 months, unless a clause provides for more). Notice is given in principle by registered letter with acknowledgment of receipt."
+        },
+        {
+          "title": "Get your rental deposit back",
+          "detail": "If the check-out inventory (état des lieux de sortie) matches the check-in inventory, half of the deposit is returned no later than one month after you hand back the keys, and the rest after the charges are settled.",
+          "outcome": "If the inventory matches, half of the deposit is returned within one month of handing back the keys, and the rest after the charges are settled."
+        },
+        {
+          "title": "Request the U1 document if you plan to claim unemployment benefits in France",
+          "detail": "Request the U1 portable document, which lists your periods of employment, from the competent institution of your former country of employment. France Travail (French public employment service) only takes it into account if you have worked in France again afterwards.",
+          "outcome": "The U1 portable document, listing your periods of employment."
+        },
+        {
+          "title": "Reopen your Assurance Maladie rights when you return",
+          "detail": "If you were covered by the Luxembourg system, tell the host country's health insurance fund that you are leaving, then send your CPAM (local Assurance Maladie office) the S1106 form requesting the opening of your rights.",
+          "requiredDocuments": [
+            "S1106 form"
+          ]
+        }
+      ]
+    }
+  }
+}

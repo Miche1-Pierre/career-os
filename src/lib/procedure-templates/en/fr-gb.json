@@ -1,0 +1,469 @@
+{
+  "key": "FR-GB",
+  "title": "France → United Kingdom (internship or job)",
+  "caveats": [
+    "UK immigration rules change often: Skilled Worker salary thresholds, B2 English for a first application (B1 only if you held this visa before 8 January 2026), visa fees and the Immigration Health Surcharge. Amounts checked on gov.uk on 23 November 2026: check them before starting any procedure.",
+    "The Youth Mobility Scheme is not open to French nationals. A future UK-EU program, the Youth Experience Scheme (ages 18-31, up to 3 years), has been announced: according to gov.uk (page updated on 20 November 2026), the first departures are expected by January 2030 at the latest.",
+    "If you already have settled or pre-settled status (EU Settlement Scheme), your situation differs from this template: check your rights on gov.uk. The deadline for most applications was 30 June 2021.",
+    "Visas are issued by UK Visas and Immigration: the usual 3-week processing time can be longer (document checks, interview).",
+    "Use only gov.uk for the ETA and visas: gov.uk warns about websites that imitate official services and charge more.",
+    "Several rules in this template apply only in England: Right to Rent, tenancies with no end date since 1 May 2026, deposit caps, the NHS pages cited. Scotland and Northern Ireland have their own deposit protection schemes, and the gov.uk page on Council Tax covers England, Wales and Scotland.",
+    "Internship under an internship agreement (convention de stage) with a French school: health and work-accident coverage during an internship in the UK could not be confirmed on an official page specific to this country. Ask your school and your CPAM (local health insurance office) before you leave.",
+    "Posting (détachement): according to CLEISS (French center for international social security), a posting to the UK that started in 2021 or later is limited to 24 months, with no extension possible. The A1 form concerns social security: check the immigration route separately on gov.uk.",
+    "European Health Insurance Card (CEAM): ameli advises ordering it at least 15 days before you leave, France Diplomatie 20 days. It covers essential care during a temporary stay and is not one of the exemptions from the Immigration Health Surcharge.",
+    "A visa of 6 months or less applied for from outside the UK does not involve the Immigration Health Surcharge: in that case, check how your healthcare will be covered (CEAM if you remain covered in France, private insurance).",
+    "Visa fees, the Immigration Health Surcharge and the required savings apply per person: the procedures for family members coming with you are not covered here.",
+    "The list of universities eligible for the High Potential Individual (HPI) visa is published for each year (1 November to 31 October) and the number of applications is capped: check the list in force on the date you apply.",
+    "The MoneyHelper pages (public financial guidance service) could not be accessed (access denied): the documents needed to open an account are not listed here, so ask the bank for them."
+  ],
+  "procedures": {
+    "visa-voie": {
+      "title": "Choose your immigration route",
+      "summary": "Since Brexit, an internship or a job in the UK requires a visa obtained before you leave. The Skilled Worker, Government Authorised Exchange and Global Business Mobility visas require a licensed sponsor.",
+      "steps": [
+        {
+          "title": "Rule out the visitor visa",
+          "detail": "A visitor (Standard Visitor) cannot do any work, paid or unpaid, for a UK company or as a self-employed person."
+        },
+        {
+          "title": "Don't confuse it with the ETA",
+          "detail": "The Electronic Travel Authorisation (ETA, £20) is for visits of up to 6 months. You don't need one if you have permission to live, work or study in the UK."
+        },
+        {
+          "title": "Internship: Government Authorised Exchange (GAE) visa",
+          "detail": "For work experience or short-term training as part of an approved scheme: up to 12 months for an internship (work experience), 24 months for a research or training program."
+        },
+        {
+          "title": "Job: Skilled Worker visa",
+          "detail": "You need a job offer from an employer approved by the Home Office, a Certificate of Sponsorship (CoS), an eligible occupation, a minimum salary and a sufficient level of English. The visa can last up to 5 years before you need to extend it."
+        },
+        {
+          "title": "Intra-group transfer: Graduate Trainee (Global Business Mobility)",
+          "detail": "For a graduate training program at the UK branch of your employer: you must have worked for them outside the UK for at least 3 months immediately before applying, and be paid at least £27,300 a year. Up to 12 months, fee of £340."
+        },
+        {
+          "title": "Intra-group transfer: Senior or Specialist Worker (Global Business Mobility)",
+          "detail": "You must have worked for the employer outside the UK for at least 12 months (no minimum if you earn £73,900 a year or more) and be paid at least £52,500 or the going rate for the occupation."
+        },
+        {
+          "title": "No job offer: High Potential Individual (HPI)",
+          "detail": "For a degree obtained in the last 5 years at most from a university on the official list. The visa lasts 2 years (3 years with a PhD) and lets you work in most jobs or look for one. The number of applications is capped each year."
+        },
+        {
+          "title": "Youth Mobility Scheme: not open to French nationals",
+          "detail": "As of 23 November 2026, neither France nor any other EU country is on the list of eligible nationalities."
+        },
+        {
+          "title": "Graduate visa: only after studying in the UK",
+          "detail": "Only for people already in the UK on a Student visa who have completed an eligible UK degree. You cannot apply from outside the UK."
+        }
+      ]
+    },
+    "parrainage-stage": {
+      "title": "Get sponsored by an approved scheme (GAE internship)",
+      "summary": "For the Government Authorised Exchange visa, sponsorship comes from an organization that runs an approved exchange scheme, a university or a government body. It assigns you a Certificate of Sponsorship (CoS).",
+      "appliesIf": "for an internship or training on the Government Authorised Exchange visa",
+      "steps": [
+        {
+          "title": "Choose an approved scheme",
+          "detail": "Approved schemes are listed in an appendix to the Immigration Rules. Examples for work experience: AIESEC internships, BUNAC Intern UK, Erasmus+, GTI intern scheme, International Internship Scheme."
+        },
+        {
+          "title": "Erasmus+ internship: go through IRARA Citizen Services",
+          "detail": "For an internship during higher education or as a recent graduate with Erasmus+, the GAE Certificate of Sponsorship must be obtained from IRARA Citizen Services before you apply.",
+          "outcome": "The GAE Certificate of Sponsorship, obtained from IRARA Citizen Services before you apply."
+        },
+        {
+          "title": "Check the pay",
+          "detail": "The employer must pay at least the UK National Minimum Wage and follow the rules on weekly working hours, otherwise the application is refused."
+        },
+        {
+          "title": "Receive the certificate in time",
+          "detail": "A Certificate of Sponsorship is valid for 3 months from when it is assigned; a sponsorship reference number, for 90 days from when it is issued to the sponsor.",
+          "outcome": "A Certificate of Sponsorship valid for 3 months from when it is assigned."
+        },
+        {
+          "title": "Stick to the planned job",
+          "detail": "You can work in the job covered by the certificate, and have a second job of up to 20 hours a week. A permanent job is not allowed."
+        }
+      ]
+    },
+    "parrainage-emploi": {
+      "title": "Get the job offer and the Certificate of Sponsorship (Skilled Worker)",
+      "summary": "The Skilled Worker visa requires an offer from a licensed employer (sponsor), who assigns you an electronic Certificate of Sponsorship (CoS) describing the job.",
+      "appliesIf": "for a job with a UK employer on the Skilled Worker visa",
+      "steps": [
+        {
+          "title": "Check that the employer is a sponsor",
+          "detail": "Look at the official register of organizations licensed to sponsor workers (CSV file published by UK Visas and Immigration)."
+        },
+        {
+          "title": "Check the occupation code",
+          "detail": "Ask the employer for the 4-digit occupation code and check it in the table of eligible occupations. Medium-skilled occupations are eligible only if they are on the Immigration Salary List or the Temporary Shortage List."
+        },
+        {
+          "title": "Check the salary offered",
+          "detail": "Generally at least £41,700 a year, or the occupation's going rate if it is higher. If you are under 26 on the date of application, 70% of the going rate may be enough, with at least £33,400 a year and a total stay limited to 4 years. Other cases exist (PhD, Immigration Salary List)."
+        },
+        {
+          "title": "Prove your English level (B2)",
+          "detail": "France is not one of the exempt nationalities. You prove B2 with an approved Secure English Language Test (SELT), or with a degree taught in English that Ecctis recognizes as equivalent to at least a UK bachelor's degree."
+        },
+        {
+          "title": "Receive the Certificate of Sponsorship (CoS)",
+          "detail": "It is an electronic document with a reference number to enter in your application. Submit your visa application within 3 months of receiving it.",
+          "outcome": "An electronic Certificate of Sponsorship, with a reference number to enter in your visa application."
+        }
+      ]
+    },
+    "demande-visa": {
+      "title": "Apply for the visa online",
+      "summary": "Once you have received the Certificate of Sponsorship, you apply online on gov.uk: visa fee, Immigration Health Surcharge (IHS), then an identity check through an app or at a visa application center.",
+      "appliesIf": "for a Skilled Worker, Government Authorised Exchange or Global Business Mobility visa, once you have received the Certificate of Sponsorship",
+      "steps": [
+        {
+          "title": "Apply within the right window",
+          "detail": "You can apply up to 3 months before the work start date shown on your Certificate of Sponsorship. The same rule applies to the Government Authorised Exchange visa."
+        },
+        {
+          "title": "Prepare your documents",
+          "detail": "The documents vary by visa and by situation: check the list for your visa on gov.uk. Documents that are in neither English nor Welsh must come with a certified translation.",
+          "requiredDocuments": [
+            "Certificate of Sponsorship (CoS) reference number",
+            "Valid passport",
+            "Proof of English level (Skilled Worker)",
+            "Job title, annual salary and occupation code (Skilled Worker)",
+            "Bank statements proving your savings, unless your sponsor certifies it will support you",
+            "Criminal record certificate for some jobs (education, health, social work)",
+            "Certified translations of documents in neither English nor Welsh"
+          ]
+        },
+        {
+          "title": "Pay the visa fee (Skilled Worker)",
+          "detail": "From outside the UK, the Skilled Worker visa costs £819 per person for up to 3 years and £1,618 for longer (lower fees for occupations on the Immigration Salary List)."
+        },
+        {
+          "title": "Pay the visa fee (GAE internship)",
+          "detail": "The Government Authorised Exchange visa costs £340 per person, whether you apply from inside or outside the UK."
+        },
+        {
+          "title": "Pay the Immigration Health Surcharge (IHS)",
+          "detail": "It is generally £1,035 per year of visa. From outside the UK, pay it within 7 working days of the email from UK Visas and Immigration, otherwise your application is refused. It is not due for a visa of 6 months or less applied for from outside the UK."
+        },
+        {
+          "title": "Prove your savings",
+          "detail": "Show at least £1,270 available in your account for 28 days in a row, with day 28 falling within the 31 days before you apply, unless your sponsor confirms it will cover your costs for the first month (up to £1,270). The same amount applies to the Skilled Worker visa."
+        },
+        {
+          "title": "Prove your identity",
+          "detail": "Depending on your passport, you either scan it with the \"UK Immigration: ID Check\" app, which also creates your UKVI account, or give your fingerprints and photo at a visa application center.",
+          "outcome": "With the UK Immigration: ID Check app, your UKVI account is created at the same time."
+        },
+        {
+          "title": "Wait for the decision",
+          "detail": "From outside the UK, you usually get a decision within 3 weeks. It can take longer if documents need to be checked or an interview is needed.",
+          "outcome": "The decision usually comes within 3 weeks from outside the UK, longer if documents need checking or an interview is needed."
+        }
+      ]
+    },
+    "evisa": {
+      "title": "Activate your UKVI account and your eVisa",
+      "summary": "Your visa is a digital record (eVisa) that you can view free of charge in a UKVI account. You use it to travel and to prove your right to work or rent.",
+      "appliesIf": "when your visa has been granted",
+      "steps": [
+        {
+          "title": "Create your UKVI account and link your eVisa",
+          "detail": "You need a phone and an email address, a valid passport and your visa application number (GWF or UAN). You usually confirm your identity with a smartphone app; access can take up to 24 hours.",
+          "requiredDocuments": [
+            "Valid passport",
+            "Visa application number (GWF or UAN)"
+          ],
+          "outcome": "Your UKVI account, linked to your eVisa: access can take up to 24 hours."
+        },
+        {
+          "title": "Add the passport you will travel with",
+          "detail": "Add to your account the passport you will travel with, and check that your details exactly match those given to the carrier: otherwise, it can refuse to let you board."
+        },
+        {
+          "title": "Give a share code to your employer",
+          "detail": "Generate a share code, valid for 90 days, and give it with your date of birth to your employer or landlord to prove your status.",
+          "outcome": "A share code valid for 90 days, to give along with your date of birth."
+        },
+        {
+          "title": "Update your account if you get a new passport",
+          "detail": "If only the passport number or expiry date changes, you can update the account yourself; for other changes, ask UK Visas and Immigration to do it."
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "The European Health Insurance Card (CEAM) remains valid in the UK for essential care during a temporary stay. If you settle there with a visa of more than 6 months, access to the NHS normally comes through the Immigration Health Surcharge (IHS) paid with the visa.",
+      "appliesIf": "while you remain covered by the Assurance Maladie, the French public health insurance (temporary stay, posting)",
+      "steps": [
+        {
+          "title": "Order the card from your ameli account",
+          "detail": "Ameli advises ordering it at least 15 days before you leave (France Diplomatie says 20 days). It is valid for up to 2 years, and no longer than your entitlement; if you leave in less than 15 days, you get a provisional certificate valid for 3 months.",
+          "outcome": "A CEAM valid for up to 2 years, or a provisional certificate valid for 3 months if you leave in less than 15 days."
+        },
+        {
+          "title": "Know what it covers",
+          "detail": "It covers care that becomes medically necessary during a temporary stay in England, but not private care or repatriation. Insurance covering medical costs, hospitalization and repatriation is still recommended."
+        },
+        {
+          "title": "Posted worker: CEAM or S1 form",
+          "detail": "If you keep your residence in France, show your CEAM to UK healthcare providers. If you move your residence to the UK, ask your French health insurance fund for an S1 form to register with the UK system."
+        },
+        {
+          "title": "Check whether you can get an Immigration Health Surcharge refund",
+          "detail": "A full or partial refund is possible if you have an S1 registered with the NHS Business Services Authority. With a CEAM, only full-time students who do not work can get a refund."
+        },
+        {
+          "title": "Local employment contract: return the card",
+          "detail": "If you leave the French Assurance Maladie (expatriation), return your CEAM and your carte Vitale (French health insurance card) to your health insurance fund before you leave."
+        }
+      ]
+    },
+    "assurance-maladie": {
+      "title": "Review your coverage with the Assurance Maladie (French public health insurance)",
+      "summary": "With a UK employment contract, you come under the UK system. If you are posted by an employer based in France, you can stay in the French system for up to 24 months, under the EU-UK Trade and Cooperation Agreement.",
+      "steps": [
+        {
+          "title": "Local employment contract: UK system",
+          "detail": "If you live in the UK, you must come under the UK system for healthcare and daily sickness benefits."
+        },
+        {
+          "title": "Report your change of residence to the CPAM (local health insurance office)",
+          "detail": "Send the « Déclaration de transfert de résidence hors de France » (declaration that you are moving your residence outside France) within a month after your residence in France ends, and return your carte Vitale and your CEAM.",
+          "requiredDocuments": [
+            "« Déclaration de transfert de résidence hors de France » form",
+            "Carte Vitale (French health insurance card)",
+            "European Health Insurance Card (CEAM)"
+          ]
+        },
+        {
+          "title": "Posting: get the A1 form",
+          "detail": "Your employer requests the A1 form from Urssaf (French social security contributions office) before you leave and gives you a copy to keep throughout the assignment. For a posting that started in 2021 or later, it is limited to 24 months, with no extension possible.",
+          "outcome": "Your employer gives you a copy of the A1 form, to keep throughout the assignment."
+        },
+        {
+          "title": "Student intern: check your coverage",
+          "detail": "Ask your school and your CPAM how you will be covered during the internship (illness and work accidents), depending on your status and your internship allowance (gratification)."
+        },
+        {
+          "title": "Consider the Caisse des Français de l'étranger (optional)",
+          "detail": "The CFE (French voluntary social security fund for people abroad) lets you stay covered by the French system, by paying contributions to both the CFE and the mandatory UK system."
+        }
+      ]
+    },
+    "nhs-gp": {
+      "title": "Register with a GP",
+      "summary": "In England, GP registration is free and can be done online. The Immigration Health Surcharge paid with your visa gives you access to the NHS, but you still pay some charges.",
+      "appliesIf": "you settle in England",
+      "steps": [
+        {
+          "title": "Find a GP surgery near you",
+          "detail": "Search for GP surgeries by postcode with the \"Find a GP\" service on the NHS website."
+        },
+        {
+          "title": "Register online",
+          "detail": "Registration is free and takes about 15 minutes per person. You do not need ID, proof of address or proof of immigration status."
+        },
+        {
+          "title": "If you are refused",
+          "detail": "A GP surgery can refuse you (list full, address outside its area) but must write to you within 14 days to explain why.",
+          "outcome": "If you are refused, the surgery must write to you within 14 days to explain the reason."
+        },
+        {
+          "title": "Expect some charges",
+          "detail": "Even after paying the Immigration Health Surcharge, you still pay some charges, such as prescriptions or dental care."
+        },
+        {
+          "title": "Posted with an S1: register it",
+          "detail": "If your French health insurance fund gave you an S1 form, send it directly to the Overseas Healthcare Team to register it in the UK.",
+          "requiredDocuments": [
+            "S1 form"
+          ],
+          "outcome": "The Overseas Healthcare Team registers your S1 in the UK."
+        }
+      ]
+    },
+    "national-insurance": {
+      "title": "Apply for a National Insurance number",
+      "summary": "You apply for a National Insurance number online once you are in the UK, if you have the right to work there. It stays the same for life.",
+      "appliesIf": "your visa allows you to work",
+      "steps": [
+        {
+          "title": "Check whether you already have one",
+          "detail": "With an eVisa, your number may already appear in your UKVI account."
+        },
+        {
+          "title": "Apply online",
+          "detail": "You must live in the UK and have the right to work there. You upload a photo of yourself holding your passport and photos of your documents; you may be asked to attend an appointment or send copies.",
+          "requiredDocuments": [
+            "Passport or national identity card from an EU country"
+          ],
+          "outcome": "A confirmation email with a reference, then your National Insurance number."
+        },
+        {
+          "title": "Start working without waiting",
+          "detail": "You can start work before you receive the number if you can prove your right to work."
+        },
+        {
+          "title": "Keep track of the timing",
+          "detail": "The number can take up to 4 weeks to arrive after you prove your identity. After that, call the helpline with the reference shown in your confirmation email.",
+          "outcome": "Your National Insurance number arrives up to 4 weeks after you prove your identity."
+        }
+      ]
+    },
+    "logement": {
+      "title": "Rent a home in England",
+      "summary": "Since 1 May 2026, a new private tenancy in England has no end date (assured periodic tenancy). The landlord can check your right to rent and must protect your deposit.",
+      "appliesIf": "you rent privately in England (different rules in Scotland, Wales, Northern Ireland, and if you live in your landlord's home)",
+      "steps": [
+        {
+          "title": "Prove your right to rent (Right to Rent)",
+          "detail": "In England only, the landlord can ask for a Home Office check: give them a share code obtained online or your original immigration documents."
+        },
+        {
+          "title": "Check the amounts requested",
+          "detail": "Before signing: a holding deposit of no more than one week's rent, and a tenancy deposit of no more than 5 weeks' rent if the annual rent is under £50,000. No rent can be requested before signing; after that, for monthly rent, no more than 1 month in advance before you move in."
+        },
+        {
+          "title": "Check that your deposit is protected",
+          "detail": "The landlord or agency must put the deposit in a government-approved scheme (tenancy deposit protection) within 30 days of receiving it."
+        },
+        {
+          "title": "Understand how long the tenancy lasts",
+          "detail": "A tenancy signed on or after 1 May 2026 has no end date. You can end it in writing with 2 months' notice: plan for this if you are staying 6 to 12 months."
+        },
+        {
+          "title": "Refuse rental bidding",
+          "detail": "The rent must be stated in the listing or the written offer, and the landlord can neither accept nor encourage higher offers."
+        }
+      ]
+    },
+    "council-tax": {
+      "title": "Pay Council Tax",
+      "summary": "Council Tax is the local tax generally paid by occupants aged 18 or over. The amount depends on the property's valuation band and the rate set by the council.",
+      "appliesIf": "your home is in England, Wales or Scotland",
+      "steps": [
+        {
+          "title": "Find your council",
+          "detail": "Look up your council's website from your postcode: the council sets the amount for each band."
+        },
+        {
+          "title": "Apply for the 25% discount",
+          "detail": "If you live alone, or only with people who are not counted (full-time students, under-18s, some apprentices), your bill is reduced by a quarter. You apply to your council for the discount.",
+          "outcome": "Your Council Tax bill is reduced by a quarter."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a UK bank account",
+      "summary": "The nine largest banks must offer a basic bank account, free of charge for everyday transactions in pounds, to people legally resident in the UK who have no account.",
+      "steps": [
+        {
+          "title": "Ask for a basic account if needed",
+          "detail": "Barclays UK, The Co-operative Bank, HSBC UK, Lloyds Banking Group, Nationwide, NatWest Group, Santander UK, TSB and Virgin Money UK must offer one. It provides the services of a current account, with no overdraft.",
+          "outcome": "A basic account that provides the services of a current account, with no overdraft."
+        },
+        {
+          "title": "Check deposit protection",
+          "detail": "Since 1 December 2025, the FSCS (Financial Services Compensation Scheme) protects up to £120,000 per person per bank; banks in the same group that share a banking license count as one. Check the bank with the FSCS tool."
+        },
+        {
+          "title": "Ask for the list of documents",
+          "detail": "The accepted proofs (identity, address) vary by bank: ask for the list before your appointment."
+        }
+      ]
+    },
+    "impots": {
+      "title": "Pay your taxes in the UK",
+      "summary": "An employee generally pays income tax and National Insurance contributions through deductions from their pay (PAYE). UK tax residence depends mainly on the number of days spent in the UK in the tax year.",
+      "steps": [
+        {
+          "title": "Fill in the starter checklist",
+          "detail": "If you don't have a P45, give your employer the information in the starter checklist. Otherwise, you are paid with an emergency tax code, which HMRC (the UK tax authority) can take up to 35 days to correct."
+        },
+        {
+          "title": "Determine your tax residence",
+          "detail": "Among other cases, you are resident if you spend 183 days or more in the UK in the tax year; a resident is taxed on all their income, UK and foreign. The year you arrive or leave can be split (split-year treatment) under certain conditions."
+        },
+        {
+          "title": "Check whether you need to file a tax return",
+          "detail": "A Self Assessment tax return is required in particular if you earned more than £1,000 as a self-employed person or more than £2,500 of other income not taxed at source."
+        },
+        {
+          "title": "Read the France-UK tax treaty",
+          "detail": "The 2008 treaty, in force since 18 December 2009, is published on gov.uk along with its version as modified by the multilateral instrument: read it before claiming a treaty benefit."
+        },
+        {
+          "title": "File in France for the year you leave",
+          "detail": "Give your new address to your tax office (centre des finances publiques). The following year, declare your income from 1 January to your departure on form 2042; foreign-source income goes on form 2047."
+        }
+      ]
+    },
+    "transport": {
+      "title": "Drive and get around",
+      "summary": "Your French driving license generally lets you drive in Great Britain without having to exchange it. In London, TfL (Transport for London) travel is paid with a contactless card or an Oyster card.",
+      "steps": [
+        {
+          "title": "Drive in Great Britain with your license",
+          "detail": "If you were under 67 when you became resident, you can drive with your EU license until you are 70. You can exchange it for a UK license without retaking the test, but you don't have to. An EU license obtained in exchange for a non-EU license is valid for only 12 months."
+        },
+        {
+          "title": "In Northern Ireland, check the nidirect rules",
+          "detail": "A car license (Group 1) from an EU country that is still valid lets you drive until it expires."
+        },
+        {
+          "title": "In London, pay by contactless or Oyster",
+          "detail": "Across the whole TfL network, you pay for your journeys with a contactless card or an Oyster card."
+        }
+      ]
+    },
+    "depart": {
+      "title": "Leave the UK at the end of your stay",
+      "summary": "Before you leave, tell HMRC (the UK tax authority), your landlord and your council, then reopen your rights in France.",
+      "steps": [
+        {
+          "title": "Tell HMRC (form P85)",
+          "detail": "If you don't file a Self Assessment tax return, fill in the P85 and attach parts 2 and 3 of your P45. HMRC works out any refund for the year you leave; most refunds are paid into a UK bank account.",
+          "requiredDocuments": [
+            "Parts 2 and 3 of your P45, if you have it"
+          ],
+          "outcome": "HMRC works out any refund for the year you leave, usually paid into a UK bank account."
+        },
+        {
+          "title": "Give notice to your landlord",
+          "detail": "In England, give 2 months' notice in writing, on the day your rent is due or the day before."
+        },
+        {
+          "title": "Get your deposit back",
+          "detail": "The landlord must return it within 10 days of you both agreeing on the amount.",
+          "outcome": "The deposit is returned within 10 days of agreeing on the amount."
+        },
+        {
+          "title": "Tell your council",
+          "detail": "Report your departure and your new address so you receive the final bill and your Council Tax account is closed. Some councils, such as Southwark, ask you to do this within 21 days.",
+          "outcome": "You receive the final bill and your Council Tax account is closed."
+        },
+        {
+          "title": "Keep a record of your contributions",
+          "detail": "National Insurance contributions are not refunded when you leave for good, but they can count toward entitlements in countries that have a social security agreement with the UK."
+        },
+        {
+          "title": "Prepare your unemployment rights",
+          "detail": "The U1 form, issued by HMRC, lets you claim your periods of employment in the UK: if you return to look for a job in France, ask France Travail (French public employment service) whether you need it.",
+          "outcome": "The U1 form, issued by HMRC, which lets you claim your periods of employment in the UK."
+        },
+        {
+          "title": "Reopen your Assurance Maladie rights",
+          "detail": "When you return, send your CPAM (local office of the Assurance Maladie, the French public health insurance) form S1106 to apply for your health insurance rights to be opened.",
+          "requiredDocuments": [
+            "S1106 form"
+          ]
+        }
+      ]
+    }
+  }
+}
