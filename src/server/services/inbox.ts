@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { inboxItems, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxItem } from "@/server/db/schema";
+import { inboxItems, opportunities, organizations, pipelineStages, tags as tagsTable, type InboxExtras, type InboxItem } from "@/server/db/schema";
+import { snapshotBuffer, snapshotPath } from "@/server/storage";
 import { captureAnalysisLenientSchema, type CaptureAnalysis, type StoredCaptureResult } from "@/lib/capture-schema";
 import { CHANNELS, EVENT_TYPES, INTERVIEW_KINDS, PRIORITIES, familyOf, type InboxKind } from "@/lib/constants";
 import { opportunityContactRefSchema, opportunityInputSchema, contactInputSchema, type OpportunityInput } from "@/lib/schemas";
@@ -26,6 +27,17 @@ import { enqueueAnalysis } from "@/server/jobs";
 
 const ACTIVE_STATUSES = ["NEW", "QUEUED", "PROCESSING", "READY", "FAILED"] as const;
 
+/** Content-addressed copy of an imported file (null when it cannot be kept: the capture goes on without it). */
+async function keepCaptureFile(file: NonNullable<CaptureInput["file"]>): Promise<InboxExtras["file"]> {
+  try {
+    const { key } = await snapshotBuffer(file.buffer, file.fileName);
+    snapshotPath(key); // a key the store can serve back (odd extensions are refused)
+    return { snapshotKey: key, fileName: file.fileName, mimeType: file.mimeType ?? null, sizeBytes: file.buffer.byteLength };
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Capture
 // ---------------------------------------------------------------------------
@@ -41,6 +53,8 @@ export async function createCapture(input: CaptureInput, ctx: Ctx, options: { an
   if (existing) {
     return { item: existing, duplicate: true as const };
   }
+  // A copy of the imported file, so it can be filed in the documents later (a letter received for a procedure…).
+  if (input.file) built.extras.file = await keepCaptureFile(input.file);
   const [item] = await db
     .insert(inboxItems)
     .values({

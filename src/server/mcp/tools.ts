@@ -49,8 +49,9 @@ import { attachDocument, listDocuments } from "@/server/services/documents";
 import { applyActions, captureActionSchema, convertToNote, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
 import { saveAnalysis } from "@/server/services/analysis";
 import { readContract, saveContractAnalysis, updateOffer } from "@/server/services/offers";
-import { addProcedures, addProceduresFromTemplates, listProcedures, procedureTemplatesFor, trustedForMove, updateProcedure, updateStep } from "@/server/services/procedures";
-import { PROCEDURE_STATUSES } from "@/lib/procedures";
+import { addProcedures, addProceduresFromTemplates, getStepContext, listProcedures, procedureTemplatesFor, progressForAssistant, trustedForMove, updateProcedure, updateStep } from "@/server/services/procedures";
+import { applyInboxToStep, inboxProcedureProposal } from "@/server/services/procedure-inbox";
+import { PROCEDURE_STATUSES, STEP_OUTCOME_KINDS } from "@/lib/procedures";
 import { createSearch, listSearches, runSearch, TRUSTED_CATEGORIES } from "@/server/services/discovery";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
 import { assistantSourceSchema, countryLabel, pickTrusted, resolveCountry, SOURCE_CATEGORIES, SOURCE_NATURES, TRUSTED_SOFT_LIMIT } from "@/lib/trusted-sources";
@@ -788,20 +789,23 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "procedures_list",
     title: "Administrative procedures of a move",
-    description: "Procedures of an installation project (visa, residence registration, health, tax, bank, transport, insurance…) with status, due date, official link and steps. toCheck = found by research and not yet verified by the user. Also returns the templates that fit the move.",
+    description:
+      "Procedures of an installation project (visa, residence registration, health, tax, bank, transport, insurance…) with status, due date, official link and steps. Each step has its own status (TODO|IN_PROGRESS|WAITING = waiting for an answer, since waitingSince|DONE|NOT_NEEDED), expectedDays (usual processing time from the source), outcome + outcomeKinds (what the user receives at the end: EMAIL|LETTER|DOCUMENT|CARD|APPOINTMENT|NUMBER|DECISION), requiredDocuments with documentLinks to library documents, receivedDocumentIds and notes. progress = where it stands (current step, waiting days, waitingTooLong). toCheck = found by research and not yet verified by the user. Also returns the templates that fit the move.",
     input: z.object({ moveId: z.string().uuid() }),
     readOnly: true,
     handler: async ({ moveId }) => {
       const templates = await procedureTemplatesFor(moveId);
       const trusted = await trustedForMove({ country: templates.countryCode });
-      return { procedures: await listProcedures(moveId), templates, trustedSources: trusted.map(trustedView), url: `${moveUrl(moveId)}?tab=procedures` };
+      const today = todayISO((await getSettings()).general.timezone);
+      const list = (await listProcedures(moveId)).map((p) => ({ ...p, progress: progressForAssistant(p, today) }));
+      return { procedures: list, templates, trustedSources: trusted.map(trustedView), url: `${moveUrl(moveId)}?tab=procedures` };
     },
   }),
   tool({
     name: "add_procedures",
     title: "Add administrative procedures to a move",
     description:
-      "Either apply versioned templates (templateKeys, e.g. FR-GENERIC, FR-BE, FR-CA, FR-US; empty = the ones that fit the destination) or add procedures you researched: each {title, category (VISA|RESIDENCE|HEALTH|TAX|BANK|TRANSPORT|INSURANCE|OTHER), summary, dueDate YYYY-MM-DD, officialUrl (https, an official page you actually read), sources [{label,url}], steps [{title, detail, officialUrl, requiredDocuments[]}]}. Researched procedures are marked 'to check' for the user. Only official sources; never invent deadlines or rules. Duplicates (same title) are skipped.",
+      "Either apply versioned templates (templateKeys, e.g. FR-GENERIC, FR-BE, FR-CA, FR-US; empty = the ones that fit the destination) or add procedures you researched: each {title, category (VISA|RESIDENCE|HEALTH|TAX|BANK|TRANSPORT|INSURANCE|OTHER), summary, dueDate YYYY-MM-DD, officialUrl (https, an official page you actually read), sources [{label,url}], steps [{title, detail, officialUrl, requiredDocuments[], expectedDays?, outcome?, outcomeKinds?[]}]}. expectedDays = usual processing time in days and outcome/outcomeKinds (EMAIL|LETTER|DOCUMENT|CARD|APPOINTMENT|NUMBER|DECISION) = what the user receives at the end of the step: only when the official page states it (a deadline is not a processing time). Researched procedures are marked 'to check' for the user. Only official sources; never invent deadlines or rules. Duplicates (same title) are skipped.",
     input: z.object({ moveId: z.string().uuid(), templateKeys: z.array(z.string()).optional(), procedures: z.array(z.record(z.string(), z.unknown())).max(30).optional() }),
     handler: async ({ moveId, templateKeys, procedures: list }, ctx) => {
       const fromTemplates = templateKeys !== undefined || !list?.length ? await addProceduresFromTemplates(moveId, templateKeys ?? null, ctx) : { added: 0, templates: [] };
@@ -812,19 +816,62 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "procedure_update",
     title: "Update an administrative procedure",
-    description: "Change a procedure's status (TODO|IN_PROGRESS|WAITING|DONE|NOT_NEEDED), due date, notes or official link, and tick its steps ({stepId, done}). The status follows the steps when all are ticked.",
+    description:
+      "Change a procedure's status (TODO|IN_PROGRESS|WAITING|DONE|NOT_NEEDED), due date, notes or official link, and update its steps: {stepId, done} ticks one (older form), or {stepId, status (WAITING = sent, waiting for an answer; DONE = validated), notes, dueDate, expectedDays, outcome, outcomeKinds}. The procedure status follows its steps (all done → DONE, current step waiting → WAITING). Never mark a step done without the user saying so or a source showing it (e.g. the approval e-mail).",
     input: z.object({
       procedureId: z.string().uuid(),
       status: z.enum(PROCEDURE_STATUSES).optional(),
       dueDate: z.string().nullable().optional(),
       notes: z.string().nullable().optional(),
       officialUrl: z.string().nullable().optional(),
-      steps: z.array(z.object({ stepId: z.string().uuid(), done: z.boolean() })).max(20).optional(),
+      steps: z
+        .array(
+          z.object({
+            stepId: z.string().uuid(),
+            done: z.boolean().optional(),
+            status: z.enum(PROCEDURE_STATUSES).optional(),
+            notes: z.string().max(10_000).nullable().optional(),
+            dueDate: z.string().nullable().optional(),
+            expectedDays: z.number().int().min(1).max(730).nullable().optional(),
+            outcome: z.string().max(500).nullable().optional(),
+            outcomeKinds: z.array(z.enum(STEP_OUTCOME_KINDS)).optional(),
+          }),
+        )
+        .max(20)
+        .optional(),
     }),
     handler: async ({ procedureId, steps, ...patch }, ctx) => {
-      for (const s of steps ?? []) await updateStep(s.stepId, { done: s.done });
+      for (const { stepId, ...s } of steps ?? []) await updateStep(stepId, s);
       const row = Object.keys(patch).length ? await updateProcedure(procedureId, patch, ctx) : null;
-      return { updated: true, status: row?.status ?? null, url: row ? `${moveUrl(row.moveId)}?tab=procedures` : null };
+      const moveId = row?.moveId ?? (steps?.length ? (await getStepContext(steps[0].stepId)).move.id : null);
+      return { updated: true, status: row?.status ?? null, url: moveId ? `${moveUrl(moveId)}?tab=procedures` : null };
+    },
+  }),
+  tool({
+    name: "procedure_inbox_match",
+    title: "Which procedure step an inbox item is about",
+    description:
+      "For an inbox item (an e-mail, a letter or a document received for the move's paperwork): the open procedures with their steps (for the user's choice) and the steps it most likely concerns (rules: same official site, shared words; plus the in-app assistant's verified reading when it ran), with the suggested effect (COMPLETES = validates the step, WAITING = request received and being processed, REQUEST = asks for something more) and whether the item carries a file that can be filed in the documents. Read the item yourself (get_inbox_item) and decide with the user, then call procedure_apply_inbox.",
+    input: z.object({ inboxId: z.string().uuid() }),
+    readOnly: true,
+    handler: async ({ inboxId }) => inboxProcedureProposal(inboxId),
+  }),
+  tool({
+    name: "procedure_apply_inbox",
+    title: "File an inbox item on a procedure step",
+    description:
+      "Applies an inbox item to a procedure step once the user agrees: status (DONE = step validated, WAITING = being processed, or leave out), saveDocument=true files the imported file in the documents library and links it to the step as received (documentName optional), note = a line added to the step's notes (e.g. 'E-mail du 12 mars : dossier approuvé'). The item is then marked as filed. Returns the next step of the procedure.",
+    input: z.object({
+      inboxId: z.string().uuid(),
+      stepId: z.string().uuid(),
+      status: z.enum(PROCEDURE_STATUSES).nullable().optional(),
+      saveDocument: z.boolean().optional(),
+      documentName: z.string().max(200).nullable().optional(),
+      note: z.string().max(2000).nullable().optional(),
+    }),
+    handler: async ({ inboxId, ...input }, ctx) => {
+      const r = await applyInboxToStep(inboxId, input, ctx);
+      return { ...r, url: `${appUrl()}${r.url}` };
     },
   }),
   tool({
@@ -991,4 +1038,5 @@ Conventions:
 - Always give the user the record url returned by the tools.
 - Matching analyses are descriptive; the user decides whether to apply.
 - Trusted sources: the user keeps, per country, the sites they trust (trusted_sources; also in list_sources and procedures_list). When you look for jobs, internships, studies, housing or administrative procedures in a country, read those first, in their order, then the general web, and say which source each result came from. When you find a clearly reliable site that is missing (official or government domain, public agency, official application platform), suggest it to the user and add it with source_add once they agree: at most two or three per conversation, never aggregators, ads or a site the user removed.
-- Relocation: a « move » is the installation project after an offer (housing, budget). For housing listings, read the full listing and split rent / charges / deposit / lease; dedup is by URL. Before adding listings to a move, list_listings shows the ones already tracked (get_move is large); adding a tracked URL again completes it without replacing the user's title, status, notes or visits. Never contact landlords or pay anything: draft messages (draft_listing_message) for the user.`;
+- Relocation: a « move » is the installation project after an offer (housing, budget). For housing listings, read the full listing and split rent / charges / deposit / lease; dedup is by URL. Before adding listings to a move, list_listings shows the ones already tracked (get_move is large); adding a tracked URL again completes it without replacing the user's title, status, notes or visits. Never contact landlords or pay anything: draft messages (draft_listing_message) for the user.
+- Paperwork: each procedure of a move has steps with their own status (WAITING = sent, waiting for an answer). When an inbox item (e-mail, letter, PDF) is about a procedure (an acknowledgement, an approval, a card, a number, a request for more documents), check procedure_inbox_match, tell the user which step it concerns and what you propose (validate the step, mark it waiting, file the document), then apply it with procedure_apply_inbox once they agree.`;

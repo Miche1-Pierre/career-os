@@ -15,7 +15,8 @@ import { interviewKindTitle, type OpportunityType, type StageCategory } from "@/
 import { getSettings } from "./settings";
 import { listNotifications } from "./notifications";
 import { listMoves } from "./moves";
-import { dueProcedures } from "./procedures";
+import { activeProcedures, dueProcedures } from "./procedures";
+import { moveProceduresOverview, procedureTodayEntries } from "@/lib/procedures";
 import { parseOffer, reviewProgress } from "@/lib/offer";
 
 export type TodayItemKind = "FOLLOW_UP" | "TASK" | "INTERVIEW" | "DEADLINE" | "OPENS" | "DECISION" | "WAITING" | "DOCUMENTS" | "OUTCOME" | "OFFER" | "VISIT" | "HOUSING" | "PROCEDURE";
@@ -60,6 +61,22 @@ export interface TodayMove {
   chosen: string | null;
   bestSavings: number | null;
   currency: string;
+  /** Paperwork still open: procedures, waiting for an answer, the next step to do. */
+  procedures?: { open: number; waiting: number; next: { title: string; procedureTitle: string } | null };
+}
+
+/** Step of an administrative procedure shown on Today (`meta.procedureStep`): the sentence is written by the page. */
+export interface TodayProcedureStep {
+  kind: "NEXT_STEP" | "WAITING_TOO_LONG";
+  procedureId: string;
+  procedureTitle: string;
+  stepId: string;
+  stepTitle: string;
+  position: number;
+  total: number;
+  moveTitle: string;
+  waitingDays?: number;
+  expectedDays?: number | null;
 }
 
 export interface TodayData {
@@ -69,6 +86,8 @@ export interface TodayData {
   upcoming: TodayItem[];
   waiting: TodayItem[];
   missingDocuments: TodayItem[];
+  /** Next steps of the procedures without a date in the coming days, and the ones waiting too long for an answer. */
+  procedures: TodayItem[];
   moves: TodayMove[];
   suggestions: Awaited<ReturnType<typeof listNotifications>>;
   counts: {
@@ -267,6 +286,13 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
 
   // Installation projects: visits and housing to contact.
   const moveViews = (await listMoves()).filter((m) => m.status !== "DONE" && m.status !== "MOVED");
+  const openProcedures = await activeProcedures();
+  const paperwork = (moveId: string): TodayMove["procedures"] => {
+    const list = openProcedures.filter((p) => p.moveId === moveId);
+    if (!list.length) return undefined;
+    const o = moveProceduresOverview(list, today);
+    return { open: o.open, waiting: o.waiting, next: o.next ? { title: o.next.step.title, procedureTitle: o.next.procedure.title } : null };
+  };
   const movesCard: TodayMove[] = moveViews.map((m) => ({
     id: m.id,
     title: m.title,
@@ -278,6 +304,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     chosen: m.summary.chosen?.title ?? null,
     bestSavings: m.summary.bestSavings?.savings ?? null,
     currency: m.currency,
+    procedures: paperwork(m.id),
   }));
   let housing = 0;
   for (const m of moveViews) {
@@ -293,10 +320,42 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     }
   }
 
-  // Administrative procedures with a due date (open ones, overdue included).
+  // Administrative procedures without steps, with a due date (open ones, overdue included).
   for (const { procedure: p, moveTitle } of await dueProcedures(horizon)) {
     items.push({ key: `procedure:${p.id}`, kind: "PROCEDURE", date: p.dueDate!, title: p.title, subtitle: moveTitle, due: dueStatus(p.dueDate!, today), href: `/moves/${p.moveId}?tab=procedures` });
   }
+  // Procedures with steps: the next step of each (dated in the coming days → with the other dated items, else in
+  // the Démarches section), and the steps waiting longer than expected for an answer.
+  const procedureItems: TodayItem[] = [];
+  for (const e of procedureTodayEntries(openProcedures, today)) {
+    const step: TodayProcedureStep = {
+      kind: e.kind,
+      procedureId: e.procedure.id,
+      procedureTitle: e.procedure.title,
+      stepId: e.step.id,
+      stepTitle: e.step.title,
+      position: e.index + 1,
+      total: e.procedure.steps.length,
+      moveTitle: e.procedure.moveTitle,
+      ...(e.kind === "WAITING_TOO_LONG" ? { waitingDays: e.waitingDays, expectedDays: e.expectedDays } : {}),
+    };
+    const date = e.kind === "NEXT_STEP" ? e.dueDate : e.step.waitingSince;
+    const item: TodayItem = {
+      key: `procedure-step:${e.step.id}`,
+      kind: "PROCEDURE",
+      date: date ?? today,
+      title: e.step.title,
+      subtitle: `${e.procedure.title} · ${e.procedure.moveTitle}`,
+      due: dueStatus(date ?? today, today),
+      href: `/moves/${e.procedure.moveId}?tab=procedures&step=${e.step.id}`,
+      meta: { procedureStep: step, dated: e.kind === "NEXT_STEP" && !!e.dueDate },
+    };
+    if (e.kind === "NEXT_STEP" && e.dueDate && e.dueDate <= horizon) items.push(item);
+    else procedureItems.push(item);
+  }
+  // Waiting too long first, then the dated next steps (soonest first), then the others in the list order.
+  const rank = (i: TodayItem) => ((i.meta?.procedureStep as TodayProcedureStep).kind === "WAITING_TOO_LONG" ? 0 : i.meta?.dated ? 1 : 2);
+  procedureItems.sort((x, y) => rank(x) - rank(y) || (rank(x) === 1 ? x.date.localeCompare(y.date) : 0));
 
   const sortItems = (list: TodayItem[]) =>
     list.sort((x, y) => (x.date === y.date ? (x.time ?? "99:99").localeCompare(y.time ?? "99:99") : x.date.localeCompare(y.date)));
@@ -367,6 +426,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     upcoming,
     waiting,
     missingDocuments,
+    procedures: procedureItems,
     moves: movesCard,
     suggestions,
     counts: {

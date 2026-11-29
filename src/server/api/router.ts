@@ -27,6 +27,7 @@ import * as moves from "@/server/services/moves";
 import { applyFollowUpAction } from "@/server/services/followups";
 import * as offers from "@/server/services/offers";
 import * as proc from "@/server/services/procedures";
+import * as procInbox from "@/server/services/procedure-inbox";
 import * as discovery from "@/server/services/discovery";
 import * as cv from "@/server/services/cv";
 import * as trusted from "@/server/services/trusted-sources";
@@ -404,6 +405,9 @@ route("DELETE", "/procedures/:id", async ({ params, ctx }) => proc.deleteProcedu
 route("POST", "/procedures/:id/steps", async ({ params, json }) => proc.addStep(params.id, await json()));
 route("PATCH", "/procedure-steps/:id", async ({ params, json }) => proc.updateStep(params.id, await json()));
 route("DELETE", "/procedure-steps/:id", async ({ params }) => proc.deleteStep(params.id));
+route("PUT", "/procedures/:id/steps/order", async ({ params, json }) => proc.reorderSteps(params.id, (await json<{ ids?: string[] }>()).ids ?? []), "New order of the steps {ids[]}");
+route("GET", "/inbox/:id/procedure-step", async ({ params }) => procInbox.inboxProcedureProposal(params.id), "Procedure steps an inbox item may be about");
+route("POST", "/inbox/:id/procedure-step", async ({ params, json, ctx }) => procInbox.applyInboxToStep(params.id, await json(), ctx), "File an inbox item on a step {stepId, status?, saveDocument?, documentName?, note?}");
 route("GET", "/moves/:id/listings.csv", async ({ params }) => {
   const file = await moves.exportListingsCsv(params.id);
   return new Response(file.content, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}` } });
