@@ -1,10 +1,11 @@
 /**
- * URL ⇄ state of the Candidatures page (layout, saved view, filters) and the French wording of the
- * "next action" chips. Pure: shared by the server page, the client toolbar and the tests.
+ * URL ⇄ state of the Candidatures page (layout, saved view, filters) and the wording of the "next action" chips
+ * (French and English). Pure: shared by the server page, the client toolbar and the tests.
  */
 import { filtersToSearch, parseListFilters, type ListFilters } from "@/lib/filters";
 import { dueStatus, formatISODate, type DueKind, type ISODate } from "@/lib/dates";
 import type { StageCategory } from "@/lib/constants";
+import type { Locale } from "@/i18n/locales";
 
 export type ApplicationsLayout = "list" | "board";
 export type SearchParamsRecord = Record<string, string | string[] | undefined>;
@@ -105,38 +106,66 @@ export interface NextActionSource {
   expectedResponseAt: string | null;
 }
 
-const days = (n: number) => (n === 1 ? "1 jour" : `${n} jours`);
+type Wording = {
+  days: (n: number) => string;
+  today: string;
+  tomorrow: string;
+  on: (date: string) => string;
+  in: (days: string) => string;
+  text: Record<NextActionKind, { when: (when: string) => string; late: (days: string) => string }>;
+  relative: { today: string; tomorrow: string; yesterday: string; in: (days: string) => string; ago: (days: string) => string };
+};
 
-function phrase(kind: NextActionKind, date: ISODate, today: ISODate, locale: string): { tone: DueKind; text: string } {
+// The chips are built here (pure, shared with the server page and the tests), so their wording lives here too, in
+// both languages of the interface.
+const WORDING: Record<Locale, Wording> = {
+  fr: {
+    days: (n) => (n === 1 ? "1 jour" : `${n} jours`),
+    today: "aujourd’hui",
+    tomorrow: "demain",
+    on: (date) => `le ${date}`,
+    in: (days) => `dans ${days}`,
+    text: {
+      DEADLINE: { when: (w) => `Date limite ${w}`, late: (d) => `Date limite dépassée de ${d}` },
+      FOLLOW_UP: { when: (w) => `Relance ${w}`, late: (d) => `Relance en retard de ${d}` },
+      ANSWER: { when: (w) => `Réponse attendue ${w}`, late: (d) => `Réponse attendue depuis ${d}` },
+    },
+    relative: { today: "Aujourd’hui", tomorrow: "Demain", yesterday: "Hier", in: (d) => `Dans ${d}`, ago: (d) => `Il y a ${d}` },
+  },
+  en: {
+    days: (n) => (n === 1 ? "1 day" : `${n} days`),
+    today: "today",
+    tomorrow: "tomorrow",
+    on: (date) => `on ${date}`,
+    in: (days) => `in ${days}`,
+    text: {
+      DEADLINE: { when: (w) => `Deadline ${w}`, late: (d) => `Deadline passed ${d} ago` },
+      FOLLOW_UP: { when: (w) => `Follow up ${w}`, late: (d) => `Follow-up ${d} overdue` },
+      ANSWER: { when: (w) => `Answer expected ${w}`, late: (d) => `Answer expected ${d} ago` },
+    },
+    relative: { today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday", in: (d) => `In ${d}`, ago: (d) => `${d} ago` },
+  },
+};
+
+function phrase(kind: NextActionKind, date: ISODate, today: ISODate, dateLocale: string, language: Locale): { tone: DueKind; text: string } {
+  const w = WORDING[language] ?? WORDING.fr;
   const status = dueStatus(date, today);
   const when =
     status.kind === "today"
-      ? "aujourd’hui"
+      ? w.today
       : status.kind === "tomorrow"
-        ? "demain"
+        ? w.tomorrow
         : status.kind === "later"
-          ? `le ${formatISODate(date, "dayMonth", locale)}`
+          ? w.on(formatISODate(date, "dayMonth", dateLocale))
           : status.kind === "overdue"
             ? null
-            : `dans ${days(status.days)}`;
-  const late = days(-status.days);
-  const text =
-    kind === "DEADLINE"
-      ? when
-        ? `Date limite ${when}`
-        : `Date limite dépassée de ${late}`
-      : kind === "FOLLOW_UP"
-        ? when
-          ? `Relance ${when}`
-          : `Relance en retard de ${late}`
-        : when
-          ? `Réponse attendue ${when}`
-          : `Réponse attendue depuis ${late}`;
+            : w.in(w.days(status.days));
+  const text = when ? w.text[kind].when(when) : w.text[kind].late(w.days(-status.days));
   return { tone: status.kind, text };
 }
 
 /** What comes next for an application: its deadline before applying, then the follow-up, then the expected answer. */
-export function nextActionOf(row: NextActionSource, today: ISODate, locale: string): NextAction | null {
+export function nextActionOf(row: NextActionSource, today: ISODate, dateLocale: string, language: Locale = "fr"): NextAction | null {
   const closed = ["WON", "LOST"].includes(row.stage.category);
   const pre = ["BACKLOG", "TO_APPLY", "PREPARING"].includes(row.stage.category);
   let kind: NextActionKind | null = null;
@@ -145,13 +174,14 @@ export function nextActionOf(row: NextActionSource, today: ISODate, locale: stri
   else if (row.nextFollowUpAt && !row.followUpPaused && !closed) [kind, date] = ["FOLLOW_UP", row.nextFollowUpAt];
   else if (row.expectedResponseAt && !closed) [kind, date] = ["ANSWER", row.expectedResponseAt];
   if (!kind || !date) return null;
-  return { kind, date, time: kind === "DEADLINE" ? (row.deadlineTime ?? null) : null, ...phrase(kind, date, today, locale) };
+  return { kind, date, time: kind === "DEADLINE" ? (row.deadlineTime ?? null) : null, ...phrase(kind, date, today, dateLocale, language) };
 }
 
-/** "Aujourd’hui", "Hier", "Il y a 3 jours", "Dans 2 jours"… */
-export function relativeDayFr(diff: number): string {
-  if (diff === 0) return "Aujourd’hui";
-  if (diff === 1) return "Demain";
-  if (diff === -1) return "Hier";
-  return diff > 1 ? `Dans ${days(diff)}` : `Il y a ${days(-diff)}`;
+/** "Aujourd’hui", "Hier", "Il y a 3 jours", "Dans 2 jours"… ("Today", "Yesterday", "3 days ago"… in English). */
+export function relativeDay(diff: number, language: Locale = "fr"): string {
+  const w = WORDING[language] ?? WORDING.fr;
+  if (diff === 0) return w.relative.today;
+  if (diff === 1) return w.relative.tomorrow;
+  if (diff === -1) return w.relative.yesterday;
+  return diff > 1 ? w.relative.in(w.days(diff)) : w.relative.ago(w.days(-diff));
 }
