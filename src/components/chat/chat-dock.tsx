@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, AtSign, Check, ChevronDown, Flag, History, Loader2, MapPin, Mic, Plus, Sparkles, Square, Wrench, X } from "lucide-react";
@@ -95,35 +96,42 @@ const store = {
 // Suggestions by page
 // ---------------------------------------------------------------------------
 
-function suggestionsFor(path: string): string[] {
-  if (/^\/moves\/[0-9a-f-]{36}/.test(path))
-    return ["Quelles démarches me restent à faire ?", "Compare mes 3 meilleurs logements", "Cherche d'autres colocs meublées à moins de 800 € près du bureau", "Prépare les messages pour les logements à contacter", "Combien je mets de côté avec le logement le moins cher à pied ?"];
-  if (path.startsWith("/moves")) return ["J'ai signé, prépare mon installation", "Où en est ma recherche de logement ?"];
-  if (/^\/applications\/[0-9a-f-]{36}/.test(path))
-    return ["Analyse cette offre par rapport à mon profil", "Prépare mon prochain entretien", "Analyse le contrat de cette offre", "Rédige une relance", "Résume où en est cette candidature"];
-  if (path.startsWith("/applications")) return ["Ajoute cette offre : ", "Quelles candidatures n'ont pas de réponse depuis 2 semaines ?", "Lesquelles dois-je relancer cette semaine ?"];
-  if (path.startsWith("/companies") || path.startsWith("/institutions")) return ["Trouve des entreprises IA à Bruxelles", "Quelles entreprises ont le plus de candidatures ?"];
-  if (path.startsWith("/contacts")) return ["Qui dois-je recontacter ?", "Ajoute ce contact : "];
-  if (path.startsWith("/calendar")) return ["Qu'est-ce que j'ai cette semaine ?", "Ajoute un entretien : "];
-  if (path.startsWith("/documents")) return ["Quel CV ai-je envoyé pour ma dernière candidature ?"];
-  if (path.startsWith("/analytics") || path.startsWith("/dashboard")) return ["Résume mes statistiques du mois", "Quel canal me donne le plus de réponses ?"];
-  if (path.startsWith("/searches")) return ["Crée une recherche d'offres AI engineer à Bruxelles", "Lance mes recherches", "Quelles entreprises IA à Bruxelles ont une page carrières Greenhouse ou Lever ?"];
-  if (path.startsWith("/settings")) return ["Lis mon CV et remplis mon profil"];
-  if (path === "/") return ["Trouve-moi des offres AI engineer à Bruxelles", "Qu'est-ce que je dois faire aujourd'hui ?", "Cherche une coloc meublée près du bureau", "Ajoute cette offre : "];
-  return ["Qu'est-ce que je dois faire aujourd'hui ?", "Rédige mes relances en retard", "Ajoute cette offre : "];
+type SuggestionKey =
+  | "movesLeft" | "compareHomes" | "moreFlatshares" | "draftListingMessages" | "savings"
+  | "signedPrepareMove" | "housingStatus"
+  | "analyzeOffer" | "prepareInterview" | "analyzeContract" | "draftFollowUp" | "summarizeApplication"
+  | "addJob" | "noAnswer" | "followUpThisWeek"
+  | "findCompanies" | "topCompanies"
+  | "reconnect" | "addContact"
+  | "thisWeek" | "addInterview"
+  | "lastCv"
+  | "monthStats" | "bestChannel"
+  | "createSearch" | "runSearches" | "careersPages"
+  | "fillProfile"
+  | "findJobs" | "today" | "findFlatshare"
+  | "lateFollowUps";
+
+/** Suggestions that start a message the person completes (the chip fills the bar instead of sending). */
+const PREFILL: ReadonlySet<SuggestionKey> = new Set(["addJob", "addContact", "addInterview"]);
+
+function suggestionsFor(path: string): SuggestionKey[] {
+  if (/^\/moves\/[0-9a-f-]{36}/.test(path)) return ["movesLeft", "compareHomes", "moreFlatshares", "draftListingMessages", "savings"];
+  if (path.startsWith("/moves")) return ["signedPrepareMove", "housingStatus"];
+  if (/^\/applications\/[0-9a-f-]{36}/.test(path)) return ["analyzeOffer", "prepareInterview", "analyzeContract", "draftFollowUp", "summarizeApplication"];
+  if (path.startsWith("/applications")) return ["addJob", "noAnswer", "followUpThisWeek"];
+  if (path.startsWith("/companies") || path.startsWith("/institutions")) return ["findCompanies", "topCompanies"];
+  if (path.startsWith("/contacts")) return ["reconnect", "addContact"];
+  if (path.startsWith("/calendar")) return ["thisWeek", "addInterview"];
+  if (path.startsWith("/documents")) return ["lastCv"];
+  if (path.startsWith("/analytics") || path.startsWith("/dashboard")) return ["monthStats", "bestChannel"];
+  if (path.startsWith("/searches")) return ["createSearch", "runSearches", "careersPages"];
+  if (path.startsWith("/settings")) return ["fillProfile"];
+  if (path === "/") return ["findJobs", "today", "findFlatshare", "addJob"];
+  return ["today", "lateFollowUps", "addJob"];
 }
 
-const MENTION_LABEL: Record<string, string> = {
-  opportunity: "Candidature",
-  organization: "Organisation",
-  contact: "Contact",
-  document: "Document",
-  interview: "Entretien",
-  move: "Installation",
-  listing: "Logement",
-  event: "Note",
-  cv: "CV",
-};
+const MENTION_TYPES = ["opportunity", "organization", "contact", "document", "interview", "move", "listing", "event", "cv"] as const;
+const isMentionType = (type: string): type is (typeof MENTION_TYPES)[number] => (MENTION_TYPES as readonly string[]).includes(type);
 
 // ---------------------------------------------------------------------------
 // Provider + dock
@@ -220,6 +228,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const t = useTranslations("chat");
   const { ai } = useAppData();
   const [threadId, setThreadId] = useState<string | null>(null);
   const [threadTitle, setThreadTitle] = useState<string | null>(null);
@@ -311,7 +320,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
       const text = raw.trim();
       if (!text || busy) return;
       if (!ai.available) {
-        toast.error("Connecte d'abord un assistant dans Paramètres → Assistant IA.", { action: { label: "Connecter", onClick: () => router.push("/settings/ai") } });
+        toast.error(t("noAssistant"), { action: { label: t("connect"), onClick: () => router.push("/settings/ai") } });
         return;
       }
       const sentMentions = mentions;
@@ -335,7 +344,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
         });
         if (!res.ok || !res.body) {
           const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-          throw new Error(body.error?.message ?? `Erreur ${res.status}`);
+          throw new Error(body.error?.message ?? t("errors.status", { status: res.status }));
         }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -360,12 +369,12 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
             else if (ev.type === "done") {
               wrote = !!ev.wrote;
               patch((m) => ({ ...m, content: String(ev.text ?? m.content) || m.content, streaming: false }));
-            } else if (ev.type === "error") patch((m) => ({ ...m, error: String(ev.message ?? "Erreur"), streaming: false }));
+            } else if (ev.type === "error") patch((m) => ({ ...m, error: String(ev.message ?? t("errors.generic")), streaming: false }));
           }
         }
       } catch (error) {
         if ((error as Error).name !== "AbortError") patch((m) => ({ ...m, error: error instanceof Error ? error.message : String(error), streaming: false }));
-        else patch((m) => ({ ...m, error: "Arrêté.", streaming: false }));
+        else patch((m) => ({ ...m, error: t("errors.stopped"), streaming: false }));
       } finally {
         patch((m) => ({ ...m, streaming: false }));
         setBusy(false);
@@ -373,7 +382,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
         if (wrote) router.refresh();
       }
     },
-    [ai.available, busy, fullPath, includePage, mentions, pageTitle, router, setInput, setMentions, setOpen, threadId],
+    [ai.available, busy, fullPath, includePage, mentions, pageTitle, router, setInput, setMentions, setOpen, t, threadId],
   );
 
   useEffect(() => {
@@ -393,12 +402,12 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
     if (busy) setMessages((list) => [...list, msg]);
     else {
       setThreadId(null);
-      setThreadTitle(spec.domain === "HOUSING" ? "Recherche de logement" : "Recherche d’offres");
+      setThreadTitle(spec.domain === "HOUSING" ? t("searchForm.housing") : t("searchForm.jobs"));
       store.set(null);
       setMessages([msg]);
     }
     setOpen(true);
-  }, [pendingForm, clearPendingForm, setOpen, busy]);
+  }, [pendingForm, clearPendingForm, setOpen, busy, t]);
 
   useEffect(() => {
     if (!pendingThread) return;
@@ -568,44 +577,44 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
           <div className="mb-2 flex max-h-[min(62vh,620px)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
             <div className="flex items-center gap-2 border-b border-separator px-3 py-2">
               <Sparkles className="size-4 shrink-0 text-highlight-500" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{threadTitle ?? "Conversation"}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{threadTitle ?? t("panel.conversation")}</span>
               <DropdownMenu onOpenChange={(o) => o && void loadThreads()}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-xs" aria-label="Conversations précédentes">
+                      <Button variant="ghost" size="icon-xs" aria-label={t("panel.history")}>
                         <History />
                       </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
-                  <TooltipContent>Conversations précédentes</TooltipContent>
+                  <TooltipContent>{t("panel.history")}</TooltipContent>
                 </Tooltip>
                 <DropdownMenuContent align="end" className="w-72">
-                  <DropdownMenuLabel>Conversations</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("panel.conversations")}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {threads.length === 0 && <div className="px-2 py-1.5 text-sm text-muted-foreground">Aucune autre conversation</div>}
-                  {threads.map((t) => (
-                    <DropdownMenuItem key={t.id} onClick={() => void loadThread(t.id).then(() => store.set(t.id))}>
-                      <span className="truncate">{t.title}</span>
+                  {threads.length === 0 && <div className="px-2 py-1.5 text-sm text-muted-foreground">{t("panel.noOther")}</div>}
+                  {threads.map((th) => (
+                    <DropdownMenuItem key={th.id} onClick={() => void loadThread(th.id).then(() => store.set(th.id))}>
+                      <span className="truncate">{th.title}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-xs" onClick={newThread} aria-label="Nouvelle conversation">
+                  <Button variant="ghost" size="icon-xs" onClick={newThread} aria-label={t("panel.newThread")}>
                     <Plus />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Nouvelle conversation</TooltipContent>
+                <TooltipContent>{t("panel.newThread")}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-xs" onClick={() => setOpen(false)} aria-label="Réduire">
+                  <Button variant="ghost" size="icon-xs" onClick={() => setOpen(false)} aria-label={t("panel.collapse")}>
                     <ChevronDown />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Réduire (Échap)</TooltipContent>
+                <TooltipContent>{t("panel.collapseTooltip")}</TooltipContent>
               </Tooltip>
             </div>
             <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -615,9 +624,9 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
             </div>
             {asksConfirmation && (
               <div className="flex flex-wrap gap-2 border-t border-separator px-3 py-2">
-                {["Oui, vas-y", "Non", "Modifie d'abord"].map((t) => (
-                  <Button key={t} size="xs" variant={t === "Oui, vas-y" ? "highlight" : "outline"} onClick={() => (t === "Modifie d'abord" ? inputRef.current?.focus() : void send(t))}>
-                    {t}
+                {(["yes", "no", "editFirst"] as const).map((key) => (
+                  <Button key={key} size="xs" variant={key === "yes" ? "highlight" : "outline"} onClick={() => (key === "editFirst" ? inputRef.current?.focus() : void send(t(`confirm.${key}`)))}>
+                    {t(`confirm.${key}`)}
                   </Button>
                 ))}
               </div>
@@ -639,7 +648,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                     className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm", i === mentionIndex ? "bg-hover" : "hover:bg-hover")}
                   >
                     <Badge size="sm" variant="outline" className="shrink-0">
-                      {MENTION_LABEL[h.type] ?? h.type}
+                      {isMentionType(h.type) ? t(`mentionType.${h.type}`) : h.type}
                     </Badge>
                     <span className="min-w-0 flex-1 truncate">{h.title}</span>
                     {h.subtitle && <span className="hidden max-w-[40%] truncate text-xs text-muted-foreground sm:inline">{h.subtitle}</span>}
@@ -654,7 +663,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                   <Badge size="sm" variant="outline" className="max-w-56 gap-1">
                     <MapPin className="shrink-0" />
                     <span className="truncate">{pageTitle}</span>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setIncludePage(false)} aria-label="Ne pas joindre la page">
+                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setIncludePage(false)} aria-label={t("composer.dontAttachPage")}>
                       <X className="size-3" />
                     </button>
                   </Badge>
@@ -663,7 +672,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                   <Badge key={`${m.type}:${m.id}`} size="sm" variant="highlight" className="max-w-56 gap-1">
                     <AtSign className="shrink-0" />
                     <span className="truncate">{m.label}</span>
-                    <button type="button" onClick={() => setMentions((l) => l.filter((x) => x !== m))} aria-label={`Retirer ${m.label}`}>
+                    <button type="button" onClick={() => setMentions((l) => l.filter((x) => x !== m))} aria-label={t("composer.removeMention", { name: m.label })}>
                       <X className="size-3" />
                     </button>
                   </Badge>
@@ -672,7 +681,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
             )}
 
             {recording ? (
-              <div className="flex h-11 items-center gap-3 px-4 pt-2" role="status" aria-label="Enregistrement en cours">
+              <div className="flex h-11 items-center gap-3 px-4 pt-2" role="status" aria-label={t("composer.recording")}>
                 <span className="size-2 shrink-0 animate-pulse rounded-full bg-destructive" />
                 <VoiceWave sinkRef={levelSink} />
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatElapsed(dictation.elapsedMs)}</span>
@@ -721,16 +730,16 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                 placeholder={
                   transcribing
                     ? dictation.progress !== null
-                      ? `Préparation de la dictée (téléchargement du modèle, une seule fois)… ${dictation.progress} %`
-                      : "Transcription…"
+                      ? t("composer.preparingDictation", { progress: dictation.progress })
+                      : t("composer.transcribing")
                     : busy
-                      ? "L'assistant travaille…"
+                      ? t("composer.busy")
                       : hero
-                        ? "Que veux-tu faire ? Des offres, un logement, une question… (@ pour citer une candidature, un CV…)"
-                        : "Demande n'importe quoi… (@ pour citer une candidature, un CV…)"
+                        ? t("composer.heroPlaceholder")
+                        : t("composer.placeholder")
                 }
                 className={cn("block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-5 outline-none placeholder:text-faint disabled:cursor-wait", hero ? "min-h-[76px] text-[15px] leading-6" : "min-h-11")}
-                aria-label="Message pour l'assistant"
+                aria-label={t("composer.aria")}
               />
             )}
 
@@ -739,43 +748,47 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                 {showSuggestions && suggestions.length > 0 && (
                   <div className="flex items-center gap-1.5 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <Sparkles className="size-3.5 shrink-0 text-highlight-500" aria-hidden />
-                    {suggestions.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          if (s.endsWith(": ")) {
-                            onChange(s);
-                            inputRef.current?.focus();
-                          } else void send(s);
-                        }}
-                        className="shrink-0 rounded-full bg-highlight-50 px-2.5 py-1 text-xs whitespace-nowrap text-highlight-700 transition-colors hover:bg-highlight-100"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                    {suggestions.map((key) => {
+                      const text = t(`suggestions.${key}`);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            if (PREFILL.has(key)) {
+                              // A message to complete: it ends with a space so the person types right after it.
+                              onChange(`${text.trimEnd()} `);
+                              inputRef.current?.focus();
+                            } else void send(text);
+                          }}
+                          className="shrink-0 rounded-full bg-highlight-50 px-2.5 py-1 text-xs whitespace-nowrap text-highlight-700 transition-colors hover:bg-highlight-100"
+                        >
+                          {text}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-                {recording && <p className="truncate px-2 text-xs text-muted-foreground">Parle, puis valide : le texte s’écrit à la fin. Entrée pour valider, Échap pour annuler.</p>}
+                {recording && <p className="truncate px-2 text-xs text-muted-foreground">{t("composer.recordingHint")}</p>}
               </div>
               {recording ? (
                 <>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={dictation.cancel} aria-label="Annuler l'enregistrement">
+                      <Button variant="ghost" size="icon-sm" onClick={dictation.cancel} aria-label={t("composer.cancelRecording")}>
                         <X />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Annuler (Échap)</TooltipContent>
+                    <TooltipContent>{t("composer.cancelTooltip")}</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="highlight" size="icon-sm" onClick={dictation.stop} aria-label="Terminer et transcrire">
+                      <Button variant="highlight" size="icon-sm" onClick={dictation.stop} aria-label={t("composer.finish")}>
                         <Check />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Terminer et transcrire (Entrée)</TooltipContent>
+                    <TooltipContent>{t("composer.finishTooltip")}</TooltipContent>
                   </Tooltip>
                 </>
               ) : (
@@ -783,27 +796,27 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
                   {messages.length > 0 && !open && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" onClick={() => setOpen(true)} aria-label="Afficher la conversation">
+                        <Button variant="ghost" size="icon-sm" onClick={() => setOpen(true)} aria-label={t("composer.show")}>
                           <Sparkles className="text-highlight-500" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>Afficher la conversation (Ctrl J)</TooltipContent>
+                      <TooltipContent>{t("composer.showTooltip")}</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={() => void dictation.start()} disabled={transcribing} aria-label="Dicter">
+                      <Button variant="ghost" size="icon-sm" onClick={() => void dictation.start()} disabled={transcribing} aria-label={t("composer.dictate")}>
                         {transcribing ? <Loader2 className="animate-spin" /> : <Mic />}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>{transcribing ? "Transcription…" : "Dicter"}</TooltipContent>
+                    <TooltipContent>{transcribing ? t("composer.transcribing") : t("composer.dictate")}</TooltipContent>
                   </Tooltip>
                   {busy ? (
-                    <Button variant="outline" size="icon-sm" onClick={() => abortRef.current?.abort()} aria-label="Arrêter">
+                    <Button variant="outline" size="icon-sm" onClick={() => abortRef.current?.abort()} aria-label={t("composer.stop")}>
                       <Square className="fill-current" />
                     </Button>
                   ) : (
-                    <Button variant="highlight" size="icon-sm" onClick={() => void send(input)} disabled={!input.trim() || transcribing} aria-label="Envoyer">
+                    <Button variant="highlight" size="icon-sm" onClick={() => void send(input)} disabled={!input.trim() || transcribing} aria-label={t("composer.send")}>
                       <ArrowUp />
                     </Button>
                   )}
@@ -873,6 +886,7 @@ function rewriteHref(href: string | undefined) {
 }
 
 function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: string) => void }) {
+  const t = useTranslations("chat");
   if (m.form) return <ChatForm spec={m.form} storageKey={m.id} />;
   if (m.role === "user") {
     return (
@@ -920,7 +934,7 @@ function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: strin
                   if (!spec)
                     return (
                       <span className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2 className="size-3.5 animate-spin" /> Préparation du formulaire…
+                        <Loader2 className="size-3.5 animate-spin" /> {t("searchForm.preparing")}
                       </span>
                     );
                   return <ChatForm spec={spec} storageKey={formKey(spec)} />;
@@ -957,14 +971,14 @@ function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: strin
         </div>
       ) : m.streaming ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {m.tools.length ? "L'assistant travaille…" : "L'assistant réfléchit…"}
+          <Loader2 className="size-4 animate-spin" /> {m.tools.length ? t("composer.busy") : t("message.thinking")}
         </div>
       ) : null}
       {m.streaming && m.content && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
       {m.error && <p className="rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">{m.error}</p>}
       {!m.streaming && m.content && (
-        <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-faint hover:text-muted-foreground" title="Réponse fausse, choquante ou inappropriée ? Signale-la.">
-          <Flag className="size-3" /> Signaler
+        <a href={reportUrl(t("message.reportIssue.title"), t("message.reportIssue.body"))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-faint hover:text-muted-foreground" title={t("message.reportTitle")}>
+          <Flag className="size-3" /> {t("message.report")}
         </a>
       )}
     </div>
@@ -972,8 +986,6 @@ function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: strin
 }
 
 /** Reporting an assistant answer (required for generated content): a prefilled issue, with no conversation content. */
-const REPORT_URL = `https://github.com/Miche1-Pierre/career-os/issues/new?${new URLSearchParams({
-  title: "Réponse de l'assistant à signaler",
-  labels: "ia",
-  body: "Décris ce qui ne va pas dans la réponse (fausse, choquante, inappropriée…).\n\nN'y colle pas d'informations personnelles : ce signalement est public.",
-})}`;
+function reportUrl(title: string, body: string) {
+  return `https://github.com/Miche1-Pierre/career-os/issues/new?${new URLSearchParams({ title, labels: "ia", body })}`;
+}

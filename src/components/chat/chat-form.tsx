@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, Radar, TriangleAlert } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchForm, type SearchFormResult, type SearchMoveOption } from "@/components/discovery/search-form";
@@ -34,6 +35,7 @@ function saveDone(key: string, result: SearchFormResult) {
 
 export function ChatForm({ spec, storageKey, onResult }: { spec: ChatFormSpec; storageKey: string; onResult?: (result: SearchFormResult) => void }) {
   const router = useRouter();
+  const t = useTranslations("chat");
   const [data, setData] = useState(formData);
   const [done, setDone] = useState<SearchFormResult | null>(() => readDone(storageKey));
   const [dismissed, setDismissed] = useState(false);
@@ -47,12 +49,12 @@ export function ChatForm({ spec, storageKey, onResult }: { spec: ChatFormSpec; s
     });
   }, []);
 
-  if (dismissed) return <p className="text-xs text-muted-foreground">Formulaire fermé.</p>;
+  if (dismissed) return <p className="text-xs text-muted-foreground">{t("searchForm.closed")}</p>;
   if (done) return <ResultCard result={done} moveId={spec.moveId ?? null} />;
   if (!data) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Préparation du formulaire…
+        <Spinner /> {t("searchForm.preparing")}
       </div>
     );
   }
@@ -60,7 +62,7 @@ export function ChatForm({ spec, storageKey, onResult }: { spec: ChatFormSpec; s
     <div className="rounded-2xl border border-border bg-background p-3 shadow-card dark:shadow-none">
       <p className="mb-3 flex items-center gap-1.5 heading-sm text-foreground">
         <Radar className="size-4 text-highlight-500" />
-        {spec.domain === "HOUSING" ? "Recherche de logement" : "Recherche d’offres"}
+        {spec.domain === "HOUSING" ? t("searchForm.housing") : t("searchForm.jobs")}
       </p>
       <SearchForm
         initial={spec}
@@ -82,28 +84,25 @@ export function ChatForm({ spec, storageKey, onResult }: { spec: ChatFormSpec; s
 }
 
 function ResultCard({ result, moveId }: { result: SearchFormResult; moveId: string | null }) {
+  const t = useTranslations("chat");
   const failed = result.run?.status === "FAILED";
   const target = result.domain === "HOUSING" ? (result.moveId ?? moveId ? `/moves/${result.moveId ?? moveId}?tab=housing` : "/moves") : "/inbox";
   return (
     <div className="space-y-1.5 rounded-2xl border border-border bg-background p-3 text-sm">
       <p className="flex items-center gap-1.5 font-medium">
         {failed ? <TriangleAlert className="size-4 text-warning-700" /> : <CheckCircle2 className="size-4 text-success-700" />}
-        Recherche « {result.name} » {result.run ? (failed ? "enregistrée, mais le lancement a échoué" : "lancée") : "enregistrée"}
+        {t(result.run ? (failed ? "searchForm.result.launchFailed" : "searchForm.result.launched") : "searchForm.result.saved", { name: result.name })}
       </p>
-      {result.run && !failed && (
-        <p className="text-muted-foreground">
-          {result.run.resultsFound} résultat{result.run.resultsFound > 1 ? "s" : ""}, dont {result.run.resultsNew} nouveau{result.run.resultsNew > 1 ? "x" : ""}.
-        </p>
-      )}
+      {result.run && !failed && <p className="text-muted-foreground">{t("searchForm.result.counts", { found: result.run.resultsFound, count: result.run.resultsNew })}</p>}
       {failed && result.run?.error && <p className="text-warning-700">{result.run.error}</p>}
       <div className="flex flex-wrap gap-3 pt-0.5 text-sm">
         {result.run && result.run.resultsNew > 0 && (
           <Link href={target} className="text-highlight-700 hover:underline">
-            {result.domain === "HOUSING" ? "Voir les logements" : "Voir les offres à trier"}
+            {result.domain === "HOUSING" ? t("searchForm.result.seeHomes") : t("searchForm.result.seeJobs")}
           </Link>
         )}
         <Link href="/searches" className="text-highlight-700 hover:underline">
-          Mes recherches
+          {t("searchForm.result.mySearches")}
         </Link>
       </div>
     </div>

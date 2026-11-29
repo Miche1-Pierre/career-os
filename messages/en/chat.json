@@ -1,1 +1,121 @@
-{}
+{
+  "suggestions": {
+    "movesLeft": "Which formalities do I still have to do?",
+    "compareHomes": "Compare my 3 best homes",
+    "moreFlatshares": "Find more furnished flatshares under €800 near the office",
+    "draftListingMessages": "Draft the messages for the homes to contact",
+    "savings": "How much do I save with the cheapest home within walking distance?",
+    "signedPrepareMove": "I've signed, prepare my move",
+    "housingStatus": "Where is my housing search at?",
+    "analyzeOffer": "Analyze this job against my profile",
+    "prepareInterview": "Prepare my next interview",
+    "analyzeContract": "Analyze the contract for this job",
+    "draftFollowUp": "Draft a follow-up",
+    "summarizeApplication": "Sum up where this application stands",
+    "addJob": "Add this job:",
+    "noAnswer": "Which applications have had no answer for 2 weeks?",
+    "followUpThisWeek": "Which ones should I follow up on this week?",
+    "findCompanies": "Find AI companies in Brussels",
+    "topCompanies": "Which companies have the most applications?",
+    "reconnect": "Who should I get back in touch with?",
+    "addContact": "Add this contact:",
+    "thisWeek": "What do I have this week?",
+    "addInterview": "Add an interview:",
+    "lastCv": "Which CV did I send for my last application?",
+    "monthStats": "Sum up my stats for the month",
+    "bestChannel": "Which channel gets me the most answers?",
+    "createSearch": "Create a search for AI engineer jobs in Brussels",
+    "runSearches": "Run my searches",
+    "careersPages": "Which AI companies in Brussels have a Greenhouse or Lever careers page?",
+    "fillProfile": "Read my CV and fill in my profile",
+    "findJobs": "Find me AI engineer jobs in Brussels",
+    "today": "What should I do today?",
+    "findFlatshare": "Find a furnished flatshare near the office",
+    "lateFollowUps": "Draft my overdue follow-ups"
+  },
+  "mentionType": {
+    "opportunity": "Application",
+    "organization": "Organization",
+    "contact": "Contact",
+    "document": "Document",
+    "interview": "Interview",
+    "move": "Move",
+    "listing": "Home",
+    "event": "Note",
+    "cv": "CV"
+  },
+  "noAssistant": "First connect an assistant in Settings → AI assistant.",
+  "connect": "Connect",
+  "errors": {
+    "status": "Error {status}",
+    "generic": "Error",
+    "stopped": "Stopped."
+  },
+  "panel": {
+    "conversation": "Conversation",
+    "history": "Previous conversations",
+    "conversations": "Conversations",
+    "noOther": "No other conversation",
+    "newThread": "New conversation",
+    "collapse": "Collapse",
+    "collapseTooltip": "Collapse (Esc)"
+  },
+  "confirm": {
+    "yes": "Yes, go ahead",
+    "no": "No",
+    "editFirst": "Change it first"
+  },
+  "composer": {
+    "dontAttachPage": "Don't attach the page",
+    "removeMention": "Remove {name}",
+    "recording": "Recording",
+    "preparingDictation": "Getting dictation ready (downloading the model, only once)… {progress}%",
+    "transcribing": "Transcribing…",
+    "busy": "The assistant is working…",
+    "heroPlaceholder": "What do you want to do? Jobs, a home, a question… (@ to mention an application, a CV…)",
+    "placeholder": "Ask anything… (@ to mention an application, a CV…)",
+    "aria": "Message for the assistant",
+    "recordingHint": "Speak, then confirm: the text appears at the end. Enter to confirm, Esc to cancel.",
+    "cancelRecording": "Cancel the recording",
+    "cancelTooltip": "Cancel (Esc)",
+    "finish": "Finish and transcribe",
+    "finishTooltip": "Finish and transcribe (Enter)",
+    "show": "Show the conversation",
+    "showTooltip": "Show the conversation (Ctrl J)",
+    "dictate": "Dictate",
+    "stop": "Stop",
+    "send": "Send"
+  },
+  "message": {
+    "thinking": "The assistant is thinking…",
+    "report": "Report",
+    "reportTitle": "Wrong, shocking or inappropriate answer? Report it.",
+    "reportIssue": {
+      "title": "Assistant answer to report",
+      "body": "Describe what's wrong with the answer (wrong, shocking, inappropriate…).\n\nDon't paste any personal information: this report is public."
+    }
+  },
+  "searchForm": {
+    "housing": "Housing search",
+    "jobs": "Job search",
+    "closed": "Form closed.",
+    "preparing": "Preparing the form…",
+    "result": {
+      "saved": "Search “{name}” saved",
+      "launched": "Search “{name}” started",
+      "launchFailed": "Search “{name}” saved, but it couldn't start",
+      "counts": "{found, plural, one {# result} other {# results}}, {count} of them new.",
+      "seeHomes": "See the homes",
+      "seeJobs": "See the jobs to sort",
+      "mySearches": "My searches"
+    }
+  },
+  "dictation": {
+    "nothingUnderstood": "I didn't catch anything, try again a bit closer to the microphone.",
+    "unsupported": "This browser can't record from the microphone.",
+    "denied": "Microphone access denied: allow it in the site settings.",
+    "noMicrophone": "No microphone found.",
+    "unavailable": "Microphone unavailable ({name}).",
+    "silent": "I didn't hear anything: check that the right microphone is selected."
+  }
+}
