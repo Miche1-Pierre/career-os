@@ -1,1 +1,78 @@
-{}
+{
+  "meta": {
+    "title": "Statistiques"
+  },
+  "title": "Statistiques",
+  "description": "Des chiffres objectifs : Career OS ne tire jamais de conclusions à ta place.",
+  "all": "Tout",
+  "empty": {
+    "title": "Pas encore de statistiques",
+    "description": "Elles apparaissent dès que tu suis ta première candidature.",
+    "action": "Voir mes candidatures"
+  },
+  "emptyFamily": {
+    "title": "Rien à compter ici",
+    "job": "Aucun emploi, stage ou VIE suivi pour l’instant.",
+    "education": "Aucune formation suivie pour l’instant.",
+    "showAll": "Tout afficher"
+  },
+  "months": {
+    "applications": "Candidatures envoyées",
+    "added": "Opportunités ajoutées"
+  },
+  "funnel": {
+    "applications": "Candidatures envoyées",
+    "responses": "Réponses",
+    "interviews": "Entretiens",
+    "offers": "Offres / admissions",
+    "accepted": "Acceptées"
+  },
+  "stats": {
+    "applications": "Candidatures envoyées",
+    "trackedHint": "{count} suivies au total",
+    "responseRate": "Taux de réponse",
+    "responsesHint": "{count, plural, one {# réponse} other {# réponses}}",
+    "interviewRate": "Taux d’entretien",
+    "interviewsHint": "{count} avec entretien",
+    "offers": "Offres / admissions",
+    "offerRateHint": "{rate} % des candidatures",
+    "avgResponse": "Délai moyen de réponse",
+    "avgToInterview": "Délai moyen avant 1er entretien",
+    "followUps": "Relances / candidature",
+    "followUpsHint": "{count, plural, one {# relance envoyée} other {# relances envoyées}}",
+    "daysSuffix": "j"
+  },
+  "byMonth": "Par mois",
+  "last12": "12 derniers mois",
+  "funnelTitle": "Entonnoir",
+  "funnelDescription": "De la candidature à la décision",
+  "educationSummary": "{tracked} programme(s) suivi(s) · {applications} candidature(s) · {admissions} admission(s) · {rejections} refus · {waiting} en attente",
+  "breakdown": {
+    "title": "Répartition : {segment}",
+    "description": "Volumes et taux par segment (candidatures envoyées uniquement)",
+    "none": "Aucune candidature envoyée pour l’instant.",
+    "smallSample": "petit échantillon"
+  },
+  "columns": {
+    "applications": "Candidatures",
+    "responses": "Réponses",
+    "interviews": "Entretiens",
+    "offers": "Offres",
+    "responseRate": "Taux de réponse",
+    "interviewRate": "Taux d’entretien",
+    "avgResponseDays": "Délai moyen"
+  },
+  "percent": "{value} %",
+  "days": "{value} j",
+  "segments": {
+    "source": "Source",
+    "type": "Type",
+    "industry": "Secteur",
+    "country": "Lieu",
+    "remote": "Télétravail",
+    "cv": "Version du CV",
+    "size": "Taille de l’entreprise",
+    "tag": "Tag"
+  },
+  "footnote": "Une réponse = tout retour (positif ou négatif), un entretien, une offre ou une liste d’attente. Les taux calculés sur moins de ~5 candidatures ne sont pas significatifs."
+}

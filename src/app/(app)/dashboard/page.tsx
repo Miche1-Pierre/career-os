@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getDashboard } from "@/server/services/analytics";
 import { getToday } from "@/server/services/today";
 import { getMapPlaces } from "@/server/services/map-places";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
-export const metadata: Metadata = { title: "Tableau de bord" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return { title: t("title") };
+}
 
 export default async function DashboardPage() {
   const [dashboard, today, places] = await Promise.all([getDashboard(), getToday({ horizonDays: 14 }), getMapPlaces()]);

@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 import { Globe2, Loader2, MapPin, Plane } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/app/empty-state";
 import { locateMapPlacesAction } from "@/app/actions/dashboard";
-import { placeApplicationsHref, placeHref, placeSummary, type MapPlace } from "@/lib/map-places";
+import { placeApplicationsHref, placeHref, type MapPlace } from "@/lib/map-places";
 import type { MapPlacesResult } from "@/server/services/map-places";
 import { cn } from "@/lib/utils";
 import { useSyncedState } from "@/components/settings/setting-row";
@@ -26,7 +27,21 @@ const MOVE_COLOR = "var(--color-violet-500)";
  * highlighted. The list doubles as the accessible and offline view of the same data.
  */
 export function PlacesMap({ initial }: { initial: MapPlacesResult }) {
+  const t = useTranslations("dashboard.map");
   const router = useRouter();
+  // Same summary as placeSummary() in src/lib/map-places, in the language of the interface.
+  const placeSummary = useCallback(
+    (p: Pick<MapPlace, "applied" | "interviews" | "offers" | "moves">) =>
+      [
+        p.applied ? t("summary.applied", { count: p.applied }) : null,
+        p.interviews ? t("summary.interviews", { count: p.interviews }) : null,
+        p.offers ? t("summary.offers", { count: p.offers }) : null,
+        p.moves.length ? t("summary.moves", { count: p.moves.length }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    [t],
+  );
   const [data, setData] = useSyncedState(initial);
   const [locating, setLocating] = useState(() => initial.pending > 0 && initial.canLocate);
   const [selected, setSelected] = useState<string | null>(null);
@@ -118,42 +133,42 @@ export function PlacesMap({ initial }: { initial: MapPlacesResult }) {
       if (located.length === 1) map.setView([located[0].lat, located[0].lng], 5);
       else map.fitBounds(L.latLngBounds(located.map((p) => [p.lat, p.lng] as [number, number])), { padding: [40, 40], maxZoom: 6 });
     }
-  }, [ready, data.places, router]);
+  }, [ready, data.places, router, placeSummary]);
 
   const unplaced = data.places.filter((p) => p.lat === null);
   return (
     <Card className="mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Globe2 className="size-4 text-muted-foreground" /> Tes lieux
+          <Globe2 className="size-4 text-muted-foreground" /> {t("title")}
         </CardTitle>
-        <CardDescription>Les villes où tu as postulé et celles où tu prépares ton installation.</CardDescription>
+        <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
         {!hasPlaces ? (
-          <EmptyState icon={MapPin} title="Ta carte est encore vide" description="Les villes de tes candidatures envoyées et de tes installations apparaîtront ici." className="py-8" />
+          <EmptyState icon={MapPin} title={t("emptyTitle")} description={t("emptyDescription")} className="py-8" />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="space-y-2">
               {/* isolate: Leaflet panes use z-index up to 1000; keep them under menus and dialogs. */}
-              <div ref={container} className="relative isolate z-0 h-[360px] w-full overflow-hidden rounded-2xl border border-border bg-muted-background sm:h-[420px]" role="region" aria-label="Carte de tes lieux" />
+              <div ref={container} className="relative isolate z-0 h-[360px] w-full overflow-hidden rounded-2xl border border-border bg-muted-background sm:h-[420px]" role="region" aria-label={t("mapLabel")} />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full" style={{ background: APPLICATION_COLOR }} /> Candidatures
+                  <span className="size-2.5 rounded-full" style={{ background: APPLICATION_COLOR }} /> {t("legendApplications")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full" style={{ background: MOVE_COLOR }} /> Installations
+                  <span className="size-2.5 rounded-full" style={{ background: MOVE_COLOR }} /> {t("legendMoves")}
                 </span>
                 {locating && (
                   <span className="inline-flex items-center gap-1.5">
-                    <Loader2 className="size-3 animate-spin" /> Placement des villes sur la carte…
+                    <Loader2 className="size-3 animate-spin" /> {t("locating")}
                   </span>
                 )}
-                {!locating && data.pending > 0 && <span>Certaines villes seront placées à ta prochaine connexion.</span>}
-                {tilesFailed && <span>Fond de carte indisponible sans connexion : tes lieux restent listés.</span>}
+                {!locating && data.pending > 0 && <span>{t("pendingLater")}</span>}
+                {tilesFailed && <span>{t("tilesFailed")}</span>}
               </div>
             </div>
-            <ul className="surface-list max-h-[420px] self-start overflow-y-auto" aria-label="Liste de tes lieux">
+            <ul className="surface-list max-h-[420px] self-start overflow-y-auto" aria-label={t("listLabel")}>
               {data.places.map((p) => (
                 <li
                   key={p.key}
@@ -171,13 +186,13 @@ export function PlacesMap({ initial }: { initial: MapPlacesResult }) {
                         {p.country && <span className="font-normal text-muted-foreground">, {p.country}</span>}
                       </p>
                       <p className="copy-xs text-muted-foreground">{placeSummary(p)}</p>
-                      {p.lat === null && !p.pending && <p className="copy-xs text-faint">Introuvable sur la carte</p>}
+                      {p.lat === null && !p.pending && <p className="copy-xs text-faint">{t("notFound")}</p>}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 pl-6 text-xs">
                     {p.opportunities > 0 && (
                       <Link href={placeApplicationsHref(p)} className="text-highlight-600 hover:underline">
-                        Voir les candidatures
+                        {t("seeApplications")}
                       </Link>
                     )}
                     {p.moves.map((m) => (
@@ -189,7 +204,7 @@ export function PlacesMap({ initial }: { initial: MapPlacesResult }) {
                 </li>
               ))}
             </ul>
-            {unplaced.length > 0 && unplaced.length === data.places.length && !locating && <p className="copy-xs text-muted-foreground lg:col-span-2">Aucune ville n’a encore pu être placée sur la carte.</p>}
+            {unplaced.length > 0 && unplaced.length === data.places.length && !locating && <p className="copy-xs text-muted-foreground lg:col-span-2">{t("noneLocated")}</p>}
           </div>
         )}
       </CardContent>

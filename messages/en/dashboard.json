@@ -1,1 +1,68 @@
-{}
+{
+  "meta": {
+    "title": "Dashboard"
+  },
+  "title": "Dashboard",
+  "description": "Where you stand: the essentials, without the noise.",
+  "detailedStats": "Detailed statistics",
+  "empty": {
+    "title": "Your dashboard is still empty",
+    "description": "It fills up on its own as you apply.",
+    "add": "Add a posting"
+  },
+  "kpi": {
+    "active": "Active",
+    "activeSubtitle": "{jobs, plural, one {# job} other {# jobs}} · {education, plural, one {# program} other {# programs}}",
+    "appliedThisMonth": "Applications this month",
+    "lastMonth": "{count} last month",
+    "interviewsUpcoming": "Upcoming interviews",
+    "followUpsDue": "Follow-ups due",
+    "pending": "Awaiting reply",
+    "deadlinesSoon": "Deadlines ≤ 7 days",
+    "overdueDeadlines": "{count} already passed",
+    "offers": "Offers",
+    "rejections": "Rejections"
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "description": "Opportunities by stage category"
+  },
+  "upcoming": {
+    "title": "Coming up",
+    "description": "Interviews and deadlines, next 14 days",
+    "descriptionOverdue": "Interviews and deadlines, next 14 days · {count} overdue in Today",
+    "none": "Nothing planned for the next two weeks."
+  },
+  "goals": {
+    "title": "Goals",
+    "manage": "Manage",
+    "none": "No goals yet, for example “20 applications sent per month”."
+  },
+  "recent": {
+    "title": "Recent activity",
+    "none": "No activity yet."
+  },
+  "footnote": "Studies and jobs are counted together, unless filtered.",
+  "map": {
+    "title": "Your places",
+    "description": "The cities you applied to and the ones you’re preparing to move to.",
+    "emptyTitle": "Your map is still empty",
+    "emptyDescription": "The cities of your sent applications and of your moves will show up here.",
+    "mapLabel": "Map of your places",
+    "legendApplications": "Applications",
+    "legendMoves": "Moves",
+    "locating": "Placing the cities on the map…",
+    "pendingLater": "Some cities will be placed the next time you’re online.",
+    "tilesFailed": "The map background isn’t available offline: your places are still listed.",
+    "listLabel": "List of your places",
+    "notFound": "Not found on the map",
+    "seeApplications": "See the applications",
+    "noneLocated": "No city could be placed on the map yet.",
+    "summary": {
+      "applied": "{count, plural, =1 {# application sent} other {# applications sent}}",
+      "interviews": "{count} at the interview stage",
+      "offers": "{count, plural, =1 {# offer} other {# offers}}",
+      "moves": "{count, plural, =1 {# move} other {# moves}}"
+    }
+  }
+}
