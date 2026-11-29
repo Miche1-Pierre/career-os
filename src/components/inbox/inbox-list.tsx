@@ -18,6 +18,7 @@ import { analyzeInboxAction, archiveInboxAction, deleteInboxAction } from "@/app
 import { formatRelativeInstant } from "@/lib/dates";
 import type { InboxKind, InboxStatus } from "@/lib/constants";
 import { InboxKindBadge, InboxStatusBadge } from "./inbox-bits";
+import { PipelineExplainer } from "./pipeline-steps";
 
 export interface InboxListItem {
   id: string;
@@ -88,6 +89,7 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
       {items.length === 0 ? (
         view === "active" ? (
           <EmptyState icon={InboxIcon} title={t("list.empty.title")} description={t("list.empty.description")}>
+            <PipelineExplainer className="mb-2 w-full max-w-2xl" />
             <Button variant="highlight" onClick={() => quickImport.open()}>
               <Sparkles /> {t("list.quickImport")}
             </Button>
@@ -103,7 +105,8 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
         <ul className="surface-list">
           {items.map((item) => {
             const Icon = SOURCE_ICON[item.sourceType] ?? Type;
-            const href = item.status === "CONVERTED" && item.convertedType === "opportunity" && item.convertedId ? `/applications/${item.convertedId}` : `/inbox/${item.id}`;
+            const href = `/inbox/${item.id}`;
+            const busy = item.status === "QUEUED" || item.status === "PROCESSING";
             return (
               <li key={item.id} className="group flex items-start gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-muted-background">
                 <ListIcon icon={Icon} tone={item.status === "READY" ? "success" : item.status === "FAILED" ? "warning" : item.status === "QUEUED" || item.status === "PROCESSING" ? "highlight" : undefined} />
@@ -118,7 +121,7 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
                   <p className="mt-1.5 text-xs text-faint">
                     {formatRelativeInstant(item.createdAt, new Date(), locale)}
                     {item.fileName ? ` · ${item.fileName}` : item.sourceUrl ? ` · ${item.sourceUrl.replace(/^https?:\/\//, "").slice(0, 60)}` : ""}
-                    {item.resultMeta?.by ? ` · ${t("list.analyzedBy", { by: item.resultMeta.by === "CLAUDE" ? "Claude (MCP)" : (item.resultMeta.provider ?? t("ai")) })}` : ""}
+                    {item.resultMeta?.by ? ` · ${t("list.analyzedBy", { by: item.resultMeta.by === "CLAUDE" ? t("list.claude") : t("ai") })}` : ""}
                   </p>
                 </Link>
                 <div className="flex shrink-0 items-center gap-1">
@@ -127,9 +130,9 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
                       <Sparkles /> {t("analyze")}
                     </Button>
                   )}
-                  {item.status === "READY" && (
-                    <Button size="xs" asChild>
-                      <Link href={`/inbox/${item.id}`}>{t("list.review")}</Link>
+                  {!busy && (
+                    <Button size="xs" variant={item.status === "READY" ? "default" : "outline"} asChild>
+                      <Link href={href}>{item.status === "READY" ? t("list.review") : item.status === "CONVERTED" ? t("list.open") : t("list.sort")}</Link>
                     </Button>
                   )}
                   {view !== "archived" && (

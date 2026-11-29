@@ -19,6 +19,7 @@
   "sources": "Trusted sources",
   "applications": "Applications",
   "inbox": "To sort",
+  "inboxWaiting": "{count, plural, one {# item to sort} other {# items to sort}}",
   "moves": "Moves",
   "companies": "Companies",
   "institutions": "Schools",

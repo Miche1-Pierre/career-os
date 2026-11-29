@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Kbd } from "@/components/ui/kbd";
 import { captureAction } from "@/app/actions/inbox";
+import { PipelineInline } from "@/components/inbox/pipeline-steps";
 import { useAppData } from "./app-data";
 
 interface QuickImportContextValue {
@@ -74,12 +75,12 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
     try {
       const result = await captureAction(form);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(result.error, { id: "quick-import-error" });
         return;
       }
       setOpen(false);
-      if (result.data.duplicate) toast.info(t("duplicate"));
-      else toast.success(result.data.status === "QUEUED" ? t("queued") : t("imported"));
+      if (result.data.duplicate) toast.info(t("duplicate"), { id: "quick-import" });
+      else toast.success(result.data.status === "QUEUED" ? t("queued") : t("imported"), { id: "quick-import" });
       router.push(`/inbox/${result.data.id}`);
     } finally {
       setSubmitting(false);
@@ -122,6 +123,10 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
               )}
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5 rounded-xl bg-muted-background px-3 py-2">
+            <PipelineInline />
+            <p className="copy-xs text-muted-foreground">{ai.available ? t("pipeline") : t("pipelineManual")}</p>
+          </div>
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
             <TabsList>
               <TabsTrigger value="text">

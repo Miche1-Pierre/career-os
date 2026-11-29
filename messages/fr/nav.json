@@ -19,6 +19,7 @@
   "sources": "Sources fiables",
   "applications": "Candidatures",
   "inbox": "À trier",
+  "inboxWaiting": "{count, plural, one {# élément à trier} other {# éléments à trier}}",
   "moves": "Installations",
   "companies": "Entreprises",
   "institutions": "Établissements",
