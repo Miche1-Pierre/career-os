@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { SUPPORTED_EXTENSIONS } from "@/lib/document-guess";
 import { AppError } from "./context";
+import { serverT } from "./i18n";
 
 /**
  * File storage layout
@@ -256,7 +257,7 @@ async function writeVerified(dest: string, buffer: Buffer, checksum: string) {
   const st = await statSafe(dest);
   if (!st || st.size !== buffer.byteLength || (await sha256File(dest)) !== checksum) {
     await fs.rm(dest, { force: true });
-    throw new AppError("UNAVAILABLE", "Le fichier n'a pas pu être enregistré correctement. Réessaie.");
+    throw new AppError("UNAVAILABLE", (await serverT("server.errors"))("fileNotSaved"));
   }
 }
 
@@ -267,8 +268,8 @@ async function writeVerified(dest: string, buffer: Buffer, checksum: string) {
 export async function saveUpload(buffer: Buffer, originalName: string, folder: string): Promise<{ storage: "LIBRARY" | "UPLOAD"; relativePath: string; absolutePath: string; checksum: string }> {
   const fileName = sanitizeFileName(originalName);
   const ext = path.extname(fileName).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext)) throw new AppError("VALIDATION", `File type ${ext || "(none)"} is not allowed`);
-  if (buffer.byteLength > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", `File too large (max ${Math.round(storageConfig.maxUploadBytes / 1024 / 1024)} MB)`);
+  if (!ALLOWED_EXTENSIONS.has(ext)) throw new AppError("VALIDATION", ext ? (await serverT("server.errors"))("fileTypeNotAllowed", { ext }) : (await serverT("server.errors"))("fileWithoutExtension"));
+  if (buffer.byteLength > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1024 / 1024) }));
   const safeFolder = sanitizeFileName(folder || "Other");
   const checksum = sha256Buffer(buffer);
   if (await isLibraryWritable()) {

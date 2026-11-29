@@ -54,6 +54,7 @@ import { linkContactToOpportunity, upsertContactFromRef } from "./contacts";
 import { addEvent } from "./timeline";
 import { applyChecklist, completeAutoRule } from "./tasks";
 import { onStatusChanged } from "./rules";
+import { serverT } from "@/server/i18n";
 
 // ---------------------------------------------------------------------------
 // Listing
@@ -438,6 +439,7 @@ export async function createOpportunity(
   const settings = await getSettings();
   const tz = settings.general.timezone;
   const today = todayISO(tz);
+  const t = await serverT("server.services.opportunities");
 
   const duplicates = await findDuplicates({
     title: input.title,
@@ -532,7 +534,7 @@ export async function createOpportunity(
       {
         opportunityId: row.id,
         type: input.captureId ? "IMPORTED" : "CREATED",
-        title: input.captureId ? `Importée (${ctx.actor === "CLAUDE" ? "Claude" : ctx.actor === "AI" ? "extraction IA" : "capture"})` : "Opportunité créée",
+        title: input.captureId ? (ctx.actor === "CLAUDE" ? t("importedByClaude") : ctx.actor === "AI" ? t("importedByAi") : t("importedFromCapture")) : t("created"),
         metadata: { stage: stage.key, captureId: input.captureId ?? null },
         isDemo: options.isDemo,
       },
@@ -541,7 +543,7 @@ export async function createOpportunity(
     if (appliedAt) {
       await addEvent(
         tx,
-        { opportunityId: row.id, type: "APPLIED", title: "Candidature envoyée", occurredAt: new Date(`${appliedAt}T12:00:00Z`), isDemo: options.isDemo },
+        { opportunityId: row.id, type: "APPLIED", title: t("applied"), occurredAt: new Date(`${appliedAt}T12:00:00Z`), isDemo: options.isDemo },
         ctx,
       );
     }
@@ -656,12 +658,13 @@ export async function updateOpportunity(id: string, raw: OpportunityPatch, ctx: 
     const changes = diffFields(before, row, AUDITED_FIELDS.filter((f) => f in values));
     if (changes.length) await logAudit(tx, { entityType: "opportunity", entityId: id, action: "UPDATE", changes }, ctx);
     if (patch.deadline !== undefined && patch.deadline !== before.deadline) {
+      const t = await serverT("server.services.opportunities");
       await addEvent(
         tx,
         {
           opportunityId: id,
           type: "DEADLINE_CHANGED",
-          title: patch.deadline ? `Date limite fixée au ${patch.deadline}` : "Date limite supprimée",
+          title: patch.deadline ? t("deadlineSet", { date: patch.deadline }) : t("deadlineRemoved"),
           metadata: { from: before.deadline, to: patch.deadline },
         },
         ctx,
@@ -747,13 +750,14 @@ export async function changeStatus(
       },
       ctx,
     );
+    const t = await serverT("server.services.opportunities");
     if (submittedNow && !opp.appliedAt) {
-      await addEvent(tx, { opportunityId: id, type: "APPLIED", title: "Candidature envoyée", occurredAt }, ctx);
+      await addEvent(tx, { opportunityId: id, type: "APPLIED", title: t("applied"), occurredAt }, ctx);
     }
     if (to.category === "OFFER") {
-      await addEvent(tx, { opportunityId: id, type: "OFFER_RECEIVED", title: familyOf(opp.type) === "EDUCATION" ? "Admission reçue" : "Offre reçue", occurredAt }, ctx);
+      await addEvent(tx, { opportunityId: id, type: "OFFER_RECEIVED", title: familyOf(opp.type) === "EDUCATION" ? t("admissionReceived") : t("offerReceived"), occurredAt }, ctx);
     }
-    if (to.key === "REJECTED") await addEvent(tx, { opportunityId: id, type: "REJECTED", title: "Refus", occurredAt }, ctx);
+    if (to.key === "REJECTED") await addEvent(tx, { opportunityId: id, type: "REJECTED", title: t("rejected"), occurredAt }, ctx);
     if (submittedNow) await completeAutoRule(tx, id, "status:APPLIED");
     await logAudit(
       tx,
@@ -805,7 +809,7 @@ export async function duplicateOpportunity(id: string, ctx: Ctx) {
   const result = await createOpportunity(
     {
       type: source.type,
-      title: `${source.title} (copie)`,
+      title: (await serverT("server.services.opportunities"))("copyTitle", { title: source.title }),
       organizationId: source.organizationId,
       priority: source.priority,
       source: source.source,

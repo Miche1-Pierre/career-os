@@ -1,5 +1,6 @@
 import path from "node:path";
 import { AppError } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { extractHtml, normalizeWhitespace } from "./html";
 
 export interface FileExtraction {
@@ -18,7 +19,7 @@ export async function extractPdf(buffer: Buffer): Promise<FileExtraction> {
   const pdf = await getDocumentProxy(new Uint8Array(buffer));
   const { totalPages, text } = await extractText(pdf, { mergePages: true });
   const joined = normalizeWhitespace(Array.isArray(text) ? text.join("\n\n") : text);
-  const warnings = joined.length < 50 ? ["Very little text found — the PDF may be a scan (image only)."] : [];
+  const warnings = joined.length < 50 ? [(await serverT("server.services.inbox"))("pdfScan")] : [];
   return { text: joined, pageCount: totalPages, warnings };
 }
 
@@ -105,7 +106,7 @@ export function looksLikeEmail(text: string): boolean {
 export async function extractFromFile(buffer: Buffer, fileName: string, mimeType?: string | null): Promise<FileExtraction> {
   const ext = path.extname(fileName).toLowerCase();
   if (!CAPTURE_FILE_EXTENSIONS.includes(ext) && mimeType !== "application/pdf") {
-    throw new AppError("VALIDATION", `Unsupported file type ${ext || mimeType || ""}. Supported: PDF, DOCX, TXT, MD, HTML, EML.`);
+    throw new AppError("VALIDATION", (await serverT("server.services.inbox"))("unsupportedFile", { type: ext || mimeType || "" }));
   }
   if (ext === ".pdf" || mimeType === "application/pdf") return extractPdf(buffer);
   if (ext === ".docx") return extractDocx(buffer);

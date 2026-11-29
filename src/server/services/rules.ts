@@ -8,7 +8,8 @@
 import { and, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { interviews, opportunities, organizations, pipelineStages, tasks, type Interview, type Opportunity, type PipelineStage } from "@/server/db/schema";
-import { familyOf, interviewKindTitle } from "@/lib/constants";
+import { familyOf, INTERVIEW_KINDS, type InterviewKind } from "@/lib/constants";
+import { serverT } from "@/server/i18n";
 import { addDays, diffDays, formatISODate, toISODate, todayISO } from "@/lib/dates";
 import { computeNextFollowUp, resolveFollowUpInterval } from "@/lib/followups";
 import type { AppSettings } from "@/lib/settings-schema";
@@ -16,7 +17,7 @@ import { businessCalendar, getSettings } from "./settings";
 import { ensureRuleTask } from "./tasks";
 import { dismissNotificationsFor, emitNotification } from "./notifications";
 
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const kindKey = (kind: string | null | undefined): InterviewKind => ((INTERVIEW_KINDS as readonly string[]).includes(kind ?? "") ? (kind as InterviewKind) : "OTHER");
 
 // ---------------------------------------------------------------------------
 // Event triggers
@@ -26,9 +27,10 @@ export async function onStatusChanged(opp: Opportunity, from: PipelineStage, to:
   const today = todayISO(settings.general.timezone);
   const rules = settings.automation;
   if (to.category === "OFFER" && rules.offer_decision.enabled) {
+    const t = await serverT("server.services.rules");
     await ensureRuleTask(db, `offer_decision:${opp.id}:${to.key}`, {
       opportunityId: opp.id,
-      title: familyOf(opp.type) === "EDUCATION" ? "Prendre une décision sur l’admission" : "Prendre une décision sur l’offre",
+      title: familyOf(opp.type) === "EDUCATION" ? t("decideAdmission") : t("decideOffer"),
       kind: "TODO",
       dueDate: addDays(today, rules.offer_decision.days || 7),
       isDemo: opp.isDemo,
@@ -53,10 +55,11 @@ export async function onInterviewScheduled(interview: Interview, settings: AppSe
       .where(and(eq(opportunities.id, interview.opportunityId), sql`(${opportunities.nextFollowUpAt} is not null and ${opportunities.nextFollowUpAt} <= ${interviewDay})`));
   }
   const key = `interview_prep:${interview.id}`;
+  const t = await serverT("server.services.rules");
   const created = await ensureRuleTask(db, key, {
     opportunityId: interview.opportunityId,
     interviewId: interview.id,
-    title: `Préparer l’${lowerFirst(interviewKindTitle(interview.kind))}`,
+    title: t(`prepare.${kindKey(interview.kind)}`),
     kind: "PREPARATION",
     dueDate: due < today ? today : due,
     isDemo: interview.isDemo,
@@ -77,10 +80,11 @@ export async function onInterviewCompleted(interview: Interview, settings: AppSe
   const day = interview.scheduledAt ? toISODate(interview.scheduledAt, tz) : today;
   // A thank-you note only makes sense right after the interview.
   if (rule.enabled && diffDays(today, day) <= 2) {
+    const t = await serverT("server.services.rules");
     await ensureRuleTask(db, `thanks:${interview.id}`, {
       opportunityId: interview.opportunityId,
       interviewId: interview.id,
-      title: "Envoyer un mot de remerciement",
+      title: t("thanks"),
       kind: "FOLLOW_UP",
       dueDate: addDays(day > today ? day : today, rule.days),
       isDemo: interview.isDemo,
@@ -109,14 +113,15 @@ export async function onInterviewCompleted(interview: Interview, settings: AppSe
 export async function maybeSuggestGhosted(opp: Opportunity, settings: AppSettings) {
   if (!settings.automation.ghost_suggestion.enabled) return;
   if (opp.firstResponseAt || opp.followUpCount < settings.followUp.maxFollowUps) return;
+  const t = await serverT("server.services.rules");
   await emitNotification({
     key: `ghost:${opp.id}:${opp.followUpCount}`,
     kind: "ghost_suggestion",
-    title: `Aucune réponse après ${opp.followUpCount} relances`,
-    body: `« ${opp.title} » : la candidature peut être marquée « Sans réponse ».`,
+    title: t("ghostTitle", { count: opp.followUpCount }),
+    body: t("ghostBody", { title: opp.title }),
     entityType: "opportunity",
     entityId: opp.id,
-    action: { type: "SET_STATUS", label: "Marquer sans réponse", payload: { opportunityId: opp.id, status: "GHOSTED" } },
+    action: { type: "SET_STATUS", label: t("ghostAction"), payload: { opportunityId: opp.id, status: "GHOSTED" } },
   });
 }
 
@@ -143,6 +148,8 @@ export async function evaluatePeriodicRules() {
   const tz = settings.general.timezone;
   const today = todayISO(tz);
   const rules = settings.automation;
+  const t = await serverT("server.services.rules");
+  const tk = await serverT("applications.interviews");
   const stats = { deadlines: 0, missingDocuments: 0, ghosted: 0, staleInterviews: 0, followUpsScheduled: 0 };
 
   const active = await db
@@ -163,7 +170,7 @@ export async function evaluatePeriodicRules() {
       const created = await emitNotification({
         key: `deadline:${opp.id}:${opp.deadline}`,
         kind: "deadline_urgent",
-        title: days === 0 ? "Date limite aujourd’hui" : days === 1 ? "Date limite demain" : `Date limite dans ${days} jours`,
+        title: days === 0 ? t("deadlineToday") : days === 1 ? t("deadlineTomorrow") : t("deadlineIn", { days }),
         body: `${opp.title}${orgName ? ` — ${orgName}` : ""}`,
         entityType: "opportunity",
         entityId: opp.id,
@@ -186,8 +193,8 @@ export async function evaluatePeriodicRules() {
         const created = await emitNotification({
           key: `missing_docs:${opp.id}:${opp.deadline}`,
           kind: "missing_documents",
-          title: `${missing.length} document${missing.length > 1 ? "s" : ""} manquant${missing.length > 1 ? "s" : ""} — date limite le ${formatISODate(opp.deadline, "medium", settings.general.dateLocale)}`,
-          body: `${opp.title} : ${missing.map((m) => m.title).join(", ")}`,
+          title: t("missingDocuments", { count: missing.length, date: formatISODate(opp.deadline, "medium", settings.general.dateLocale) }),
+          body: t("missingDocumentsBody", { title: opp.title, list: missing.map((m) => m.title).join(", ") }),
           entityType: "opportunity",
           entityId: opp.id,
         });
@@ -241,11 +248,11 @@ export async function evaluatePeriodicRules() {
       const created = await emitNotification({
         key: `stale_interview:${interview.id}`,
         kind: "stale_interview",
-        title: "Comment s’est passé l’entretien ?",
-        body: `${interviewKindTitle(interview.kind)} — ${title}. Noter le compte rendu et le résultat.`,
+        title: t("staleTitle"),
+        body: t("staleBody", { kind: tk(`kindTitle.${kindKey(interview.kind)}`), title }),
         entityType: "interview",
         entityId: interview.id,
-        action: { type: "OPEN_OPPORTUNITY", label: "Noter le résultat", payload: { opportunityId: interview.opportunityId, interviewId: interview.id } },
+        action: { type: "OPEN_OPPORTUNITY", label: t("staleAction"), payload: { opportunityId: interview.opportunityId, interviewId: interview.id } },
       });
       if (created) stats.staleInterviews++;
     }

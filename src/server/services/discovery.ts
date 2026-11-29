@@ -38,7 +38,8 @@ import { isISODate, todayISO } from "@/lib/dates";
 import { AppError, notFound, CLAUDE, type Ctx } from "@/server/context";
 import { generateStructured } from "@/server/ai";
 import { discoveryHousingSystemPrompt, discoveryHousingTask, discoveryJobsSystemPrompt, discoveryJobsTask } from "@/server/ai/prompts";
-import { defaultFetchJson, fetchBoard, runJobConnector, type ConnectorDeps } from "@/server/discovery/connectors";
+import { ConnectorError, defaultFetchJson, fetchBoard, runJobConnector, type ConnectorDeps } from "@/server/discovery/connectors";
+import { serverT, type ServerT } from "@/server/i18n";
 import { safeFetch } from "@/server/capture/safe-fetch";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
@@ -76,6 +77,8 @@ function linksFor(s: SavedSearch, trusted: TrustedSource[]): SearchLink[] {
   }
   const c = housingCriteriaSchema.safeParse(s.criteria);
   if (!c.success) return [];
+  // Search words for the housing sites (French sites: the words they know, whatever the interface language).
+  // i18n-ignore
   const input = { keywords: [c.data.furnished === "REQUIRED" ? "meublé" : "", c.data.types.includes("ROOM_COLIVING") || c.data.types.includes("ROOM_FLATSHARE") ? "colocation" : "location"].filter(Boolean), location: c.data.city, country: c.data.country ?? null };
   return linksWithTrusted(searchLinks("HOUSING", input), trusted, input);
 }
@@ -236,7 +239,8 @@ const inFlight = (running.__careerOsDiscovery ??= new Set());
 /** Runs a saved search now (one run at a time per search). */
 export async function runSearch(id: string, ctx: Ctx, options: { trigger?: "MANUAL" | "SCHEDULE" | "CHAT"; deps?: RunDeps } = {}) {
   const search = await getSearch(id);
-  if (inFlight.has(id)) throw new AppError("CONFLICT", "Cette recherche est déjà en cours.");
+  const t = await serverT("server.services.discovery");
+  if (inFlight.has(id)) throw new AppError("CONFLICT", t("alreadyRunning"));
   inFlight.add(id);
   const deps = options.deps ?? (await defaultDeps());
   const [run] = await db.insert(researchRuns).values({ searchId: id, domain: search.domain, trigger: options.trigger ?? "MANUAL" }).returning();
@@ -253,7 +257,7 @@ export async function runSearch(id: string, ctx: Ctx, options: { trigger?: "MANU
       await emitNotification({
         key: `discovery:${run.id}`,
         kind: "discovery",
-        title: search.domain === "JOBS" ? `${done.resultsNew} nouvelle${done.resultsNew > 1 ? "s" : ""} offre${done.resultsNew > 1 ? "s" : ""} à trier` : `${done.resultsNew} nouveau${done.resultsNew > 1 ? "x" : ""} logement${done.resultsNew > 1 ? "s" : ""}`,
+        title: search.domain === "JOBS" ? t("newJobs", { count: done.resultsNew }) : t("newListings", { count: done.resultsNew }),
         body: search.name,
         entityType: "search",
         entityId: id,
@@ -272,8 +276,15 @@ export async function runSearch(id: string, ctx: Ctx, options: { trigger?: "MANU
 
 type RunOutcome = Pick<ResearchRun, "sources" | "resultsFound" | "resultsNew" | "createdIds" | "suggestions" | "report" | "model">;
 
+/** Why a source could not be read, in the user's language. */
+function failureReason(error: unknown, t: ServerT<"server.services.discovery">) {
+  if (error instanceof ConnectorError) return t(`connector.${error.code}`, { status: error.status ?? "" });
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<RunOutcome> {
   const c = jobsCriteriaSchema.parse(search.criteria);
+  const t = await serverT("server.services.discovery");
   const chosen = search.sources.length ? search.sources.map(sourceByKey).filter((s): s is NonNullable<typeof s> => !!s) : sourcesFor("JOBS", c.countries[0] ?? null);
   const sources: RunSourceResult[] = [];
   const found: JobResult[] = [];
@@ -284,7 +295,7 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
       sources.push({ key: s.key, name: s.name, ok: true, found: list.length });
       found.push(...list);
     } catch (error) {
-      sources.push({ key: s.key, name: s.name, ok: false, found: 0, reason: error instanceof Error ? error.message : String(error) });
+      sources.push({ key: s.key, name: s.name, ok: false, found: 0, reason: failureReason(error, t) });
     }
   }
 
@@ -306,12 +317,12 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
       model = meta.model;
       const results = data.results.filter((r) => isHttps(r.url));
       found.push(...results.map((r) => ({ source: r.source || "Claude", url: r.url.trim(), title: r.title, company: r.company, location: r.location, remote: r.remote, postedAt: r.postedAt && isISODate(r.postedAt.slice(0, 10)) ? r.postedAt.slice(0, 10) : null, description: r.summary, salaryText: r.salaryText, contractType: r.contractType })));
-      sources.push({ key: "claude-jobs", name: "Claude (recherche web)", ok: true, found: results.length });
+      sources.push({ key: "claude-jobs", name: t("claudeSource"), ok: true, found: results.length });
       for (const b of data.blocked) sources.push({ key: "blocked", name: b.name, ok: false, found: 0, reason: b.reason });
       suggestions = data.suggestions.filter((x) => isHttps(x.url));
       report = data.report;
     } catch (error) {
-      sources.push({ key: "claude-jobs", name: "Claude (recherche web)", ok: false, found: 0, reason: error instanceof Error ? error.message : String(error) });
+      sources.push({ key: "claude-jobs", name: t("claudeSource"), ok: false, found: 0, reason: failureReason(error, t) });
     }
   }
 
@@ -332,13 +343,12 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
   const createdIds: string[] = [];
   for (const j of fresh.slice(0, MAX_NEW_PER_RUN)) {
     const source = sourceByKey(j.source)?.name ?? j.source;
+    const values = { search: search.name, source, date: j.postedAt ?? "" };
     const textBody = [
       j.title,
-      [j.company, j.location, j.remote ? "télétravail possible" : null].filter(Boolean).join(" · "),
+      [j.company, j.location, j.remote ? t("remotePossible") : null].filter(Boolean).join(" · "),
       [j.contractType, j.salaryText].filter(Boolean).join(" · "),
-      j.trustedId
-        ? `Trouvée par la recherche « ${search.name} » sur ${source}, une de tes sources fiables${j.postedAt ? `, publiée le ${j.postedAt}` : ""}.`
-        : `Trouvée par la recherche « ${search.name} » (${source})${j.postedAt ? `, publiée le ${j.postedAt}` : ""}.`,
+      j.trustedId ? (j.postedAt ? t("foundTrustedOn", values) : t("foundTrusted", values)) : j.postedAt ? t("foundOn", values) : t("found", values),
       j.description ?? "",
     ]
       .filter(Boolean)
@@ -346,7 +356,7 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
     const { item, duplicate } = await createCapture({ url: j.url, text: textBody, title: [j.title, j.company].filter(Boolean).join(" · "), sourceType: "API" }, ctx, { analyze: false });
     if (!duplicate) createdIds.push(item.id);
   }
-  const reasons = sources.filter((s) => !s.ok).map((s) => `${s.name} : ${s.reason}`);
+  const reasons = sources.filter((s) => !s.ok).map((s) => t("sourceReason", { name: s.name, reason: s.reason ?? "" }));
   return {
     sources,
     resultsFound: found.length,
@@ -354,17 +364,18 @@ async function runJobs(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<Ru
     createdIds,
     suggestions,
     model,
-    report: report ?? `${found.length} offre${found.length > 1 ? "s" : ""} correspondante${found.length > 1 ? "s" : ""}, ${createdIds.length} nouvelle${createdIds.length > 1 ? "s" : ""} dans l'Inbox.${reasons.length ? ` Non lues : ${reasons.join(" ; ")}.` : ""}`,
+    report: report ?? [t("jobsReport", { found: found.length, created: createdIds.length }), reasons.length ? t("unread", { list: reasons.join(t("listSeparator")) }) : null].filter(Boolean).join(" "),
   };
 }
 
 async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise<RunOutcome> {
   const c: HousingCriteria = housingCriteriaSchema.parse(search.criteria);
-  if (!search.moveId) throw new AppError("VALIDATION", "Recherche de logement sans installation");
+  const t = await serverT("server.services.discovery");
+  if (!search.moveId) throw new AppError("VALIDATION", t("housingWithoutMove"));
   const [move] = await db.select().from(moves).where(eq(moves.id, search.moveId));
   if (!move || move.deletedAt) throw notFound("Move");
   if (!search.useAgent) {
-    return { sources: [], resultsFound: 0, resultsNew: 0, createdIds: [], suggestions: [], model: null, report: "Pas de source automatique pour le logement sans Claude : utilise les liens de recherche, puis colle les annonces." };
+    return { sources: [], resultsFound: 0, resultsNew: 0, createdIds: [], suggestions: [], model: null, report: t("housingWithoutClaude") };
   }
   const known = await db.select({ url: housingListings.url }).from(housingListings).where(and(eq(housingListings.moveId, move.id), isNull(housingListings.deletedAt), isNotNull(housingListings.url)));
   const settings = await getSettings();
@@ -376,7 +387,7 @@ async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise
     data.results.filter((x) => isHttps(x.url)),
     trusted,
   );
-  const sources: RunSourceResult[] = [...trustedReport(trusted, preferred.counts), { key: "claude-housing", name: "Claude (recherche web)", ok: true, found: data.results.length }, ...data.blocked.map((b) => ({ key: "blocked", name: b.name, ok: false, found: 0, reason: b.reason }))];
+  const sources: RunSourceResult[] = [...trustedReport(trusted, preferred.counts), { key: "claude-housing", name: t("claudeSource"), ok: true, found: data.results.length }, ...data.blocked.map((b) => ({ key: "blocked", name: b.name, ok: false, found: 0, reason: b.reason }))];
   const createdIds: string[] = [];
   const today = deps.today;
   for (const r of preferred.results) {
@@ -400,9 +411,7 @@ async function runHousing(search: SavedSearch, ctx: Ctx, deps: RunDeps): Promise
         roomSizeM2: r.roomSizeM2,
         housemates: r.housemates,
         contacts: { app: isHttps(r.contactUrl) ? r.contactUrl : undefined, email: r.contactEmail ?? undefined },
-        notes: r.trustedId
-          ? `Trouvée par Claude sur ${r.source}, une de tes sources fiables, le ${today}, recherche « ${search.name} ». Prix relevé : « ${r.evidence} ». À vérifier sur l'annonce.`
-          : `Trouvée par Claude (${r.source}) le ${today}, recherche « ${search.name} ». Prix relevé : « ${r.evidence} ». À vérifier sur l'annonce.`,
+        notes: t(r.trustedId ? "listingFoundTrusted" : "listingFound", { source: r.source, date: today, search: search.name, evidence: r.evidence }),
         provenance: { by: "discovery", searchId: search.id, evidence: r.evidence },
       },
       ctx.actor === "USER" ? CLAUDE : ctx,

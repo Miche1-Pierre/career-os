@@ -8,6 +8,7 @@ import { APP_NAME, EXPORT_SCHEMA_VERSION, sourceLabel } from "@/lib/constants";
 import { backupKindOf } from "@/lib/backups";
 import { AppError, type Ctx } from "@/server/context";
 import { listSnapshotKeys, snapshotPath, statSafe, storageConfig, versionDisplayPath } from "@/server/storage";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { invalidateSettingsCache } from "./settings";
 import { forgetTrustedSourcesState } from "./trusted-sources";
@@ -251,15 +252,11 @@ export async function csvFiles(file?: ExportFile): Promise<Record<string, string
 
 export async function exportZip(options: { includeFiles?: boolean } = {}): Promise<Uint8Array> {
   const file = await exportAll();
+  const t = await serverT("server.services.dataTransfer");
   const entries: Record<string, Uint8Array> = {
     "career-os-export.json": strToU8(JSON.stringify(file, null, 1)),
     "README.txt": strToU8(
-      `${APP_NAME} export — ${file.exportedAt}\n\n` +
-        "career-os-export.json : full data (schemaVersion " +
-        file.schemaVersion +
-        "), restorable from Settings → Data.\n" +
-        "csv/ : spreadsheets for Excel / LibreOffice.\n" +
-        "snapshots/ : exact copies of every document version (file name = sha256).\n",
+      [t("readmeTitle", { app: APP_NAME, date: file.exportedAt }), "", t("readmeData", { version: file.schemaVersion }), t("readmeCsv"), t("readmeSnapshots"), ""].join("\n"),
     ),
   };
   for (const [name, content] of Object.entries(await csvFiles(file))) entries[`csv/${name}`] = strToU8(content);
@@ -310,7 +307,8 @@ export async function importZip(buffer: Uint8Array, mode: "replace" | "merge", c
  * (.json). The file is checked before anything changes, then a safety backup of the current data is written.
  */
 export async function importUpload(buffer: Uint8Array, fileName: string, mode: "replace" | "merge", ctx: Ctx) {
-  const notABackup = () => new AppError("VALIDATION", "Ce fichier n'est pas une sauvegarde de Career OS.");
+  const t = await serverT("server.services.dataTransfer");
+  const notABackup = () => new AppError("VALIDATION", t("notABackup"));
   const name = fileName.toLowerCase();
   let raw: unknown;
   let snapshots: [string, Uint8Array][] = [];
@@ -330,7 +328,7 @@ export async function importUpload(buffer: Uint8Array, fileName: string, mode: "
     file = parseExport(raw);
   } catch (error) {
     if (error instanceof AppError && /newer Career OS/.test(error.message)) {
-      throw new AppError("VALIDATION", "Cette sauvegarde vient d'une version plus récente de Career OS : mets d'abord l'application à jour.");
+      throw new AppError("VALIDATION", t("newerVersion"));
     }
     throw notABackup();
   }

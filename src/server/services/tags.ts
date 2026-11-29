@@ -3,6 +3,7 @@ import { db, type DBOrTx } from "@/server/db";
 import { tags } from "@/server/db/schema";
 import { uniqueStrings } from "@/lib/text";
 import { AppError, type Ctx } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 
 export const TAG_COLORS = ["slate", "red", "orange", "amber", "green", "teal", "sky", "blue", "violet", "pink"] as const;
@@ -66,10 +67,11 @@ export function usageRows<T>(result: unknown): T[] {
 
 export async function renameTag(oldName: string, newName: string, ctx: Ctx) {
   const target = newName.trim();
-  if (!target) throw new AppError("VALIDATION", "Tag name required");
+  const t = await serverT("server.services.tags");
+  if (!target) throw new AppError("VALIDATION", t("nameRequired"));
   await db.transaction(async (tx) => {
     const [existing] = await tx.select().from(tags).where(sql`lower(${tags.name}) = lower(${oldName})`);
-    if (!existing) throw new AppError("NOT_FOUND", "Tag not found");
+    if (!existing) throw new AppError("NOT_FOUND", t("notFound"));
     const [clash] = await tx.select().from(tags).where(sql`lower(${tags.name}) = lower(${target})`);
     for (const table of TAGGED_TABLES) {
       await tx.execute(sql`

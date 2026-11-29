@@ -15,6 +15,7 @@ import { extractJsonLdHints } from "@/server/capture/jsonld";
 import { aiStatus, generateStructured } from "@/server/ai";
 import { captureSystemPrompt, capturePrompt, captureTask } from "@/server/ai/prompts";
 import { verifyCaptureAnalysis } from "@/server/ai/verify";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { activeProcedures, getStepContext } from "./procedures";
 import { getSettings } from "./settings";
@@ -252,7 +253,7 @@ export async function runCaptureAnalysis(id: string) {
 export async function requestAnalysis(id: string) {
   await getInboxItem(id);
   const status = await aiStatus({ fresh: true });
-  if (!status.available) throw new AppError("UNAVAILABLE", `L’assistant n’est pas disponible. ${status.detail} ${status.setup ?? ""}`.trim());
+  if (!status.available) throw new AppError("UNAVAILABLE", [(await serverT("server.services.inbox"))("assistantUnavailable"), status.detail, status.setup].filter(Boolean).join(" "));
   await enqueueAnalysis(id);
 }
 
@@ -359,7 +360,7 @@ export async function convertToListing(id: string, raw: z.input<typeof inboxList
   let moveId = input.moveId ?? null;
   let moveCreated = false;
   if (!moveId) {
-    if (!input.newMove) throw new AppError("VALIDATION", "Choisis l’installation où ranger ce logement.");
+    if (!input.newMove) throw new AppError("VALIDATION", (await serverT("server.services.inbox"))("chooseMove"));
     moveId = (await createMove(input.newMove, ctx)).id;
     moveCreated = true;
   }
@@ -422,7 +423,7 @@ export async function convertToContacts(id: string, raw: z.input<typeof inboxCon
     }
     return out;
   });
-  if (!saved.length) throw new AppError("VALIDATION", "Aucun contact à enregistrer.");
+  if (!saved.length) throw new AppError("VALIDATION", (await serverT("server.services.inbox"))("noContact"));
   await markConverted(id, "contact", saved[0].id, { kind: "CONTACT", title: saved.map((c) => c.fullName).join(", "), item });
   return saved;
 }
@@ -589,6 +590,7 @@ export async function applyActions(rawActions: unknown[], ctx: Ctx, options: { i
         }
         case "SCHEDULE_FOLLOW_UP": {
           await scheduleFollowUp(action.opportunityId, { date: action.date && isISODate(action.date) ? action.date : null, days: action.days ?? null }, ctx);
+          // i18n-ignore: outcome summaries are read by the assistant and the API, the screen counts them.
           outcomes.push({ type: action.type, ok: true, message: "Follow-up scheduled", entityId: action.opportunityId });
           break;
         }

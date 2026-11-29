@@ -9,14 +9,14 @@ import { __setDbForTesting } from "@/server/db";
 import { bootstrapDefaults } from "@/server/bootstrap";
 import { invalidateSettingsCache } from "@/server/services/settings";
 
-/** Fresh in-memory PostgreSQL (PGlite) with migrations + defaults, wired into the services. */
-export async function createTestDb() {
+/** Fresh in-memory PostgreSQL (PGlite) with migrations + defaults (in `locale`, French by default), wired into the services. */
+export async function createTestDb(options: { locale?: "fr" | "en" } = {}) {
   const client = new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: path.resolve(__dirname, "../../drizzle") });
   __setDbForTesting(db);
   invalidateSettingsCache();
-  await bootstrapDefaults(db as never);
+  await bootstrapDefaults(db as never, { locale: options.locale });
   return { db, client };
 }
 

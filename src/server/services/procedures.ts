@@ -38,6 +38,7 @@ import { proceduresResearchSystemPrompt, proceduresResearchTask } from "@/server
 import { getTemplate, procedureTemplates, templateProcedureTitles } from "@/lib/procedure-templates";
 import { userLocale } from "@/server/i18n";
 import { sourceForUrl, trustedPromptBlock, type TrustedSourceLike } from "@/lib/trusted-sources";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { trustedSourcesFor } from "./trusted-sources";
@@ -124,7 +125,7 @@ async function insertProcedures(moveId: string, list: (NewProcedure & { sources?
     if (p.steps.length) await db.insert(procedureSteps).values(p.steps.map((s, i) => ({ procedureId: row.id, position: i + 1, ...stepColumns(s) })));
     created.push(row.id);
   }
-  if (created.length) await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: `${created.length} démarche(s) ajoutée(s)` }, ctx);
+  if (created.length) await logAudit(db, { entityType: "move", entityId: moveId, action: "UPDATE", summary: (await serverT("server.services.procedures"))("added", { count: created.length }) }, ctx);
   return created;
 }
 
@@ -240,14 +241,14 @@ export async function updateProcedure(id: string, raw: unknown, ctx: Ctx) {
   const values: Partial<typeof procedures.$inferInsert> = { ...patch };
   if (verified !== undefined) values.verifiedAt = verified ? new Date() : null;
   const [row] = await db.update(procedures).set(values).where(eq(procedures.id, id)).returning();
-  await logAudit(db, { entityType: "move", entityId: before.moveId, action: "UPDATE", summary: `Démarche : ${row.title}` }, ctx);
+  await logAudit(db, { entityType: "move", entityId: before.moveId, action: "UPDATE", summary: (await serverT("server.services.procedures"))("updated", { title: row.title }) }, ctx);
   return row;
 }
 
 export async function deleteProcedure(id: string, ctx: Ctx) {
   const [row] = await db.update(procedures).set({ deletedAt: new Date() }).where(eq(procedures.id, id)).returning();
   if (!row) throw notFound("Procedure");
-  await logAudit(db, { entityType: "move", entityId: row.moveId, action: "UPDATE", summary: `Démarche retirée : ${row.title}` }, ctx);
+  await logAudit(db, { entityType: "move", entityId: row.moveId, action: "UPDATE", summary: (await serverT("server.services.procedures"))("removed", { title: row.title }) }, ctx);
   return { deleted: true };
 }
 

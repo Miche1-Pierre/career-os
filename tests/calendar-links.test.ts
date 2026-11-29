@@ -75,13 +75,13 @@ describe("one-click « add to my calendar » links", () => {
 });
 
 describe("the Career OS agenda file", () => {
-  it("writes all-day and timed events with stable identifiers, and leaves done tasks out", () => {
+  it("writes all-day and timed events with stable identifiers, and leaves done tasks out", async () => {
     const events = [
       { id: "deadline:a", kind: "DEADLINE", date: "2026-12-15", time: null, title: "Date limite · Zefir", subtitle: null, opportunityId: "a", href: "/applications/a" },
       { id: "interview:b", kind: "INTERVIEW", date: "2026-12-01", time: "14:00", start: new Date("2026-12-01T13:00:00Z"), end: new Date("2026-12-01T14:00:00Z"), title: "Entretien · Zefir", subtitle: "PM", opportunityId: "a", href: "/applications/a?tab=interviews", location: "Paris" },
       { id: "task:c", kind: "TASK", date: "2026-12-02", time: null, title: "Fait", subtitle: null, opportunityId: null, href: "/tasks", done: true },
     ] as CalendarEvent[];
-    const text = eventsToICS(events, { appUrl: "http://localhost:3300", now: new Date("2026-11-28T10:00:00Z") });
+    const text = await eventsToICS(events, { appUrl: "http://localhost:3300", now: new Date("2026-11-28T10:00:00Z"), locale: "fr" });
     expect(text).toContain("UID:deadline:a@career-os");
     expect(text).toContain("DTSTART;VALUE=DATE:20261215\r\nDTEND;VALUE=DATE:20261216");
     expect(text).toContain("DTSTART:20261201T130000Z\r\nDTEND:20261201T140000Z");
