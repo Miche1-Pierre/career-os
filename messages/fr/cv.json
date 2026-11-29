@@ -1,1 +1,136 @@
-{}
+{
+  "meta": {
+    "list": "CV"
+  },
+  "nameAria": "Nom du CV (nom du fichier PDF)",
+  "list": {
+    "title": "CV",
+    "description": "Tes CV, mis en page comme sur Canva. Le nom est celui du fichier PDF ; chaque export garde une version dans Documents.",
+    "newCv": "Nouveau CV",
+    "empty": {
+      "title": "Aucun CV pour l’instant",
+      "description": "Crée ton CV ici, ou demande à Claude de reprendre ton CV actuel dans le chat."
+    },
+    "openAria": "Ouvrir {name}",
+    "layingOut": "Mise en page…",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "nameTitle": "Nom du fichier PDF : clique pour renommer",
+    "moreActions": "Plus d'actions",
+    "openEditor": "Ouvrir l’éditeur",
+    "exportPdf": "Exporter en PDF",
+    "duplicate": "Dupliquer",
+    "duplicated": "CV dupliqué",
+    "delete": "Supprimer",
+    "deleteConfirm": {
+      "title": "Supprimer « {name} » ?",
+      "description": "Le CV va à la corbeille. Les PDF déjà exportés restent dans Documents."
+    },
+    "deleted": "CV supprimé",
+    "updated": "{lang} · modifié le {date}",
+    "otherVersions": "{count, plural, one {# autre version} other {# autres versions}}",
+    "notExported": "Pas encore exporté"
+  },
+  "loader": {
+    "opening": "Ouverture de l’éditeur…"
+  },
+  "editor": {
+    "back": "CV",
+    "nameTitle": "Nom du fichier PDF",
+    "saveState": {
+      "saving": "Enregistrement…",
+      "dirty": "Modifications non enregistrées",
+      "error": "Erreur d’enregistrement",
+      "saved": "Enregistré"
+    },
+    "saveFailed": "Enregistrement impossible : {error}",
+    "undo": "Annuler (Ctrl Z)",
+    "redo": "Rétablir (Ctrl Y)",
+    "zoomOut": "Zoom arrière",
+    "zoomIn": "Zoom avant",
+    "zoomValue": "{value} %",
+    "preview": "Aperçu PDF",
+    "previewTitle": "Aperçu du PDF",
+    "export": "Exporter",
+    "exported": "Version enregistrée : {fileName}",
+    "download": "Télécharger",
+    "hint": "Clique un élément pour le modifier, double-clique un texte pour l’écrire. Glisse pour déplacer : les guides roses alignent (Alt pour les ignorer).",
+    "smaller": "Plus petit",
+    "fontSize": "Taille du texte",
+    "bigger": "Plus grand",
+    "bold": "Gras (Ctrl B)",
+    "italic": "Italique (Ctrl I)",
+    "uppercase": "Majuscules",
+    "textColor": "Couleur du texte",
+    "align": {
+      "left": "Aligner à gauche",
+      "center": "Centrer",
+      "right": "Aligner à droite",
+      "justify": "Justifier"
+    },
+    "list": {
+      "dash": "Liste à tirets",
+      "bullet": "Liste à puces",
+      "none": "Sans liste"
+    },
+    "lineHeight": "Interligne",
+    "lineHeightValue": "Interligne {value}",
+    "letterSpacing": "Espacement des lettres",
+    "letterSpacingValue": "Lettres {value}",
+    "color": "Couleur",
+    "thickness": "Épaisseur {value}",
+    "fill": "Fond",
+    "border": "Bordure",
+    "radius": "Arrondi {value}",
+    "position": {
+      "button": "Position",
+      "alignSelection": "Aligner la sélection",
+      "alignPage": "Aligner sur la page",
+      "left": "À gauche",
+      "hcenter": "Au centre",
+      "right": "À droite",
+      "top": "En haut",
+      "vcenter": "Au milieu",
+      "bottom": "En bas",
+      "distributeX": "Répartir horizontalement",
+      "distributeY": "Répartir verticalement",
+      "front": "Au premier plan",
+      "back": "À l’arrière-plan"
+    },
+    "duplicate": "Dupliquer (Ctrl D)",
+    "lock": "Verrouiller",
+    "unlock": "Déverrouiller",
+    "remove": "Supprimer (Suppr)",
+    "add": {
+      "title": "Ajouter",
+      "heading": "Titre",
+      "subtitle": "Sous-titre",
+      "body": "Texte",
+      "list": "Liste",
+      "line": "Ligne",
+      "shape": "Forme"
+    },
+    "pushDown": "Décaler le contenu en dessous quand un texte grandit",
+    "library": "Bibliothèque",
+    "addToCv": "Ajouter au CV",
+    "page": "Page {number}",
+    "overflow": "Le contenu dépasse la page",
+    "deletePage": "Supprimer la page",
+    "addPage": "Ajouter une page",
+    "claude": {
+      "undo": "Annuler",
+      "close": "Fermer",
+      "busy": "Claude modifie ton CV…",
+      "placeholder": "Demande une modification à Claude…",
+      "aria": "Instruction pour Claude",
+      "offer": "Adapter le CV à une offre",
+      "noOffer": "Sans offre",
+      "send": "Envoyer à Claude",
+      "suggestions": {
+        "shorten": "Raccourcis le profil à 3 lignes",
+        "fitOnePage": "Resserre pour tenir sur une page",
+        "translate": "Traduis en anglais",
+        "greyDates": "Mets les dates en gris"
+      }
+    }
+  }
+}

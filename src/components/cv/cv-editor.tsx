@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AlignCenter,
   AlignHorizontalJustifyCenter,
@@ -74,7 +75,7 @@ import {
   type TextElement,
   type TextStyle,
 } from "@/lib/cv-design";
-import { CV_SECTION_LABEL, CV_SECTIONS, type CvBlock, type CvEntryView, type CvHeader, type CvLang, type CvStyle } from "@/lib/cv";
+import { CV_SECTIONS, type CvBlock, type CvEntryView, type CvHeader, type CvLang, type CvStyle } from "@/lib/cv";
 import { cn } from "@/lib/utils";
 import { ElementView, TextContent, createDomMeasure, fillTextBox, textCss } from "./design-view";
 
@@ -100,6 +101,19 @@ interface Pending {
 }
 
 const HISTORY = 100;
+
+/**
+ * Starting text of the boxes added from the left panel. It is CV content, so it follows the CV's language (not the
+ * interface's): the person replaces it with their own words.
+ */
+const PRESET_TEXT: Record<CvLang, { title: string; subtitle: string; body: string; list: string }> = {
+  // i18n-ignore: CV content in the CV's own language
+  fr: { title: "| TITRE", subtitle: "Intitulé du poste, Entreprise", body: "Ton texte", list: "Première réalisation\nDeuxième réalisation" },
+  // i18n-ignore: CV content in the CV's own language
+  en: { title: "| TITLE", subtitle: "Job title, Company", body: "Your text", list: "First achievement\nSecond achievement" },
+};
+
+const CLAUDE_SUGGESTIONS = ["shorten", "fitOnePage", "translate", "greyDates"] as const;
 const round = (n: number) => Math.round(n * 10) / 10;
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -143,6 +157,8 @@ function serialize(root: HTMLElement): string {
 }
 
 export function CvEditor({ variant, entries, opportunities }: { variant: EditorVariant; entries: CvEntryView[]; opportunities: { id: string; label: string }[] }) {
+  const t = useTranslations("cv");
+  const tl = useTranslations("labels");
   const firstSave = useRef(!variant.design);
   const [design, setDesignState] = useState<CvDesign>(() => {
     if (variant.design) {
@@ -199,8 +215,8 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     setSaveState("saving");
     const r = await saveDesignAction(variant.id, designRef.current);
     setSaveState(r.ok ? "saved" : "error");
-    if (!r.ok) toast.error(`Enregistrement impossible : ${r.error}`);
-  }, [variant.id]);
+    if (!r.ok) toast.error(t("editor.saveFailed", { error: r.error }));
+  }, [variant.id, t]);
 
   const scheduleSave = useCallback(() => {
     setSaveState("dirty");
@@ -612,11 +628,12 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
 
   const addText = (kind: "title" | "subtitle" | "body" | "list") => {
     const { page, y } = insertionPoint();
+    const words = PRESET_TEXT[variant.lang] ?? PRESET_TEXT.fr;
     const presets: Record<typeof kind, { text: string; style: Partial<TextStyle>; list?: TextElement["list"] }> = {
-      title: { text: "| TITRE", style: { size: 11, bold: true } },
-      subtitle: { text: "Intitulé du poste, Entreprise", style: { bold: true, italic: true } },
-      body: { text: "Ton texte", style: { align: "justify" } },
-      list: { text: "Première réalisation\nDeuxième réalisation", style: { align: "justify" }, list: "dash" },
+      title: { text: words.title, style: { size: 11, bold: true } },
+      subtitle: { text: words.subtitle, style: { bold: true, italic: true } },
+      body: { text: words.body, style: { align: "justify" } },
+      list: { text: words.list, style: { align: "justify" }, list: "dash" },
     };
     const p = presets[kind];
     insert(page, [{ type: "text", id: newId("t"), x: 44, y, w: PAGE_W - 88, text: p.text, list: p.list ?? "none", style: textStyleSchema.parse({ size: 9.2, ...p.style }) }]);
@@ -746,7 +763,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
       await flush();
       const r = await exportVariantAction(variant.id);
       if (!r.ok) return void toast.error(r.error);
-      toast.success(`Version enregistrée : ${r.data.fileName}`, { action: { label: "Télécharger", onClick: () => window.open(`/api/files/versions/${r.data.versionId}?download=1`, "_blank") } });
+      toast.success(t("editor.exported", { fileName: r.data.fileName ?? "" }), { action: { label: t("editor.download"), onClick: () => window.open(`/api/files/versions/${r.data.versionId}?download=1`, "_blank") } });
     } finally {
       setExporting(false);
     }
@@ -807,44 +824,44 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-separator bg-background px-3">
         <Button variant="ghost" size="sm" asChild>
           <Link href="/cv" onClick={() => void flush()}>
-            <ArrowLeft /> CV
+            <ArrowLeft /> {t("editor.back")}
           </Link>
         </Button>
-        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void rename()} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} className="h-8 w-64 font-medium" aria-label="Nom du CV (nom du fichier PDF)" title="Nom du fichier PDF" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void rename()} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} className="h-8 w-64 font-medium" aria-label={t("nameAria")} title={t("editor.nameTitle")} />
         <span className="text-xs text-muted-foreground">.pdf</span>
         <span className={cn("ml-1 text-xs", saveState === "error" ? "text-destructive" : "text-muted-foreground")}>
-          {saveState === "saving" ? "Enregistrement…" : saveState === "dirty" ? "Modifications non enregistrées" : saveState === "error" ? "Erreur d’enregistrement" : "Enregistré"}
+          {t(`editor.saveState.${saveState}`)}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <ToolButton label="Annuler (Ctrl Z)" onClick={undo} disabled={!canUndo}>
+          <ToolButton label={t("editor.undo")} onClick={undo} disabled={!canUndo}>
             <Undo2 />
           </ToolButton>
-          <ToolButton label="Rétablir (Ctrl Y)" onClick={redo} disabled={!canRedo}>
+          <ToolButton label={t("editor.redo")} onClick={redo} disabled={!canRedo}>
             <Redo2 />
           </ToolButton>
           <span className="mx-1 h-5 w-px bg-border" />
-          <ToolButton label="Zoom arrière" onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))}>
+          <ToolButton label={t("editor.zoomOut")} onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))}>
             <ZoomOut />
           </ToolButton>
-          <button type="button" className="w-12 text-center text-xs tabular-nums text-muted-foreground hover:text-foreground" onClick={() => setZoom(1)} title="100 %">
-            {Math.round(zoom * 100)} %
+          <button type="button" className="w-12 text-center text-xs tabular-nums text-muted-foreground hover:text-foreground" onClick={() => setZoom(1)} title={t("editor.zoomValue", { value: 100 })}>
+            {t("editor.zoomValue", { value: Math.round(zoom * 100) })}
           </button>
-          <ToolButton label="Zoom avant" onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.1) * 10) / 10))}>
+          <ToolButton label={t("editor.zoomIn")} onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.1) * 10) / 10))}>
             <ZoomIn />
           </ToolButton>
           <span className="mx-1 h-5 w-px bg-border" />
           <Button variant="outline" size="sm" onClick={() => void openPreview()}>
-            <Eye /> Aperçu PDF
+            <Eye /> {t("editor.preview")}
           </Button>
           <Button variant="highlight" size="sm" onClick={() => void exportPdf()} disabled={exporting}>
-            {exporting ? <Loader2 className="animate-spin" /> : <Download />} Exporter
+            {exporting ? <Loader2 className="animate-spin" /> : <Download />} {t("editor.export")}
           </Button>
         </div>
       </header>
 
       {/* Contextual toolbar */}
       <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-separator bg-background px-3 py-1">
-        {!selected.length && <span className="text-xs text-muted-foreground">Clique un élément pour le modifier, double-clique un texte pour l’écrire. Glisse pour déplacer : les guides roses alignent (Alt pour les ignorer).</span>}
+        {!selected.length && <span className="text-xs text-muted-foreground">{t("editor.hint")}</span>}
         {onlyTexts && textStyle && (
           <>
             <Select value={textStyle.font} onValueChange={(v) => styleTexts({ font: v as TextStyle["font"] })}>
@@ -860,7 +877,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
               </SelectContent>
             </Select>
             <div className="flex items-center">
-              <ToolButton label="Plus petit" onClick={() => styleTexts({ size: Math.max(4, Math.round((textStyle.size - 0.5) * 10) / 10) })}>
+              <ToolButton label={t("editor.smaller")} onClick={() => styleTexts({ size: Math.max(4, Math.round((textStyle.size - 0.5) * 10) / 10) })}>
                 <Minus />
               </ToolButton>
               <Input
@@ -872,49 +889,49 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                 }}
                 onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
                 className="h-8 w-14 text-center tabular-nums"
-                aria-label="Taille du texte"
+                aria-label={t("editor.fontSize")}
               />
-              <ToolButton label="Plus grand" onClick={() => styleTexts({ size: Math.min(96, Math.round((textStyle.size + 0.5) * 10) / 10) })}>
+              <ToolButton label={t("editor.bigger")} onClick={() => styleTexts({ size: Math.min(96, Math.round((textStyle.size + 0.5) * 10) / 10) })}>
                 <Plus />
               </ToolButton>
             </div>
             <Sep />
-            <ToolButton label="Gras (Ctrl B)" active={editingId ? false : textStyle.bold} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("bold") : styleTexts({ bold: !textStyle.bold }))}>
+            <ToolButton label={t("editor.bold")} active={editingId ? false : textStyle.bold} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("bold") : styleTexts({ bold: !textStyle.bold }))}>
               <Bold />
             </ToolButton>
-            <ToolButton label="Italique (Ctrl I)" active={editingId ? false : textStyle.italic} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("italic") : styleTexts({ italic: !textStyle.italic }))}>
+            <ToolButton label={t("editor.italic")} active={editingId ? false : textStyle.italic} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("italic") : styleTexts({ italic: !textStyle.italic }))}>
               <Italic />
             </ToolButton>
-            <ToolButton label="Majuscules" active={textStyle.uppercase} onClick={() => styleTexts({ uppercase: !textStyle.uppercase })}>
+            <ToolButton label={t("editor.uppercase")} active={textStyle.uppercase} onClick={() => styleTexts({ uppercase: !textStyle.uppercase })}>
               <CaseUpper />
             </ToolButton>
-            <label className="relative flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-hover" title="Couleur du texte">
+            <label className="relative flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-hover" title={t("editor.textColor")}>
               <span className="size-4 rounded-full border border-border" style={{ background: textStyle.color }} />
-              <input type="color" value={textStyle.color} onChange={(e) => styleTexts({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Couleur du texte" />
+              <input type="color" value={textStyle.color} onChange={(e) => styleTexts({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("editor.textColor")} />
             </label>
             <Sep />
             {(
               [
-                ["left", AlignLeft, "Aligner à gauche"],
-                ["center", AlignCenter, "Centrer"],
-                ["right", AlignRight, "Aligner à droite"],
-                ["justify", AlignJustify, "Justifier"],
+                ["left", AlignLeft],
+                ["center", AlignCenter],
+                ["right", AlignRight],
+                ["justify", AlignJustify],
               ] as const
-            ).map(([a, Icon, label]) => (
-              <ToolButton key={a} label={label} active={textStyle.align === a} onClick={() => styleTexts({ align: a })}>
+            ).map(([a, Icon]) => (
+              <ToolButton key={a} label={t(`editor.align.${a}`)} active={textStyle.align === a} onClick={() => styleTexts({ align: a })}>
                 <Icon />
               </ToolButton>
             ))}
             <Sep />
             <ToolButton
-              label={selectedTexts[0].list === "none" ? "Liste à tirets" : selectedTexts[0].list === "dash" ? "Liste à puces" : "Sans liste"}
+              label={selectedTexts[0].list === "none" ? t("editor.list.dash") : selectedTexts[0].list === "dash" ? t("editor.list.bullet") : t("editor.list.none")}
               active={selectedTexts[0].list !== "none"}
               onClick={() => patchSelected((el) => (el.type === "text" ? { ...el, list: el.list === "none" ? "dash" : el.list === "dash" ? "bullet" : "none" } : el))}
             >
               <List />
             </ToolButton>
             <Select value={String(textStyle.lineHeight)} onValueChange={(v) => styleTexts({ lineHeight: Number(v) })}>
-              <SelectTrigger size="sm" className="h-8 w-24" title="Interligne">
+              <SelectTrigger size="sm" className="h-8 w-24" title={t("editor.lineHeight")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="z-[60]">
@@ -922,13 +939,13 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                   .sort((a, b) => a - b)
                   .map((v) => (
                     <SelectItem key={v} value={String(v)}>
-                      Interligne {v}
+                      {t("editor.lineHeightValue", { value: String(v) })}
                     </SelectItem>
                   ))}
               </SelectContent>
             </Select>
             <Select value={String(textStyle.letterSpacing)} onValueChange={(v) => styleTexts({ letterSpacing: Number(v) })}>
-              <SelectTrigger size="sm" className="h-8 w-28" title="Espacement des lettres">
+              <SelectTrigger size="sm" className="h-8 w-28" title={t("editor.letterSpacing")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="z-[60]">
@@ -936,7 +953,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                   .sort((a, b) => a - b)
                   .map((v) => (
                     <SelectItem key={v} value={String(v)}>
-                      Lettres {v > 0 ? `+${v}` : v}
+                      {t("editor.letterSpacingValue", { value: v > 0 ? `+${v}` : String(v) })}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -945,7 +962,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
         )}
         {single?.type === "line" && (
           <>
-            <ColorField label="Couleur" value={single.color} onChange={(c) => patchSelected((el) => (el.type === "line" ? { ...el, color: c } : el))} />
+            <ColorField label={t("editor.color")} value={single.color} onChange={(c) => patchSelected((el) => (el.type === "line" ? { ...el, color: c } : el))} />
             <Select value={String(single.h)} onValueChange={(v) => patchSelected((el) => (el.type === "line" ? { ...el, h: Number(v) } : el))}>
               <SelectTrigger size="sm" className="h-8 w-28">
                 <SelectValue />
@@ -955,7 +972,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                   .sort((a, b) => a - b)
                   .map((v) => (
                     <SelectItem key={v} value={String(v)}>
-                      Épaisseur {v}
+                      {t("editor.thickness", { value: String(v) })}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -964,8 +981,8 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
         )}
         {single?.type === "rect" && (
           <>
-            <ColorField label="Fond" value={single.fill ?? "#ffffff"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, fill: c } : el))} />
-            <ColorField label="Bordure" value={single.stroke ?? "#9a9a9a"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, stroke: c, strokeWidth: el.strokeWidth || 1 } : el))} />
+            <ColorField label={t("editor.fill")} value={single.fill ?? "#ffffff"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, fill: c } : el))} />
+            <ColorField label={t("editor.border")} value={single.stroke ?? "#9a9a9a"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, stroke: c, strokeWidth: el.strokeWidth || 1 } : el))} />
             <Select value={String(single.radius)} onValueChange={(v) => patchSelected((el) => (el.type === "rect" ? { ...el, radius: Number(v) } : el))}>
               <SelectTrigger size="sm" className="h-8 w-28">
                 <SelectValue />
@@ -975,7 +992,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                   .sort((a, b) => a - b)
                   .map((v) => (
                     <SelectItem key={v} value={String(v)}>
-                      Arrondi {v}
+                      {t("editor.radius", { value: String(v) })}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -987,52 +1004,52 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
-                  <AlignHorizontalJustifyCenter /> Position
+                  <AlignHorizontalJustifyCenter /> {t("editor.position.button")}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="z-[60] w-56">
-                <DropdownMenuLabel>{selected.length > 1 ? "Aligner la sélection" : "Aligner sur la page"}</DropdownMenuLabel>
+                <DropdownMenuLabel>{selected.length > 1 ? t("editor.position.alignSelection") : t("editor.position.alignPage")}</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => align("left")}>
-                  <AlignHorizontalJustifyStart /> À gauche
+                  <AlignHorizontalJustifyStart /> {t("editor.position.left")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => align("hcenter")}>
-                  <AlignHorizontalJustifyCenter /> Au centre
+                  <AlignHorizontalJustifyCenter /> {t("editor.position.hcenter")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => align("right")}>
-                  <AlignHorizontalJustifyEnd /> À droite
+                  <AlignHorizontalJustifyEnd /> {t("editor.position.right")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => align("top")}>
-                  <AlignVerticalJustifyStart /> En haut
+                  <AlignVerticalJustifyStart /> {t("editor.position.top")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => align("vcenter")}>
-                  <AlignVerticalJustifyCenter /> Au milieu
+                  <AlignVerticalJustifyCenter /> {t("editor.position.vcenter")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => align("bottom")}>
-                  <AlignVerticalJustifyEnd /> En bas
+                  <AlignVerticalJustifyEnd /> {t("editor.position.bottom")}
                 </DropdownMenuItem>
                 {selected.length > 2 && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => distribute("x")}>Répartir horizontalement</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => distribute("y")}>Répartir verticalement</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => distribute("x")}>{t("editor.position.distributeX")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => distribute("y")}>{t("editor.position.distributeY")}</DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => reorder("front")}>
-                  <ArrowUpToLine /> Au premier plan
+                  <ArrowUpToLine /> {t("editor.position.front")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => reorder("back")}>
-                  <ArrowDownToLine /> À l’arrière-plan
+                  <ArrowDownToLine /> {t("editor.position.back")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <ToolButton label="Dupliquer (Ctrl D)" onClick={() => duplicate()}>
+            <ToolButton label={t("editor.duplicate")} onClick={() => duplicate()}>
               <Copy />
             </ToolButton>
-            <ToolButton label={selected.every((s) => s.el.locked) ? "Déverrouiller" : "Verrouiller"} onClick={() => patchSelected((el) => ({ ...el, locked: !selected.every((s) => s.el.locked) }))}>
+            <ToolButton label={selected.every((s) => s.el.locked) ? t("editor.unlock") : t("editor.lock")} onClick={() => patchSelected((el) => ({ ...el, locked: !selected.every((s) => s.el.locked) }))}>
               {selected.every((s) => s.el.locked) ? <Unlock /> : <Lock />}
             </ToolButton>
-            <ToolButton label="Supprimer (Suppr)" onClick={removeSelected}>
+            <ToolButton label={t("editor.remove")} onClick={removeSelected}>
               <Trash2 />
             </ToolButton>
           </div>
@@ -1043,28 +1060,28 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
         {/* Left panel */}
         <aside className="hidden w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-separator bg-background p-3 md:flex">
           <div className="space-y-1.5">
-            <p className="label-xs text-muted-foreground">Ajouter</p>
+            <p className="label-xs text-muted-foreground">{t("editor.add.title")}</p>
             <div className="grid grid-cols-2 gap-1.5">
-              <AddButton icon={Heading1} label="Titre" onClick={() => addText("title")} />
-              <AddButton icon={Heading2} label="Sous-titre" onClick={() => addText("subtitle")} />
-              <AddButton icon={Type} label="Texte" onClick={() => addText("body")} />
-              <AddButton icon={List} label="Liste" onClick={() => addText("list")} />
-              <AddButton icon={Minus} label="Ligne" onClick={() => addShape("line")} />
-              <AddButton icon={RectangleHorizontal} label="Forme" onClick={() => addShape("rect")} />
+              <AddButton icon={Heading1} label={t("editor.add.heading")} onClick={() => addText("title")} />
+              <AddButton icon={Heading2} label={t("editor.add.subtitle")} onClick={() => addText("subtitle")} />
+              <AddButton icon={Type} label={t("editor.add.body")} onClick={() => addText("body")} />
+              <AddButton icon={List} label={t("editor.add.list")} onClick={() => addText("list")} />
+              <AddButton icon={Minus} label={t("editor.add.line")} onClick={() => addShape("line")} />
+              <AddButton icon={RectangleHorizontal} label={t("editor.add.shape")} onClick={() => addShape("rect")} />
             </div>
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input type="checkbox" checked={pushDown} onChange={(e) => setPushDown(e.target.checked)} />
-            Décaler le contenu en dessous quand un texte grandit
+            {t("editor.pushDown")}
           </label>
           {library.length > 0 && (
             <div className="space-y-2">
-              <p className="label-xs text-muted-foreground">Bibliothèque</p>
+              <p className="label-xs text-muted-foreground">{t("editor.library")}</p>
               {library.map((g) => (
                 <div key={g.section} className="space-y-1">
-                  <p className="text-xs font-medium text-foreground">{CV_SECTION_LABEL[g.section]}</p>
+                  <p className="text-xs font-medium text-foreground">{tl(`cvSection.${g.section}`)}</p>
                   {g.items.map((e) => (
-                    <button key={e.id} type="button" onClick={() => insertEntry(e)} className="block w-full rounded-md px-2 py-1 text-left text-xs hover:bg-hover" title="Ajouter au CV">
+                    <button key={e.id} type="button" onClick={() => insertEntry(e)} className="block w-full rounded-md px-2 py-1 text-left text-xs hover:bg-hover" title={t("editor.addToCv")}>
                       <span className="line-clamp-2">{e.title}</span>
                       {e.dates && <span className="text-muted-foreground">{e.dates}</span>}
                     </button>
@@ -1084,12 +1101,12 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                 <div key={pg.id} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>
-                      Page {p + 1}
-                      {overflow && <span className="ml-2 text-destructive">Le contenu dépasse la page</span>}
+                      {t("editor.page", { number: p + 1 })}
+                      {overflow && <span className="ml-2 text-destructive">{t("editor.overflow")}</span>}
                     </span>
                     {design.pages.length > 1 && (
                       <button type="button" onClick={() => removePage(p)} className="hover:text-destructive">
-                        Supprimer la page
+                        {t("editor.deletePage")}
                       </button>
                     )}
                   </div>
@@ -1191,7 +1208,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
               );
             })}
             <Button variant="outline" size="sm" onClick={addPage}>
-              <Plus /> Ajouter une page
+              <Plus /> {t("editor.addPage")}
             </Button>
           </div>
         </main>
@@ -1206,9 +1223,9 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                 <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
                 <p className="min-w-0 flex-1">{claudeNote.summary}</p>
                 <Button size="xs" variant="ghost" onClick={() => (undo(), setClaudeNote(null))} disabled={!canUndo}>
-                  Annuler
+                  {t("editor.claude.undo")}
                 </Button>
-                <Button size="icon-xs" variant="ghost" onClick={() => setClaudeNote(null)} aria-label="Fermer">
+                <Button size="icon-xs" variant="ghost" onClick={() => setClaudeNote(null)} aria-label={t("editor.claude.close")}>
                   <Check />
                 </Button>
               </div>
@@ -1238,41 +1255,41 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                     void askClaude();
                   }
                 }}
-                placeholder={claudeBusy ? "Claude modifie ton CV…" : "Demande une modification à Claude…"}
+                placeholder={claudeBusy ? t("editor.claude.busy") : t("editor.claude.placeholder")}
                 className="block min-h-11 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-5 outline-none placeholder:text-faint disabled:cursor-wait"
-                aria-label="Instruction pour Claude"
+                aria-label={t("editor.claude.aria")}
               />
               <div className="flex items-center gap-1.5 px-2 pt-1 pb-2">
                 <div className="min-w-0 flex-1">
                   {!instruction.trim() && !claudeBusy && (
                     <div className="flex items-center gap-1.5 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       <Sparkles className="size-3.5 shrink-0 text-highlight-500" aria-hidden />
-                      {["Raccourcis le profil à 3 lignes", "Resserre pour tenir sur une page", "Traduis en anglais", "Mets les dates en gris"].map((t) => (
+                      {CLAUDE_SUGGESTIONS.map((key) => t(`editor.claude.suggestions.${key}`)).map((text) => (
                         <button
-                          key={t}
+                          key={text}
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => void askClaude(t)}
+                          onClick={() => void askClaude(text)}
                           className="shrink-0 rounded-full bg-highlight-50 px-2.5 py-1 text-xs whitespace-nowrap text-highlight-700 transition-colors hover:bg-highlight-100"
                         >
-                          {t}
+                          {text}
                         </button>
                       ))}
                     </div>
                   )}
                   {claudeBusy && (
                     <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
-                      <Loader2 className="size-3.5 animate-spin" /> Claude modifie ton CV…
+                      <Loader2 className="size-3.5 animate-spin" /> {t("editor.claude.busy")}
                     </p>
                   )}
                 </div>
                 <Select value={offerId} onValueChange={setOfferId}>
-                  <SelectTrigger size="sm" className="h-7 w-auto max-w-52 shrink-0 gap-1 rounded-full border-transparent bg-muted-background px-2.5 text-xs shadow-none" title="Adapter le CV à une offre">
+                  <SelectTrigger size="sm" className="h-7 w-auto max-w-52 shrink-0 gap-1 rounded-full border-transparent bg-muted-background px-2.5 text-xs shadow-none" title={t("editor.claude.offer")}>
                     <Briefcase className="size-3.5 text-muted-foreground" />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="z-[60] max-h-72">
-                    <SelectItem value="none">Sans offre</SelectItem>
+                    <SelectItem value="none">{t("editor.claude.noOffer")}</SelectItem>
                     {opportunities.map((o) => (
                       <SelectItem key={o.id} value={o.id}>
                         {o.label}
@@ -1280,7 +1297,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="highlight" size="icon-sm" onClick={() => void askClaude()} disabled={!instruction.trim() || claudeBusy} aria-label="Envoyer à Claude">
+                <Button variant="highlight" size="icon-sm" onClick={() => void askClaude()} disabled={!instruction.trim() || claudeBusy} aria-label={t("editor.claude.send")}>
                   {claudeBusy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
                 </Button>
               </div>
@@ -1292,9 +1309,9 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="z-[60] sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Aperçu du PDF</DialogTitle>
+            <DialogTitle>{t("editor.previewTitle")}</DialogTitle>
           </DialogHeader>
-          {preview && <iframe title="Aperçu du PDF" src={preview} className="h-[75vh] w-full rounded-lg border border-border" />}
+          {preview && <iframe title={t("editor.previewTitle")} src={preview} className="h-[75vh] w-full rounded-lg border border-border" />}
         </DialogContent>
       </Dialog>
     </div>

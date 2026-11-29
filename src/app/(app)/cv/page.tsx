@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { listCvCards, listEntries } from "@/server/services/cv";
 import { cvBlockSchema, cvHeaderSchema, cvStyleSchema } from "@/lib/cv";
 import { cvDesignSchema } from "@/lib/cv-design";
 import { CvList } from "@/components/cv/cv-list";
 
-export const metadata: Metadata = { title: "CV" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("cv"))("meta.list") };
+}
 
 export default async function CvPage() {
   const [cards, entries] = await Promise.all([listCvCards(), listEntries()]);
