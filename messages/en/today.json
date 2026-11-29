@@ -1,1 +1,88 @@
-{}
+{
+  "meta": {
+    "title": "Today"
+  },
+  "greeting": {
+    "day": "Hello.",
+    "dayNamed": "Hello, {name}.",
+    "evening": "Good evening.",
+    "eveningNamed": "Good evening, {name}."
+  },
+  "attention": "Here's what needs your attention.",
+  "calm": "Nothing urgent. A good day to find new opportunities.",
+  "stats": {
+    "overdue": "Overdue",
+    "followUpsOne": "Follow-up to do",
+    "followUpsMany": "Follow-ups to do",
+    "interviewsOne": "Upcoming interview",
+    "interviewsMany": "Upcoming interviews",
+    "deadlinesOne": "Deadline this week",
+    "deadlinesMany": "Deadlines this week",
+    "documentsOne": "Missing document",
+    "documentsMany": "Missing documents",
+    "housingOne": "Housing action",
+    "housingMany": "Housing actions",
+    "waiting": "Waiting for a reply",
+    "inbox": "To sort"
+  },
+  "emptyTitle": "All caught up",
+  "emptyDescription": "No follow-ups, deadlines or interviews waiting for you. Add a job posting to keep moving.",
+  "quickImport": "Quick import",
+  "sections": {
+    "overdue": "Overdue",
+    "today": "Today",
+    "nothingToday": "Nothing planned today.",
+    "upcoming": "Next 7 days",
+    "waiting": "Waiting for a reply",
+    "documents": "Missing documents",
+    "suggestions": "Suggestions"
+  },
+  "move": {
+    "chosen": "Chosen place: {title}",
+    "toContact": "{count} to contact",
+    "waitingReply": "{count} waiting for a reply",
+    "visits": "{count, plural, one {# visit planned} other {# visits planned}}",
+    "bestSavings": "best savings {amount}/month",
+    "noHousing": "No housing tracked yet",
+    "countdown": "{days, plural, one {# day} other {# days}}",
+    "dDay": "D-day",
+    "arrived": "Arrived"
+  },
+  "row": {
+    "markDone": "Mark as done",
+    "taskDone": "Task done",
+    "followUpLogged": "Follow-up logged",
+    "followUpLoggedNext": "Follow-up logged: the next one is scheduled",
+    "draft": "Draft",
+    "done": "Done",
+    "join": "Join",
+    "followUp": "Follow up",
+    "days": "{days} d",
+    "moreActions": "More actions",
+    "snooze": "Snooze",
+    "snoozed": "Snoozed for {days, plural, one {# day} other {# days}}",
+    "plusDays": "+{days, plural, one {# day} other {# days}}",
+    "paused": "Follow-ups paused",
+    "pause": "Pause follow-ups",
+    "postpone": "Postpone",
+    "postponed": "Task postponed"
+  },
+  "suggestions": {
+    "done": "Done",
+    "dismiss": "Dismiss"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "all": "All",
+    "newPlaceholder": "New task…",
+    "newAria": "New task",
+    "addAria": "Add task",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nextWeek": "Next week",
+    "noDate": "No date",
+    "none": "No open tasks.",
+    "added": "Task added",
+    "done": "Task done"
+  }
+}

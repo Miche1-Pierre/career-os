@@ -1,1 +1,88 @@
-{}
+{
+  "meta": {
+    "title": "Aujourd’hui"
+  },
+  "greeting": {
+    "day": "Bonjour.",
+    "dayNamed": "Bonjour, {name}.",
+    "evening": "Bonsoir.",
+    "eveningNamed": "Bonsoir, {name}."
+  },
+  "attention": "Voici ce qui demande ton attention.",
+  "calm": "Rien d’urgent. Une bonne journée pour trouver de nouvelles opportunités.",
+  "stats": {
+    "overdue": "En retard",
+    "followUpsOne": "Relance à faire",
+    "followUpsMany": "Relances à faire",
+    "interviewsOne": "Entretien à venir",
+    "interviewsMany": "Entretiens à venir",
+    "deadlinesOne": "Date limite cette semaine",
+    "deadlinesMany": "Dates limites cette semaine",
+    "documentsOne": "Document manquant",
+    "documentsMany": "Documents manquants",
+    "housingOne": "Action logement",
+    "housingMany": "Actions logement",
+    "waiting": "En attente de réponse",
+    "inbox": "À trier"
+  },
+  "emptyTitle": "Tout est à jour",
+  "emptyDescription": "Aucune relance, date limite ni entretien ne t’attend. Ajoute une offre pour avancer.",
+  "quickImport": "Import rapide",
+  "sections": {
+    "overdue": "En retard",
+    "today": "Aujourd’hui",
+    "nothingToday": "Rien de prévu aujourd’hui.",
+    "upcoming": "7 prochains jours",
+    "waiting": "En attente de réponse",
+    "documents": "Documents manquants",
+    "suggestions": "Suggestions"
+  },
+  "move": {
+    "chosen": "Logement choisi : {title}",
+    "toContact": "{count} à contacter",
+    "waitingReply": "{count} en attente de réponse",
+    "visits": "{count, plural, one {# visite prévue} other {# visites prévues}}",
+    "bestSavings": "meilleure épargne {amount}/mois",
+    "noHousing": "Aucun logement suivi pour l’instant",
+    "countdown": "J-{days}",
+    "dDay": "Jour J",
+    "arrived": "Arrivé"
+  },
+  "row": {
+    "markDone": "Marquer comme faite",
+    "taskDone": "Tâche terminée",
+    "followUpLogged": "Relance enregistrée",
+    "followUpLoggedNext": "Relance enregistrée — la suivante est planifiée",
+    "draft": "Rédiger",
+    "done": "Faite",
+    "join": "Rejoindre",
+    "followUp": "Relancer",
+    "days": "{days} j",
+    "moreActions": "Plus d’actions",
+    "snooze": "Reporter",
+    "snoozed": "Reportée de {days, plural, one {# jour} other {# jours}}",
+    "plusDays": "+{days, plural, one {# jour} other {# jours}}",
+    "paused": "Relances en pause",
+    "pause": "Mettre les relances en pause",
+    "postpone": "Repousser",
+    "postponed": "Tâche repoussée"
+  },
+  "suggestions": {
+    "done": "C’est fait",
+    "dismiss": "Ignorer"
+  },
+  "tasks": {
+    "title": "Tâches",
+    "all": "Toutes",
+    "newPlaceholder": "Nouvelle tâche…",
+    "newAria": "Nouvelle tâche",
+    "addAria": "Ajouter la tâche",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "nextWeek": "Semaine pro.",
+    "noDate": "Sans date",
+    "none": "Aucune tâche ouverte.",
+    "added": "Tâche ajoutée",
+    "done": "Tâche terminée"
+  }
+}

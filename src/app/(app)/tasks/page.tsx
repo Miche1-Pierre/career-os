@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { listTasks } from "@/server/services/tasks";
 import { opportunityOptions } from "@/server/services/opportunities";
 import { TasksView } from "@/components/tasks/tasks-view";
 
-export const metadata: Metadata = { title: "Tâches" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("tasks");
+  return { title: t("meta.title") };
+}
 
 export default async function TasksPage({ searchParams }: { searchParams: Promise<{ show?: string; new?: string }> }) {
   const { show, new: isNew } = await searchParams;

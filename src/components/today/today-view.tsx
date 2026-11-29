@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { TasksPanel } from "./tasks-panel";
 import type { TaskListItem } from "@/server/services/tasks";
 import Link from "next/link";
@@ -62,24 +63,27 @@ const KIND_ICON: Record<TodayItem["kind"], React.ComponentType<{ className?: str
   PROCEDURE: Landmark,
 };
 
-function greeting() {
+/** "Bonjour" during the day, "Bonsoir" in the evening and at night. */
+function greetingKey(userName: string) {
   const h = new Date().getHours();
-  return h < 5 ? "Bonsoir" : h < 18 ? "Bonjour" : "Bonsoir";
+  const evening = h < 5 || h >= 18;
+  return userName ? (evening ? "eveningNamed" : "dayNamed") : evening ? "evening" : "day";
 }
 
 export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: TaskListItem[]; userName: string }) {
+  const t = useTranslations("today");
   const { dateLocale } = useAppData();
   const quickImport = useQuickImport();
   const c = data.counts;
   const stats = [
-    { n: c.overdue, label: "En retard", href: "#overdue", icon: AlarmClock, variant: "warning" as const },
-    { n: c.followUpsDue, label: c.followUpsDue === 1 ? "Relance à faire" : "Relances à faire", href: "#today", icon: MessageSquareReply },
-    { n: c.interviewsUpcoming, label: c.interviewsUpcoming === 1 ? "Entretien à venir" : "Entretiens à venir", href: "#upcoming", icon: Video },
-    { n: c.deadlinesSoon, label: c.deadlinesSoon === 1 ? "Date limite cette semaine" : "Dates limites cette semaine", href: "#upcoming", icon: CalendarCheck2 },
-    { n: c.missingDocuments, label: c.missingDocuments === 1 ? "Document manquant" : "Documents manquants", href: "#documents", icon: FileWarning },
-    { n: c.housing, label: c.housing === 1 ? "Action logement" : "Actions logement", href: "#today", icon: Home },
-    { n: c.waiting, label: "En attente de réponse", href: "#waiting", icon: Clock },
-    { n: c.inbox, label: "À trier", href: "/inbox", icon: Inbox },
+    { key: "overdue", n: c.overdue, label: t("stats.overdue"), href: "#overdue", icon: AlarmClock, variant: "warning" as const },
+    { key: "followUps", n: c.followUpsDue, label: c.followUpsDue === 1 ? t("stats.followUpsOne") : t("stats.followUpsMany"), href: "#today", icon: MessageSquareReply },
+    { key: "interviews", n: c.interviewsUpcoming, label: c.interviewsUpcoming === 1 ? t("stats.interviewsOne") : t("stats.interviewsMany"), href: "#upcoming", icon: Video },
+    { key: "deadlines", n: c.deadlinesSoon, label: c.deadlinesSoon === 1 ? t("stats.deadlinesOne") : t("stats.deadlinesMany"), href: "#upcoming", icon: CalendarCheck2 },
+    { key: "documents", n: c.missingDocuments, label: c.missingDocuments === 1 ? t("stats.documentsOne") : t("stats.documentsMany"), href: "#documents", icon: FileWarning },
+    { key: "housing", n: c.housing, label: c.housing === 1 ? t("stats.housingOne") : t("stats.housingMany"), href: "#today", icon: Home },
+    { key: "waiting", n: c.waiting, label: t("stats.waiting"), href: "#waiting", icon: Clock },
+    { key: "inbox", n: c.inbox, label: t("stats.inbox"), href: "/inbox", icon: Inbox },
   ].filter((x) => x.n > 0);
   const nothing = !data.overdue.length && !data.dueToday.length && !data.upcoming.length && !data.waiting.length && !data.missingDocuments.length && !data.suggestions.length && !data.moves.length;
 
@@ -89,11 +93,8 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
         <div className="min-w-0">
       <div className="mb-8 space-y-1.5">
         <p className="label-sm text-muted-foreground">{formatISODate(data.today, "long", dateLocale)}</p>
-        <h1 className="heading-3xl text-foreground">
-          {greeting()}
-          {userName ? `, ${userName}` : ""}.
-        </h1>
-        <p className="copy-base text-muted-foreground">{stats.length > 0 ? "Voici ce qui demande votre attention." : "Rien d’urgent. Une bonne journée pour trouver de nouvelles opportunités."}</p>
+        <h1 className="heading-3xl text-foreground">{t(`greeting.${greetingKey(userName)}`, { name: userName })}</h1>
+        <p className="copy-base text-muted-foreground">{stats.length > 0 ? t("attention") : t("calm")}</p>
       </div>
 
       {data.moves.length > 0 && (
@@ -107,26 +108,26 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
       {stats.length > 0 && (
         <div className="mb-10 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {stats.map((stat) => (
-            <ValueCard key={stat.label} title={stat.label} value={stat.n} icon={stat.icon} href={stat.href} variant={stat.variant} />
+            <ValueCard key={stat.key} title={stat.label} value={stat.n} icon={stat.icon} href={stat.href} variant={stat.variant} />
           ))}
         </div>
       )}
 
       {nothing && (
-        <EmptyState icon={PartyPopper} title="Tout est à jour" description="Aucune relance, date limite ni entretien ne t’attend. Ajoute une offre pour avancer.">
+        <EmptyState icon={PartyPopper} title={t("emptyTitle")} description={t("emptyDescription")}>
           <Button variant="highlight" onClick={() => quickImport.open()}>
-            <Inbox /> Import rapide
+            <Inbox /> {t("quickImport")}
           </Button>
         </EmptyState>
       )}
 
       <div className="space-y-10">
-        <TodaySection id="overdue" title="En retard" items={data.overdue} tone="danger" />
-        <TodaySection id="today" title="Aujourd’hui" items={data.dueToday} tone="warning" empty={data.overdue.length || data.upcoming.length ? "Rien de prévu aujourd’hui." : undefined} />
+        <TodaySection id="overdue" title={t("sections.overdue")} items={data.overdue} tone="danger" />
+        <TodaySection id="today" title={t("sections.today")} items={data.dueToday} tone="warning" empty={data.overdue.length || data.upcoming.length ? t("sections.nothingToday") : undefined} />
         {data.suggestions.length > 0 && <Suggestions items={data.suggestions} />}
-        <TodaySection id="upcoming" title="7 prochains jours" items={data.upcoming} />
-        <TodaySection id="waiting" title="En attente de réponse" items={data.waiting} compact />
-        <TodaySection id="documents" title="Documents manquants" items={data.missingDocuments} compact />
+        <TodaySection id="upcoming" title={t("sections.upcoming")} items={data.upcoming} />
+        <TodaySection id="waiting" title={t("sections.waiting")} items={data.waiting} compact />
+        <TodaySection id="documents" title={t("sections.documents")} items={data.missingDocuments} compact />
       </div>
         </div>
         <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
@@ -139,15 +140,16 @@ export function TodayView({ data, tasks, userName }: { data: TodayData; tasks: T
 
 /** Installation project: countdown to arrival and where the housing search stands. */
 function MoveCard({ move }: { move: TodayMove }) {
+  const t = useTranslations("today.move");
   const { dateLocale } = useAppData();
-  const money = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: move.currency, maximumFractionDigits: 0 }).format(n);
+  const money = (n: number) => new Intl.NumberFormat(dateLocale, { style: "currency", currency: move.currency, maximumFractionDigits: 0 }).format(n);
   const d = move.daysUntilArrival;
   const facts = [
-    move.chosen ? `Logement choisi : ${move.chosen}` : null,
-    !move.chosen && move.toContact ? `${move.toContact} à contacter` : null,
-    !move.chosen && move.waitingReply ? `${move.waitingReply} en attente de réponse` : null,
-    move.visitsPlanned ? `${move.visitsPlanned} visite${move.visitsPlanned > 1 ? "s" : ""} prévue${move.visitsPlanned > 1 ? "s" : ""}` : null,
-    !move.chosen && move.bestSavings !== null ? `meilleure épargne ${money(move.bestSavings)}/mois` : null,
+    move.chosen ? t("chosen", { title: move.chosen }) : null,
+    !move.chosen && move.toContact ? t("toContact", { count: move.toContact }) : null,
+    !move.chosen && move.waitingReply ? t("waitingReply", { count: move.waitingReply }) : null,
+    move.visitsPlanned ? t("visits", { count: move.visitsPlanned }) : null,
+    !move.chosen && move.bestSavings !== null ? t("bestSavings", { amount: money(move.bestSavings) }) : null,
   ].filter(Boolean);
   return (
     <Link href={`/moves/${move.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-background px-4 py-3.5 transition-colors hover:bg-muted-background">
@@ -156,11 +158,11 @@ function MoveCard({ move }: { move: TodayMove }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{move.title}</p>
-        <p className="truncate text-xs text-muted-foreground">{facts.length ? facts.join(" · ") : "Aucun logement suivi pour l’instant"}</p>
+        <p className="truncate text-xs text-muted-foreground">{facts.length ? facts.join(" · ") : t("noHousing")}</p>
       </div>
       {d !== null && (
         <div className="shrink-0 text-right">
-          <p className="heading-lg text-foreground tabular-nums">{d > 0 ? `J-${d}` : d === 0 ? "Jour J" : "Arrivé"}</p>
+          <p className="heading-lg text-foreground tabular-nums">{d > 0 ? t("countdown", { days: d }) : d === 0 ? t("dDay") : t("arrived")}</p>
           {move.arrivalDate && <p className="text-xs text-muted-foreground">{formatISODate(move.arrivalDate, "medium", dateLocale)}</p>}
         </div>
       )}
@@ -187,6 +189,8 @@ function TodaySection({ id, title, items, tone, empty, compact }: { id: string; 
 }
 
 function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
+  const t = useTranslations("today.row");
+  const tc = useTranslations("common");
   const Icon = KIND_ICON[item.kind];
   const { run, pending } = useAction();
   const [emailOpen, setEmailOpen] = useState(false);
@@ -203,7 +207,7 @@ function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
     <div className={cn("group flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted-background", pending && "opacity-60")}>
       {item.kind === "TASK" && item.taskId ? (
         <span className="flex size-8 shrink-0 items-center justify-center">
-          <Checkbox aria-label="Marquer comme faite" onCheckedChange={() => done(() => updateTaskAction(item.taskId!, { done: true }) as never, "Tâche terminée")} />
+          <Checkbox aria-label={t("markDone")} onCheckedChange={() => done(() => updateTaskAction(item.taskId!, { done: true }) as never, t("taskDone"))} />
         </span>
       ) : (
         <ListIcon icon={Icon} tone={item.due.kind === "overdue" ? "warning" : item.kind === "INTERVIEW" ? "highlight" : item.kind === "DEADLINE" ? "info" : undefined} />
@@ -220,67 +224,67 @@ function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
         {item.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.subtitle}</p>}
       </div>
       {opp && (item.kind === "FOLLOW_UP" || item.kind === "WAITING") && emailOpen && (
-        <EmailDialog opportunityId={opp.id} open={emailOpen} onOpenChange={setEmailOpen} onSent={() => done(() => followUpAction(opp.id, { action: "done", channel: "EMAIL" }), "Relance enregistrée")} />
+        <EmailDialog opportunityId={opp.id} open={emailOpen} onOpenChange={setEmailOpen} onSent={() => done(() => followUpAction(opp.id, { action: "done", channel: "EMAIL" }), t("followUpLogged"))} />
       )}
       <div className="flex shrink-0 items-center gap-1.5">
         {item.kind === "FOLLOW_UP" && opp && (
           <>
             <Button size="xs" variant="outline" onClick={() => setEmailOpen(true)} className="hidden sm:inline-flex">
-              <Mail /> Rédiger
+              <Mail /> {t("draft")}
             </Button>
-            <Button size="xs" onClick={() => done(() => followUpAction(opp.id, { action: "done" }), "Relance enregistrée — la suivante est planifiée")}>
-              <Send /> Faite
+            <Button size="xs" onClick={() => done(() => followUpAction(opp.id, { action: "done" }), t("followUpLoggedNext"))}>
+              <Send /> {t("done")}
             </Button>
           </>
         )}
         {item.kind === "INTERVIEW" && item.meetingUrl && (
           <Button size="xs" variant="outline" asChild>
             <a href={item.meetingUrl} target="_blank" rel="noopener noreferrer">
-              <Video /> Rejoindre
+              <Video /> {t("join")}
             </a>
           </Button>
         )}
         {item.kind === "WAITING" && opp && (
           <Button size="xs" variant="outline" onClick={() => setEmailOpen(true)}>
-            <Mail /> Relancer
+            <Mail /> {t("followUp")}
           </Button>
         )}
         {item.kind === "WAITING" && (item.meta?.overThreshold as boolean) && (
-          <span className="hidden text-xs font-medium text-info-800 tabular-nums sm:inline">{String(item.meta?.days)} j</span>
+          <span className="hidden text-xs font-medium text-info-800 tabular-nums sm:inline">{t("days", { days: String(item.meta?.days) })}</span>
         )}
         {(item.kind === "FOLLOW_UP" || item.kind === "TASK") && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon-xs" variant="ghost-secondary" aria-label="Plus d’actions">
+              <Button size="icon-xs" variant="ghost-secondary" aria-label={t("moreActions")}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {item.kind === "FOLLOW_UP" && opp && (
                 <>
-                  <DropdownMenuLabel>Reporter</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("snooze")}</DropdownMenuLabel>
                   {[1, 3, 7, 14].map((d) => (
-                    <DropdownMenuItem key={d} onClick={() => done(() => followUpAction(opp.id, { action: "snooze", days: d }), `Reportée de ${d} jour${d > 1 ? "s" : ""}`)}>
-                      +{d} jour{d > 1 ? "s" : ""}
+                    <DropdownMenuItem key={d} onClick={() => done(() => followUpAction(opp.id, { action: "snooze", days: d }), t("snoozed", { days: d }))}>
+                      {t("plusDays", { days: d })}
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => done(() => followUpAction(opp.id, { action: "pause" }), "Relances en pause")}>Mettre les relances en pause</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => done(() => followUpAction(opp.id, { action: "pause" }), t("paused"))}>{t("pause")}</DropdownMenuItem>
                 </>
               )}
               {item.kind === "TASK" && item.taskId && (
                 <>
-                  <DropdownMenuLabel>Repousser</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("postpone")}</DropdownMenuLabel>
                   {[1, 3, 7].map((d) => (
                     <DropdownMenuItem
                       key={d}
                       onClick={() => {
                         const next = new Date(`${item.date > new Date().toISOString().slice(0, 10) ? item.date : new Date().toISOString().slice(0, 10)}T12:00:00Z`);
                         next.setUTCDate(next.getUTCDate() + d);
-                        done(() => updateTaskAction(item.taskId!, { dueDate: next.toISOString().slice(0, 10) }) as never, "Tâche repoussée");
+                        done(() => updateTaskAction(item.taskId!, { dueDate: next.toISOString().slice(0, 10) }) as never, t("postponed"));
                       }}
                     >
-                      +{d} jour{d > 1 ? "s" : ""}
+                      {t("plusDays", { days: d })}
                     </DropdownMenuItem>
                   ))}
                 </>
@@ -288,7 +292,7 @@ function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
               {opp && (
                 <DropdownMenuItem asChild>
                   <Link href={`/applications/${opp.id}`}>
-                    <ExternalLink /> Ouvrir
+                    <ExternalLink /> {tc("open")}
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -301,6 +305,8 @@ function TodayRow({ item, compact }: { item: TodayItem; compact?: boolean }) {
 }
 
 function Suggestions({ items }: { items: TodayData["suggestions"] }) {
+  const t = useTranslations("today");
+  const tc = useTranslations("common");
   const { run } = useAction();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const visible = items.filter((n) => !hidden.has(n.id));
@@ -308,7 +314,7 @@ function Suggestions({ items }: { items: TodayData["suggestions"] }) {
   const hide = (id: string) => setHidden((s) => new Set(s).add(id));
   return (
     <section className="space-y-3">
-      <SectionHeader title="Suggestions" count={visible.length} countVariant="highlight" />
+      <SectionHeader title={t("sections.suggestions")} count={visible.length} countVariant="highlight" />
       <List>
         {visible.map((n) => (
           <div key={n.id} className="flex items-center gap-3 px-4 py-3">
@@ -319,7 +325,7 @@ function Suggestions({ items }: { items: TodayData["suggestions"] }) {
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               {n.action?.type === "SET_STATUS" && (
-                <Button size="xs" variant="outline" onClick={() => run(() => runNotificationAction(n.id, n.action!), { success: "C’est fait", onSuccess: () => hide(n.id) })}>
+                <Button size="xs" variant="outline" onClick={() => run(() => runNotificationAction(n.id, n.action!), { success: t("suggestions.done"), onSuccess: () => hide(n.id) })}>
                   <CheckCircle2 /> {n.action.label}
                 </Button>
               )}
@@ -330,10 +336,10 @@ function Suggestions({ items }: { items: TodayData["suggestions"] }) {
               )}
               {n.entityType === "opportunity" && n.entityId && !n.action && (
                 <Button size="xs" variant="ghost-secondary" asChild>
-                  <Link href={`/applications/${n.entityId}`}>Ouvrir</Link>
+                  <Link href={`/applications/${n.entityId}`}>{tc("open")}</Link>
                 </Button>
               )}
-              <Button size="icon-xs" variant="ghost-secondary" aria-label="Ignorer" onClick={() => run(() => dismissNotificationAction(n.id), { onSuccess: () => hide(n.id) })}>
+              <Button size="icon-xs" variant="ghost-secondary" aria-label={t("suggestions.dismiss")} onClick={() => run(() => dismissNotificationAction(n.id), { onSuccess: () => hide(n.id) })}>
                 <X />
               </Button>
             </div>
