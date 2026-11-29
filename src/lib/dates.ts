@@ -243,7 +243,7 @@ const isEnglish = (locale: LabelLocale) => locale.toLowerCase().startsWith("en")
 
 function overdueLabel(days: number, locale: LabelLocale): string {
   if (isEnglish(locale)) return days === 1 ? "1 day overdue" : `${days} days overdue`;
-  return days === 1 ? "En retard d'1 jour" : `En retard de ${days} jours`;
+  return days === 1 ? "En retard d'1 jour" : `En retard de ${days} jours`; // i18n-ignore: French branch (the English one is above)
 }
 
 export function dueStatus(due: ISODate, today: ISODate, locale: LabelLocale = "fr"): DueStatus {
@@ -331,6 +331,7 @@ export function formatRelativeInstant(instant: Date | string, now: Date = new Da
   const seconds = Math.round((now.getTime() - d.getTime()) / 1000);
   const abs = Math.abs(seconds);
   const future = seconds < 0;
+  // i18n-ignore: one wording per language
   if (abs < 45) return isEnglish(locale) ? (future ? "in a few seconds" : "just now") : future ? "dans quelques secondes" : "à l'instant";
   const rtf = relativeTimeFormatter(isEnglish(locale) ? "en" : "fr");
   const sign = future ? 1 : -1;

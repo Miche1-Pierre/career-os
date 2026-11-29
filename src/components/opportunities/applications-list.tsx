@@ -358,7 +358,7 @@ function ApplicationsTable({ rows: input }: { rows: OpportunityListItem[] }) {
                     {location || <span className="text-faint">—</span>}
                     {remote && <span className="ml-1 text-xs text-faint">· {remote}</span>}
                   </TableCell>
-                  <TableCell className="hidden truncate text-sm text-muted-foreground 2xl:table-cell">{sourceLabel(row.source)}</TableCell>
+                  <TableCell className="hidden truncate text-sm text-muted-foreground 2xl:table-cell">{isSource(row.source) ? tl(`source.${row.source}`) : sourceLabel(row.source)}</TableCell>
                   <TableCell className="hidden max-w-0 2xl:table-cell">
                     <TagChips tags={row.tags} max={2} />
                   </TableCell>

@@ -275,12 +275,12 @@ export async function createMoveFromOpportunity(opportunityId: string, ctx: Ctx)
   const [existing] = await db.select().from(moves).where(and(eq(moves.opportunityId, opportunityId), isNull(moves.deletedAt)));
   if (existing) {
     const budget = normalizeBudget(existing.budget);
-    const patch = moveFromOffer(offer, { ...existing, budget });
+    const patch = moveFromOffer(offer, { ...existing, budget }, await userLocale());
     if (!Object.keys(patch).length) return existing;
     return updateMove(existing.id, patch, ctx);
   }
   const place = opp.opp.locationCity ?? opp.opp.locationText ?? null;
-  const fromOffer = moveFromOffer(offer);
+  const fromOffer = moveFromOffer(offer, {}, await userLocale());
   return createMove(
     {
       title: [opp.org ?? opp.opp.title, place].filter(Boolean).join(" · "),

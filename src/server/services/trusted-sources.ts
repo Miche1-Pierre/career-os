@@ -25,9 +25,8 @@ import {
   type SourceOrigin,
 } from "@/lib/trusted-sources";
 import { TRUSTED_SEED_VERSION, trustedSeeds, type TrustedSeed } from "@/lib/trusted-sources-seed";
-import { userLocale } from "@/server/i18n";
+import { userLocale, serverT } from "@/server/i18n";
 import { AppError, notFound, type Ctx } from "@/server/context";
-import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 
 export type { TrustedSource };
@@ -178,8 +177,9 @@ export async function trustedOverview(): Promise<TrustedCountryGroup[]> {
   await ensureReady();
   const rows = await db.select().from(trustedSources).orderBy(asc(trustedSources.position), asc(trustedSources.createdAt));
   const groups = new Map<string, TrustedCountryGroup>();
+  const locale = await userLocale();
   for (const r of rows) {
-    const g = groups.get(r.country) ?? { code: r.country, label: countryLabel(r.country), sources: [], removedSuggestions: 0 };
+    const g = groups.get(r.country) ?? { code: r.country, label: countryLabel(r.country, locale), sources: [], removedSuggestions: 0 };
     if (!r.deletedAt) g.sources.push(r);
     else if (r.origin === "SEED") g.removedSuggestions++;
     groups.set(r.country, g);

@@ -54,6 +54,7 @@ export interface StepCandidate {
 }
 
 const STOP = new Set(
+  // i18n-ignore: matching data (French stop words)
   "avec dans pour vous votre vos nous notre sont cette ces etre avoir plus tout tous toute toutes leur leurs sans sous entre apres avant depuis lors elle elles ils ont fait faire peut doit date jour jours mois annee bonjour madame monsieur cordialement merci votre veuillez suite afin ainsi aussi bien chez comme dont encore meme quand quel quelle sera seront etait your with from this that have will please dear regards thank thanks about which when where there their what would could should into only been also more than here https http www html mail email".split(
     " ",
   ),

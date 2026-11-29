@@ -10,26 +10,9 @@ import { normalizeText } from "./text";
 
 export const PROCEDURE_CATEGORIES = ["VISA", "RESIDENCE", "HEALTH", "TAX", "BANK", "TRANSPORT", "INSURANCE", "OTHER"] as const;
 export type ProcedureCategory = (typeof PROCEDURE_CATEGORIES)[number];
-export const PROCEDURE_CATEGORY_LABEL: Record<ProcedureCategory, string> = {
-  VISA: "Visa et permis",
-  RESIDENCE: "Résidence",
-  HEALTH: "Santé",
-  TAX: "Impôts",
-  BANK: "Banque",
-  TRANSPORT: "Transport",
-  INSURANCE: "Assurances",
-  OTHER: "Autres",
-};
 
 export const PROCEDURE_STATUSES = ["TODO", "IN_PROGRESS", "WAITING", "DONE", "NOT_NEEDED"] as const;
 export type ProcedureStatus = (typeof PROCEDURE_STATUSES)[number];
-export const PROCEDURE_STATUS_LABEL: Record<ProcedureStatus, string> = {
-  TODO: "À faire",
-  IN_PROGRESS: "En cours",
-  WAITING: "En attente",
-  DONE: "Fait",
-  NOT_NEEDED: "Pas nécessaire",
-};
 export const OPEN_PROCEDURE_STATUSES: ProcedureStatus[] = ["TODO", "IN_PROGRESS", "WAITING"];
 /** A step (or procedure) with one of these statuses no longer needs anything. */
 export const RESOLVED_STATUSES: ProcedureStatus[] = ["DONE", "NOT_NEEDED"];

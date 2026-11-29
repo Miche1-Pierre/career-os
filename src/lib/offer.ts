@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { CONTRACT_TYPES, SALARY_PERIODS } from "./constants";
 import { isISODate } from "./dates";
+import type { Locale } from "@/i18n/locales";
 
 const text = (max: number) => z.string().trim().max(max).nullable().optional();
 const isoDate = z.string().refine(isISODate, "Expected YYYY-MM-DD").nullable().optional();
@@ -19,6 +20,8 @@ const amount = z.number().min(0).max(10_000_000).nullable().optional();
 export const REVIEW_KEYS = ["dates", "hours", "pay", "trial", "notice", "leave", "place", "benefits", "ip", "confidentiality", "insurance", "documents"] as const;
 export type ReviewKey = (typeof REVIEW_KEYS)[number];
 
+/** Points of the contract review. The screens word them by key (`applications.review.*`); the French names are told to the contract-analysis model. */
+// i18n-ignore-start: given to the model and kept as the fallback
 export const REVIEW_ITEMS: { key: ReviewKey; label: string; hint: string }[] = [
   { key: "dates", label: "Dates de début et de fin", hint: "Conformes à ce qui a été convenu" },
   { key: "hours", label: "Temps de travail", hint: "Heures par semaine, horaires, heures supplémentaires" },
@@ -33,16 +36,10 @@ export const REVIEW_ITEMS: { key: ReviewKey; label: string; hint: string }[] = [
   { key: "insurance", label: "Assurance et accidents du travail", hint: "Qui te couvre" },
   { key: "documents", label: "Annexes et signatures", hint: "Règlement de travail, annexes, signataires" },
 ];
+// i18n-ignore-end
 
 export const REVIEW_STATUSES = ["TODO", "OK", "WARN", "MISSING", "NA"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
-export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
-  TODO: "À vérifier",
-  OK: "OK",
-  WARN: "Point d’attention",
-  MISSING: "Absent du contrat",
-  NA: "Non applicable",
-};
 
 export const reviewEntrySchema = z.object({
   key: z.enum(REVIEW_KEYS),
@@ -202,9 +199,13 @@ export const WORKED_DAYS_PER_MONTH = 20;
  * Move fields an offer can fill: dates, workplace and, for a monthly net salary, the income and the meal-voucher
  * allowance of the budget. Only fields still empty on the move are returned (nothing typed by hand is replaced).
  */
+/** Note of the income taken from the offer (stored with the move's budget, in the language of the person). */
+const INCOME_NOTE: Record<Locale, string> = { fr: "Net mensuel de l’offre", en: "Monthly net pay from the offer" }; // i18n-ignore: one entry per language
+
 export function moveFromOffer(
   offer: Offer | null | undefined,
   current: { arrivalDate?: string | null; departureDate?: string | null; workAddress?: string | null; currency?: string | null; budget?: { income?: number; foodAllowance?: number; incomeNote?: string | null } | null } = {},
+  locale: Locale = "fr",
 ) {
   const patch: { arrivalDate?: string; departureDate?: string; workAddress?: string; currency?: string; budget?: { income?: number; incomeNote?: string; foodAllowance?: number } } = {};
   if (!offer) return patch;
@@ -215,7 +216,7 @@ export function moveFromOffer(
   const budget: NonNullable<typeof patch.budget> = {};
   if (offer.salaryNet && offer.period === "MONTH" && !current.budget?.income) {
     budget.income = Math.round(offer.salaryNet);
-    if (!current.budget?.incomeNote) budget.incomeNote = "Net mensuel de l’offre";
+    if (!current.budget?.incomeNote) budget.incomeNote = INCOME_NOTE[locale];
   }
   if (offer.mealVoucherPerDay && !current.budget?.foodAllowance) budget.foodAllowance = Math.round(offer.mealVoucherPerDay * WORKED_DAYS_PER_MONTH);
   if (Object.keys(budget).length) patch.budget = budget;

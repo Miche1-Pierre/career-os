@@ -33,6 +33,8 @@ export interface OpportunityTypeMeta {
   description: string;
 }
 
+// i18n-ignore-start: French labels of the data model, the fallback for code with no language at hand (tests, scripts,
+// prompts, first-launch pipelines before server.seed). The screens use messages `labels.*` (docs/I18N.md).
 export const OPPORTUNITY_TYPE_META: Record<OpportunityType, OpportunityTypeMeta> = {
   JOB: { key: "JOB", label: "Emploi", plural: "Emplois", family: "JOB", orgKind: "COMPANY", description: "CDI, CDD, freelance…" },
   INTERNSHIP: { key: "INTERNSHIP", label: "Stage", plural: "Stages", family: "JOB", orgKind: "COMPANY", description: "Stage en entreprise" },
@@ -447,6 +449,7 @@ export const INBOX_KIND_LABEL: Record<InboxKind, string> = {
   ORGANIZATION: "Entreprise / école",
   OTHER: "Autre",
 };
+// i18n-ignore-end
 export const CAPTURE_SOURCES = ["PASTE", "URL", "FILE", "MCP", "EXTENSION", "EMAIL", "API"] as const;
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 

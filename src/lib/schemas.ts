@@ -29,6 +29,7 @@ import { isISODate } from "./dates";
 // Primitives
 // ---------------------------------------------------------------------------
 
+// i18n-ignore: developer message (API input check; the screens check dates themselves)
 export const isoDateSchema = z.string().refine(isISODate, { message: "Expected a date formatted YYYY-MM-DD" });
 export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Expected HH:mm");
 export const uuidSchema = z.string().uuid();
@@ -36,6 +37,7 @@ const trimmed = z.string().trim();
 const optText = (max = 2000) => trimmed.max(max).nullable().optional();
 const stringList = (maxItems = 200) => z.array(trimmed.min(1).max(1000)).max(maxItems);
 export const urlSchema = trimmed.max(2048).refine((v) => /^https?:\/\//i.test(v) || /^mailto:/i.test(v), {
+  // i18n-ignore: developer message (API input check)
   message: "Expected an http(s) URL",
 });
 
@@ -366,6 +368,7 @@ export const attachDocumentSchema = z.object({
 // ---------------------------------------------------------------------------
 
 /** A day (YYYY-MM-DD) or just a month (YYYY-MM): certificates often only say « mai 2024 ». */
+// i18n-ignore: developer message (API input check)
 const dayOrMonthSchema = z.string().refine((v) => isISODate(v) || /^\d{4}-(0[1-9]|1[0-2])$/.test(v), { message: "Expected YYYY-MM-DD or YYYY-MM" });
 
 /** A certification of the profile (a cloud certification, a first-aid course, a language test…). */
