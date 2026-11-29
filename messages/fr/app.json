@@ -29,7 +29,8 @@
       "contact": "Contacts",
       "document": "Documents",
       "interview": "Entretiens",
-      "event": "Notes et messages"
+      "event": "Notes et messages",
+      "cv": "CV"
     },
     "actions": {
       "quickImport": "Import rapide",
@@ -39,7 +40,8 @@
       "newInstitution": "Nouvel établissement",
       "newContact": "Nouveau contact",
       "newTask": "Nouvelle tâche",
-      "addDocument": "Ajouter un document"
+      "addDocument": "Ajouter un document",
+      "createCv": "Créer un CV"
     },
     "nav": {
       "today": "Actions du jour",
