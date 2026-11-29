@@ -31,16 +31,16 @@
   },
   "library": {
     "title": "Documents",
-    "description": "Your CVs, letters and certificates, with every version kept and the exact one used for each application.",
+    "description": "All your documents in one place: CVs, letters, diplomas, certificates. Every version you sent stays easy to find.",
     "scan": "Scan the folder",
     "add": "Add a document",
-    "readOnly": "Career OS can read your documents but can't add new ones: check that the Documents folder isn't read-only.",
+    "readOnly": "Career OS can read your documents but can't add new ones right now. Restart the app; if it keeps happening, check that your computer still has free space.",
     "folderMissing": "Career OS can't find your documents folder. Restart the app.",
-    "filter": "Filter documents…",
+    "filter": "Search documents…",
     "showArchived": "Show archived",
     "empty": {
-      "title": "No documents yet",
-      "description": "Add your CVs, letters and diplomas to attach them to your applications."
+      "title": "No other documents yet",
+      "description": "Add your letters, diplomas and certificates to attach them to your applications."
     },
     "emptyArchived": {
       "title": "No archived documents",
@@ -58,7 +58,8 @@
       "academic": "Academic records",
       "certificates": "Certificates",
       "portfolio": "Portfolio and presentations",
-      "other": "Other"
+      "other": "Other",
+      "admin": "Contracts and paperwork"
     },
     "archived": "archived",
     "demo": "demo",
@@ -66,10 +67,27 @@
     "usedBy": "Used in {count, plural, one {# application} other {# applications}}",
     "unused": "Not used",
     "newVersion": "New version",
-    "open": "Open"
+    "open": "Open",
+    "createCv": "Create a CV",
+    "more": "More actions",
+    "all": "All",
+    "kindFilter": "Filter by document type",
+    "view": {
+      "label": "View",
+      "grid": "Thumbnails",
+      "list": "List"
+    },
+    "newCvTile": {
+      "title": "Create a CV",
+      "description": "Laid out like in Canva, ready to export as a PDF"
+    },
+    "emptyGroup": {
+      "title": "Nothing in this category",
+      "description": "Add a document: Career OS files it in the right place for you."
+    }
   },
   "detail": {
-    "back": "← Documents",
+    "back": "Documents",
     "usedBy": "Document used in {count, plural, one {<b>#</b> application} other {<b>#</b> applications}}.",
     "unused": "Not used in any application yet.",
     "newVersion": "New version",
@@ -104,12 +122,8 @@
     "usedIn": "Used in",
     "usedInEmpty": "Attach it from an application → Documents tab.",
     "appliedOn": "applied on {date}",
-    "previewTitle": "Preview of {name}",
-    "preview": {
-      "external": "This version points to a file outside your documents folder, so there's no preview.",
-      "pdfOnly": "Preview available for PDF files. Use Download for other formats.",
-      "noVersion": "No version yet."
-    }
+    "editCv": "Edit the CV",
+    "show": "View"
   },
   "versionLabel": {
     "button": "Label",
@@ -148,7 +162,8 @@
     "tags": "Tags",
     "submit": "Add the document",
     "added": "Document added",
-    "defaultName": "Document"
+    "defaultName": "Document",
+    "scanFailed": "Career OS couldn't look into your folder right now. You can try again, or upload the file."
   },
   "newVersion": {
     "title": "New version",
@@ -178,7 +193,8 @@
     "submit": "Save the selection",
     "registered": "{count, plural, one {# document saved} other {# documents saved}}",
     "updatedLabel": "File updated",
-    "versionCreated": "New version created"
+    "versionCreated": "New version created",
+    "failed": "Career OS couldn't look into your folder right now. Try again in a moment."
   },
   "drop": {
     "prompt": "Drop your CV, your cover letters and your other useful documents (diplomas, certificates, transcripts…)",
@@ -208,5 +224,33 @@
       "sendFailed": "The file couldn't be sent. Try again.",
       "offline": "The file couldn't be sent. Check that Career OS is open, then try again."
     }
+  },
+  "card": {
+    "editable": "Editable",
+    "edit": "Edit",
+    "meta": "{kind} · v{version} · {date}",
+    "metaNoVersion": "{kind} · no version",
+    "versions": "See versions",
+    "details": "Open",
+    "openAria": "Open {name}"
+  },
+  "viewer": {
+    "fileVersion": "{fileName} · v{version}",
+    "loading": "Opening the document…",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "pageAlt": "Page {number} of {name}",
+    "imageAlt": "Preview of {name}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomValue": "{value}%",
+    "fit": "Fit to width",
+    "openTab": "Open in a new tab",
+    "download": "Download",
+    "failed": "This document can't be shown here. You can open it in a new tab or download it.",
+    "noPreview": "No preview for this type of file. Download it to open it with your usual app.",
+    "external": "This document is stored outside your folder: Career OS only keeps where it is, so there's no preview.",
+    "noVersion": "No version yet. Add a version to see it here.",
+    "olderVersion": "You're looking at v{version}.",
+    "backToLatest": "Back to the latest version"
   }
 }

@@ -5,6 +5,8 @@ import { AppError } from "@/server/context";
 import { resolveVersionFile } from "@/server/services/documents";
 import { isInlineSafe, mimeFor, resolveLibraryPath, statSafe } from "@/server/storage";
 import { backupPath } from "@/server/services/data-transfer";
+import { readThumbnail, saveThumbnail } from "@/server/services/thumbnails";
+import { MAX_THUMB_BYTES } from "@/lib/documents-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,7 @@ function stream(abs: string, fileName: string, size: number, download: boolean) 
 
 /**
  * GET /api/files/versions/:id?source=snapshot|current&download=1  — a registered document version
+ * GET /api/files/versions/:id/thumb                                — its thumbnail (404 until the browser drew it)
  * GET /api/files/library?path=CV/file.pdf                          — a raw file of the documents library
  * GET /api/files/backups/:name                                     — a backup file
  */
@@ -40,7 +43,22 @@ export async function GET(request: Request, { params }: Params) {
   const url = new URL(request.url);
   const download = url.searchParams.get("download") === "1";
   try {
-    if (segments[0] === "versions" && segments[1]) {
+    if (segments[0] === "versions" && segments[1] && segments[2] === "thumb") {
+      const thumb = await readThumbnail(segments[1]);
+      // Not drawn yet: the catalog draws it and sends it back (never cached, so the picture shows up next time).
+      if (!thumb) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
+      return new Response(new Uint8Array(thumb.bytes), {
+        headers: {
+          "content-type": thumb.type,
+          "content-length": String(thumb.bytes.byteLength),
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "default-src 'none'; sandbox",
+          // A version never changes and the drawing revision is in the address.
+          "cache-control": "private, max-age=31536000, immutable",
+        },
+      });
+    }
+    if (segments[0] === "versions" && segments[1] && !segments[2]) {
       const source = url.searchParams.get("source") === "current" ? "current" : "snapshot";
       const file = await resolveVersionFile(segments[1], source);
       return stream(file.path, file.fileName, file.size, download);
@@ -62,5 +80,21 @@ export async function GET(request: Request, { params }: Params) {
   } catch (error) {
     const status = error instanceof AppError ? error.status : 500;
     return new Response(error instanceof AppError ? error.message : "Error", { status });
+  }
+}
+
+/** PUT /api/files/versions/:id/thumb — the thumbnail drawn by the browser (JPEG, PNG or WebP, small). */
+export async function PUT(request: Request, { params }: Params) {
+  const { path: segments } = await params;
+  if (segments[0] !== "versions" || !segments[1] || segments[2] !== "thumb" || segments.length !== 3) return new Response("Not found", { status: 404 });
+  try {
+    const declared = Number(request.headers.get("content-length") ?? 0);
+    if (declared > MAX_THUMB_BYTES) throw new AppError("VALIDATION", "Thumbnail too large");
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    const result = await saveThumbnail(segments[1], bytes);
+    return Response.json({ data: result });
+  } catch (error) {
+    const status = error instanceof AppError ? error.status : 500;
+    return Response.json({ error: { message: error instanceof AppError ? error.message : "Error" } }, { status });
   }
 }

@@ -159,7 +159,6 @@ export function layoutFromVariant(input: FlowInput, measure: Measure, k = 1): Cv
   const sp = (n: number) => Math.round(n * k * k * 100) / 100;
   const L = 44;
   const W = PAGE_W - 2 * L;
-  const INK = "#111111";
   const MUTED = "#444444";
   const els: DesignElement[] = [];
   const text = (partial: Omit<TextElement, "type" | "id" | "style" | "list" | "h"> & { style?: Partial<TextStyle>; list?: TextElement["list"] }): TextElement => {
@@ -194,7 +193,7 @@ export function layoutFromVariant(input: FlowInput, measure: Measure, k = 1): Cv
     const head = text({ role: "heading", x: L, y, w: W * 0.6, text: `| ${block.title}`, style: { size: f(11), bold: true } });
     if (block.aside) text({ role: "aside", x: L + W * 0.4, y: y + Math.max(0, heightOf(head) - f(9) * 1.25), w: W * 0.6, text: block.aside, style: { size: f(9), italic: true, color: MUTED, align: "right" } });
     y = bottom(head) + sp(1.5);
-    els.push({ type: "line", id: newId("l"), role: "rule", x: L, y, w: W, h: 0.6, color: "#9a9a9a" });
+    els.push({ type: "line", id: newId("l"), role: "rule", x: L, y, w: W, h: 0.6, color: RULE_GREY });
     y += 0.6 + sp(3.5);
 
     if (block.kind === "TEXT" && block.text) {
@@ -345,6 +344,87 @@ export function pushBelow(design: CvDesign, id: string, oldBottom: number, delta
     ...design,
     pages: design.pages.map((pg, p) => (p !== at.page ? pg : { ...pg, elements: pg.elements.map((el) => (el.id !== id && el.y >= oldBottom - 0.5 ? { ...el, y: Math.round((el.y + delta) * 100) / 100 } : el)) })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Design of the whole CV (the « Design » panel of the editor)
+// ---------------------------------------------------------------------------
+
+/** Ink of the body text and default colour of the section rules. */
+export const INK = "#111111";
+export const RULE_GREY = "#9a9a9a";
+
+/** Colours offered for the titles (the person can also pick any colour). */
+export const ACCENT_SWATCHES = ["#111111", "#1a4fd6", "#0f766e", "#9f1239", "#6d28d9", "#b45309", "#334155"] as const;
+
+/** Texts that carry the CV's accent colour: the name, the job title and the section titles. */
+export function isAccentText(el: DesignElement): el is TextElement {
+  return el.type === "text" && (el.role === "name" || el.role === "title" || el.role === "heading");
+}
+
+const mapAll = (design: CvDesign, fn: (el: DesignElement) => DesignElement): CvDesign => ({ ...design, pages: design.pages.map((pg) => ({ ...pg, elements: pg.elements.map(fn) })) });
+
+/** One font for every text of the CV. Pure. */
+export function applyFont(design: CvDesign, font: FontKey): CvDesign {
+  return mapAll(design, (el) => (el.type === "text" && el.style.font !== font ? { ...el, style: { ...el.style, font } } : el));
+}
+
+/** The font most of the CV's text uses (null for an empty CV). Pure. */
+export function mainFont(design: CvDesign): FontKey | null {
+  const count = new Map<FontKey, number>();
+  for (const pg of design.pages) for (const el of pg.elements) if (el.type === "text") count.set(el.style.font, (count.get(el.style.font) ?? 0) + plainText(el.text).length + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/**
+ * The accent colour on the name, the job title and the section titles; the section rules follow (grey when the accent
+ * is the ink, so a black CV keeps discreet rules). Pure.
+ */
+export function applyAccent(design: CvDesign, color: string): CvDesign {
+  const c = color.toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c)) return design;
+  return mapAll(design, (el) => {
+    if (isAccentText(el)) return { ...el, style: { ...el.style, color: c } };
+    if (el.type === "line") return { ...el, color: c === INK ? RULE_GREY : c };
+    return el;
+  });
+}
+
+/** The current accent colour (that of the first title), or null. Pure. */
+export function accentOf(design: CvDesign): string | null {
+  for (const pg of design.pages) for (const el of pg.elements) if (isAccentText(el) && el.role === "heading") return el.style.color.toLowerCase();
+  for (const pg of design.pages) for (const el of pg.elements) if (isAccentText(el)) return el.style.color.toLowerCase();
+  return null;
+}
+
+/**
+ * Every text a bit bigger or smaller (×factor, rounded to 0.1 pt, within the allowed sizes). Heights are measured
+ * again by the editor afterwards. Pure.
+ */
+export function scaleText(design: CvDesign, factor: number): CvDesign {
+  return mapAll(design, (el) => {
+    if (el.type !== "text") return el;
+    const size = Math.min(96, Math.max(4, Math.round(el.style.size * factor * 10) / 10));
+    return size === el.style.size ? el : { ...el, style: { ...el.style, size } };
+  });
+}
+
+/**
+ * Texts that decide how a row grows when the whole CV is restyled: of the texts starting on the same line (an entry
+ * title and its dates), only the tallest pushes the content below, so a row moves once, not once per box. Pure.
+ */
+export function rowLeaders(design: CvDesign): string[] {
+  const leaders: string[] = [];
+  for (const pg of design.pages) {
+    const texts = pg.elements.filter((el): el is TextElement => el.type === "text").sort((a, b) => a.y - b.y || heightOf(b) - heightOf(a));
+    let rowY = Number.NEGATIVE_INFINITY;
+    for (const el of texts) {
+      if (Math.abs(el.y - rowY) <= 1) continue;
+      rowY = el.y;
+      leaders.push(el.id);
+    }
+  }
+  return leaders;
 }
 
 // ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateInput, FormField } from "@/components/app/fields";
 import { DocumentDropImport } from "@/components/documents/document-drop-import";
+import { DocumentPreview } from "@/components/documents/document-preview";
 import type { DocumentKind } from "@/lib/constants";
 import { DATE_LOCALE, type Locale } from "@/i18n/locales";
 import type { Certification } from "@/lib/schemas";
@@ -224,13 +225,8 @@ export function MyDocuments({ documents, maxUploadMb }: { documents: DocumentCar
             <DialogTitle className="truncate pr-8">{preview?.name}</DialogTitle>
             <DialogDescription>{preview ? tk(preview.kind) : ""}</DialogDescription>
           </DialogHeader>
-          {preview?.versionId &&
-            (IMAGE_EXT.test(preview.fileName ?? "") ? (
-              // eslint-disable-next-line @next/next/no-img-element -- served by the app itself, any size
-              <img src={fileUrl(preview.versionId)} alt={preview.name} className="max-h-[70vh] w-full rounded-lg object-contain" />
-            ) : (
-              <iframe title={t("previewOf", { name: preview.name })} src={fileUrl(preview.versionId)} className="h-[70vh] w-full rounded-lg border border-border" />
-            ))}
+          {/* Same viewer as in Documents: pages drawn in the page, centered (also on phones). */}
+          {preview?.versionId && <DocumentPreview version={{ id: preview.versionId, version: preview.version ?? 1, fileName: preview.fileName, storage: "LIBRARY" }} name={preview.name} className="h-[70dvh] min-h-0 lg:h-[70dvh]" />}
         </DialogContent>
       </Dialog>
     </>

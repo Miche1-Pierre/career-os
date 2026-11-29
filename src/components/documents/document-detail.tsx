@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Copy, Download, Eye, FileClock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Copy, Download, Eye, FileClock, MoreHorizontal, PenLine, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,11 +25,13 @@ import { formatInstant, formatISODate } from "@/lib/dates";
 import type { getDocument } from "@/server/services/documents";
 import { FILE_STATUS_CLASS } from "./documents-library";
 import { NewVersionDialog } from "./document-dialogs";
+import { DocumentPreview } from "./document-preview";
+import { cvEditorHref } from "@/lib/documents-catalog";
 import { cn } from "@/lib/utils";
 
 type DocDetail = Awaited<ReturnType<typeof getDocument>>;
 
-export function DocumentDetailView({ data }: { data: DocDetail }) {
+export function DocumentDetailView({ data, cvId, thumbs }: { data: DocDetail; cvId: string | null; thumbs: string[] }) {
   const router = useRouter();
   const t = useTranslations("documents");
   const tl = useTranslations("labels");
@@ -45,17 +47,18 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
   const [editing, setEditing] = useState(false);
   const [newVersion, setNewVersion] = useState(false);
   const latest = data.versions[0];
-  const inline = latest?.fileName?.toLowerCase().endsWith(".pdf") && latest.storage !== "EXTERNAL";
+  const [shownId, setShownId] = useState<string | null>(latest?.id ?? null);
+  const shown = data.versions.find((v) => v.id === shownId) ?? latest ?? null;
 
   return (
     <PageContainer wide className="space-y-5">
-      <Link href="/documents" className="text-xs text-muted-foreground hover:text-foreground">
-        {t("detail.back")}
+      <Link href="/documents" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" /> {t("detail.back")}
       </Link>
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <p className="text-xs text-muted-foreground">{tl(`documentKind.${doc.kind}`)}</p>
-          <h1 className="heading-2xl text-foreground">{doc.name}</h1>
+          <h1 className="heading-2xl break-words text-foreground">{doc.name}</h1>
           {doc.description && <p className="text-sm text-muted-foreground">{doc.description}</p>}
           <TagList tags={doc.tags} max={10} />
           <p className="text-sm">
@@ -66,8 +69,15 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
             )}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setNewVersion(true)}>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {cvId && (
+            <Button variant="highlight" asChild>
+              <Link href={cvEditorHref(cvId)}>
+                <PenLine /> {t("detail.editCv")}
+              </Link>
+            </Button>
+          )}
+          <Button variant={cvId ? "outline" : "highlight"} onClick={() => setNewVersion(true)}>
             <Plus /> {t("detail.newVersion")}
           </Button>
           <Button variant="outline" onClick={() => setEditing(true)}>
@@ -98,13 +108,24 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className="min-w-0 space-y-2">
+          <DocumentPreview version={shown} name={doc.name} hasThumb={!!shown && thumbs.includes(shown.id)} />
+          {shown && latest && shown.id !== latest.id && (
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {t("viewer.olderVersion", { version: shown.version })}
+              <button type="button" className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => setShownId(latest.id)}>
+                {t("viewer.backToLatest")}
+              </button>
+            </p>
+          )}
+        </div>
+        <div className="min-w-0 space-y-5 lg:sticky lg:top-4 lg:self-start">
           <section className="space-y-2">
             <h2 className="heading-sm text-foreground">{t("detail.versions")}</h2>
             <ul className="surface-list">
               {data.versions.map((v) => (
-                <li key={v.id} className="space-y-1 px-3 py-2.5">
+                <li key={v.id} className={cn("space-y-1 px-3 py-2.5", shown?.id === v.id && data.versions.length > 1 && "bg-selected/60")}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded bg-muted px-1.5 text-xs font-semibold tabular-nums">v{v.version}</span>
                     <span className="text-sm">{v.label ?? <span className="text-muted-foreground">{t("detail.noLabel")}</span>}</span>
@@ -131,6 +152,11 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
                     <span>{v.usageCount ? t("detail.versionUsed", { count: v.usageCount }) : t("detail.versionUnused")}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
+                    {data.versions.length > 1 && shown?.id !== v.id && (
+                      <Button size="xs" variant="outline" onClick={() => setShownId(v.id)}>
+                        <Eye /> {t("detail.show")}
+                      </Button>
+                    )}
                     {v.snapshotKey && (
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -201,15 +227,6 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
               </ul>
             )}
           </section>
-        </div>
-        <div className="min-h-96 overflow-hidden surface">
-          {inline ? (
-            <iframe title={t("detail.previewTitle", { name: doc.name })} src={`/api/files/versions/${latest!.id}?source=current`} className="h-[75vh] w-full" />
-          ) : (
-            <div className="flex h-full min-h-96 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-              {latest ? (latest.storage === "EXTERNAL" ? t("detail.preview.external") : t("detail.preview.pdfOnly")) : t("detail.preview.noVersion")}
-            </div>
-          )}
         </div>
       </div>
       {newVersion && <NewVersionDialog documentId={doc.id} defaultPath={latest?.storage === "LIBRARY" ? latest.relativePath : null} open={newVersion} onOpenChange={setNewVersion} />}

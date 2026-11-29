@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import {
   BarChart3,
@@ -17,6 +17,7 @@ import {
   ListChecks,
   Loader2,
   MessageSquare,
+  PenLine,
   Moon,
   Plus,
   Search,
@@ -32,6 +33,8 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 import { useAppData } from "./app-data";
 import { useQuickImport } from "./quick-import";
 import { useAsk } from "./ask-dialog";
+import { createBlankVariantAction } from "@/app/actions/cv";
+import { cvEditorHref } from "@/lib/documents-catalog";
 
 interface PaletteContextValue {
   open: (query?: string) => void;
@@ -56,14 +59,16 @@ const HIT_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   organization: Building2,
   contact: User,
   document: FileText,
+  cv: PenLine,
   interview: CalendarDays,
   event: MessageSquare,
 };
-const HIT_GROUPS = ["opportunity", "organization", "contact", "document", "interview", "event"] as const;
+const HIT_GROUPS = ["opportunity", "organization", "contact", "document", "cv", "interview", "event"] as const;
 const isHitGroup = (type: string): type is (typeof HIT_GROUPS)[number] => (HIT_GROUPS as readonly string[]).includes(type);
 
 export function CommandPaletteProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("app.palette");
+  const locale = useLocale();
   const router = useRouter();
   const { setTheme } = useTheme();
   const { views, ai } = useAppData();
@@ -120,9 +125,11 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
       { label: t("actions.newContact"), icon: Users, run: () => go("/contacts?new=1") },
       { label: t("actions.newTask"), icon: ListChecks, run: () => go("/tasks?new=1") },
       { label: t("actions.addDocument"), icon: FileText, run: () => go("/documents?new=1") },
+      // A new CV is written in the interface's language, then opens in the editor.
+      { label: t("actions.createCv"), icon: PenLine, run: () => run(() => void createBlankVariantAction("CV", locale).then((r) => r.ok && router.push(cvEditorHref(r.data.id)))) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [quickImport, t],
+    [quickImport, t, locale],
   );
   const navigation = [
     { label: t("nav.today"), icon: Sun, shortcut: "T", href: "/today" },

@@ -740,7 +740,10 @@ export const TOOLS: McpTool[] = [
     title: "Export a CV variant to PDF",
     description: "Renders a CV variant with the fixed template (no AI) and stores it as a new frozen version in the document library; with opportunityId, attaches it to that application as its CV.",
     input: z.object({ variantId: z.string().uuid(), opportunityId: z.string().uuid().optional() }),
-    handler: async ({ variantId, opportunityId }, ctx) => ({ ...(await exportVariant(variantId, ctx, { opportunityId: opportunityId ?? null })), url: `${appUrl()}/cv` }),
+    handler: async ({ variantId, opportunityId }, ctx) => {
+      const result = await exportVariant(variantId, ctx, { opportunityId: opportunityId ?? null });
+      return { ...result, url: `${appUrl()}/documents/${result.documentId}` };
+    },
   }),
   tool({
     name: "list_sources",
