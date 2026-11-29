@@ -91,6 +91,15 @@ export function displayPathFor(relativePath: string): string {
 }
 
 /**
+ * The path shown for a document version. A library file's is worked out from where the library is now (the stored
+ * one names the folder of the day it was added: Documents\CareerOS before the files moved out of it, another computer
+ * after a restore); any other version keeps the path it was given.
+ */
+export function versionDisplayPath(version: { storage: string; relativePath: string | null; displayPath: string | null }): string | null {
+  return version.storage === "LIBRARY" && version.relativePath ? displayPathFor(version.relativePath) : version.displayPath;
+}
+
+/**
  * Accepts a relative library path, a host path inside the library (C:\Candidature\documents\CV\a.pdf)
  * or a container path (/data/documents/CV/a.pdf). Returns the normalized relative path, or null if outside.
  */

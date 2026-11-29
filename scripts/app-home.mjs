@@ -1,18 +1,20 @@
 /**
  * Where an install keeps the user's data, and the settings of an install whose app folder is read-only (Microsoft
- * Store): they live with the user's data, in CAREER_OS_HOME (Documents\CareerOS), and the first launch writes them, as
- * the install command does for its `.env`.
+ * Store): they live with the user's data, in the home (%USERPROFILE%\CareerOS, see defaultHome), and the first launch
+ * writes them, as the install command does for its `.env`.
  *
  *   <home>\documents\…        the library (CV, letters, diplomas…)
  *   <home>\data\app\          app files, the pasted Claude key, settings.env
  *   <home>\backups\           daily backups
  *   <local>\db\               the live database, on this computer only (%USERPROFILE%\.careeros, see localDir)
  *
- * Documents is often synced (OneDrive "Documents backup", the default on many Windows 11 PCs; iCloud, Dropbox…): fine
- * for documents and backups, not for a database whose hundreds of small files are rewritten while it runs (a sync tool
- * locks them, turns them into online-only placeholders, or merges two computers' copies). Not under %LOCALAPPDATA%
- * either: Windows redirects a Store app's writes there into the package's private storage, deleted on uninstall.
+ * Not in Documents, where versions up to 0.1 kept them (moveHome moves them out once): Documents is often synced
+ * (OneDrive "Documents backup", the default on many Windows 11 PCs; iCloud, Dropbox…), which turns files into
+ * online-only placeholders and copies everything to the cloud, and a database whose hundreds of small files are
+ * rewritten while it runs can be damaged by it. Not under %LOCALAPPDATA% either: Windows redirects a Store app's writes
+ * there into the package's private storage, deleted on uninstall.
  */
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
@@ -35,6 +37,26 @@ export function localDir(env = process.env) {
   return path.resolve(env.CAREER_OS_LOCAL_DIR?.trim() || path.join(os.homedir(), ".careeros"));
 }
 
+/**
+ * The folder of the user's files, for everyone: CareerOS in the user's own folder (Windows: %USERPROFILE%\CareerOS,
+ * macOS: /Users/<name>/CareerOS, Linux: /home/<name>/CareerOS), never in Documents. CAREER_OS_HOME overrides it.
+ * Same rule as the Microsoft Store launcher (packaging/windows/CareerOS.cs) and the install command (site/install.ps1).
+ * @param {{ env?: Record<string, string | undefined>, platform?: NodeJS.Platform, homedir?: string }} [options]
+ */
+export function defaultHome({ env = process.env, platform = process.platform, homedir = os.homedir() } = {}) {
+  const p = platform === "win32" ? path.win32 : path.posix;
+  const override = env.CAREER_OS_HOME?.trim();
+  return override ? p.resolve(override) : p.join(homedir, "CareerOS");
+}
+
+/**
+ * Where versions up to 0.1 kept the user's files: CareerOS in the real Documents folder, wherever Windows puts it
+ * (OneDrive\Documents when OneDrive backs it up). Windows: the launcher and the install command ask Windows for it
+ * (known folder "Documents") and pass it as CAREER_OS_PREVIOUS_HOME; this function only joins the name.
+ * @param {string | null | undefined} documents
+ */
+export const legacyHome = (documents) => (documents?.trim() ? path.join(documents.trim(), "CareerOS") : null);
+
 /** @param {string} local */
 const homeReadme = (local) => [
   "Career OS : tes données",
@@ -43,14 +65,15 @@ const homeReadme = (local) => [
   "data\\app\\   réglages et fichiers de l'application (dont ta clé Claude si tu l'as collée).",
   "backups\\    une sauvegarde complète automatique chaque jour (les 14 dernières).",
   "",
-  `Ta base (candidatures, entretiens, logements…) est dans ${path.join(local, "db")}, sur cet ordinateur seulement :`,
-  "un dossier synchronisé, comme Documents avec OneDrive, pourrait l'abîmer pendant qu'elle tourne.",
+  "Ce dossier est sur ton ordinateur, hors de Documents : OneDrive ne le synchronise pas.",
+  `Ta base (candidatures, entretiens, logements…) est dans ${path.join(local, "db")}, sur cet ordinateur seulement.`,
   "",
   `Désinstaller Career OS ne supprime ni ce dossier ni ${local}.`,
   "",
   "Changer d'ordinateur :",
   "1. Dans Career OS : Paramètres > Données et sauvegardes > Sauvegarder maintenant.",
-  "2. Copie ce dossier CareerOS dans les Documents du nouvel ordinateur (avec OneDrive, il y est déjà).",
+  "2. Copie ce dossier CareerOS (clé USB, disque externe…) dans ton dossier personnel sur le nouvel ordinateur",
+  "   (C:\\Users\\ton nom\\CareerOS).",
   "3. Installe Career OS sur le nouvel ordinateur, puis Paramètres > Données et sauvegardes > Restaurer la",
   "   sauvegarde la plus récente : tes candidatures, tes documents et tes conversations avec l'assistant reviennent.",
 ];
@@ -60,6 +83,7 @@ const localReadme = (home) => [
   "Career OS : ta base de données",
   "",
   "db\\  tes candidatures, entretiens, logements… Ne supprime pas ce dossier.",
+  "dossier-careeros.txt  le dossier de tes fichiers, noté par Career OS.",
   "",
   "Elle reste sur cet ordinateur exprès, hors de Documents : OneDrive ou un autre outil de synchronisation pourrait",
   "l'abîmer pendant qu'elle tourne. Ne la déplace pas dans un dossier synchronisé.",
@@ -212,21 +236,62 @@ export async function ensureFreePorts(home, values, local = localDir()) {
 
 /**
  * The lock that keeps a second launch (of this install or another one) from opening the database twice: next to the
- * database folder, so on this computer, never synced to another one. It holds the owner's process id, then its address.
+ * database folder, so on this computer, never synced to another one. It holds the owner's process id, then its address
+ * once known, then "moving" while it moves the user's files (a second launch then waits longer for it).
  * @param {string} dbDir
  */
 export const lockFile = (dbDir) => path.join(path.dirname(path.resolve(dbDir)), "career-os.lock");
 
 /**
  * @param {string} file
- * @returns {{ pid: number, url: string | null } | null}
+ * @returns {{ pid: number, url: string | null, moving: boolean } | null}
  */
 export function readLock(file) {
   try {
-    const [pid, url] = fs.readFileSync(file, "utf8").split(/\r?\n/);
-    return { pid: Number(pid) || 0, url: url?.trim() || null };
+    const [pid, url, state] = fs.readFileSync(file, "utf8").split(/\r?\n/);
+    return { pid: Number(pid) || 0, url: url?.trim() || null, moving: state?.trim() === "moving" };
   } catch {
     return null;
+  }
+}
+
+/**
+ * @param {string} file
+ * @param {{ pid: number, url?: string | null, moving?: boolean }} state
+ */
+export function writeLock(file, { pid, url = null, moving = false }) {
+  fs.writeFileSync(file, `${pid}\n${url ?? ""}\n${moving ? "moving\n" : ""}`);
+}
+
+/** @param {number} pid */
+export const processAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return /** @type {NodeJS.ErrnoException} */ (error)?.code === "EPERM";
+  }
+};
+
+/**
+ * Takes the lock, or names the launch that holds it. A lock left by a run that did not stop cleanly (its process is
+ * gone) is taken over.
+ * @param {string} file
+ * @param {{ pid?: number, alive?: (pid: number) => boolean }} [options]
+ * @returns {{ held: true } | { held: false, owner: { pid: number, url: string | null, moving: boolean } }}
+ */
+export function acquireLock(file, { pid = process.pid, alive = processAlive } = {}) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.writeFileSync(file, `${pid}\n`, { flag: "wx" });
+      return { held: true };
+    } catch (error) {
+      if (/** @type {NodeJS.ErrnoException} */ (error)?.code !== "EEXIST" || attempt > 2) throw error;
+      const owner = readLock(file);
+      if (owner?.pid && owner.pid !== pid && alive(owner.pid)) return { held: false, owner };
+      fs.rmSync(file, { force: true });
+    }
   }
 }
 
@@ -285,8 +350,21 @@ function listTree(dir) {
   return out.sort();
 }
 
-/** @param {string} file */
-const digest = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+/**
+ * SHA-256 of a file, read in chunks (a downloaded speech model can weigh hundreds of megabytes).
+ * @param {string} file
+ */
+function digest(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  try {
+    const chunk = Buffer.allocUnsafe(1 << 20);
+    for (let n; (n = fs.readSync(fd, chunk, 0, chunk.length, null)) > 0; ) hash.update(chunk.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest("hex");
+}
 
 /**
  * null when both folders hold the same files with the same bytes, otherwise what differs.
@@ -406,3 +484,468 @@ export function moveDatabase({ from, to }) {
   }
   return dropOldFolder(src, dst, note);
 }
+
+// ── Moving the user's files out of Documents ─────────────────────────────────────────────────────────────────────
+
+/** Left in the old folder once every file is at the new place, in place of its read-me: where the files went. */
+const NOTE = "LISEZ-MOI.txt";
+/**
+ * In the new folder while a move is under way: what it copied so far (SHA-256, then the path), so that a move resumed
+ * later recognizes its own copies. Removed once the move is complete.
+ */
+const JOURNAL = "data/app/deplacement-en-cours.txt";
+/** In the new folder while some of its files stop the move (same name, another content). */
+const PENDING = "Career OS - déplacement en attente.txt";
+/** A copy being checked, next to its place. */
+const TEMP = ".careeros-copie";
+/** Written by Windows, macOS or a running Career OS, not by the user: not copied, removed with the old files. */
+const SYSTEM_FILE = /^(desktop\.ini|thumbs\.db|\.ds_store)$/i;
+const TRANSIENT = new Set(["data/app/.heartbeat", "data/app/career-os.lock", JOURNAL]);
+/** Lock file of a document open in Word or Excel: left alone. */
+const OFFICE_LOCK = /^~\$/;
+/** The launcher already writes its log at the new place: the old one keeps its own name there. */
+const RENAMED = new Map([["data/app/career-os.log", "data/app/career-os-avant-deplacement.log"]]);
+
+/** @param {string} rel */
+const key = (rel) => (process.platform === "win32" ? rel.toLowerCase() : rel);
+/** @param {string} rel */
+const shown = (rel) => (process.platform === "win32" ? rel.replace(/\//g, "\\") : rel);
+/** @param {string} rel */
+const targetOf = (rel) => RENAMED.get(key(rel)) ?? rel;
+
+/**
+ * What a home holds, relative to it ("/" separators): the files to move (with their size and date when listed), its
+ * folders, the system's files, and links (to another place: never followed). The database folder (data/db) has its
+ * own move; the read-me at the top is replaced by the note.
+ * @param {string} src
+ */
+function homeContent(src) {
+  /** @type {{ rel: string, target: string, size: number, mtimeMs: number }[]} */
+  const files = [];
+  /** @type {string[]} */
+  const dirs = [];
+  /** @type {string[]} */
+  const junk = [];
+  /** @type {string[]} */
+  const links = [];
+  /** @param {string} rel */
+  const walk = (rel) => {
+    for (const name of fs.readdirSync(path.join(src, rel)).sort()) {
+      const item = rel ? `${rel}/${name}` : name;
+      const k = key(item);
+      if (k === "data/db" || (!rel && (k === key(NOTE) || k === key(PENDING)))) continue;
+      // lstat rather than the listing's types: Windows lists OneDrive's online-only files as links, which they are not.
+      const st = fs.lstatSync(path.join(src, item));
+      if (st.isSymbolicLink()) links.push(item);
+      else if (st.isDirectory()) {
+        dirs.push(item);
+        walk(item);
+      } else if (SYSTEM_FILE.test(name) || TRANSIENT.has(k)) junk.push(item);
+      else if (st.isFile() && !OFFICE_LOCK.test(name) && !name.endsWith(TEMP)) files.push({ rel: item, target: targetOf(item), size: st.size, mtimeMs: st.mtimeMs });
+    }
+  };
+  walk("");
+  return { files, dirs, junk, links };
+}
+
+/**
+ * A folder Career OS made (its read-me, its app files or its backups), not one of the user's own that happens to be
+ * called CareerOS.
+ * @param {string} src
+ */
+function isCareerOsHome(src) {
+  try {
+    if (fs.statSync(path.join(src, "data", "app")).isDirectory()) return true;
+  } catch {
+    // no app files
+  }
+  try {
+    if (fs.readFileSync(path.join(src, NOTE), "utf8").replace(/^﻿/, "").startsWith("Career OS")) return true;
+  } catch {
+    // no read-me
+  }
+  try {
+    return fs.readdirSync(path.join(src, "backups")).some((f) => f.startsWith("career-os-"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The files of a folder that OneDrive (or another cloud sync) keeps online only, not on this computer yet: reading
+ * them downloads them first, which needs the sync app running and the internet. Windows only (attributes "recall on
+ * data access", "recall on open", "offline"); null elsewhere, or when Windows could not tell.
+ * @param {string} dir
+ * @returns {string[] | null} absolute paths
+ */
+export function cloudOnlyFiles(dir) {
+  if (process.platform !== "win32") return null;
+  const literal = `'${dir.replace(/'/g, "''")}'`;
+  const script = [
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+    `Get-ChildItem -LiteralPath ${literal} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { ([int64]$_.Attributes.value__ -band 0x441000) -ne 0 } | ForEach-Object { $_.FullName }`,
+  ].join("; ");
+  const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", timeout: 60_000, windowsHide: true });
+  if (run.error || run.status !== 0) return null;
+  return run.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ */
+const sameFile = (a, b) => fs.statSync(a).size === fs.statSync(b).size && digest(a) === digest(b);
+
+/**
+ * Copies one file next to its place, checks the copy (size and SHA-256 against the original), keeps its date, then
+ * puts it in place: over an existing file only when asked (our own copy of an older version). Reading the original
+ * downloads it first when OneDrive keeps it online only. Returns its SHA-256.
+ * @param {string} from
+ * @param {string} to
+ * @param {{ replace: boolean, copyFile: (from: string, to: string) => void }} options
+ */
+function copyChecked(from, to, { replace, copyFile }) {
+  const temp = `${to}${TEMP}`;
+  fs.rmSync(temp, { force: true });
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  const before = fs.statSync(from);
+  try {
+    copyFile(from, temp);
+    const sum = digest(from);
+    if (fs.statSync(temp).size !== before.size || digest(temp) !== sum) throw new Error("copie différente de l'original");
+    try {
+      fs.utimesSync(temp, before.atime, before.mtime); // backups are listed by date, documents compared by it
+    } catch {
+      // the date only spares a later check of the content
+    }
+    if (!replace && fs.existsSync(to)) throw new Error("un autre fichier vient d'apparaître à sa place");
+    fs.renameSync(temp, to);
+    return sum;
+  } catch (error) {
+    fs.rmSync(temp, { force: true });
+    throw error;
+  }
+}
+
+/** @param {string} file */
+function readJournal(file) {
+  /** @type {Map<string, string>} */
+  const sums = new Map();
+  try {
+    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+      if (/^[0-9a-f]{64}\t/.test(line)) sums.set(key(line.slice(65)), line.slice(0, 64));
+    }
+  } catch {
+    // no move under way
+  }
+  return sums;
+}
+
+/**
+ * Where the user's files are, on this computer (next to the database, never synced): the home in use and, once a move
+ * went through, the old folder and the old copies that could not be removed from it yet.
+ * @param {string} file
+ */
+function readMoveState(file) {
+  /** @type {{ home: string | null, from: string | null, left: string[] }} */
+  const state = { home: null, from: null, left: [] };
+  try {
+    for (const line of fs.readFileSync(file, "utf8").replace(/^﻿/, "").split(/\r?\n/)) {
+      const [label, ...rest] = line.split(" : ");
+      const value = rest.join(" : ").trim();
+      if (label === "Dossier utilisé") state.home = value;
+      else if (label === "Ancien dossier") state.from = value;
+      else if (label === "Resté dans l'ancien dossier") state.left.push(value);
+    }
+  } catch {
+    // not decided yet
+  }
+  return state;
+}
+
+/**
+ * The move is settled: the new folder is the one in use (its journal and its note about files in the way go).
+ * @param {{ state: string, dst: string, src?: string, left?: string[] }} options
+ */
+function settle({ state, dst, src, left = [] }) {
+  fs.mkdirSync(path.dirname(state), { recursive: true });
+  writeText(state, [
+    "Career OS : où sont tes fichiers (ne supprime pas ce fichier)",
+    `Dossier utilisé : ${dst}`,
+    ...(src ? [`Ancien dossier : ${src}`] : []),
+    ...left.map((rel) => `Resté dans l'ancien dossier : ${rel}`),
+  ]);
+  fs.rmSync(path.join(dst, JOURNAL), { force: true });
+  fs.rmSync(path.join(dst, PENDING), { force: true });
+}
+
+/**
+ * @param {string} dst
+ * @param {string[]} left
+ */
+const movedNote = (dst, left) => [
+  "Career OS : tes fichiers ont déménagé",
+  "",
+  "Tes documents, tes sauvegardes et les réglages de Career OS sont maintenant ici, sur ton ordinateur :",
+  dst,
+  "",
+  "Career OS les a copiés et vérifiés un par un avant de les retirer de ce dossier, qui ne lui sert plus.",
+  "Pourquoi ce changement : Documents est souvent synchronisé par OneDrive, et tes fichiers sont mieux rangés à part.",
+  ...(left.length
+    ? [
+        "",
+        "Ces fichiers sont restés ici (ils étaient ouverts, ou ont changé pendant le déplacement). Career OS les retire",
+        "aux prochains lancements s'ils sont identiques à ceux du nouveau dossier, sinon il les laisse : regarde-les",
+        "avant de les supprimer.",
+        ...left.slice(0, 50).map((rel) => `  ${shown(rel)}`),
+        ...(left.length > 50 ? [`  … et ${left.length - 50} autres`] : []),
+      ]
+    : []),
+  "",
+  `Career OS: your files have moved to ${dst}. This folder is no longer used.`,
+];
+
+/**
+ * @param {string} src
+ * @param {string[]} conflicts
+ */
+const pendingNote = (src, conflicts) => [
+  "Career OS : déplacement en attente",
+  "",
+  "Career OS range maintenant tes fichiers dans ce dossier, mais il n'a pas encore pu y déplacer ceux de :",
+  src,
+  "",
+  "Ces fichiers existent déjà ici avec un contenu différent :",
+  ...conflicts.slice(0, 50).map((rel) => `  ${shown(rel)}`),
+  ...(conflicts.length > 50 ? [`  … et ${conflicts.length - 50} autres`] : []),
+  "",
+  "Rien n'a été supprimé ni remplacé, et Career OS continue d'utiliser l'ancien dossier.",
+  "Pour terminer : range ailleurs (ou renomme) ces fichiers de ce dossier, puis relance Career OS.",
+  "",
+  "Career OS could not move your files here yet: these files already exist with another content. Nothing was deleted.",
+];
+
+/**
+ * Removes the old copies of files now at the new place. One that changed since it was listed (synced from another
+ * computer…) is removed only if the new place has the same bytes; one that cannot be removed (open in a program)
+ * stays. Returns what stayed.
+ * @param {string} src
+ * @param {string} dst
+ * @param {{ rel: string, target: string, size?: number, mtimeMs?: number }[]} files
+ */
+function removeOld(src, dst, files) {
+  /** @type {string[]} */
+  const left = [];
+  for (const f of files) {
+    const old = path.join(src, f.rel);
+    try {
+      const st = fs.statSync(old);
+      if ((st.size !== f.size || st.mtimeMs !== f.mtimeMs) && !sameFile(old, path.join(dst, f.target))) {
+        left.push(f.rel);
+        continue;
+      }
+      fs.rmSync(old);
+    } catch {
+      if (fs.existsSync(old)) left.push(f.rel);
+    }
+  }
+  return left;
+}
+
+/**
+ * Removes the folders left empty, deepest first; the old folder itself stays, for its note.
+ * @param {string} src
+ * @param {string[]} dirs
+ */
+function removeEmptyFolders(src, dirs) {
+  for (const d of [...dirs].sort((a, b) => b.length - a.length)) {
+    try {
+      fs.rmdirSync(path.join(src, d));
+    } catch {
+      // not empty, or in use
+    }
+  }
+}
+
+/**
+ * @typedef {{ home: string, status: "none" | "moved" | "conflict" | "failed", detail?: string, files?: number, cloudOnly?: number, left?: string[] }} HomeMoveResult
+ * home: the folder to use now. status: nothing to move (or moved before); moved (files: how many are now at the new
+ * place, cloudOnly: how many OneDrive had to download first, left: old copies that could not be removed yet); some
+ * files of the new folder have the same name and another content (nothing copied nor removed: the old folder is still
+ * used, a note in the new one lists them); a file could not be read or copied (the old folder is still used, nothing
+ * removed, the move resumes at the next launch).
+ */
+
+/**
+ * Moves the user's files (documents, backups, settings and app files) from the old home (Documents\CareerOS) to the
+ * new one, once, Career OS closed and the lock held. The same guarantees as moveDatabase:
+ *  - a file the new folder already has must have the same bytes (merge); otherwise nothing is copied nor removed and
+ *    the old folder stays in use (a note in the new folder lists the files in the way);
+ *  - every file is copied next to its place, checked (size and SHA-256), then put in place; a file OneDrive keeps
+ *    online only is downloaded by that read, and if it cannot be (OneDrive closed, no internet) the move stops there;
+ *  - only when every file is at the new place are the old copies removed (each one checked again if it changed), then
+ *    the old folder gets its note (LISEZ-MOI.txt: where the files went) and the state file names the new folder;
+ *  - stopped half-way (a failure, the computer turned off), the next launch resumes: it recognizes its own earlier
+ *    copies (journal), even if the old folder changed meanwhile.
+ * Once the state file names the new folder, the old one is never moved again (a copy put there later stays), except
+ * for the old copies that could not be removed at first. The database folder (data\db) is moved by moveDatabase.
+ * @param {{ from: string, to: string, state: string, cloudOnly?: (dir: string) => string[] | null, copyFile?: (from: string, to: string) => void }} options
+ * @returns {HomeMoveResult}
+ */
+export function moveHome({ from, to, state, cloudOnly = cloudOnlyFiles, copyFile = (a, b) => fs.copyFileSync(a, b, fs.constants.COPYFILE_EXCL) }) {
+  const src = path.resolve(from);
+  const dst = path.resolve(to);
+  if (samePlace(src, dst) || inside(src, dst) || inside(dst, src)) return { home: dst, status: "none" };
+
+  const known = readMoveState(state);
+  if (known.home && samePlace(known.home, dst)) {
+    // Settled before: only the old copies that could not be removed at first (if they still match the new ones).
+    if (!known.left.length || !known.from || !samePlace(known.from, src)) return { home: dst, status: "none" };
+    /** @type {string[]} */
+    const left = [];
+    for (const rel of known.left) {
+      const old = path.join(src, rel);
+      try {
+        if (!sameFile(old, path.join(dst, targetOf(rel)))) left.push(rel);
+        else fs.rmSync(old);
+      } catch {
+        if (fs.existsSync(old)) left.push(rel);
+      }
+    }
+    const parents = known.left.flatMap((rel) => rel.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/")));
+    removeEmptyFolders(src, [...new Set(parents)]);
+    try {
+      if (fs.existsSync(src)) writeText(path.join(src, NOTE), movedNote(dst, left));
+      settle({ state, dst, src, left });
+    } catch {
+      // tried again at the next launch
+    }
+    return { home: dst, status: "none", left };
+  }
+
+  const settleNothing = () => {
+    try {
+      settle({ state, dst });
+    } catch {
+      // decided again at the next launch
+    }
+    return /** @type {HomeMoveResult} */ ({ home: dst, status: "none" });
+  };
+  if (!fs.existsSync(src)) {
+    // Nothing to move: settled for good only when the folder that would hold it is there (not a drive missing today).
+    return fs.existsSync(path.dirname(src)) ? settleNothing() : { home: dst, status: "none" };
+  }
+  if (!isCareerOsHome(src)) return settleNothing();
+
+  let content;
+  try {
+    content = homeContent(src);
+  } catch (error) {
+    return { home: src, status: "failed", detail: `lecture de ${src} impossible (${reason(error)})` };
+  }
+  const { files, dirs, junk, links } = content;
+  if (links.length) return { home: src, status: "failed", detail: `${shown(links[0])} est un lien vers un autre emplacement : déplace-le à la main, puis relance Career OS` };
+
+  // 1. What the new folder already has: the same bytes (nothing to copy), our own copy of an older version (replaced),
+  //    or another file in the way (the move stops before copying anything).
+  const journalFile = path.join(dst, JOURNAL);
+  const ours = readJournal(journalFile);
+  /** @type {(typeof files[number] & { copy: boolean, replace: boolean })[]} */
+  const plan = [];
+  /** @type {string[]} */
+  const conflicts = [];
+  try {
+    for (const f of files) {
+      const target = path.join(dst, f.target);
+      /** @type {fs.Stats | null} */
+      let st = null;
+      try {
+        st = fs.statSync(target);
+      } catch {
+        // not there yet
+      }
+      if (!st) plan.push({ ...f, copy: true, replace: false });
+      else if (!st.isFile()) conflicts.push(f.target);
+      else {
+        const theirs = digest(target);
+        if (st.size === f.size && theirs === digest(path.join(src, f.rel))) plan.push({ ...f, copy: false, replace: false });
+        else if (ours.get(key(f.target)) === theirs) plan.push({ ...f, copy: true, replace: true });
+        else conflicts.push(f.target);
+      }
+    }
+  } catch (error) {
+    return { home: src, status: "failed", detail: reason(error) };
+  }
+  if (conflicts.length) {
+    try {
+      fs.mkdirSync(dst, { recursive: true });
+      writeText(path.join(dst, PENDING), pendingNote(src, conflicts));
+    } catch {
+      // the log says it too
+    }
+    const list = conflicts.slice(0, 5).map(shown).join(", ");
+    return { home: src, status: "conflict", detail: `${conflicts.length} fichier(s) de ${dst} portent déjà le même nom avec un autre contenu (${list}${conflicts.length > 5 ? "…" : ""})` };
+  }
+
+  // 2. Copy what is missing, each file checked before it is put in place.
+  const toCopy = plan.filter((f) => f.copy);
+  const online = new Set(toCopy.length ? (cloudOnly(src) ?? []).map((p) => key(path.resolve(p))) : []);
+  let downloaded = 0;
+  for (const f of toCopy) {
+    const source = path.join(src, f.rel);
+    const inCloud = online.has(key(source));
+    try {
+      if (!fs.existsSync(journalFile)) {
+        fs.mkdirSync(path.dirname(journalFile), { recursive: true });
+        fs.writeFileSync(journalFile, `# Career OS déplace ici tes fichiers de ${src}. Ce fichier disparaît à la fin.\n`);
+      }
+      const sum = copyChecked(source, path.join(dst, f.target), { replace: f.replace, copyFile });
+      fs.appendFileSync(journalFile, `${sum}\t${f.target}\n`);
+      if (inCloud) downloaded++;
+    } catch (error) {
+      const why = inCloud ? `fichier gardé en ligne par OneDrive et pas encore téléchargé (OneDrive est-il ouvert, avec internet ?) : ${reason(error)}` : reason(error);
+      return { home: src, status: "failed", detail: `${shown(f.rel)} : ${why}` };
+    }
+  }
+  for (const d of dirs) {
+    try {
+      fs.mkdirSync(path.join(dst, d), { recursive: true }); // the library's folders, even empty
+    } catch {
+      // a file of that name: only an empty folder is missing
+    }
+  }
+
+  // 3. Every file is at the new place and checked: remove the old copies, say where the files went, settle. From here
+  //    on the new folder is the one to use, whatever happens.
+  const left = removeOld(src, dst, plan);
+  for (const j of junk) {
+    try {
+      fs.rmSync(path.join(src, j), { force: true });
+    } catch {
+      // in use: harmless
+    }
+  }
+  removeEmptyFolders(src, dirs);
+  /** @type {string[]} */
+  const problems = [];
+  try {
+    writeText(path.join(src, NOTE), movedNote(dst, left));
+  } catch (error) {
+    problems.push(`note de l'ancien dossier non écrite (${reason(error)})`);
+  }
+  try {
+    settle({ state, dst, src, left });
+  } catch (error) {
+    problems.push(`état du déplacement non enregistré (${reason(error)})`);
+  }
+  return { home: dst, status: "moved", files: plan.length, cloudOnly: downloaded, left, ...(problems.length ? { detail: problems.join(" ; ") } : {}) };
+}
+
+/**
+ * Where the state of the home's move is kept: next to the database, on this computer.
+ * @param {string} local
+ */
+export const moveStateFile = (local) => path.join(local, "dossier-careeros.txt");
