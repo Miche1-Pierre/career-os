@@ -24,19 +24,25 @@
           "title": "Créer son profil EIC dans le compte IRCC",
           "detail": "Le profil doit être soumis dans les 60 jours suivant sa création ; il entre dans un bassin en attendant une invitation à présenter une demande (IPD).",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/devenir-candidat.html",
-          "requiredDocuments": ["Passeport valide"]
+          "requiredDocuments": ["Passeport valide"],
+          "outcome": "Le profil entre dans un bassin en attendant une invitation à présenter une demande (IPD).",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Obtenir le numéro d'offre d'emploi de l'employeur",
           "detail": "Jeunes professionnels et Stage coop : l'employeur soumet l'offre dans le Portail des employeurs et paie 230 $ CA de frais de conformité, puis vous donne un numéro commençant par A, avant que vous déposiez la demande.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/presenter-demande-permis-travail.html",
-          "requiredDocuments": ["Offre d'emploi ou contrat de travail signé"]
+          "requiredDocuments": ["Offre d'emploi ou contrat de travail signé"],
+          "outcome": "L'employeur donne un numéro d'offre d'emploi commençant par A.",
+          "outcomeKinds": ["NUMBER"]
         },
         {
           "title": "Accepter l'invitation et déposer la demande de permis",
           "detail": "Vous avez 10 jours pour accepter l'IPD, puis exactement 20 jours pour soumettre la demande en ligne et payer les frais (frais EIC, plus 100 $ CA de permis ouvert en Vacances-travail). Un examen médical préalable est exigé dans certains cas (séjours dans certains pays, travail en santé, éducation ou garde d'enfants).",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/presenter-demande-permis-travail.html",
-          "requiredDocuments": ["Copie du passeport", "CV", "Certificats de police des autres pays où vous avez vécu 6 mois ou plus depuis vos 18 ans", "Résultats de l'examen médical si requis"]
+          "requiredDocuments": ["Copie du passeport", "CV", "Certificats de police des autres pays où vous avez vécu 6 mois ou plus depuis vos 18 ans", "Résultats de l'examen médical si requis"],
+          "outcome": "Une fois la demande approuvée, IRCC émet une lettre d'introduction valable un an.",
+          "outcomeKinds": ["DECISION", "DOCUMENT"]
         },
         {
           "title": "Vérifier la règle du certificat de police français",
@@ -48,7 +54,9 @@
           "title": "Recevoir la lettre d'introduction",
           "detail": "Une fois la demande approuvée, IRCC émet une lettre d'introduction valable un an : il faut la présenter à la frontière au plus tard à sa date d'expiration.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/apres-avoir-presenter-demande-etapes-suivantes.html",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Une lettre d'introduction valable un an, à présenter à la frontière au plus tard à sa date d'expiration.",
+          "outcomeKinds": ["DOCUMENT"]
         }
       ]
     },
@@ -65,13 +73,17 @@
           "title": "Faire obtenir l'EIMT par l'employeur",
           "detail": "La plupart des emplois nécessitent une EIMT ; au Québec, l'employeur obtient une autorisation conjointe des gouvernements du Québec et du Canada.",
           "officialUrl": "https://www.quebec.ca/immigration/travailler-quebec/travailleurs-temporaires/programme-travailleurs-etrangers-temporaires/apercu",
-          "requiredDocuments": ["Contrat de travail écrit avec l'employeur québécois"]
+          "requiredDocuments": ["Contrat de travail écrit avec l'employeur québécois"],
+          "outcome": "Au Québec, l'employeur obtient une autorisation conjointe des gouvernements du Québec et du Canada.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Obtenir le Certificat d'acceptation du Québec (CAQ)",
           "detail": "Spécifique au Québec : le CAQ s'ajoute au permis fédéral. Il n'est pas exigé lorsqu'aucune EIMT conjointe n'est requise.",
           "officialUrl": "https://www.quebec.ca/entreprises-et-travailleurs-autonomes/administrer-gerer/embauche-gestion-personnel/recruter/embaucher-immigrant/embaucher-travailleur-etranger-temporaire/comprendre-autorisations",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le Certificat d'acceptation du Québec (CAQ), qui s'ajoute au permis fédéral.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Demander le permis de travail à IRCC",
@@ -100,13 +112,16 @@
           "title": "Prendre rendez-vous dans un CRDV",
           "detail": "Réservez dès réception de la lettre d'instructions ; la prise de rendez-vous est gratuite, ne payez personne pour l'obtenir.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/biometrie/ou-fournir-donnees-biometriques.html",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un rendez-vous dans un centre de réception des demandes de visa (CRDV), à Paris ou à Lyon.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Se présenter au rendez-vous",
           "detail": "Le délai de traitement du permis ne court qu'une fois la biométrie fournie.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/biometrie/comment-fournir-donnees-biometriques.html",
-          "requiredDocuments": ["Lettre d'instructions pour la collecte des données biométriques", "Passeport valide"]
+          "requiredDocuments": ["Lettre d'instructions pour la collecte des données biométriques", "Passeport valide"],
+          "outcome": "Le délai de traitement du permis commence à courir une fois la biométrie fournie."
         }
       ]
     },
@@ -123,7 +138,9 @@
           "title": "Demander le formulaire avant le départ",
           "detail": "Adressez la demande à votre caisse d'assurance maladie ; l'attestation se joint ensuite, avec le permis de travail « fermé », à l'inscription à la RAMQ.",
           "officialUrl": "https://www.cleiss.fr/particuliers/partir/travailler/expatriation/quebec.html",
-          "requiredDocuments": ["Contrat ou offre d'emploi au Québec"]
+          "requiredDocuments": ["Contrat ou offre d'emploi au Québec"],
+          "outcome": "L'attestation SE 401-Q-207, à joindre avec le permis de travail fermé à l'inscription à la RAMQ.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier le type de permis",
@@ -135,7 +152,9 @@
           "title": "Cas d'un stage effectué pendant les études",
           "detail": "Pour un stage non rémunéré, la CPAM délivre plutôt le formulaire SE 401-Q-104 ; au-delà d'une gratification de 1 000 $ CA par mois, le protocole ne s'applique plus.",
           "officialUrl": "https://www.cleiss.fr/particuliers/partir/stage/quebec.html",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Pour un stage non rémunéré, la CPAM délivre plutôt le formulaire SE 401-Q-104.",
+          "outcomeKinds": ["DOCUMENT"]
         }
       ]
     },
@@ -193,7 +212,8 @@
           "title": "Créer son espace Finances publiques avant de partir",
           "detail": "Il permet ensuite de signaler la nouvelle adresse et de déclarer en ligne depuis l'étranger.",
           "officialUrl": "https://www.impots.gouv.fr/particulier/questions/je-pars-vivre-letranger-quelles-demarches-dois-je-accomplir-dois-je-cloturer",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un espace Finances publiques pour signaler la nouvelle adresse et déclarer en ligne depuis l'étranger."
         },
         {
           "title": "Signaler la nouvelle adresse",
@@ -228,13 +248,17 @@
           "title": "Obtenir l'attestation de fonds",
           "detail": "Attestation bancaire émise au plus tôt une semaine avant le départ, montrant au moins 2 500 $ CA pour les trois premiers mois.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/arrivee-canada.html",
-          "requiredDocuments": ["Attestation bancaire"]
+          "requiredDocuments": ["Attestation bancaire"],
+          "outcome": "Une attestation bancaire montrant au moins 2 500 $ CA pour les trois premiers mois.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Présenter les documents à l'agent",
           "detail": "Gardez-les dans le bagage à main pour les montrer à l'arrivée.",
           "officialUrl": "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/eic/arrivee-canada.html",
-          "requiredDocuments": ["Passeport", "Lettre d'introduction", "Preuve d'assurance maladie", "Preuve de fonds", "Billet de retour ou fonds suffisants pour l'acheter", "Copies des documents joints à la demande de permis"]
+          "requiredDocuments": ["Passeport", "Lettre d'introduction", "Preuve d'assurance maladie", "Preuve de fonds", "Billet de retour ou fonds suffisants pour l'acheter", "Copies des documents joints à la demande de permis"],
+          "outcome": "L'agent des services frontaliers délivre le permis de travail s'il est convaincu de l'admissibilité.",
+          "outcomeKinds": ["DECISION", "DOCUMENT"]
         },
         {
           "title": "Déclarer les espèces de 10 000 $ CA ou plus",
@@ -263,7 +287,10 @@
           "title": "Faire la demande en ligne ou en personne",
           "detail": "En ligne, le NAS est visible en environ 5 jours ouvrables ; par la poste, comptez environ 20 jours ouvrables. Les courriels d'IRCC ne sont pas acceptés comme justificatif.",
           "officialUrl": "https://www.canada.ca/fr/emploi-developpement-social/services/numero-assurance-sociale/residents-temporaires.html",
-          "requiredDocuments": ["Permis de travail délivré par IRCC", "Passeport"]
+          "requiredDocuments": ["Permis de travail délivré par IRCC", "Passeport"],
+          "expectedDays": 28,
+          "outcome": "Le NAS, qui commence par 9 et expire avec le permis : visible en environ 5 jours ouvrables en ligne, environ 20 par la poste.",
+          "outcomeKinds": ["NUMBER"]
         },
         {
           "title": "Communiquer le NAS à l'employeur",
@@ -292,7 +319,9 @@
           "title": "S'inscrire en ligne une fois au Québec",
           "detail": "L'inscription n'est possible qu'après l'arrivée ; les documents ni en français ni en anglais doivent être traduits à vos frais.",
           "officialUrl": "https://www.ramq.gouv.qc.ca/fr/citoyens/assurance-maladie/inscrire",
-          "requiredDocuments": ["Permis de travail", "Attestation SE 401-Q-207"]
+          "requiredDocuments": ["Permis de travail", "Attestation SE 401-Q-207"],
+          "outcome": "La lettre d'admissibilité et la carte arrivent ensuite par la poste, en 2 envois séparés.",
+          "outcomeKinds": ["LETTER", "CARD", "DECISION"]
         },
         {
           "title": "Comprendre le délai de carence",
@@ -304,7 +333,9 @@
           "title": "Recevoir la carte par la poste",
           "detail": "La lettre d'admissibilité et la carte arrivent en 2 envois séparés à l'adresse indiquée dans le formulaire.",
           "officialUrl": "https://www.ramq.gouv.qc.ca/fr/travailleurs-etudiants-etrangers-toute-famille-peut-inscrire",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "La lettre d'admissibilité et la carte RAMQ arrivent en 2 envois séparés à l'adresse indiquée dans le formulaire.",
+          "outcomeKinds": ["LETTER", "CARD", "DECISION"]
         }
       ]
     },
@@ -327,7 +358,9 @@
           "title": "Exiger le formulaire de bail du TAL",
           "detail": "Il est obligatoire pour tout nouveau bail résidentiel ; pour un bail verbal, le locateur doit remettre l'« Écrit obligatoire » dans les 10 jours.",
           "officialUrl": "https://www.tal.gouv.qc.ca/fr/signature-d-un-bail/qu-est-ce-qu-un-bail",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un bail sur le formulaire du TAL, ou pour un bail verbal l'« Écrit obligatoire » remis par le locateur dans les 10 jours.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Refuser tout dépôt de garantie",
@@ -396,7 +429,10 @@
           "title": "Demander un rendez-vous d'échange",
           "detail": "Remplissez le formulaire en ligne dès l'installation ; la SAAQ vous recontacte dans les 20 jours ouvrables.",
           "officialUrl": "https://saaq.gouv.qc.ca/rendez-vous/echange-permis",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 28,
+          "outcome": "La SAAQ recontacte dans les 20 jours ouvrables pour le rendez-vous d'échange.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Apporter les documents originaux",

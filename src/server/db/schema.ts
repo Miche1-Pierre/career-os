@@ -41,7 +41,7 @@ import type {
   StoredAnalysis,
 } from "@/lib/schemas";
 import type { BudgetPlan, Furnished, HousingType, ListingContacts, ListingSource, ListingStatus, MoveStatus, ListingPick } from "@/lib/relocation";
-import type { ProcedureCategory, ProcedureSource, ProcedureStatus } from "@/lib/procedures";
+import type { ProcedureCategory, ProcedureMatchExtra, ProcedureSource, ProcedureStatus, StepDocumentLink, StepOutcomeKind } from "@/lib/procedures";
 import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
 import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
 import type { CvBlock, CvHeader, CvLang, CvSection, CvStyle } from "@/lib/cv";
@@ -169,6 +169,10 @@ export interface InboxExtras {
   charCount?: number;
   pageCount?: number | null;
   warnings?: string[];
+  /** Copy of the imported file (content-addressed), so it can be filed in the documents later. */
+  file?: { snapshotKey: string; fileName: string; mimeType: string | null; sizeBytes: number } | null;
+  /** Step of an administrative procedure this item is about, found by the assistant (verified). */
+  procedureMatch?: ProcedureMatchExtra | null;
 }
 
 export interface InboxResultMeta {
@@ -749,6 +753,20 @@ export const procedureSteps = pgTable(
     officialUrl: text("official_url"),
     requiredDocuments: textArray("required_documents"),
     documentVersionIds: textArray("document_version_ids"),
+    /** Where the step stands (same values as a procedure); `done` stays true for DONE and NOT_NEEDED. */
+    status: text("status").$type<ProcedureStatus>().notNull().default("TODO"),
+    /** Day the step started waiting for an answer (set when it becomes WAITING). */
+    waitingSince: day("waiting_since"),
+    /** Usual processing time in days, as the official source states it. */
+    expectedDays: integer("expected_days"),
+    /** What the user receives at the end of the step (what unlocks the next one), as the source says it. */
+    outcome: text("outcome"),
+    outcomeKinds: text("outcome_kinds").array().$type<StepOutcomeKind[]>().notNull().default(sql`'{}'::text[]`),
+    /** Library documents given for the required documents ({label, documentId}). */
+    documentLinks: jsonList<StepDocumentLink>("document_links"),
+    /** Library documents received at this step (letter, certificate, card…). */
+    receivedDocumentIds: textArray("received_document_ids"),
+    notes: text("notes"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

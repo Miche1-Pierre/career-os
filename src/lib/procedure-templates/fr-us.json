@@ -83,13 +83,17 @@
           "title": "Faire signer le plan de stage DS-7002",
           "detail": "L'entreprise d'accueil signe le Training/Internship Placement Plan (formulaire DS-7002), à présenter lors de la demande de visa.",
           "officialUrl": "https://j1visa.state.gov/participants/how-to-apply/interviews-documents/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le plan de stage DS-7002 signé par l'entreprise d'accueil, à présenter lors de la demande de visa.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Recevoir et vérifier le DS-2019",
           "detail": "Le DS-2019 indique le sponsor, la catégorie, les dates de début et de fin et le coût estimé du programme. En cas d'erreur, contactez le sponsor dont les coordonnées figurent sur le formulaire.",
           "officialUrl": "https://j1visa.state.gov/participants/how-to-apply/about-ds-2019/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le DS-2019, remis par le sponsor, qui indique sponsor, catégorie, dates de début et de fin et coût estimé du programme.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier la règle des deux ans",
@@ -112,19 +116,25 @@
           "title": "Demander au sponsor qui paie",
           "detail": "Le sponsor indique si vous devez payer vous-même ou si les frais sont inclus dans le programme ; s'il paie, il vous remet un reçu.",
           "officialUrl": "https://j1visa.state.gov/participants/how-to-apply/eligibility-and-fees/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Si le sponsor paie, il remet un reçu.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Payer sur le site officiel FMJfee",
           "detail": "Le paiement se fait en dollars par carte sur FMJfee.com ; le chèque, le mandat et Western Union sont aussi acceptés.",
           "officialUrl": "https://www.fmjfee.com/i901fee/index.html",
-          "requiredDocuments": ["Formulaire DS-2019 (numéro SEVIS)"]
+          "requiredDocuments": ["Formulaire DS-2019 (numéro SEVIS)"],
+          "outcome": "La confirmation de paiement s'imprime ensuite sur FMJfee.com.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Imprimer la confirmation de paiement",
           "detail": "Imprimez la confirmation sur FMJfee.com avec votre SEVIS ID, votre nom et votre date de naissance, et gardez-la pour la demande de visa.",
           "officialUrl": "https://www.ice.gov/sevis/i901",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Une confirmation de paiement imprimée, à garder pour la demande de visa.",
+          "outcomeKinds": ["DOCUMENT"]
         }
       ]
     },
@@ -141,13 +151,17 @@
           "title": "Remplir le formulaire DS-160",
           "detail": "Soumettez le DS-160 en ligne au moins 2 jours ouvrés avant l'entretien. Son numéro de confirmation (commençant par AA) doit être celui utilisé pour réserver le rendez-vous, sinon l'accès à l'entretien est refusé.",
           "officialUrl": "https://fr.usembassy.gov/visas/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un numéro de confirmation DS-160 commençant par AA, à utiliser pour réserver le rendez-vous.",
+          "outcomeKinds": ["NUMBER"]
         },
         {
           "title": "Payer et prendre rendez-vous",
           "detail": "Créez un compte, payez les frais de visa et réservez l'entretien sur le site du prestataire indiqué par l'ambassade (usvisaappt.com).",
           "officialUrl": "https://fr.usembassy.gov/visas/visas-nonimmigrant-visas/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un entretien réservé sur le site du prestataire indiqué par l'ambassade.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Rendre ses réseaux sociaux publics",
@@ -201,7 +215,9 @@
           "title": "Faire valider le contrat par le sponsor",
           "detail": "Le sponsor vérifie la conformité de votre assurance et peut faciliter l'achat d'une couverture adaptée. Ne pas maintenir volontairement l'assurance est un motif d'exclusion du programme.",
           "officialUrl": "https://j1visa.state.gov/participants/how-to-apply/eligibility-and-fees/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le sponsor vérifie la conformité de l'assurance.",
+          "outcomeKinds": ["DECISION"]
         }
       ]
     },
@@ -224,7 +240,9 @@
           "title": "Télécharger son I-94",
           "detail": "Le I-94 est électronique : récupérez votre numéro sur le site I-94 de CBP ou l'application CBP Link pour prouver votre statut à l'employeur ou aux administrations.",
           "officialUrl": "https://www.cbp.gov/travel/international-visitors/i-94",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le numéro I-94, récupéré sur le site de CBP ou l'application CBP Link, prouve le statut auprès de l'employeur et des administrations.",
+          "outcomeKinds": ["DOCUMENT", "NUMBER"]
         },
         {
           "title": "Vérifier la date limite de séjour",
@@ -253,7 +271,8 @@
           "title": "Participer à l'orientation",
           "detail": "Le sponsor doit proposer une orientation à l'arrivée et vous donner un contact d'urgence joignable 24 h sur 24.",
           "officialUrl": "https://j1visa.state.gov/participants/how-to-apply/eligibility-and-fees/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un contact d'urgence joignable 24 h sur 24, donné par le sponsor."
         },
         {
           "title": "Tenir ses coordonnées à jour",
@@ -323,7 +342,10 @@
           "title": "Présenter ses justificatifs au bureau SSA",
           "detail": "Rendez-vous ensuite dans un bureau local de la SSA avec vos justificatifs. La carte arrive par courrier 5 à 10 jours ouvrés après l'approbation.",
           "officialUrl": "https://www.ssa.gov/number-card/request-number-first-time",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 14,
+          "outcome": "Après l'approbation, la carte arrive par courrier en 5 à 10 jours ouvrés.",
+          "outcomeKinds": ["DECISION", "CARD", "LETTER"]
         },
         {
           "title": "En cas de difficulté (J-1)",
@@ -496,13 +518,16 @@
             "Carte d'identité ou passeport français (valide ou périmé depuis moins de 2 ans)",
             "Photo d'identité de moins de 6 mois",
             "Justificatif de résidence (bail ou facture récente d'électricité)"
-          ]
+          ],
+          "outcome": "Les documents d'inscription sont ensuite disponibles dans l'espace personnel.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Pour un séjour de moins de 6 mois, utiliser Ariane",
           "detail": "L'inscription sur Ariane permet d'être alerté en cas d'événement grave pendant le séjour.",
           "officialUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/R18974",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Des alertes en cas d'événement grave pendant le séjour."
         }
       ]
     }

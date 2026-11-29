@@ -30,6 +30,10 @@
             "Justificatif de domicile de moins d'1 an",
             "Timbre fiscal de 86 €",
             "Numéro de pré-demande en ligne (facultatif)"
+          ],
+          "outcome": "Le nouveau passeport est à retirer en personne, sous 3 mois.",
+          "outcomeKinds": [
+            "DOCUMENT"
           ]
         },
         {
@@ -80,7 +84,8 @@
           "title": "Résilier l'électricité et le gaz",
           "detail": "Prévenez vos fournisseurs de la date de départ, relevez les index le jour J et indiquez l'adresse d'envoi de la facture finale. Sans résiliation, vous restez redevable de l'abonnement et des consommations.",
           "officialUrl": "https://www.energie-info.fr/fiche_pratique/je-demenage-jemmenage-les-demarches-pour-lelectricite-et-le-gaz-naturel/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "La facture finale est envoyée à l'adresse indiquée."
         },
         {
           "title": "Résilier l'assurance habitation",
@@ -88,7 +93,9 @@
           "officialUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19083",
           "requiredDocuments": [
             "Justificatif du déménagement"
-          ]
+          ],
+          "expectedDays": 30,
+          "outcome": "La résiliation prend effet 1 mois après réception de la demande."
         }
       ]
     },
@@ -198,7 +205,11 @@
           "title": "Détaché : conserver le formulaire A1",
           "detail": "Votre employeur obtient le formulaire A1 auprès de l'Urssaf ; si vous vivez dans le pays de détachement, demandez aussi le formulaire S1 à votre caisse.",
           "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/travailleur-detachement-etranger",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "L'employeur obtient le formulaire A1 auprès de l'Urssaf.",
+          "outcomeKinds": [
+            "DOCUMENT"
+          ]
         },
         {
           "title": "Stagiaire étudiant : vérifier votre couverture",
@@ -250,13 +261,21 @@
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Gratuite et individuelle, elle se demande au moins 20 jours avant le départ (15 jours selon ameli.fr) et vaut 2 ans maximum, sans dépasser la durée de vos droits.",
           "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Une CEAM gratuite et individuelle, valable 2 ans maximum sans dépasser la durée des droits.",
+          "outcomeKinds": [
+            "CARD"
+          ]
         },
         {
           "title": "Télécharger un certificat provisoire si le départ est proche",
           "detail": "En cas de demande trop tardive, un certificat provisoire valable 3 mois se télécharge immédiatement sur votre compte ameli.",
           "officialUrl": null,
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un certificat provisoire valable 3 mois, téléchargeable immédiatement sur le compte ameli.",
+          "outcomeKinds": [
+            "DOCUMENT"
+          ]
         },
         {
           "title": "Renouveler la carte si elle expire pendant le séjour",
@@ -372,7 +391,9 @@
           "title": "Résilier la box internet",
           "detail": "Sans engagement, la résiliation prend effet au plus tard 10 jours après la demande ; pendant l'engagement, des frais s'appliquent sauf motif légitime. Rendez le matériel selon le contrat.",
           "officialUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F22486",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 10,
+          "outcome": "La résiliation prend effet au plus tard 10 jours après la demande."
         },
         {
           "title": "Vérifier l'itinérance de votre forfait mobile",
@@ -395,13 +416,16 @@
           "title": "Souscrire la réexpédition internationale",
           "detail": "Service payant de La Poste, définitif (6 ou 12 mois, à partir de 134 €) ou temporaire (15 jours à 12 mois, à partir de 60 €), pour les envois jusqu'à 2 kg. Mise en place 3 jours ouvrables après la souscription.",
           "officialUrl": "https://www.laposte.fr/demenagement-absence",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 5,
+          "outcome": "La réexpédition est mise en place 3 jours ouvrables après la souscription."
         },
         {
           "title": "Déclarer le départ en ligne",
           "detail": "Le téléservice de changement d'adresse permet, en cas de départ de France, de prévenir la CPAM et le service des impôts en une seule démarche.",
           "officialUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/R11193",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "La CPAM et le service des impôts sont prévenus en une seule démarche."
         },
         {
           "title": "Moins de 25 ans : prévenir le CSNJ",

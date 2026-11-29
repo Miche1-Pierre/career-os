@@ -128,6 +128,12 @@ function upgradeExport(file: ExportFile): ExportFile {
   if (file.schemaVersion === 6) file.schemaVersion = 7;
   // v7 → v8: trusted sources per country (trustedSources) added. Left absent, not emptied: see KEPT_WHEN_ABSENT.
   if (file.schemaVersion === 7) file.schemaVersion = 8;
+  // v8 → v9: procedure steps gained their own status (and processing time, outcome, linked documents, notes, which
+  // simply default to none). A step ticked in an older file is done.
+  if (file.schemaVersion === 8) {
+    for (const step of file.data.procedureSteps ?? []) step.status ??= step.done ? "DONE" : "TODO";
+    file.schemaVersion = 9;
+  }
   return file;
 }
 
