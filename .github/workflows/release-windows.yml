@@ -166,12 +166,13 @@ jobs:
           # The live database stays on the computer, out of the home.
           if (-not (Test-Path (Join-Path $local 'db\PG_VERSION'))) { throw "the database is not in $local\db" }
           if (Test-Path (Join-Path $home_ 'data\db')) { throw 'a database folder was created in the home' }
-          # The old install's files are in the home, the same bytes; the old folder only holds its note.
+          # The old install's files are in the home, the same bytes (settings.env is rewritten at launch: checked below);
+          # the old folder only holds its note.
           foreach ($f in $oldFiles.GetEnumerator()) {
             if ($f.Key -eq 'LISEZ-MOI.txt') { continue }
             $target = Join-Path $home_ $(if ($f.Key -eq 'data\app\career-os.log') { 'data\app\career-os-avant-deplacement.log' } else { $f.Key })
             if (-not (Test-Path -LiteralPath $target)) { throw "not moved: $($f.Key)" }
-            if ([IO.File]::ReadAllText($target) -ne $f.Value) { throw "moved with other bytes: $($f.Key)" }
+            if ($f.Key -ne 'data\app\settings.env' -and [IO.File]::ReadAllText($target) -ne $f.Value) { throw "moved with other bytes: $($f.Key)" }
           }
           $left = @(Get-ChildItem -LiteralPath $old -Recurse -Force | ForEach-Object { $_.FullName.Substring($old.Length + 1) })
           if (($left -join ',') -ne 'LISEZ-MOI.txt') { throw "left in the old folder: $($left -join ', ')" }
