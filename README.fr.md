@@ -44,16 +44,16 @@ J'ai fait Career OS pour ma propre recherche d'emploi. Il réunit tout au même 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/store/images/02-today.png" alt="La page Aujourd'hui : les relances à faire, les entretiens et les dates limites à venir"></td>
-    <td width="50%"><img src="docs/store/images/03-board.png" alt="Le tableau des candidatures, une colonne par étape"></td>
+    <td><img src="docs/store/images/02-today.png" alt="La page Aujourd'hui : les relances à faire, les entretiens et les dates limites à venir" width="400"></td>
+    <td><img src="docs/store/images/03-board.png" alt="Le tableau des candidatures, une colonne par étape" width="400"></td>
   </tr>
   <tr>
     <td align="center"><sub>Aujourd'hui : ce qui demande ton attention</sub></td>
     <td align="center"><sub>Les candidatures, une colonne par étape</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/store/images/01-home.png" alt="L'accueil et sa zone de discussion"></td>
-    <td width="50%"><img src="docs/store/images/09-move-map.png" alt="Les logements d'une installation sur une carte, avec le lieu de travail et les lieux importants"></td>
+    <td><img src="docs/store/images/01-home.png" alt="L'accueil et sa zone de discussion" width="400"></td>
+    <td><img src="docs/store/images/09-move-map.png" alt="Les logements d'une installation sur une carte, avec le lieu de travail et les lieux importants" width="400"></td>
   </tr>
   <tr>
     <td align="center"><sub>L'accueil, avec l'assistant facultatif</sub></td>

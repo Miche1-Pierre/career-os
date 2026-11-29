@@ -18,7 +18,7 @@ On Windows (Microsoft Store and one-command installs), two folders in your user 
 | Folder | What it holds |
 |---|---|
 | `CareerOS\documents\` | Your files: CVs, cover letters, diplomas, contracts…, sorted into sub-folders (`CV`, `Cover Letters`, `Academic`, `Certificates`, `Contracts`…) |
-| `CareerOS\data\app\` | The app's own files: settings, the assistant you chose and its key, the copies of the document versions you attached to applications, previews, the log (`career-os.log`) |
+| `CareerOS\data\app\` | The app's own files: settings, the assistant you chose and its key, a frozen copy of every document version, previews, the log (`career-os.log`) |
 | `CareerOS\backups\` | The daily backups |
 | `.careeros\db\` | The live database |
 

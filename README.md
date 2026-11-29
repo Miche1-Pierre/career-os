@@ -44,16 +44,16 @@ I built Career OS for my own job search. It brings everything into one place:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/store/images/02-today.png" alt="The Today page: what to follow up, interviews and deadlines coming up"></td>
-    <td width="50%"><img src="docs/store/images/03-board.png" alt="The applications board, one column per stage"></td>
+    <td><img src="docs/store/images/02-today.png" alt="The Today page: what to follow up, interviews and deadlines coming up" width="400"></td>
+    <td><img src="docs/store/images/03-board.png" alt="The applications board, one column per stage" width="400"></td>
   </tr>
   <tr>
     <td align="center"><sub>Today: what needs your attention</sub></td>
     <td align="center"><sub>Applications, one column per stage</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/store/images/01-home.png" alt="The home page and its chat box"></td>
-    <td width="50%"><img src="docs/store/images/09-move-map.png" alt="Homes of a move on a map, with the workplace and key places"></td>
+    <td><img src="docs/store/images/01-home.png" alt="The home page and its chat box" width="400"></td>
+    <td><img src="docs/store/images/09-move-map.png" alt="Homes of a move on a map, with the workplace and key places" width="400"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home, with the optional assistant</sub></td>
