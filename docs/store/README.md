@@ -6,12 +6,24 @@ sont dans ce dossier. Il reste les étapes que seul le titulaire du compte peut 
 
 | Fichier | Contenu |
 |---|---|
-| [`fiche.md`](fiche.md) | Textes de la fiche du Store, à copier-coller |
+| [`fiche.md`](fiche.md) | Textes de la fiche du Store en français, à copier-coller |
+| [`fiche-en.md`](fiche-en.md) | Les mêmes textes en anglais, pour la fiche English |
 | [`certification.md`](certification.md) | Notes pour les testeurs de Microsoft, justification `runFullTrust`, questionnaire d'âge, déclaration IA |
-| [`images/`](images) | 10 captures (1920 × 1200, données d'exemple) et le logo 300 × 300 |
-| [`images/`](images) (logos de la fiche) | Box art 1:1 `box-art-2160.png`, Poster art 2:3 `poster-art-1440x2160.png`, Super hero art 16:9 `hero-art-3840x2160.png` (sans le nom de l'app : obligatoire pour afficher la bande-annonce en haut de la fiche). Refaits par `node scripts/store-art.mjs` à partir de [`art/`](art) |
+| [`images/`](images) | 10 captures en anglais (1920 × 1200, données d'exemple), les mêmes pour les deux fiches, et le logo 300 × 300 |
+| [`images/`](images) (logos de la fiche) | Box art 1:1 `box-art-2160.png`, Poster art 2:3 `poster-art-1440x2160.png` (et `poster-art-en-1440x2160.png` pour la fiche anglaise), Super hero art 16:9 `hero-art-3840x2160.png` (sans le nom de l'app : obligatoire pour afficher la bande-annonce en haut de la fiche). Refaits par `node scripts/store-art.mjs` à partir de [`art/`](art) |
 | [`trailer/`](trailer) | Miniature de la bande-annonce (1920 × 1080) et sous-titres `.vtt`. La vidéo (`career-os-trailer-1080p.mp4`, 42 s, 23 Mo) reste hors du dépôt : elle est envoyée directement dans Partner Center |
 | Page de confidentialité | https://get-career-os.vercel.app/confidentialite |
+
+Les captures du Store et du site (en anglais) se refont d'une commande, dans `C:\Candidature`, avec Edge ou Chrome déjà
+installé (rien n'est téléchargé, tes vraies données ne sont jamais ouvertes : une copie de l'app avec des exemples tourne
+à côté, puis s'efface) :
+
+```powershell
+node scripts/screens.mjs
+```
+
+Elle fabrique l'app, puis prend les 10 captures du Store (`images/`), celles du site (`site/screens/`, mêmes noms, mêmes
+tailles) et l'image d'aperçu des liens (`site/og.png`). Options : `--only home,today`, `--no-build`.
 
 ## 1. Ouvrir le compte développeur (gratuit pour un particulier)
 
@@ -46,11 +58,12 @@ Partner Center → ton produit → **Démarrer la soumission** :
 
 | Section | Quoi mettre |
 |---|---|
-| Tarification et disponibilité | Gratuit. Marchés : tous, ou les pays francophones (la fiche est en français). |
+| Tarification et disponibilité | Gratuit. Marchés : tous (la fiche existe en français et en anglais). |
 | Propriétés | Catégorie **Productivité**. Politique de confidentialité : `https://get-career-os.vercel.app/confidentialite`. Site web : `https://get-career-os.vercel.app`. Contact support : `https://github.com/Miche1-Pierre/career-os/issues`. Déclarations : voir `certification.md`. |
 | Classifications par âge | Questionnaire IARC : réponses dans `certification.md`. |
 | Paquets | Glisse `career-os-store-x64.msix` (téléchargé depuis la dernière version GitHub). |
 | Fiche du Store (Français) | Textes de `fiche.md`, captures et logo de `images/`. |
+| Fiche du Store (English) | Textes de `fiche-en.md`, mêmes captures et logo que la fiche française (voir « Ajouter la fiche en anglais » plus bas). |
 | Options de soumission → Notes pour la certification | Texte de `certification.md`. |
 | Fonctionnalités restreintes (`runFullTrust`) | Justification dans `certification.md`. |
 
@@ -67,10 +80,40 @@ comme le Store l'exige). Pour publier une mise à jour :
 3. **Paquets** : glisse le nouveau `.msix`, supprime l'ancien de la liste, enregistre.
 4. **Fiche du Store (Français)** : colle les « Nouveautés de cette version » de [`fiche.md`](fiche.md), et recolle la
    description si elle a changé. Enregistre.
-5. **Options de soumission** : recolle les notes pour la certification et la justification `runFullTrust` de
+5. **Fiche du Store (English)** : pareil avec [`fiche-en.md`](fiche-en.md).
+6. **Options de soumission** : recolle les notes pour la certification et la justification `runFullTrust` de
    [`certification.md`](certification.md) si elles ont changé.
-6. **Soumettre au Store**. Le Store met ensuite Career OS à jour tout seul chez les utilisateurs (ou tout de suite :
+7. **Soumettre au Store**. Le Store met ensuite Career OS à jour tout seul chez les utilisateurs (ou tout de suite :
    Microsoft Store → Bibliothèque → Obtenir les mises à jour).
+
+### Ajouter la fiche en anglais (une fois, avec la mise à jour qui suit la 0.1.10)
+
+Depuis cette version, le paquet déclare deux langues (`fr-FR` d'abord, puis `en-US`) : l'app parle les deux, et le
+Store la propose aussi aux personnes dont Windows est en anglais.
+
+1. Dans la nouvelle soumission, **Paquets** : glisse le nouveau `career-os-store-x64.msix` (étapes 1 à 3 ci-dessus).
+   Partner Center lit ses langues.
+2. Retour à la page de la soumission : sous **Fiches du Store**, clique **Ajouter/supprimer des langues**.
+   **English (United States)** apparaît dans « Langues prises en charge par tes paquets » ; s'il n'y est pas, ajoute-le
+   avec **Gérer les langues supplémentaires**. Enregistre. (Facultatif : ajoute aussi **English (United Kingdom)**
+   dans les langues supplémentaires et colle-y les mêmes textes.)
+3. Clique **English (United States)** et remplis la fiche avec [`fiche-en.md`](fiche-en.md) :
+   - **Nom du produit** : Career OS ;
+   - **Description**, **What's new in this version**, **Product features**, **Short description**,
+     **Search terms**, **Additional system requirements**, **Copyright and trademark info**, **Developed by**,
+     **Additional license terms** : copie les blocs du fichier ;
+   - **Screenshots** (Desktop) : les 10 captures de [`images/`](images), dans l'ordre `01` à `10` (les mêmes que pour
+     la fiche française : elles sont en anglais) ;
+   - **Store logos** : `logo-300.png`, `box-art-2160.png`, `poster-art-en-1440x2160.png` (slogan en anglais) et
+     `hero-art-3840x2160.png` (sans texte, le même qu'en français), tous dans [`images/`](images) ;
+   - **Trailer** : la nouvelle bande-annonce en anglais quand elle sera prête (faite à part) ; sinon laisse vide.
+4. **Fiche du Store (Français)** : remplace aussi les 10 captures par celles de [`images/`](images) (les anciennes
+   montraient l'interface d'avant), ainsi que le Poster art et le Super hero art, refaits à partir de ces captures.
+5. **Tarification et disponibilité** : vérifie que tous les marchés sont cochés.
+6. Soumets. Les deux fiches passent la certification ensemble.
+
+Le site, le support et la politique de confidentialité restent ceux de **Propriétés** (une valeur pour toutes les
+langues).
 
 ## Comment marche la version Store
 
@@ -104,10 +147,11 @@ comme le Store l'exige). Pour publier une mise à jour :
   autre PC) empêche d'ouvrir la base deux fois ; le second lancement attend et affiche l'app (aussi longtemps que dure
   un déplacement de fichiers). L'installation par commande utilise les mêmes dossiers et le même verrou : les deux ne
   peuvent pas ouvrir la base en même temps.
-- **Claude Code n'est pas inclus** (logiciel d'Anthropic, non redistribuable). Si l'assistant est voulu, un bouton
-  « Installer Claude Code » ouvre l'installateur de Windows (`winget`), qui affiche les conditions d'Anthropic et demande
-  l'accord. Tout le reste de l'app marche sans (règle 10.8.3 : un compte particulier ne peut pas exiger de clé
-  pour les fonctions principales).
+- **Claude Code et Codex ne sont pas inclus** (logiciels d'Anthropic et d'OpenAI, non redistribuables). Si l'assistant
+  est voulu avec un abonnement, un bouton « Installer Claude Code » ou « Installer Codex » ouvre l'installateur de
+  Windows (`winget`), qui affiche les conditions de l'éditeur et demande l'accord ; avec une clé, rien n'est installé ;
+  Ollama s'installe à part. Tout le reste de l'app marche sans (règle 10.8.3 : un compte particulier ne peut pas
+  exiger de clé pour les fonctions principales).
 - **Signaler** sous chaque réponse de l'assistant (règle 11.16 sur l'IA générative).
 
 ### Tester sur ton PC avant de soumettre (facultatif)
