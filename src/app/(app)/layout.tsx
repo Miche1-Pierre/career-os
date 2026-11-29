@@ -12,17 +12,19 @@ import { aiStatus } from "@/server/ai";
 import { todayISO } from "@/lib/dates";
 import { accessToken } from "@/server/security";
 import { getFxRates } from "@/server/services/fx";
+import { getLocale } from "next-intl/server";
+import { dateLocaleFor, isLocale } from "@/i18n/locales";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSettings();
   if (!settings.onboarding.completedAt) redirect("/welcome");
-  const [stages, tags, views, badges, demo, ai, jar, fx] = await Promise.all([listStages(), listTags(), listViews(), getBadgeCounts(), hasDemoData(), aiStatus(), cookies(), getFxRates()]);
+  const [stages, tags, views, badges, demo, ai, jar, fx, locale] = await Promise.all([listStages(), listTags(), listViews(), getBadgeCounts(), hasDemoData(), aiStatus(), cookies(), getFxRates(), getLocale()]);
   const data: AppData = {
     today: todayISO(settings.general.timezone),
     timezone: settings.general.timezone,
-    dateLocale: settings.general.dateLocale,
+    dateLocale: isLocale(locale) ? dateLocaleFor(settings.general, locale) : settings.general.dateLocale,
     weekStartsOn: settings.general.weekStartsOn,
     userName: settings.general.userName,
     currency: (settings.general.currency || "EUR").toUpperCase(),

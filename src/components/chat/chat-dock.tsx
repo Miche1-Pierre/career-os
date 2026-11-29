@@ -478,7 +478,12 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
   }, [recording, dictation]);
 
   // Home page: the bar sits in the middle of the page (hero) until a conversation opens.
-  const hero = !!heroSlot && !(open && messages.length > 0);
+  // Only once the bar is on screen: the server draws it docked, and the home page can hand its slot over before the bar
+  // is hydrated. Rendering « hero » at hydration would then keep the server's classes (React does not patch them) and
+  // leave the bar at the bottom under an empty gap, on the very first load of the app.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const hero = hydrated && !!heroSlot && !(open && messages.length > 0);
 
   // The input grows with its content up to 8 lines, then scrolls.
   useLayoutEffect(() => {
