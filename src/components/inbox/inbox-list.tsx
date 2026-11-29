@@ -89,7 +89,7 @@ export function InboxList({ items, view }: { items: InboxListItem[]; view: "acti
       {items.length === 0 ? (
         view === "active" ? (
           <EmptyState icon={InboxIcon} title={t("list.empty.title")} description={t("list.empty.description")}>
-            <PipelineExplainer className="mb-2 w-full max-w-2xl" />
+            <PipelineExplainer className="mb-2 w-full grid-cols-2 sm:grid-cols-2" />
             <Button variant="highlight" onClick={() => quickImport.open()}>
               <Sparkles /> {t("list.quickImport")}
             </Button>

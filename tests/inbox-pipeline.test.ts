@@ -217,6 +217,7 @@ describe("filing inbox items (DB)", () => {
     const { item } = await createCapture({ text: "Alan est une assurance santé basée à Paris. Site : https://alan.com" }, USER, { analyze: false });
     const r = await convertToOrganization(item.id, { kind: "COMPANY", name: "alan", website: "https://alan.com", city: "Lyon" }, USER);
     expect(r).toMatchObject({ id: known.id, created: false });
+    expect(await getInboxItem(item.id)).toMatchObject({ kind: "ORGANIZATION", title: "Alan" }); // filed by hand: named after what it became
     const [row] = await db().select().from(s.organizations).where(eq(s.organizations.id, known.id));
     expect(row).toMatchObject({ website: "https://alan.com", city: "Paris" }); // filled, never overwritten
     expect(await convertedTarget(await getInboxItem(item.id))).toEqual({ type: "organization", href: `/companies/${known.id}` });

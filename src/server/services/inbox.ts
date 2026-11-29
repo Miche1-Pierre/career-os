@@ -276,10 +276,15 @@ export function storedResult(item: InboxItem): StoredCaptureResult | null {
 // Conversion
 // ---------------------------------------------------------------------------
 
-async function markConverted(id: string, type: string, entityId: string | null) {
+/**
+ * `filedAs`: what the item turned out to be, when it was filed by hand without an analysis (an « unsorted » import
+ * filed as a listing becomes a HOUSING item named after the listing).
+ */
+async function markConverted(id: string, type: string, entityId: string | null, filedAs?: { kind: InboxKind; title: string; item: InboxItem }) {
+  const relabel = filedAs && !filedAs.item.result && (filedAs.item.kind === "UNKNOWN" || filedAs.item.kind === "OTHER");
   await db
     .update(inboxItems)
-    .set({ status: "CONVERTED", convertedType: type, convertedId: entityId, convertedAt: new Date() })
+    .set({ status: "CONVERTED", convertedType: type, convertedId: entityId, convertedAt: new Date(), ...(relabel ? { kind: filedAs.kind, title: truncate(filedAs.title, 200) } : {}) })
     .where(eq(inboxItems.id, id));
 }
 
@@ -329,7 +334,7 @@ export const inboxListingSchema = z.object({
 });
 
 export async function convertToListing(id: string, raw: z.input<typeof inboxListingSchema>, ctx: Ctx) {
-  await getInboxItem(id);
+  const item = await getInboxItem(id);
   const input = inboxListingSchema.parse(raw);
   let moveId = input.moveId ?? null;
   let moveCreated = false;
@@ -339,13 +344,13 @@ export async function convertToListing(id: string, raw: z.input<typeof inboxList
     moveCreated = true;
   }
   const result = await upsertListing({ ...input.listing, moveId }, ctx);
-  await markConverted(id, "listing", result.listing.id);
+  await markConverted(id, "listing", result.listing.id, { kind: "HOUSING", title: result.listing.title, item });
   return { listingId: result.listing.id, moveId, created: result.created, moveCreated };
 }
 
 /** A company or a school: completes the one already known under the same name instead of creating a twin. */
 export async function convertToOrganization(id: string, raw: z.input<typeof organizationInputSchema>, ctx: Ctx) {
-  await getInboxItem(id);
+  const item = await getInboxItem(id);
   const input = organizationInputSchema.parse(raw);
   const existing = await findOrganizationByName(db, input.name, input.kind);
   let organization;
@@ -359,7 +364,7 @@ export async function convertToOrganization(id: string, raw: z.input<typeof orga
   } else {
     organization = await createOrganization(input, ctx);
   }
-  await markConverted(id, "organization", organization.id);
+  await markConverted(id, "organization", organization.id, { kind: "ORGANIZATION", title: organization.name, item });
   return { id: organization.id, kind: organization.kind, created: !existing || existing.kind !== input.kind };
 }
 
@@ -384,7 +389,7 @@ export const inboxContactsSchema = z.object({
 
 /** One or several people: matched with the contacts already known (email, then name), else created. */
 export async function convertToContacts(id: string, raw: z.input<typeof inboxContactsSchema>, ctx: Ctx) {
-  await getInboxItem(id);
+  const item = await getInboxItem(id);
   const input = inboxContactsSchema.parse(raw);
   const saved = await db.transaction(async (tx) => {
     const out: { id: string; fullName: string }[] = [];
@@ -398,7 +403,7 @@ export async function convertToContacts(id: string, raw: z.input<typeof inboxCon
     return out;
   });
   if (!saved.length) throw new AppError("VALIDATION", "Aucun contact à enregistrer.");
-  await markConverted(id, "contact", saved[0].id);
+  await markConverted(id, "contact", saved[0].id, { kind: "CONTACT", title: saved.map((c) => c.fullName).join(", "), item });
   return saved;
 }
 

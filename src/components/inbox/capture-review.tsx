@@ -142,7 +142,7 @@ export function CaptureReview({ item, result, draft, organizations, opportunitie
           </div>
         </div>
         <div className="flex gap-2">
-          {ai.available && !busy && item.status !== "CONVERTED" && (
+          {ai.available && !busy && item.status !== "CONVERTED" && !(item.status === "NEW" && !result) && (
             <Button variant="outline" size="sm" onClick={() => run(() => analyzeInboxAction(item.id), { success: t("analysisStarted") })} disabled={pending}>
               <RefreshCw /> {result ? t("review.reanalyze") : t("analyze")}
             </Button>

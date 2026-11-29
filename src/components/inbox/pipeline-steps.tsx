@@ -32,10 +32,11 @@ export function PipelineSteps({ status, analyzed, className }: { status: InboxSt
           <li key={step} className="flex min-w-0 items-center gap-1.5 sm:gap-2" aria-current={state === "current" || state === "running" ? "step" : undefined}>
             {i > 0 && <span aria-hidden className={cn("h-px w-3 shrink-0 sm:w-6", state === "todo" ? "bg-border" : "bg-highlight-300 dark:bg-highlight-700")} />}
             <StepDot state={state} index={i + 1} />
+            {/* On a phone only the step in progress keeps its label; the others stay readable by screen readers. */}
             <span
               className={cn(
                 "truncate text-xs",
-                state === "current" || state === "running" ? "font-medium text-foreground" : state === "todo" || state === "skipped" ? "text-faint" : "text-muted-foreground",
+                state === "current" || state === "running" ? "font-medium text-foreground" : cn("max-sm:sr-only", state === "todo" || state === "skipped" ? "text-faint" : "text-muted-foreground"),
               )}
             >
               {t(`steps.${step}`)}
