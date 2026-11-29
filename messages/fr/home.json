@@ -1,1 +1,33 @@
-{}
+{
+  "metaTitle": "Rechercher",
+  "greeting": "Bonjour {name}, on cherche quoi ?",
+  "greetingAnonymous": "On cherche quoi ?",
+  "subtitle": "Des offres, un logement, une réponse : demande, Career OS s’en occupe.",
+  "actions": {
+    "jobs": "Chercher des offres",
+    "housing": "Chercher un logement",
+    "housingHint": "Crée d’abord une installation",
+    "import": "Importer une offre",
+    "today": "Ma journée",
+    "interview": "Préparer un entretien"
+  },
+  "prompts": {
+    "today": "Qu'est-ce que je dois faire aujourd'hui ?",
+    "interview": "Prépare mon entretien chez "
+  },
+  "searches": {
+    "title": "Mes recherches",
+    "all": "Toutes",
+    "lastRunNew": "{when} · {count, plural, one {# nouveau} other {# nouveaux}}",
+    "never": "Jamais lancée",
+    "run": "Lancer {name}",
+    "result": "{found, plural, one {# résultat} other {# résultats}}, {fresh, plural, one {# nouveau} other {# nouveaux}}",
+    "empty": "Aucune recherche pour l’instant. Décris ce que tu cherches, ou :",
+    "searchJobs": "Chercher des offres"
+  },
+  "threads": {
+    "title": "Discussions récentes",
+    "new": "Nouvelle",
+    "empty": "Tes conversations avec Claude apparaîtront ici."
+  }
+}

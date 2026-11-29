@@ -1,1 +1,33 @@
-{}
+{
+  "metaTitle": "Search",
+  "greeting": "Hi {name}, what are we looking for?",
+  "greetingAnonymous": "What are we looking for?",
+  "subtitle": "Offers, a place to live, an answer: just ask, Career OS takes care of it.",
+  "actions": {
+    "jobs": "Find offers",
+    "housing": "Find a place to live",
+    "housingHint": "Create a move first",
+    "import": "Import an offer",
+    "today": "My day",
+    "interview": "Prepare an interview"
+  },
+  "prompts": {
+    "today": "What should I do today?",
+    "interview": "Prepare my interview at "
+  },
+  "searches": {
+    "title": "My searches",
+    "all": "All",
+    "lastRunNew": "{when} · {count, plural, one {# new} other {# new}}",
+    "never": "Never run",
+    "run": "Run {name}",
+    "result": "{found, plural, one {# result} other {# results}}, {fresh, plural, one {# new} other {# new}}",
+    "empty": "No searches yet. Describe what you’re looking for, or:",
+    "searchJobs": "Find offers"
+  },
+  "threads": {
+    "title": "Recent chats",
+    "new": "New",
+    "empty": "Your conversations with Claude will show up here."
+  }
+}
