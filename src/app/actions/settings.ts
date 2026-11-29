@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import type { SettingsSection } from "@/lib/settings-schema";
 import type { StageCategory, PipelineKey } from "@/lib/constants";
 import type { SavedViewFilters } from "@/server/db/schema";
@@ -16,7 +17,7 @@ import * as demo from "@/server/services/demo";
 import * as notif from "@/server/services/notifications";
 import * as data from "@/server/services/data-transfer";
 import { changeStatus } from "@/server/services/opportunities";
-import { completeOnboarding, type CompleteOnboardingInput } from "@/server/services/onboarding";
+import { completeOnboarding, defaultsFollowLanguage, type CompleteOnboardingInput } from "@/server/services/onboarding";
 import { evaluatePeriodicRules } from "@/server/services/rules";
 import { accessToken, safeEqual, SESSION_COOKIE, sessionValue } from "@/server/security";
 import { DATE_LOCALE, isLocale } from "@/i18n/locales";
@@ -45,6 +46,8 @@ export async function setLanguageAction(language: string) {
     await patchSettingsSection("general", { language, dateLocale: DATE_LOCALE[language] }, USER);
     const current = await getSettings();
     if (current.ai.outputLanguage !== "auto") await patchSettingsSection("ai", { outputLanguage: language }, USER);
+    // First launch: the statuses, tags and views just created switch to this language too.
+    await defaultsFollowLanguage(language);
     return null;
   });
 }
@@ -152,7 +155,7 @@ export async function runNotificationAction(id: string, action: { type: string; 
   return runAction(async () => {
     if (action.type === "SET_STATUS") {
       const { opportunityId, status } = (action.payload ?? {}) as { opportunityId?: string; status?: string };
-      if (!opportunityId || !status) throw new AppError("VALIDATION", "Action invalide");
+      if (!opportunityId || !status) throw new AppError("VALIDATION", "Invalid action");
       await changeStatus(opportunityId, { status }, USER);
     }
     await notif.dismissNotification(id);
@@ -171,7 +174,7 @@ export async function importDataAction(formData: FormData) {
   return runAction(async () => {
     const file = formData.get("file");
     const mode = formData.get("mode") === "merge" ? "merge" : "replace";
-    if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisis un fichier");
+    if (!file || typeof file === "string") throw new AppError("VALIDATION", (await serverT("server.errors"))("chooseFile"));
     const f = file as File;
     return (await data.importUpload(new Uint8Array(await f.arrayBuffer()), f.name, mode, USER)).counts;
   });
@@ -185,7 +188,7 @@ export async function unlockAction(_: unknown, formData: FormData) {
   if (!token) redirect("/today");
   if (!safeEqual(given, token)) {
     await new Promise((resolve) => setTimeout(resolve, 750)); // slows down guessing
-    return { error: "Jeton d’accès invalide" };
+    return { error: (await serverT("server.errors"))("invalidAccessToken") };
   }
   const jar = await cookies();
   jar.set(SESSION_COOKIE, sessionValue(token), {

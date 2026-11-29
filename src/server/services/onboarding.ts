@@ -11,6 +11,9 @@ import type { Profile } from "@/lib/schemas";
 import { ONBOARDING_STEPS, type OnboardingDraft, type OnboardingStep } from "@/lib/onboarding";
 import { getSettings, patchSettingsSection, updateSettingsSection } from "./settings";
 import { hasDemoData, seedDemoData } from "./demo";
+import { relocalizeDefaults } from "@/server/bootstrap";
+import { userLocale } from "@/server/i18n";
+import type { Locale } from "@/i18n/locales";
 
 const text = (max: number) => z.string().max(max).optional();
 const list = z.array(z.string().max(200)).max(50).optional();
@@ -56,12 +59,22 @@ export async function saveOnboardingDraft(input: OnboardingDraft, ctx: Ctx): Pro
   if (Object.keys(profile).length) await patchSettingsSection("profile", profile, ctx);
 }
 
+/**
+ * During the welcome, the defaults created at the first launch (statuses, tags, saved views) follow the language the
+ * person sees: the one chosen on the first screen, else the browser's. Nothing changes once the welcome is done.
+ */
+export async function defaultsFollowLanguage(locale?: Locale): Promise<number> {
+  if ((await getSettings()).onboarding.completedAt) return 0;
+  return relocalizeDefaults(db, locale ?? (await userLocale()));
+}
+
 /** Saves the draft and the step reached, so the next launch reopens the welcome right there. */
 export async function saveOnboardingProgress(input: { step: OnboardingStep; draft?: OnboardingDraft }, ctx: Ctx): Promise<void> {
   const { step, draft } = onboardingProgressSchema.parse(input);
   if (draft) await saveOnboardingDraft(draft, ctx);
   const onboarding = (await getSettings()).onboarding;
   if (!onboarding.completedAt && onboarding.step !== step) await updateSettingsSection("onboarding", { ...onboarding, step }, ctx);
+  await defaultsFollowLanguage();
 }
 
 export interface CompleteOnboardingInput extends OnboardingDraft {
@@ -86,6 +99,7 @@ export async function completeOnboarding(input: CompleteOnboardingInput, ctx: Ct
       ctx,
     );
   }
+  await defaultsFollowLanguage();
   if (loadDemo && !(await hasDemoData())) await seedDemoData(ctx);
   const onboarding = (await getSettings()).onboarding;
   await updateSettingsSection("onboarding", { ...onboarding, step: null, completedAt: new Date().toISOString() }, ctx);
