@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Bot, FileText, Plus, Trash2, Zap } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -14,18 +15,15 @@ import { createTaskAction, deleteTaskAction, updateTaskAction } from "@/app/acti
 import type { OpportunityDetail } from "@/server/services/opportunities";
 import { cn } from "@/lib/utils";
 
-const AUTO_LABEL: Record<string, string> = {
-  "status:APPLIED": "Cochée automatiquement à l’envoi de la candidature",
-  followup: "Cochée automatiquement à la première relance",
-  interview: "Cochée automatiquement quand un entretien est marqué comme passé",
-};
+const AUTO_KEY = { "status:APPLIED": "statusApplied", followup: "followup", interview: "interview" } as const;
 
 export function DetailChecklist({ opp }: { opp: OpportunityDetail }) {
+  const t = useTranslations();
   const { run } = useAction();
   const [title, setTitle] = useState("");
   const [due, setDue] = useState<string | null>(null);
   const tasks = opp.tasks;
-  const done = tasks.filter((t) => t.done).length;
+  const done = tasks.filter((task) => task.done).length;
   const add = () => {
     if (!title.trim()) return;
     run(() => createTaskAction({ opportunityId: opp.id, title: title.trim(), dueDate: due, kind: "CHECKLIST" }), {
@@ -47,7 +45,8 @@ export function DetailChecklist({ opp }: { opp: OpportunityDetail }) {
       )}
       <ul className="surface-list">
         {tasks.map((task) => {
-          const auto = task.autoRule ? (task.autoRule.startsWith("doc:") ? "Cochée automatiquement quand un document correspondant est joint" : AUTO_LABEL[task.autoRule]) : null;
+          const autoKey = task.autoRule ? (task.autoRule.startsWith("doc:") ? "document" : AUTO_KEY[task.autoRule as keyof typeof AUTO_KEY]) : null;
+          const auto = autoKey ? t(`applications.checklist.auto.${autoKey}`) : null;
           return (
             <li key={task.id} className="group flex items-center gap-3 px-3 py-2">
               <Checkbox checked={task.done} onCheckedChange={(v) => run(() => updateTaskAction(task.id, { done: !!v }))} aria-label={task.title} />
@@ -66,11 +65,11 @@ export function DetailChecklist({ opp }: { opp: OpportunityDetail }) {
                   <TooltipTrigger asChild>
                     <Bot className="size-3.5 text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent>Créée par une règle d’automatisation</TooltipContent>
+                  <TooltipContent>{t("applications.checklist.byRule")}</TooltipContent>
                 </Tooltip>
               )}
               {task.dueDate && !task.done && <DueBadge date={task.dueDate} />}
-              <button type="button" className="opacity-0 group-hover:opacity-100" onClick={() => run(() => deleteTaskAction(task.id))} aria-label="Supprimer la tâche">
+              <button type="button" className="opacity-0 group-hover:opacity-100" onClick={() => run(() => deleteTaskAction(task.id))} aria-label={t("applications.checklist.delete")}>
                 <Trash2 className="size-3.5 text-muted-foreground hover:text-destructive" />
               </button>
             </li>
@@ -78,14 +77,14 @@ export function DetailChecklist({ opp }: { opp: OpportunityDetail }) {
         })}
         <li className="flex flex-wrap items-center gap-2 px-3 py-2">
           <Plus className="size-4 text-muted-foreground" />
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Ajouter une étape…" className="h-7 min-w-40 flex-1 border-0 px-1 shadow-none focus-visible:ring-0" />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder={t("applications.checklist.addPlaceholder")} className="h-7 min-w-40 flex-1 border-0 px-1 shadow-none focus-visible:ring-0" />
           <DateInput value={due} onChange={setDue} className="h-7 w-36" />
           <Button size="xs" onClick={add} disabled={!title.trim()}>
-            Ajouter
+            {t("common.add")}
           </Button>
         </li>
       </ul>
-      <p className="text-xs text-muted-foreground">Les étapes viennent du modèle de ce type (Paramètres → Modèles) et des documents demandés par l’offre.</p>
+      <p className="text-xs text-muted-foreground">{t("applications.checklist.footer")}</p>
     </div>
   );
 }

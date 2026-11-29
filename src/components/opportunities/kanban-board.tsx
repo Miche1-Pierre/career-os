@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   DndContext,
@@ -33,6 +34,7 @@ const PICK_COLUMNS = new Set(["INTERVIEW", "CLOSED"]);
 
 /** Board layout of the Candidatures page: drag a card to another column to change its status. */
 export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[] }) {
+  const t = useTranslations();
   const { stages } = useAppData();
   const [rows, setRows] = useState(initialRows);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
       toast.error(result.error);
       return;
     }
-    toast.success(`${row.organization?.name ?? row.title} : ${result.data.from} → ${result.data.to}`);
+    toast.success(t("applications.board.moved", { name: row.organization?.name ?? row.title, from: result.data.from, to: result.data.to }));
   }
 
   function onDragEnd(event: DragEndEvent) {
@@ -80,7 +82,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
     if (!row || !column || column.categories.includes(row.stage.category)) return;
     const pipeline = familyOf(row.type);
     const options = stages.filter((s) => s.pipeline === pipeline && column.categories.includes(s.category)).sort((a, b) => a.position - b.position);
-    if (!options.length) return void toast.error("Aucun statut de ce pipeline ne correspond à cette colonne");
+    if (!options.length) return void toast.error(t("applications.board.noMatchingStatus"));
     if (options.length === 1 || !PICK_COLUMNS.has(column.key)) void move(row, options[0]);
     else setPicker({ row, options });
   }
@@ -92,7 +94,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
       <DndContext id="career-os-board" sensors={sensors} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
         <div className="-mx-4 flex h-[75svh] gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:h-auto md:min-h-0 md:flex-1">
           {columns.map((col) => (
-            <Column key={col.key} id={col.key} label={col.label} category={col.categories[0]} count={col.items.length} collapsed={col.key === "CLOSED" && !showClosed} onToggle={() => setShowClosed((v) => !v)}>
+            <Column key={col.key} id={col.key} label={t(`labels.stageCategory.${col.key === "CLOSED" ? "LOST" : col.categories[0]}`)} category={col.categories[0]} count={col.items.length} collapsed={col.key === "CLOSED" && !showClosed} onToggle={() => setShowClosed((v) => !v)}>
               {(col.key !== "CLOSED" || showClosed) &&
                 col.items
                   .slice(0, col.key === "CLOSED" ? 40 : 500)
@@ -105,7 +107,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
       <Dialog open={!!picker} onOpenChange={(open) => !open && setPicker(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Quel statut ?</DialogTitle>
+            <DialogTitle>{t("applications.board.whichStatus")}</DialogTitle>
             <DialogDescription>{picker?.row.title}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
@@ -132,6 +134,7 @@ export function KanbanBoard({ rows: initialRows }: { rows: OpportunityListItem[]
 }
 
 function Column({ id, label, category, count, children, collapsed, onToggle }: { id: string; label: string; category: StageCategory; count: number; children: React.ReactNode; collapsed?: boolean; onToggle?: () => void }) {
+  const t = useTranslations("applications.board");
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
     <div
@@ -148,12 +151,12 @@ function Column({ id, label, category, count, children, collapsed, onToggle }: {
         <Counter value={count} />
         {id === "CLOSED" && (
           <Button type="button" variant="ghost-secondary" size="xs" onClick={onToggle} className="ml-auto">
-            {collapsed ? "Afficher" : "Masquer"}
+            {collapsed ? t("show") : t("hide")}
           </Button>
         )}
       </div>
       <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-        {collapsed ? <p className="px-1 py-6 text-center text-xs text-muted-foreground">Déposez une carte ici pour clôturer la candidature</p> : children}
+        {collapsed ? <p className="px-1 py-6 text-center text-xs text-muted-foreground">{t("dropToClose")}</p> : children}
       </div>
     </div>
   );
