@@ -7,7 +7,12 @@
  * spans as chips; the marks take no room, so the text and the chips stay aligned. These helpers convert between the
  * two forms and keep a chip atomic (the caret never lands inside it; Backspace or Delete next to it removes it whole).
  * Pure and client-safe.
+ *
+ * Labels and examples follow the interface language (`locale`, French by default). The labels are part of what the
+ * editor reads back, so they live here for both languages: a chip in either language turns back into its `{{key}}`
+ * (text kept from before a language switch, or pasted from the other language).
  */
+import type { Locale } from "@/i18n/locales";
 
 export interface TemplateVariable {
   key: string;
@@ -16,50 +21,74 @@ export interface TemplateVariable {
   example: string;
 }
 
-export const TEMPLATE_VARIABLES: readonly TemplateVariable[] = [
-  { key: "contactFirstName", label: "Prénom du contact", example: "Camille" },
-  { key: "contactName", label: "Nom complet du contact", example: "Camille Martin" },
-  { key: "title", label: "Intitulé du poste", example: "Product Manager" },
-  { key: "organization", label: "Nom de l’entreprise", example: "Zefir" },
-  { key: "appliedDate", label: "Date de candidature", example: "lundi 23 novembre 2026" },
-  { key: "applyUrl", label: "Lien de l’offre", example: "https://zefir.example/offre" },
-  { key: "userName", label: "Ton nom", example: "Alex Durand" },
-  { key: "headline", label: "Ton titre", example: "Ingénieur produit" },
-  { key: "userEmail", label: "Ton e-mail", example: "alex@example.com" },
-  { key: "userPhone", label: "Ton téléphone", example: "06 12 34 56 78" },
-  { key: "today", label: "Date du jour", example: "samedi 28 novembre 2026" },
-];
+const KEYS = ["contactFirstName", "contactName", "title", "organization", "appliedDate", "applyUrl", "userName", "headline", "userEmail", "userPhone", "today"] as const;
+type VariableKey = (typeof KEYS)[number];
+
+const VOCABULARY: Record<Locale, Record<VariableKey, { label: string; example: string }>> = {
+  // i18n-ignore-start: the chips' labels in each language (data the editor reads back, both languages at once)
+  fr: {
+    contactFirstName: { label: "Prénom du contact", example: "Camille" },
+    contactName: { label: "Nom complet du contact", example: "Camille Martin" },
+    title: { label: "Intitulé du poste", example: "Product Manager" },
+    organization: { label: "Nom de l’entreprise", example: "Zefir" },
+    appliedDate: { label: "Date de candidature", example: "lundi 23 novembre 2026" },
+    applyUrl: { label: "Lien de l’offre", example: "https://zefir.example/offre" },
+    userName: { label: "Ton nom", example: "Alex Durand" },
+    headline: { label: "Ton titre", example: "Ingénieur produit" },
+    userEmail: { label: "Ton e-mail", example: "alex@example.com" },
+    userPhone: { label: "Ton téléphone", example: "06 12 34 56 78" },
+    today: { label: "Date du jour", example: "samedi 28 novembre 2026" },
+  },
+  en: {
+    contactFirstName: { label: "Contact's first name", example: "Jamie" },
+    contactName: { label: "Contact's full name", example: "Jamie Smith" },
+    title: { label: "Job title", example: "Product Manager" },
+    organization: { label: "Company name", example: "Zefir" },
+    appliedDate: { label: "Application date", example: "Monday 23 November 2026" },
+    applyUrl: { label: "Job posting link", example: "https://zefir.example/job" },
+    userName: { label: "Your name", example: "Alex Taylor" },
+    headline: { label: "Your headline", example: "Product engineer" },
+    userEmail: { label: "Your email", example: "alex@example.com" },
+    userPhone: { label: "Your phone", example: "+44 7700 900123" },
+    today: { label: "Today's date", example: "Saturday 28 November 2026" },
+  },
+  // i18n-ignore-end
+};
+
+/** The variables in the given language, in menu order. */
+export function templateVariables(locale: Locale = "fr"): TemplateVariable[] {
+  return KEYS.map((key) => ({ key, ...VOCABULARY[locale][key] }));
+}
+
+/** French variables (kept for code without a language at hand). */
+export const TEMPLATE_VARIABLES: readonly TemplateVariable[] = templateVariables("fr");
 
 /** Zero-width marks around a chip label in the editor text (WORD JOINER, ZERO WIDTH SPACE). */
 export const TOKEN_START = "⁠";
 export const TOKEN_END = "​";
 
-const byKey = new Map(TEMPLATE_VARIABLES.map((v) => [v.key, v]));
-const byLabel = new Map(TEMPLATE_VARIABLES.map((v) => [v.label, v]));
+const isKey = (key: string): key is VariableKey => (KEYS as readonly string[]).includes(key);
+/** Every label of every language → its key. */
+const byLabel = new Map<string, VariableKey>(Object.values(VOCABULARY).flatMap((vocab) => KEYS.map((key) => [vocab[key].label, key] as const)));
 
-export function variableLabel(key: string): string | null {
-  return byKey.get(key)?.label ?? null;
-}
-
-export function tokenText(key: string): string {
-  const v = byKey.get(key);
-  return v ? `${TOKEN_START}${v.label}${TOKEN_END}` : `{{${key}}}`;
+export function tokenText(key: string, locale: Locale = "fr"): string {
+  return isKey(key) ? `${TOKEN_START}${VOCABULARY[locale][key].label}${TOKEN_END}` : `{{${key}}}`;
 }
 
 const STORED_VARIABLE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 const EDITOR_TOKEN = new RegExp(`${TOKEN_START}([^${TOKEN_START}${TOKEN_END}\\n]*)${TOKEN_END}`, "g");
 
 /** Stored text → editor text: known `{{key}}` become chips; unknown ones stay as typed. */
-export function toEditorText(stored: string): string {
-  return stored.replace(STORED_VARIABLE, (raw, key: string) => (byKey.has(key) ? tokenText(key) : raw));
+export function toEditorText(stored: string, locale: Locale = "fr"): string {
+  return stored.replace(STORED_VARIABLE, (raw, key: string) => (isKey(key) ? tokenText(key, locale) : raw));
 }
 
 /**
  * Editor text after any change → clean editor text: `{{key}}` typed or pasted become chips, and a chip whose label was
  * damaged (or a lone mark) turns back into plain text.
  */
-export function normalizeEditorText(text: string): string {
-  const withChips = toEditorText(text);
+export function normalizeEditorText(text: string, locale: Locale = "fr"): string {
+  const withChips = toEditorText(text, locale);
   const repaired = withChips.replace(EDITOR_TOKEN, (raw, label: string) => (byLabel.has(label) ? raw : label));
   // Marks left alone (outside a valid chip) are removed.
   let out = "";
@@ -79,8 +108,8 @@ function stripMarks(s: string): string {
 export function fromEditorText(text: string): string {
   const normalized = normalizeEditorText(text);
   return normalized.replace(EDITOR_TOKEN, (raw, label: string) => {
-    const v = byLabel.get(label);
-    return v ? `{{${v.key}}}` : label;
+    const key = byLabel.get(label);
+    return key ? `{{${key}}}` : label;
   });
 }
 
@@ -94,8 +123,8 @@ export interface TokenRange {
 export function tokenRanges(text: string): TokenRange[] {
   const out: TokenRange[] = [];
   for (const m of text.matchAll(EDITOR_TOKEN)) {
-    const v = byLabel.get(m[1]);
-    if (v) out.push({ start: m.index, end: m.index + m[0].length, key: v.key, label: v.label });
+    const key = byLabel.get(m[1]);
+    if (key) out.push({ start: m.index, end: m.index + m[0].length, key, label: m[1] });
   }
   return out;
 }
@@ -152,14 +181,14 @@ export function selectionForEdit(text: string, start: number, end: number, key: 
 }
 
 /** Inserts a chip in place of the selection; returns the new text and where the caret goes. */
-export function insertVariable(text: string, start: number, end: number, key: string): { text: string; caret: number } {
+export function insertVariable(text: string, start: number, end: number, key: string, locale: Locale = "fr"): { text: string; caret: number } {
   const s = snapCaret(text, start);
   const e = Math.max(s, snapCaret(text, end));
-  const token = tokenText(key);
+  const token = tokenText(key, locale);
   return { text: text.slice(0, s) + token + text.slice(e), caret: s + token.length };
 }
 
-/** Stored template filled with the example values (preview). */
-export function previewTemplate(stored: string, overrides: Record<string, string | null | undefined> = {}): string {
-  return stored.replace(STORED_VARIABLE, (raw, key: string) => overrides[key] || byKey.get(key)?.example || "");
+/** Stored template filled with the example values of the given language (preview). */
+export function previewTemplate(stored: string, overrides: Record<string, string | null | undefined> = {}, locale: Locale = "fr"): string {
+  return stored.replace(STORED_VARIABLE, (raw, key: string) => overrides[key] || (isKey(key) ? VOCABULARY[locale][key].example : ""));
 }

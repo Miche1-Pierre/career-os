@@ -58,6 +58,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { editCvWithClaudeAction, exportVariantAction, renameVariantAction, saveDesignAction } from "@/app/actions/cv";
 import {
+  type RefusedOp,
   ACCENT_SWATCHES,
   FONT_CSS,
   FONT_LABEL,
@@ -186,6 +187,7 @@ function serialize(root: HTMLElement): string {
 export function CvEditor({ variant, entries, opportunities }: { variant: EditorVariant; entries: CvEntryView[]; opportunities: { id: string; label: string }[] }) {
   const t = useTranslations("cv");
   const tl = useTranslations("labels");
+  const tRefused = useTranslations("server.lib.cvDesign.refused");
   const firstSave = useRef(!variant.design);
   const [design, setDesignState] = useState<CvDesign>(() => {
     if (variant.design) {
@@ -842,7 +844,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
   const [instruction, setInstruction] = useState("");
   const [offerId, setOfferId] = useState<string>("none");
   const [claudeBusy, setClaudeBusy] = useState(false);
-  const [claudeNote, setClaudeNote] = useState<{ summary: string; refused: string[] } | null>(null);
+  const [claudeNote, setClaudeNote] = useState<{ summary: string; refused: RefusedOp[] } | null>(null);
   const [claudeFocused, setClaudeFocused] = useState(false);
   const claudeInputRef = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
@@ -1534,8 +1536,8 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                     </div>
                     {claudeNote.refused.length > 0 && (
                       <ul className="mt-1 list-disc pl-9 text-xs text-warning-700">
-                        {claudeNote.refused.map((r) => (
-                          <li key={r}>{r}</li>
+                        {claudeNote.refused.map((r, i) => (
+                          <li key={i}>{r.kind === "add" ? tRefused("add", { numbers: r.numbers.join(", ") }) : tRefused("text", { excerpt: r.excerpt ?? "", numbers: r.numbers.join(", ") })}</li>
                         ))}
                       </ul>
                     )}

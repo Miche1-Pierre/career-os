@@ -192,7 +192,7 @@ export async function importProfileFromCv(buffer: Buffer, fileName: string, mime
   return {
     proposed,
     unverified,
-    warnings: truncated ? ["CV très long : seul le début a été analysé."] : [],
+    warnings: truncated ? ["truncated"] : [],
     meta: {
       provider: provider.name,
       model: result.model ?? model,

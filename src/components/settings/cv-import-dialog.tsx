@@ -34,6 +34,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
   const t = useTranslations("settings.cvImport");
   const tc = useTranslations("common");
   const tl = useTranslations("labels.profileField");
+  const tw = useTranslations("server.lib.cvImport.warnings");
   const format = useFormatter();
   const formatSize = (bytes: number) =>
     bytes < 1024 * 1024 ? t("sizeKb", { size: Math.max(1, Math.round(bytes / 1024)) }) : t("sizeMb", { size: format.number(bytes / 1024 / 1024, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
@@ -154,7 +155,7 @@ export function CvImportDialog({ open, onOpenChange, current, onApply, saving }:
             {proposal.warnings.map((w) => (
               <Alert key={w}>
                 <AlertTriangle />
-                <AlertDescription>{w}</AlertDescription>
+                <AlertDescription>{tw(w)}</AlertDescription>
               </Alert>
             ))}
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

@@ -14,11 +14,25 @@ export interface DuplicateQuery {
   url?: string | null;
 }
 
+/** Why two opportunities look alike (the interface words it: server.lib.duplicates.<code>). */
+export type DuplicateReason = "SAME_URL" | "SAME_ORG_TITLE" | "SAME_ORG_SIMILAR_TITLE" | "SAME_TITLE";
+
+const REASON_TEXT: Record<DuplicateReason, string> = {
+  SAME_URL: "Same posting URL",
+  SAME_ORG_TITLE: "Same organization and title",
+  SAME_ORG_SIMILAR_TITLE: "Same organization, similar title",
+  SAME_TITLE: "Same title",
+};
+
 export interface DuplicateMatch {
   id: string;
   score: number;
+  reasonCode: DuplicateReason;
+  /** The same reason in English, for the assistant and the API (unchanged contract). */
   reason: string;
 }
+
+const match = (id: string, score: number, reasonCode: DuplicateReason): DuplicateMatch => ({ id, score, reasonCode, reason: REASON_TEXT[reasonCode] });
 
 /** Threshold above which creation is blocked until the user confirms. */
 export const STRONG_DUPLICATE = 0.85;
@@ -34,7 +48,7 @@ export function scoreDuplicate(query: DuplicateQuery, candidate: DuplicateCandid
   const qUrl = normalizeUrl(query.url);
   if (qUrl) {
     const urls = [candidate.url, ...(candidate.links ?? []).map((l) => l.url)].map(normalizeUrl).filter(Boolean);
-    if (urls.includes(qUrl)) return { id: candidate.id, score: 1, reason: "Same posting URL" };
+    if (urls.includes(qUrl)) return match(candidate.id, 1, "SAME_URL");
   }
   const qTitle = normalizeTitle(query.title);
   const cTitle = normalizeTitle(candidate.title);
@@ -47,13 +61,9 @@ export function scoreDuplicate(query: DuplicateQuery, candidate: DuplicateCandid
     if (orgSim < 0.85) return null;
     const score = 0.5 + 0.5 * titleSim;
     if (score < 0.6) return null;
-    return {
-      id: candidate.id,
-      score: Math.round(score * 100) / 100,
-      reason: titleSim >= 0.95 ? "Same organization and title" : "Same organization, similar title",
-    };
+    return match(candidate.id, Math.round(score * 100) / 100, titleSim >= 0.95 ? "SAME_ORG_TITLE" : "SAME_ORG_SIMILAR_TITLE");
   }
-  if (titleSim >= 0.92) return { id: candidate.id, score: Math.round(titleSim * 70) / 100, reason: "Same title" };
+  if (titleSim >= 0.92) return match(candidate.id, Math.round(titleSim * 70) / 100, "SAME_TITLE");
   return null;
 }
 

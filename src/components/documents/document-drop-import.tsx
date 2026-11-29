@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, CircleDashed, FileText, FolderUp, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DocumentKind } from "@/lib/constants";
-import { extensionOf, isSupportedFile, isSystemFile, unsupportedReason } from "@/lib/document-guess";
+import { isSystemFile, unsupportedReason, type UnsupportedReason } from "@/lib/document-guess";
 import { cn } from "@/lib/utils";
 
 type ItemStatus = "waiting" | "sending" | "added" | "duplicate" | "unsupported" | "failed";
@@ -21,16 +21,10 @@ interface Item {
   reason?: LocalReason | { text: string };
 }
 
-/** Reasons the drop zone finds on its own, before sending (same checks as `unsupportedReason`). */
-type LocalReason = "noExtension" | "unsupportedType" | "empty" | "tooBig" | "tooLarge" | "sendFailed" | "offline";
+/** Reasons the drop zone finds on its own, before sending (`unsupportedReason`) or while sending. */
+type LocalReason = UnsupportedReason | "tooLarge" | "sendFailed" | "offline";
 
-function localReason(file: File, maxBytes: number): LocalReason | null {
-  if (!unsupportedReason(file, maxBytes)) return null;
-  if (!extensionOf(file.name)) return "noExtension";
-  if (!isSupportedFile(file.name)) return "unsupportedType";
-  if (file.size === 0) return "empty";
-  return "tooBig";
-}
+const localReason = (file: File, maxBytes: number): LocalReason | null => unsupportedReason(file, maxBytes);
 
 type ImportResult =
   | { status: "added"; documentId: string; name: string; kind: DocumentKind }

@@ -95,6 +95,7 @@ export function OpportunityForm({ mode, initial, provenance = {}, opportunityId,
   const t = useTranslations("applications.form");
   const tl = useTranslations("labels");
   const tc = useTranslations("common");
+  const tDup = useTranslations("server.lib.duplicates");
   const { stages } = useAppData();
   const [draft, setDraft] = useState<OpportunityInput>(initial);
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -548,7 +549,7 @@ export function OpportunityForm({ mode, initial, provenance = {}, opportunityId,
                     {d.title}
                   </Link>
                   <span className="text-xs opacity-80">
-                    {d.reason} · {Math.round(d.score * 100)} % · {d.stageLabel}
+                    {tDup(d.reasonCode)} · {Math.round(d.score * 100)} % · {d.stageLabel}
                   </span>
                 </li>
               ))}

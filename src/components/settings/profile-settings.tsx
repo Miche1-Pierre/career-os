@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Boxes, CodeXml, FileUp, FolderInput, GraduationCap, Languages, MoreHorizontal, Pencil, Plus, ScrollText, ShieldCheck, Sparkles, Tag, Trash2, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { useAction } from "@/hooks/use-action";
 import { skillIconsAction, updateSettingsAction } from "@/app/actions/settings";
 import type { AppSettings } from "@/lib/settings-schema";
 
-import { categoryIcon, flattenSkillGroups, groupSkills, OTHER_GROUP, SKILL_CATEGORIES, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
+import { categoryIcon, flattenSkillGroups, groupSkills, isOtherGroup, otherGroup, sameSkillGroup, skillCategories, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
 import type { SkillIcon } from "@/server/skill-icons";
 import type { DocumentCard } from "@/server/services/documents";
 import { SettingsCard } from "./settings-shell";
@@ -56,14 +56,15 @@ export function ProfileSettings({ value, icons: initialIcons, documents, maxUplo
   const t = useTranslations("settings.profile");
   const tc = useTranslations("common");
   const tl = useTranslations("labels.profileField");
+  const locale = useLocale();
   const { run, pending } = useAction();
-  const initial = useMemo(() => ({ ...value, skillGroups: groupSkills(value.skills, value.skillGroups) }), [value]);
+  const initial = useMemo(() => ({ ...value, skillGroups: groupSkills(value.skills, value.skillGroups, { locale }) }), [value, locale]);
   const [v, setV] = useState<Profile>(initial);
   const [icons, setIcons] = useState(initialIcons);
   const [importing, setImporting] = useState(false);
   const dirty = JSON.stringify(v) !== JSON.stringify(initial);
 
-  const groups = useMemo(() => groupSkills(v.skills, v.skillGroups, { keepEmpty: true }), [v.skills, v.skillGroups]);
+  const groups = useMemo(() => groupSkills(v.skills, v.skillGroups, { keepEmpty: true, locale }), [v.skills, v.skillGroups, locale]);
   const setGroups = (next: SkillGroup[]) => setV((p) => ({ ...p, skillGroups: next, skills: flattenSkillGroups(next) }));
 
   // Look up the brand icon of skills added in the editor.
@@ -183,7 +184,7 @@ export function ProfileSettings({ value, icons: initialIcons, documents, maxUplo
           saving={pending}
           onApply={(next) => {
             // New skills from the CV land in their guessed category.
-            const merged = { ...next, skillGroups: groupSkills(next.skills, v.skillGroups) };
+            const merged = { ...next, skillGroups: groupSkills(next.skills, v.skillGroups, { locale }) };
             setV(merged);
             run(() => updateSettingsAction("profile", merged), { success: t("updatedFromCv"), onSuccess: () => setImporting(false) });
           }}
@@ -196,6 +197,7 @@ export function ProfileSettings({ value, icons: initialIcons, documents, maxUplo
 function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons: Record<string, SkillIcon>; onChange: (groups: SkillGroup[]) => void }) {
   const t = useTranslations("settings.profile.skills");
   const tc = useTranslations("common");
+  const locale = useLocale();
   const [renaming, setRenaming] = useState<number | null>(null);
   const update = (i: number, g: SkillGroup) => onChange(groups.map((x, j) => (j === i ? g : x)));
   const exists = (skill: string) => groups.some((g) => g.skills.some((s) => s.toLowerCase() === skill.toLowerCase()));
@@ -206,15 +208,16 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
   };
-  // A removed category's skills go to "Autres" (deleting "Autres" removes them).
+  // A removed category's skills go to "Autres" / "Other" (deleting that group removes them).
+  const otherName = groups.find((x) => isOtherGroup(x.name))?.name ?? otherGroup(locale);
   const removeGroup = (i: number) => {
     const g = groups[i];
     const rest = groups.filter((_, j) => j !== i);
-    if (g.name === OTHER_GROUP || !g.skills.length) return onChange(rest);
-    const k = rest.findIndex((x) => x.name === OTHER_GROUP);
-    onChange(k >= 0 ? rest.map((x, j) => (j === k ? { ...x, skills: [...x.skills, ...g.skills] } : x)) : [...rest, { name: OTHER_GROUP, skills: g.skills }]);
+    if (isOtherGroup(g.name) || !g.skills.length) return onChange(rest);
+    const k = rest.findIndex((x) => isOtherGroup(x.name));
+    onChange(k >= 0 ? rest.map((x, j) => (j === k ? { ...x, skills: [...x.skills, ...g.skills] } : x)) : [...rest, { name: otherName, skills: g.skills }]);
   };
-  const unusedDefaults = SKILL_CATEGORIES.map((c) => c.name).filter((n) => !groups.some((g) => g.name === n));
+  const unusedDefaults = skillCategories(locale).map((c) => c.name).filter((n) => !groups.some((g) => sameSkillGroup(g.name, n)));
 
   return (
     <div className="space-y-5">
@@ -263,7 +266,7 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={() => removeGroup(i)}>
-                    <Trash2 /> {g.name === OTHER_GROUP && g.skills.length ? t("deleteWithSkills") : g.skills.length ? t("deleteMove", { other: OTHER_GROUP }) : tc("delete")}
+                    <Trash2 /> {isOtherGroup(g.name) && g.skills.length ? t("deleteWithSkills") : g.skills.length ? t("deleteMove", { other: otherName }) : tc("delete")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
