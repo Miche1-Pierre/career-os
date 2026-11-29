@@ -6,13 +6,14 @@
 #   1. télécharge Node.js (site officiel nodejs.org) et vérifie son empreinte ;
 #   2. télécharge Career OS déjà compilé (GitHub, Miche1-Pierre/career-os) et vérifie son empreinte ;
 #   3. installe Claude Code (paquet officiel d'Anthropic sur npm), utilisé par l'assistant de l'app ;
-#   4. crée tes dossiers : Documents\CareerOS (documents, sauvegardes) et %USERPROFILE%\.careeros (ta base, gardée
-#      sur cet ordinateur : OneDrive synchronise souvent Documents, ce qui peut abîmer une base pendant qu'elle tourne) ;
+#   4. crée tes dossiers, sur cet ordinateur et hors de Documents (que OneDrive synchronise souvent) :
+#      %USERPROFILE%\CareerOS (documents, sauvegardes, réglages) et %USERPROFILE%\.careeros (ta base) ;
 #   5. crée les raccourcis « Career OS » (bureau et menu Démarrer) et l'entrée de désinstallation ;
 #   6. ouvre Career OS dans ton navigateur.
 #
 # Tout est installé dans %LOCALAPPDATA%\CareerOS ; rien n'est modifié dans Windows (ni PATH, ni droits).
-# Mettre à jour : relance la même commande (tes données sont conservées).
+# Mettre à jour : relance la même commande (tes données sont conservées). Les versions précédentes rangeaient tes
+# fichiers dans Documents\CareerOS : Career OS les déplace une fois, au démarrage suivant, en vérifiant chaque fichier.
 
 & {
   $ErrorActionPreference = 'Stop'
@@ -22,8 +23,13 @@
   $NodeVersion = '24.22.3'
   $Repo = 'Miche1-Pierre/career-os'
   $Base = if ($env:CAREER_OS_INSTALL_DIR) { $env:CAREER_OS_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'CareerOS' }
-  $DataRoot = if ($env:CAREER_OS_DATA_DIR) { $env:CAREER_OS_DATA_DIR } else { Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CareerOS' }
-  # The live database stays on this computer, out of Documents (same folder as the Microsoft Store app, see app-home.mjs).
+  # The user's files and the live database stay on this computer, out of Documents (OneDrive often syncs it): the same
+  # folders as the Microsoft Store app (scripts/app-home.mjs). $DataRoot is settled once the previous settings are read.
+  $NewDataRoot = Join-Path $env:USERPROFILE 'CareerOS'
+  # Where versions up to 0.1 kept the files: the real Documents folder, as Windows knows it (OneDrive\Documents when
+  # OneDrive backs it up).
+  $Documents = [Environment]::GetFolderPath('MyDocuments')
+  $OldDataRoot = if ($env:CAREER_OS_PREVIOUS_HOME) { $env:CAREER_OS_PREVIOUS_HOME } elseif ($Documents) { Join-Path $Documents 'CareerOS' } else { $null }
   $LocalRoot = if ($env:CAREER_OS_LOCAL_DIR) { $env:CAREER_OS_LOCAL_DIR } else { Join-Path $env:USERPROFILE '.careeros' }
   $Bundle = if ($env:CAREER_OS_BUNDLE) { $env:CAREER_OS_BUNDLE } else { "https://github.com/$Repo/releases/latest/download/career-os-windows-x64.zip" }
   $AppDir = Join-Path $Base 'app'
@@ -83,6 +89,13 @@
     return $values
   }
 
+  # Same folder, whatever the slashes or the case.
+  function Test-SamePath([string]$A, [string]$B) {
+    if (-not $A -or -not $B) { return $false }
+    $norm = { param($p) ($p -replace '/', '\').TrimEnd('\').ToLowerInvariant() }
+    return (& $norm $A) -eq (& $norm $B)
+  }
+
   function Test-Health([string]$Url) {
     try { return (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$Url/api/health").StatusCode -eq 200 } catch { return $false }
   }
@@ -100,6 +113,23 @@
   }
 
   function Install-CareerOS {
+    # What a previous install set: an update keeps its settings and its folders.
+    $previous = Read-EnvFile (Join-Path $AppDir '.env')
+    # The folder of the user's files: the one asked for now, else the one a previous install was given, else
+    # %USERPROFILE%\CareerOS (an older install's Documents\CareerOS is moved there at the next start).
+    $previousRoot = if ($previous['CAREER_OS_DATA_DIR']) { $previous['CAREER_OS_DATA_DIR'] -replace '/', '\' }
+      elseif ($previous['BACKUPS_DIR']) { Split-Path -Parent ($previous['BACKUPS_DIR'] -replace '/', '\') }
+      else { $null }
+    $DataRoot = if ($env:CAREER_OS_DATA_DIR) { $env:CAREER_OS_DATA_DIR }
+      elseif ($previousRoot -and -not (Test-SamePath $previousRoot $OldDataRoot)) { $previousRoot }
+      else { $NewDataRoot }
+    # Where the files lived until now, moved once by start-local.mjs at the next start (every file checked): the
+    # previous folder when it changes, else the one a move not finished yet names, else Documents\CareerOS (nothing
+    # happens if it is not there).
+    $OldHome = $OldDataRoot
+    if ($previous['CAREER_OS_PREVIOUS_HOME']) { $OldHome = $previous['CAREER_OS_PREVIOUS_HOME'] -replace '/', '\' }
+    if ($previousRoot -and -not (Test-SamePath $previousRoot $DataRoot)) { $OldHome = $previousRoot }
+
     Write-Host ''
     Write-Host '  Career OS : installation' -ForegroundColor Cyan
     Say "Application : $Base"
@@ -109,7 +139,6 @@
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'Career OS a besoin de Windows 64 bits.' }
 
     # An update must not replace the app while it runs (it owns its database folder).
-    $previous = Read-EnvFile (Join-Path $AppDir '.env')
     if ($previous['APP_URL'] -and (Test-Health $previous['APP_URL'])) {
       Say 'Career OS est ouvert : ferme sa fenêtre « Career OS » (barre des tâches) pour continuer la mise à jour…' 'Yellow'
       $closed = $false
@@ -183,14 +212,15 @@
       'data\app\   réglages et fichiers de l''application (dont ta clé Claude si tu l''as collée).',
       'backups\    une sauvegarde complète automatique chaque jour (les 14 dernières).',
       '',
-      "Ta base (candidatures, entretiens, logements…) est dans $dbPath, sur cet ordinateur seulement :",
-      'un dossier synchronisé, comme Documents avec OneDrive, pourrait l''abîmer pendant qu''elle tourne.',
+      'Ce dossier est sur ton ordinateur, hors de Documents : OneDrive ne le synchronise pas.',
+      "Ta base (candidatures, entretiens, logements…) est dans $dbPath, sur cet ordinateur seulement.",
       '',
       "Désinstaller Career OS ne supprime ni ce dossier ni $LocalRoot.",
       '',
       'Changer d''ordinateur :',
       '1. Dans Career OS : Paramètres > Données et sauvegardes > Sauvegarder maintenant.',
-      '2. Copie ce dossier CareerOS dans les Documents du nouvel ordinateur (avec OneDrive, il y est déjà).',
+      '2. Copie ce dossier CareerOS (clé USB, disque externe…) dans ton dossier personnel sur le nouvel ordinateur',
+      '   (C:\Users\ton nom\CareerOS).',
       '3. Installe Career OS sur le nouvel ordinateur, puis Paramètres > Données et sauvegardes > Restaurer la',
       '   sauvegarde la plus récente : tes candidatures, tes documents et tes conversations avec l''assistant reviennent.'
     ) | Set-Content -LiteralPath (Join-Path $DataRoot 'LISEZ-MOI.txt') -Encoding UTF8
@@ -213,18 +243,21 @@
     $dbDir = & $slash $dbPath
     # Where the database lived until now (Documents\CareerOS\data\db for older installs): start-local.mjs moves it,
     # once, to $dbDir at the next start, after checking every file.
-    $oldDbDir = & $slash (Join-Path $DataRoot 'data\db')
+    $oldDbDir = & $slash (Join-Path $(if ($OldHome) { $OldHome } else { $DataRoot }) 'data\db')
     if ($previous['CAREER_OS_DB_PREVIOUS_DIR']) { $oldDbDir = $previous['CAREER_OS_DB_PREVIOUS_DIR'] }
     if ($previous['CAREER_OS_DB_DIR'] -and $previous['CAREER_OS_DB_DIR'] -ne $dbDir) { $oldDbDir = $previous['CAREER_OS_DB_DIR'] }
     $settings = [ordered]@{
       APP_PORT = "$appPort"; APP_BIND = '127.0.0.1'; APP_URL = "http://localhost:$appPort"
       CAREER_OS_DB_DIR = $dbDir; CAREER_OS_DB_PREVIOUS_DIR = $oldDbDir; DB_PORT = "$dbPort"
       DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:$dbPort/postgres"; DATABASE_POOL_SIZE = '1'
+      CAREER_OS_DATA_DIR = (& $slash $DataRoot)
       DOCUMENTS_DIR = (& $slash (Join-Path $DataRoot 'documents')); DOCUMENTS_ROOT = (& $slash (Join-Path $DataRoot 'documents'))
       APP_DATA_DIR = (& $slash (Join-Path $DataRoot 'data\app')); BACKUPS_DIR = (& $slash (Join-Path $DataRoot 'backups'))
       AI_PROVIDER = 'claude-code'; AI_OUTPUT_LANGUAGE = 'fr'; CLAUDE_REQUIRES_KEY = 'true'
       CLAUDE_BIN = (& $slash $ClaudeExe); TZ = 'Europe/Paris'
     }
+    # The files of an older install (Documents\CareerOS): moved once to $DataRoot at the next start.
+    if ($OldHome) { $settings['CAREER_OS_PREVIOUS_HOME'] = & $slash $OldHome }
     # Keep what was set before (another language, extra keys), refresh what the install owns.
     $merged = [ordered]@{}
     foreach ($k in $previous.Keys) { $merged[$k] = $previous[$k] }

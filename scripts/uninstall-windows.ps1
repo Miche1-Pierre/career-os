@@ -1,8 +1,8 @@
 ﻿<#
   Career OS : désinstallation (installation faite avec la commande du site).
   Supprime l'application, Node.js et Claude Code installés pour elle, les raccourcis et l'entrée dans
-  « Applications installées ». Tes données sont conservées : Documents\CareerOS (documents, sauvegardes) et
-  %USERPROFILE%\.careeros (ta base).
+  « Applications installées ». Tes données sont conservées : %USERPROFILE%\CareerOS (documents, sauvegardes,
+  réglages) et %USERPROFILE%\.careeros (ta base).
 #>
 $ErrorActionPreference = 'Stop'
 $App = Split-Path -Parent $PSScriptRoot
@@ -18,7 +18,8 @@ function Get-EnvValue([string]$Name, [string]$Default) {
 }
 
 $Url = Get-EnvValue 'APP_URL' 'http://localhost:3000'
-$Data = Split-Path -Parent (Get-EnvValue 'BACKUPS_DIR' (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CareerOS\backups'))
+# The folder of the user's files (older installs only wrote its backups folder).
+$Data = (Get-EnvValue 'CAREER_OS_DATA_DIR' (Split-Path -Parent (Get-EnvValue 'BACKUPS_DIR' (Join-Path $env:USERPROFILE 'CareerOS\backups')))) -replace '/', '\'
 $Db = (Get-EnvValue 'CAREER_OS_DB_DIR' (Join-Path $env:USERPROFILE '.careeros\db')) -replace '/', '\'
 
 Write-Host ''
