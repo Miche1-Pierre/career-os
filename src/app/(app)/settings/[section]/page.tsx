@@ -2,7 +2,8 @@ import os from "node:os";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { dateLocaleFor, isLocale } from "@/i18n/locales";
 import { getSettings } from "@/server/services/settings";
 import { listStages, stageUsageCounts } from "@/server/services/stages";
 import { listTags } from "@/server/services/tags";
@@ -40,9 +41,11 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
 
   let content: React.ReactNode = null;
   switch (section) {
-    case "general":
-      content = <GeneralSettings value={settings.general} />;
+    case "general": {
+      const locale = await getLocale();
+      content = <GeneralSettings value={{ ...settings.general, dateLocale: isLocale(locale) ? dateLocaleFor(settings.general, locale) : settings.general.dateLocale }} />;
       break;
+    }
     case "profile":
       content = <ProfileSettings value={settings.profile} icons={await skillIcons(settings.profile.skills)} documents={await listDocumentCards()} maxUploadMb={Math.round(storageConfig.maxUploadBytes / 1048576)} />;
       break;

@@ -13,7 +13,7 @@ import { getSettings, patchSettingsSection, updateSettingsSection } from "./sett
 import { hasDemoData, seedDemoData } from "./demo";
 import { relocalizeDefaults } from "@/server/bootstrap";
 import { userLocale } from "@/server/i18n";
-import type { Locale } from "@/i18n/locales";
+import { DATE_LOCALE, DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 
 const text = (max: number) => z.string().max(max).optional();
 const list = z.array(z.string().max(200)).max(50).optional();
@@ -84,9 +84,24 @@ export interface CompleteOnboardingInput extends OnboardingDraft {
   businessDays?: boolean;
 }
 
+/**
+ * The welcome finished without a language picked on its first screen: the one the person saw (the browser's) is kept,
+ * with the date format and the assistant's language that go with it, as if it had been picked. Without this, an
+ * English interface would keep the French date format (« dimanche 29 novembre »). What was set by hand stays.
+ */
+async function keepLanguageSeen(ctx: Ctx): Promise<void> {
+  const settings = await getSettings();
+  if (settings.general.language) return;
+  const language = await userLocale();
+  const untouchedDates = settings.general.dateLocale === DATE_LOCALE[DEFAULT_LOCALE];
+  await patchSettingsSection("general", { language, ...(untouchedDates ? { dateLocale: DATE_LOCALE[language] } : {}) }, ctx);
+  if (settings.ai.outputLanguage === DEFAULT_LOCALE) await patchSettingsSection("ai", { outputLanguage: language }, ctx);
+}
+
 export async function completeOnboarding(input: CompleteOnboardingInput, ctx: Ctx): Promise<void> {
   const { loadDemo, followUpDays, businessDays, ...draft } = input;
   await saveOnboardingDraft(draft, ctx);
+  await keepLanguageSeen(ctx);
   if (followUpDays !== undefined || businessDays !== undefined) {
     const settings = await getSettings();
     const days = followUpDays ?? settings.followUp.defaultDays.JOB;
