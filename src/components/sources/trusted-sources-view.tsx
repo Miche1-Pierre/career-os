@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -16,7 +17,7 @@ import { Flag } from "@/components/app/flag";
 import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
 import { removeTrustedSourceAction, reorderTrustedSourcesAction, restoreSuggestionsAction } from "@/app/actions/trusted-sources";
-import { EU_MEMBERS, EU_SCOPE, INT_SCOPE, moveInList, SOURCE_CATEGORY_LABEL, SOURCE_NATURE_SHORT, TRUSTED_SOFT_LIMIT, type SourceCategory, type SourceNature } from "@/lib/trusted-sources";
+import { EU_MEMBERS, EU_SCOPE, INT_SCOPE, moveInList, SOURCE_CATEGORIES, SOURCE_NATURES, TRUSTED_SOFT_LIMIT, type SourceCategory, type SourceNature } from "@/lib/trusted-sources";
 import { normalizeText } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { TrustedCountryGroup, TrustedSource } from "@/server/services/trusted-sources";
@@ -26,6 +27,8 @@ type Editing = { mode: "new"; country: string } | { mode: "edit"; source: Truste
 
 /** Sources fiables: countries (flag, name, count) on top, the chosen country's sources below, in priority order. */
 export function TrustedSourcesView({ groups, countries, initialCountry }: { groups: TrustedCountryGroup[]; countries: CountryOption[]; initialCountry: string }) {
+  const t = useTranslations("sources.view");
+  const locale = useLocale();
   const [selected, setSelected] = useState(initialCountry);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
@@ -38,27 +41,27 @@ export function TrustedSourcesView({ groups, countries, initialCountry }: { grou
   const tiles = useMemo(() => {
     const list = groups.filter((g) => g.sources.length > 0 || g.code === selected);
     if (!list.some((g) => g.code === selected)) list.push(group);
-    return list.filter((g) => !q || normalizeText(g.label).includes(q) || g.code.toLowerCase() === q).sort((a, b) => a.label.localeCompare(b.label, "fr"));
-  }, [groups, selected, group, q]);
+    return list.filter((g) => !q || normalizeText(g.label).includes(q) || g.code.toLowerCase() === q).sort((a, b) => a.label.localeCompare(b.label, locale));
+  }, [groups, selected, group, q, locale]);
   const others = q ? countries.filter((c) => !tiles.some((t) => t.code === c.code) && (normalizeText(c.label).includes(q) || c.code.toLowerCase() === q)).slice(0, 8) : [];
 
   return (
     <PageContainer>
       <PageHeader
-        title="Sources fiables"
-        description="Les sites en qui tu as confiance, pays par pays. Les recherches, les démarches et l’assistant les lisent en premier, dans ton ordre."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button variant="highlight" onClick={() => setEditing({ mode: "new", country: selected })}>
-            <Plus /> Ajouter une source
+            <Plus /> {t("add")}
           </Button>
         }
       />
 
       <div className="space-y-8">
-        <section className="space-y-3" aria-label="Pays">
+        <section className="space-y-3" aria-label={t("countries")}>
           <div className="relative max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Chercher un pays" aria-label="Chercher un pays" className="pl-8" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchCountry")} aria-label={t("searchCountry")} className="pl-8" />
           </div>
           {tiles.length > 0 && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -83,7 +86,7 @@ export function TrustedSourcesView({ groups, countries, initialCountry }: { grou
           )}
           {others.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="copy-xs text-muted-foreground">Sans source pour l’instant :</span>
+              <span className="copy-xs text-muted-foreground">{t("noSourceYet")}</span>
               {others.map((c) => (
                 <Button
                   key={c.code}
@@ -99,7 +102,7 @@ export function TrustedSourcesView({ groups, countries, initialCountry }: { grou
               ))}
             </div>
           )}
-          {q && !tiles.length && !others.length && <p className="copy-sm text-muted-foreground">Aucun pays ne correspond à ta recherche.</p>}
+          {q && !tiles.length && !others.length && <p className="copy-sm text-muted-foreground">{t("noMatch")}</p>}
         </section>
 
         <CountryPanel key={`${group.code}:${group.sources.map((s) => s.id).join(",")}`} group={group} onAdd={() => setEditing({ mode: "new", country: group.code })} onEdit={(source) => setEditing({ mode: "edit", source })} />
@@ -122,14 +125,16 @@ export function TrustedSourcesView({ groups, countries, initialCountry }: { grou
   );
 }
 
-function scopeHint(code: string): string | null {
-  if (code === EU_SCOPE) return "Valables dans tous les pays de l’Union européenne, de l’Espace économique européen et en Suisse.";
-  if (code === INT_SCOPE) return "Valables partout, lues après les sources du pays.";
-  if (EU_MEMBERS.includes(code)) return "Les sources de l’Union européenne sont lues juste après celles-ci.";
+function scopeHint(code: string): "EU" | "INT" | "member" | null {
+  if (code === EU_SCOPE) return "EU";
+  if (code === INT_SCOPE) return "INT";
+  if (EU_MEMBERS.includes(code)) return "member";
   return null;
 }
 
 function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; onAdd: () => void; onEdit: (s: TrustedSource) => void }) {
+  const t = useTranslations("sources");
+  const tc = useTranslations("common");
   const { run } = useAction();
   const [order, setOrder] = useState(() => group.sources.map((s) => s.id));
   const byId = new Map(group.sources.map((s) => [s.id, s]));
@@ -159,11 +164,11 @@ function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; on
             <span className="truncate">{group.label}</span>
             {rows.length > 0 && <Counter value={rows.length} />}
           </h2>
-          {hint && <p className="copy-sm text-muted-foreground">{hint}</p>}
+          {hint && <p className="copy-sm text-muted-foreground">{t(`hint.${hint}`)}</p>}
         </div>
         {rows.length > 0 && (
           <Button size="sm" variant="outline" onClick={onAdd}>
-            <Plus /> Ajouter
+            <Plus /> {tc("add")}
           </Button>
         )}
       </div>
@@ -171,17 +176,17 @@ function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; on
       {rows.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
-          title="Aucune source pour ce pays"
-          description="Ajoute les sites que tu consultes vraiment : le service public de l’emploi, la plateforme de candidature aux études, le portail des visas, les aides au logement."
+          title={t("panel.emptyTitle")}
+          description={t("panel.emptyDescription")}
           className="surface"
         >
           <Button variant="outline" onClick={onAdd}>
-            <Plus /> Ajouter une source
+            <Plus /> {t("view.add")}
           </Button>
         </EmptyState>
       ) : (
         <>
-          <p className="copy-xs text-muted-foreground">Glisse une ligne ou utilise les flèches pour changer l’ordre : la première est lue en premier.</p>
+          <p className="copy-xs text-muted-foreground">{t("panel.reorderHint")}</p>
           <DndContext id={`trusted-${group.code}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={order} strategy={verticalListSortingStrategy}>
               <div className="surface-list">
@@ -196,13 +201,13 @@ function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; on
 
       {rows.length >= TRUSTED_SOFT_LIMIT && (
         <p className="rounded-xl bg-info-50 px-3 py-2.5 copy-sm text-info-800">
-          C’est déjà une belle liste pour ce pays. Garde surtout celles qui te servent vraiment : les premières sont lues en priorité, et l’assistant n’en ajoutera pas d’autres ici.
+          {t("panel.softLimit")}
         </p>
       )}
 
       {group.removedSuggestions > 0 && (
-        <Button size="sm" variant="ghost" onClick={() => run(() => restoreSuggestionsAction(group.code), { success: (d) => (d.restored > 1 ? `${d.restored} suggestions remises` : "Suggestion remise") })}>
-          <RotateCcw /> {group.removedSuggestions > 1 ? `Remettre les ${group.removedSuggestions} suggestions de Career OS retirées` : "Remettre la suggestion de Career OS retirée"}
+        <Button size="sm" variant="ghost" onClick={() => run(() => restoreSuggestionsAction(group.code), { success: (d) => (d.restored > 1 ? t("panel.restoredMany", { count: d.restored }) : t("panel.restoredOne")) })}>
+          <RotateCcw /> {group.removedSuggestions > 1 ? t("panel.restoreMany", { count: group.removedSuggestions }) : t("panel.restoreOne")}
         </Button>
       )}
     </section>
@@ -210,17 +215,20 @@ function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; on
 }
 
 function SourceRow({ s, rank, first, last, onMove, onEdit }: { s: TrustedSource; rank: number; first: boolean; last: boolean; onMove: (delta: -1 | 1) => void; onEdit: () => void }) {
+  const t = useTranslations("sources");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { run } = useAction();
   const confirm = useConfirm();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: s.id });
   const remove = async () => {
     const ok = await confirm({
-      title: `Retirer ${s.name} ?`,
-      description: s.origin === "SEED" ? "C’est une suggestion de Career OS : elle ne reviendra pas d’elle-même. Tu pourras la remettre depuis cette page." : "Les recherches et l’assistant ne la liront plus en premier.",
-      confirmLabel: "Retirer",
+      title: t("row.removeTitle", { name: s.name }),
+      description: s.origin === "SEED" ? t("row.removeSeed") : t("row.removeOwn"),
+      confirmLabel: tc("remove"),
       destructive: true,
     });
-    if (ok) run(() => removeTrustedSourceAction(s.id), { success: "Source retirée" });
+    if (ok) run(() => removeTrustedSourceAction(s.id), { success: t("row.removed") });
   };
   return (
     <div
@@ -231,7 +239,7 @@ function SourceRow({ s, rank, first, last, onMove, onEdit }: { s: TrustedSource;
       <button
         ref={setActivatorNodeRef}
         type="button"
-        aria-label={`Déplacer ${s.name}`}
+        aria-label={t("row.move", { name: s.name })}
         className="mt-0.5 hidden size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-faint hover:bg-hover hover:text-muted-foreground active:cursor-grabbing sm:flex"
         {...attributes}
         {...listeners}
@@ -251,51 +259,51 @@ function SourceRow({ s, rank, first, last, onMove, onEdit }: { s: TrustedSource;
         <div className="flex flex-wrap gap-1">
           {s.categories.map((c) => (
             <Badge key={c} size="sm" variant="default">
-              {SOURCE_CATEGORY_LABEL[c as SourceCategory] ?? c}
+              {(SOURCE_CATEGORIES as readonly string[]).includes(c) ? tl(`sourceCategory.${c as SourceCategory}`) : c}
             </Badge>
           ))}
           <Badge size="sm" variant={s.nature === "OFFICIAL" ? "success" : "outline"}>
             {s.nature === "OFFICIAL" && <ShieldCheck />}
-            {SOURCE_NATURE_SHORT[s.nature as SourceNature] ?? s.nature}
+            {(SOURCE_NATURES as readonly string[]).includes(s.nature) ? t(`natureShort.${s.nature as SourceNature}`) : s.nature}
           </Badge>
           {s.origin === "SEED" && (
             <Badge size="sm" variant="info">
-              Suggéré par Career OS
+              {t("row.suggested")}
             </Badge>
           )}
           {s.origin === "ASSISTANT" && (
             <Badge size="sm" variant="highlight">
-              <Sparkles /> Ajouté par l’assistant
+              <Sparkles /> {t("row.byAssistant")}
             </Badge>
           )}
         </div>
         {s.note && <p className="copy-sm text-muted-foreground">{s.note}</p>}
       </div>
       <div className="flex shrink-0 items-center">
-        <Button size="icon-sm" variant="ghost" aria-label={`Monter ${s.name}`} disabled={first} onClick={() => onMove(-1)}>
+        <Button size="icon-sm" variant="ghost" aria-label={t("row.up", { name: s.name })} disabled={first} onClick={() => onMove(-1)}>
           <ChevronUp />
         </Button>
-        <Button size="icon-sm" variant="ghost" aria-label={`Descendre ${s.name}`} disabled={last} onClick={() => onMove(1)}>
+        <Button size="icon-sm" variant="ghost" aria-label={t("row.down", { name: s.name })} disabled={last} onClick={() => onMove(1)}>
           <ChevronDown />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label={`Plus d’actions pour ${s.name}`}>
+            <Button size="icon-sm" variant="ghost" aria-label={t("row.more", { name: s.name })}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onEdit}>
-              <Pencil /> Modifier
+              <Pencil /> {tc("edit")}
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <a href={s.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink /> Ouvrir le site
+                <ExternalLink /> {t("row.openSite")}
               </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={remove}>
-              <Trash2 /> Retirer
+              <Trash2 /> {tc("remove")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

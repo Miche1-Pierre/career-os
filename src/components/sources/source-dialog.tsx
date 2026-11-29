@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { FormField } from "@/components/app/fields";
 import { Flag } from "@/components/app/flag";
 import { useAction } from "@/hooks/use-action";
 import { addTrustedSourceAction, updateTrustedSourceAction } from "@/app/actions/trusted-sources";
-import { guessNature, normalizeSourceUrl, SOURCE_CATEGORIES, SOURCE_CATEGORY_LABEL, SOURCE_NATURE_LABEL, SOURCE_NATURES, sourceDomain, TRUSTED_SOFT_LIMIT, type SourceCategory, type SourceNature } from "@/lib/trusted-sources";
+import { guessNature, normalizeSourceUrl, SOURCE_CATEGORIES, SOURCE_NATURES, sourceDomain, TRUSTED_SOFT_LIMIT, type SourceCategory, type SourceNature } from "@/lib/trusted-sources";
 import { normalizeText } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { TrustedSource } from "@/server/services/trusted-sources";
@@ -39,6 +40,9 @@ export function SourceDialog({
   onClose: () => void;
   onSaved: (country: string) => void;
 }) {
+  const t = useTranslations("sources.dialog");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [url, setUrl] = useState(initial?.url ?? "");
   const [name, setName] = useState(initial?.name ?? "");
@@ -58,20 +62,20 @@ export function SourceDialog({
 
   const submit = () => {
     if (!normalized) {
-      setError("Cette adresse ne ressemble pas à un site web. Exemple : francetravail.fr");
+      setError(t("invalidUrl"));
       return;
     }
     if (!categories.length) {
-      setError("Choisis au moins un usage.");
+      setError(t("noCategory"));
       return;
     }
     setError(null);
     const payload = { country, name: name.trim() || domain || normalized, url: normalized, categories, nature: effectiveNature, note: note.trim() || null };
     if (initial) {
-      run(() => updateTrustedSourceAction(initial.id, payload), { success: "Source modifiée", onSuccess: () => onSaved(country), onError: setError });
+      run(() => updateTrustedSourceAction(initial.id, payload), { success: t("updated"), onSuccess: () => onSaved(country), onError: setError });
     } else {
       run(() => addTrustedSourceAction(payload), {
-        success: (d) => (!d.created ? "Ce site est déjà dans ta liste pour ce pays" : d.restored ? "Source remise dans ta liste" : "Source ajoutée"),
+        success: (d) => (!d.created ? t("alreadyThere") : d.restored ? t("restored") : t("added")),
         onSuccess: () => onSaved(country),
         onError: setError,
       });
@@ -82,8 +86,8 @@ export function SourceDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{initial ? "Modifier la source" : "Ajouter une source fiable"}</DialogTitle>
-          <DialogDescription>Un site que tu juges sûr pour ce pays. Les recherches et l’assistant le liront avant le reste du web.</DialogDescription>
+          <DialogTitle>{initial ? t("editTitle") : t("addTitle")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -92,17 +96,17 @@ export function SourceDialog({
             submit();
           }}
         >
-          <FormField label="Adresse du site" htmlFor="source-url" required>
-            <Input id="source-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="francetravail.fr" inputMode="url" autoComplete="off" autoFocus={!initial} />
+          <FormField label={t("url")} htmlFor="source-url" required>
+            <Input id="source-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t("urlPlaceholder")} inputMode="url" autoComplete="off" autoFocus={!initial} />
           </FormField>
-          <FormField label="Nom" htmlFor="source-name" hint={!name.trim() && domain ? `Sans nom, on garde l’adresse : ${domain}` : undefined}>
-            <Input id="source-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="France Travail" maxLength={120} />
+          <FormField label={t("name")} htmlFor="source-name" hint={!name.trim() && domain ? t("nameHint", { domain }) : undefined}>
+            <Input id="source-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("namePlaceholder")} maxLength={120} />
           </FormField>
-          <FormField label="Pays">
+          <FormField label={t("country")}>
             <CountryPicker countries={countries} value={country} onChange={setCountry} />
           </FormField>
-          <FormField label="À quoi il sert" required>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="À quoi il sert">
+          <FormField label={t("usage")} required>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("usage")}>
               {SOURCE_CATEGORIES.map((c) => {
                 const on = categories.includes(c);
                 return (
@@ -117,13 +121,13 @@ export function SourceDialog({
                     )}
                   >
                     {on && <Check className="size-3" />}
-                    {SOURCE_CATEGORY_LABEL[c]}
+                    {tl(`sourceCategory.${c}`)}
                   </button>
                 );
               })}
             </div>
           </FormField>
-          <FormField label="Nature du site" hint={!nature && domain && guessNature(domain) ? "Adresse gouvernementale reconnue : marquée comme site officiel." : undefined}>
+          <FormField label={t("nature")} hint={!nature && domain && guessNature(domain) ? t("natureHint") : undefined}>
             <Select value={effectiveNature} onValueChange={(v) => setNature(v as SourceNature)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -131,23 +135,23 @@ export function SourceDialog({
               <SelectContent>
                 {SOURCE_NATURES.map((n) => (
                   <SelectItem key={n} value={n}>
-                    {SOURCE_NATURE_LABEL[n]}
+                    {tl(`sourceNature.${n}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Note" htmlFor="source-note">
-            <Textarea id="source-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pourquoi tu lui fais confiance, ce qu’on y trouve…" maxLength={500} rows={2} />
+          <FormField label={t("note")} htmlFor="source-note">
+            <Textarea id="source-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("notePlaceholder")} maxLength={500} rows={2} />
           </FormField>
-          {crowded && <p className="rounded-xl bg-info-50 px-3 py-2 copy-sm text-info-800">Ce pays a déjà une belle liste. Tu peux ajouter celle-ci, et peut-être retirer une source qui te sert moins.</p>}
+          {crowded && <p className="rounded-xl bg-info-50 px-3 py-2 copy-sm text-info-800">{t("crowded")}</p>}
           {error && <p className="copy-sm text-warning-700">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              Annuler
+              {tc("cancel")}
             </Button>
             <Button type="submit" disabled={!valid || pending}>
-              {initial ? "Enregistrer" : "Ajouter"}
+              {initial ? tc("save") : tc("add")}
             </Button>
           </DialogFooter>
         </form>
@@ -157,6 +161,7 @@ export function SourceDialog({
 }
 
 function CountryPicker({ countries, value, onChange }: { countries: CountryOption[]; value: string; onChange: (code: string) => void }) {
+  const t = useTranslations("sources.dialog");
   const [open, setOpen] = useState(false);
   const current = countries.find((c) => c.code === value);
   return (
@@ -172,9 +177,9 @@ function CountryPicker({ countries, value, onChange }: { countries: CountryOptio
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Chercher un pays…" />
+          <CommandInput placeholder={t("searchCountry")} />
           <CommandList>
-            <CommandEmpty>Aucun pays ne correspond.</CommandEmpty>
+            <CommandEmpty>{t("noCountry")}</CommandEmpty>
             <CommandGroup>
               {countries.map((c) => (
                 <CommandItem

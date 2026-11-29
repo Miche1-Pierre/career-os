@@ -1,1 +1,77 @@
-{}
+{
+  "meta": {
+    "title": "Sources fiables"
+  },
+  "scope": {
+    "EU": "Union européenne",
+    "INT": "International"
+  },
+  "view": {
+    "title": "Sources fiables",
+    "description": "Les sites en qui tu as confiance, pays par pays. Les recherches, les démarches et l’assistant les lisent en premier, dans ton ordre.",
+    "add": "Ajouter une source",
+    "countries": "Pays",
+    "searchCountry": "Chercher un pays",
+    "noSourceYet": "Sans source pour l’instant :",
+    "noMatch": "Aucun pays ne correspond à ta recherche."
+  },
+  "hint": {
+    "EU": "Valables dans tous les pays de l’Union européenne, de l’Espace économique européen et en Suisse.",
+    "INT": "Valables partout, lues après les sources du pays.",
+    "member": "Les sources de l’Union européenne sont lues juste après celles-ci."
+  },
+  "panel": {
+    "emptyTitle": "Aucune source pour ce pays",
+    "emptyDescription": "Ajoute les sites que tu consultes vraiment : le service public de l’emploi, la plateforme de candidature aux études, le portail des visas, les aides au logement.",
+    "reorderHint": "Glisse une ligne ou utilise les flèches pour changer l’ordre : la première est lue en premier.",
+    "softLimit": "C’est déjà une belle liste pour ce pays. Garde surtout celles qui te servent vraiment : les premières sont lues en priorité, et l’assistant n’en ajoutera pas d’autres ici.",
+    "restoredOne": "Suggestion remise",
+    "restoredMany": "{count} suggestions remises",
+    "restoreOne": "Remettre la suggestion de Career OS retirée",
+    "restoreMany": "Remettre les {count} suggestions de Career OS retirées"
+  },
+  "row": {
+    "removeTitle": "Retirer {name} ?",
+    "removeSeed": "C’est une suggestion de Career OS : elle ne reviendra pas d’elle-même. Tu pourras la remettre depuis cette page.",
+    "removeOwn": "Les recherches et l’assistant ne la liront plus en premier.",
+    "removed": "Source retirée",
+    "move": "Déplacer {name}",
+    "up": "Monter {name}",
+    "down": "Descendre {name}",
+    "more": "Plus d’actions pour {name}",
+    "suggested": "Suggéré par Career OS",
+    "byAssistant": "Ajouté par l’assistant",
+    "openSite": "Ouvrir le site"
+  },
+  "natureShort": {
+    "OFFICIAL": "Officiel",
+    "RECOGNIZED": "Organisme reconnu",
+    "PLATFORM": "Plateforme connue",
+    "OTHER": "Autre"
+  },
+  "dialog": {
+    "invalidUrl": "Cette adresse ne ressemble pas à un site web. Exemple : francetravail.fr",
+    "noCategory": "Choisis au moins un usage.",
+    "updated": "Source modifiée",
+    "alreadyThere": "Ce site est déjà dans ta liste pour ce pays",
+    "restored": "Source remise dans ta liste",
+    "added": "Source ajoutée",
+    "editTitle": "Modifier la source",
+    "addTitle": "Ajouter une source fiable",
+    "description": "Un site que tu juges sûr pour ce pays. Les recherches et l’assistant le liront avant le reste du web.",
+    "url": "Adresse du site",
+    "urlPlaceholder": "francetravail.fr",
+    "name": "Nom",
+    "nameHint": "Sans nom, on garde l’adresse : {domain}",
+    "namePlaceholder": "France Travail",
+    "country": "Pays",
+    "usage": "À quoi il sert",
+    "nature": "Nature du site",
+    "natureHint": "Adresse gouvernementale reconnue : marquée comme site officiel.",
+    "note": "Note",
+    "notePlaceholder": "Pourquoi tu lui fais confiance, ce qu’on y trouve…",
+    "crowded": "Ce pays a déjà une belle liste. Tu peux ajouter celle-ci, et peut-être retirer une source qui te sert moins.",
+    "searchCountry": "Chercher un pays…",
+    "noCountry": "Aucun pays ne correspond."
+  }
+}
