@@ -228,6 +228,7 @@
       'Career OS : ta base de données',
       '',
       'db\  tes candidatures, entretiens, logements… Ne supprime pas ce dossier.',
+      'dossier-careeros.txt  le dossier de tes fichiers, noté par Career OS.',
       '',
       'Elle reste sur cet ordinateur exprès, hors de Documents : OneDrive ou un autre outil de synchronisation pourrait',
       'l''abîmer pendant qu''elle tourne. Ne la déplace pas dans un dossier synchronisé.',
