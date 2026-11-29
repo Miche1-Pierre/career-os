@@ -10,8 +10,9 @@
  *      a CV, saved searches and an offer, all through the app's own API;
  *   4. Microsoft Edge (or Google Chrome) already installed on the computer, headless, light theme, 1440 × 900 at 2×:
  *        docs/store/images/NN-<name>.png    1920 × 1200, the 10 Store screenshots
- *        site/screens/<name>.webp          2880 × 1800, used by the website (and site/og.png, the link preview)
- *      and the zoom areas of the site's feature menu (data-focus) are written into site/index.html.
+ *        site/screens/<name>.webp          2880 × 1800, used by the website (both languages)
+ *      and the zoom areas of the site's feature menu (data-focus) are written into site/index.html and
+ *      site/en/index.html.
  *
  *   node scripts/screens.mjs
  *   node scripts/screens.mjs --only home,today --no-build
@@ -28,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { chromium } from "playwright-core";
 import { startLocalDb } from "./local-db.mjs";
-import { BROWSER_LOCALE, DATE_LOCALE, LANG, SHOTS, SITE_PAGE, applyFocus, focusValue, isoDay, outputPaths, sampleData, storeFile } from "./screens-data.mjs";
+import { BROWSER_LOCALE, DATE_LOCALE, LANG, SHOTS, SITE_PAGES, applyFocus, focusValue, isoDay, outputPaths, sampleData, storeFile } from "./screens-data.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const log = (m) => console.log(`[screens] ${m}`);
@@ -417,6 +418,11 @@ function screens(ids, t, data) {
       await page.goto("/searches");
       return async () => [await area(page, { text: data.paris.search.name, minWidth: 800 }), await area(page, { text: data.searches[1].name, minWidth: 800 })];
     },
+    sources: async (page) => {
+      await page.goto("/sources");
+      // The countries, then the first sites of the country shown.
+      return async () => [await area(page, { selector: ".grid", minWidth: 800 }), await area(page, { text: "France Travail", minWidth: 800 })];
+    },
     calendar: async (page) => {
       await page.goto("/calendar");
       await page.getByRole("radio", { name: t("calendar.view.agendaView") }).click();
@@ -501,8 +507,6 @@ async function capture(url, ids, data) {
       await sharp(png).resize(1920, 1200).png({ compressionLevel: 9 }).toFile(path.join(root, out.store));
     }
     if (out.crop) await cropCvPage(page, png, path.join(root, out.crop));
-    // Link preview: the top of the screen, 1200 × 630.
-    if (out.og) await sharp(png).resize(1200).extract({ left: 0, top: 0, width: 1200, height: 630 }).png({ compressionLevel: 9 }).toFile(path.join(root, out.og));
     if (rects.some(Boolean)) focus[shot.name] = focusValue(rects);
     log(`${shot.name} (${Date.now() - started} ms)`);
   }
@@ -523,11 +527,14 @@ async function cropCvPage(page, png, file) {
 }
 
 function writeFocus(focus) {
-  const file = path.join(root, SITE_PAGE);
-  if (!fs.existsSync(file) || !Object.keys(focus).length) return;
-  const { html, changed } = applyFocus(fs.readFileSync(file, "utf8"), focus);
-  fs.writeFileSync(file, html);
-  if (changed.length) log(`zones mises à jour dans ${SITE_PAGE} (${changed.join(", ")})`);
+  if (!Object.keys(focus).length) return;
+  for (const page of SITE_PAGES) {
+    const file = path.join(root, page);
+    if (!fs.existsSync(file)) continue;
+    const { html, changed } = applyFocus(fs.readFileSync(file, "utf8"), focus);
+    fs.writeFileSync(file, html);
+    if (changed.length) log(`zones mises à jour dans ${page} (${changed.join(", ")})`);
+  }
 }
 
 /** Store screenshots that are no longer in the list (renamed or replaced). */

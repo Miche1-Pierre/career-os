@@ -18,10 +18,10 @@ export const BROWSER_LOCALE = "en-GB";
  *    the most visible: the home and the day first (what the app is), then applications, the import review, an
  *    application and its analysis, documents and CV, and the move (map, paperwork) that other trackers don't do.
  *  - crop: a part of the screen saved on its own for the site (the CV page in the « bento »).
- *  - og: also the site's preview image for links shared on LinkedIn & co. (site/og.png, 1200 × 630).
+ * The site's link previews (og.png) are drawn by scripts/store-art.mjs from these screens.
  */
 export const SHOTS = [
-  { name: "home", store: 1, og: true },
+  { name: "home", store: 1 },
   { name: "home-form" },
   { name: "today", store: 2 },
   { name: "board", store: 3 },
@@ -33,6 +33,7 @@ export const SHOTS = [
   { name: "documents", store: 7 },
   { name: "cv-editor", store: 8, crop: "cv-crop" },
   { name: "searches" },
+  { name: "sources" },
   { name: "calendar" },
   { name: "move-map", store: 9 },
   { name: "move-housing" },
@@ -42,8 +43,8 @@ export const SHOTS = [
   { name: "analytics" },
 ];
 
-/** The site page whose feature menu zooms on the screens (data-focus). */
-export const SITE_PAGE = "site/index.html";
+/** The site pages whose feature menu zooms on the screens (data-focus): French and English, the same images. */
+export const SITE_PAGES = ["site/index.html", "site/en/index.html"];
 
 /** File name of a screen in the Store listing (01-home.png …), null when it is not in the listing. */
 export function storeFile(shot) {
@@ -57,7 +58,6 @@ export function outputPaths(shot) {
     site: `site/screens/${shot.name}.webp`,
     crop: shot.crop ? `site/screens/${shot.crop}.webp` : null,
     store: store ? `docs/store/images/${store}` : null,
-    og: shot.og ? "site/og.png" : null,
   };
 }
 
