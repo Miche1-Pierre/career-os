@@ -7,8 +7,10 @@ This folder is used in three ways. Figure out which one the user wants:
 
 0. **Installing Career OS** (fresh download, no `.env`, app not answering, or « installe / configure Career OS »):
    follow the skill `career-setup` (asks who the user is, Docker or local mode, folders, `.env`, build, profile, CV,
-   shortcut). Personal data always lives outside the repository (`~/Documents/CareerOS` by default); the live local
-   database in `~/.careeros/db`, never in Documents or another synced folder (OneDrive can damage it).
+   shortcut). Personal data always lives outside the repository, in `~/CareerOS` by default (Windows:
+   `%USERPROFILE%\CareerOS`; older installs used `~/Documents/CareerOS` and are moved out once at start); the live local
+   database in `~/.careeros/db`. Never in Documents or another synced folder (OneDrive makes files online-only and can
+   damage a database).
 
 1. **Operating Career OS** (most conversations): the user pastes a job posting, an email, notes, asks what to do
    today, wants a follow-up drafted… → use the `career-os` MCP tools. Do **not** edit code or query the database
@@ -58,7 +60,9 @@ Typical requests and the tools to use:
 | “Analyse mon contrat / ma convention” | `get_contract_text` → `save_contract_analysis` (descriptive, quotes checked) |
 | “Exporte mon CV AI Product pour X” / “quel CV pour cette offre ?” | `cv_list` → `cv_export` (with opportunityId to attach it) |
 | “Cherche des offres FDE à Bruxelles” / “trouve-moi des colocs” | `list_sources` → `save_search` → `run_research` (report blocked sites honestly) |
-| “Quelles démarches pour partir à X ?” / “j'ai fait l'inscription à la commune” | `list_moves` → `procedures_list` → `add_procedures` (templates, or researched with official links only) / `procedure_update` |
+| “Quels sites officiels pour étudier au Canada ?” / “ajoute ce site à mes sources” | `trusted_sources` (country, category; read them first) → `source_add` (official sites only, after the user agrees) |
+| “Quelles démarches pour partir à X ?” / “j'ai fait l'inscription à la commune” | `list_moves` → `procedures_list` → `add_procedures` (templates, or researched with official links only) / `procedure_update` (step status: WAITING = sent, DONE = validated) |
+| “Voici le courrier de la préfecture / l'e-mail d'IRCC” (paperwork received) | capture → `procedure_inbox_match` → `procedure_apply_inbox` (validate the step, file the document) |
 | “Voici un email reçu : …” | `search` → `apply_actions` (LOG_EVENT, SET_STATUS, ADD_INTERVIEW…) |
 | “Lis mon CV et remplis mon profil” | read the file → `update_profile` |
 | Statistics | `get_analytics` (report numbers, no conclusions) |
@@ -71,8 +75,11 @@ Typical requests and the tools to use:
 - Architecture: `docs/ARCHITECTURE.md`. Single business layer in `src/server/services/*` used by Server Actions
   (`src/app/actions/*`), the REST API (`src/server/api/router.ts`, `/api/v1/*`) and the MCP server
   (`src/server/mcp/*`). Pure, client-safe logic lives in `src/lib/*` (dates, follow-ups, duplicates, schemas).
-- AI: `src/server/ai/*` — provider abstraction (claude-code CLI/bridge, anthropic, openai, none), versioned prompts,
-  deterministic verification of AI output (`verify.ts`).
+- AI: `src/server/ai/*` — one provider interface (`providers/`: claude-code, codex, anthropic, openai, ollama,
+  compatible), the active one chosen in Settings → Assistant IA (`connection.ts`, stored next to the keys, not in the
+  database), versioned prompts, deterministic verification of AI output (`verify.ts`). The in-app chat runs the CLIs
+  through `/api/mcp`, or its own agent loop (`src/server/chat/agent.ts`) on the same tool registry
+  (`src/server/mcp/registry.ts`): add a tool once in `src/server/mcp/tools.ts`.
 - Two runtimes, same code: Docker (PostgreSQL container) or local mode (`scripts/local-db.mjs`: PGlite stored in
   `CAREER_OS_DB_DIR`, served on 127.0.0.1:`DB_PORT` with the PostgreSQL protocol; `npm run local` starts it, migrates,
   then runs the app). One process owns the local database folder: never open it twice.

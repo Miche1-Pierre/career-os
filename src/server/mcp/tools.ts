@@ -22,10 +22,10 @@ import {
   opportunityPatchSchema,
   opportunityAnalysisSchema,
   organizationInputSchema,
-  profileSchema,
+  profilePatchSchema,
 } from "@/lib/schemas";
-import { captureAnalysisStrictSchema } from "@/lib/capture-schema";
-import { draftFromCapture } from "@/lib/capture-mapping";
+import { captureAnalysisSubmitSchema } from "@/lib/capture-schema";
+import { contactDraftsFromCapture, draftFromCapture, listingDraftFromCapture, organizationDraftFromCapture } from "@/lib/capture-mapping";
 import { renderTemplate, firstName } from "@/lib/text";
 import { isISODate, formatISODate, todayISO, zonedTimeToInstant } from "@/lib/dates";
 import { AppError, type Ctx } from "@/server/context";
@@ -46,13 +46,16 @@ import { createTask, updateTask } from "@/server/services/tasks";
 import { addContactToOpportunity, createContact, updateContact, upsertContactFromRef } from "@/server/services/contacts";
 import { createOrganization, findOrganizationByName, updateOrganization } from "@/server/services/organizations";
 import { attachDocument, listDocuments } from "@/server/services/documents";
-import { applyActions, captureActionSchema, convertToNote, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
+import { applyActions, captureActionSchema, convertToContacts, convertToListing, convertToNote, convertToOrganization, createCapture, getInboxItem, listInbox, setInboxArchived, storedResult, submitAnalysis, analysisContext } from "@/server/services/inbox";
 import { saveAnalysis } from "@/server/services/analysis";
 import { readContract, saveContractAnalysis, updateOffer } from "@/server/services/offers";
-import { addProcedures, addProceduresFromTemplates, listProcedures, procedureTemplatesFor, updateProcedure, updateStep } from "@/server/services/procedures";
-import { PROCEDURE_STATUSES } from "@/lib/procedures";
-import { createSearch, listSearches, runSearch } from "@/server/services/discovery";
+import { addProcedures, addProceduresFromTemplates, getStepContext, listProcedures, procedureTemplatesFor, progressForAssistant, trustedForMove, updateProcedure, updateStep } from "@/server/services/procedures";
+import { applyInboxToStep, inboxProcedureProposal } from "@/server/services/procedure-inbox";
+import { PROCEDURE_STATUSES, STEP_OUTCOME_KINDS } from "@/lib/procedures";
+import { createSearch, listSearches, runSearch, TRUSTED_CATEGORIES } from "@/server/services/discovery";
 import { DISCOVERY_SOURCES } from "@/lib/discovery";
+import { assistantSourceSchema, countryLabel, pickTrusted, resolveCountry, SOURCE_CATEGORIES, SOURCE_NATURES, TRUSTED_SOFT_LIMIT } from "@/lib/trusted-sources";
+import { listTrustedSources, proposeTrustedSource, type TrustedSource } from "@/server/services/trusted-sources";
 import { exportVariant, listEntries, listVariants } from "@/server/services/cv";
 import { variantPlainText } from "@/lib/cv";
 import { contractAnalysisSchema, offerPatchSchema } from "@/lib/offer";
@@ -60,6 +63,7 @@ import { getSettings, patchSettingsSection } from "@/server/services/settings";
 import { listStages } from "@/server/services/stages";
 import { listTags } from "@/server/services/tags";
 import { getCalendarEvents } from "@/server/services/calendar";
+import { getExternalEvents, listCalendarSources } from "@/server/services/calendar-sources";
 import { getAnalytics, SEGMENTS, type SegmentKey } from "@/server/services/analytics";
 import { db } from "@/server/db";
 import { budgetPlanSchema, listingInputSchema, LISTING_STATUSES, moveInputSchema, movePatchSchema, placeInputSchema, type MoveInput } from "@/lib/relocation";
@@ -94,6 +98,7 @@ export const appUrl = () => (process.env.APP_URL || "http://localhost:3000").rep
 const oppUrl = (id: string) => `${appUrl()}/applications/${id}`;
 const moveUrl = (id: string) => `${appUrl()}/moves/${id}`;
 const listingUrl = (moveId: string, id: string) => `${appUrl()}/moves/${moveId}?tab=housing&listing=${id}`;
+const trustedView = (s: TrustedSource) => ({ id: s.id, country: s.country, name: s.name, url: s.url, domain: s.domain, categories: s.categories, nature: s.nature, priority: s.position, note: s.note, origin: s.origin });
 
 function tool<S extends z.ZodType>(def: { name: string; title: string; description: string; input: S; readOnly?: boolean; destructive?: boolean; handler: (args: z.infer<S>, ctx: Ctx) => Promise<unknown> }): McpTool {
   return def as unknown as McpTool;
@@ -463,7 +468,7 @@ export const TOOLS: McpTool[] = [
         extras: item.extras,
         rawText: item.rawText,
         existingAnalysis: item.result,
-        context: { today: c.today, timezone: c.timezone, statusKeys: c.stageKeys, existingTags: c.existingTags, candidateOpportunities: c.candidates },
+        context: { today: c.today, timezone: c.timezone, statusKeys: c.stageKeys, existingTags: c.existingTags, candidateOpportunities: c.candidates, candidateMoves: c.moves, openProcedureSteps: c.procedureSteps },
         url: `${appUrl()}/inbox/${item.id}`,
       };
     },
@@ -472,8 +477,8 @@ export const TOOLS: McpTool[] = [
     name: "submit_inbox_analysis",
     title: "Submit a capture analysis",
     description:
-      "Store YOUR structured analysis of a capture so the user can review it in the app (Inbox → Review). Follow the schema strictly: null for unknown, fieldSources with verbatim evidence quotes. The server verifies every quote against the raw text.",
-    input: z.object({ id: z.string().uuid(), analysis: captureAnalysisStrictSchema, model: z.string().optional() }),
+      "Store YOUR structured analysis of a capture so the user can review it in the app (Inbox → Review). Follow the schema strictly: null for unknown, fieldSources with verbatim evidence quotes (prefix housing / organization fields: \"housing.rent\"). Rental listings → kind HOUSING + housing (matchedMoveId only from context.candidateMoves); someone's details → CONTACT + contacts; a company or school page → ORGANIZATION + organization. tips = short factual pointers, never a verdict. An e-mail, letter or document about one of context.openProcedureSteps (acknowledgement, approval, card, number, request for more documents) → procedureStep {stepId from that list, effect COMPLETES|WAITING|REQUEST|INFO, confidence, evidence, documentLabel}; then procedure_inbox_match / procedure_apply_inbox. The server verifies every quote against the raw text.",
+    input: z.object({ id: z.string().uuid(), analysis: captureAnalysisSubmitSchema, model: z.string().optional() }),
     handler: async ({ id, analysis, model }, ctx) => {
       const row = await submitAnalysis(id, analysis, ctx, { model });
       const result = storedResult(row);
@@ -490,10 +495,11 @@ export const TOOLS: McpTool[] = [
     name: "convert_inbox_item",
     title: "Convert / archive an inbox capture",
     description:
-      "opportunity = create the opportunity from the stored analysis (optionally with overrides, e.g. status), note = attach the raw text as a note to an opportunity/organization/contact, archive = dismiss. For emails, prefer apply_actions with inboxId.",
+      "opportunity = create the opportunity from the stored analysis (optionally with overrides, e.g. status), note = attach the raw text as a note to an opportunity/organization/contact, listing = file the analysed housing listing into a move (moveId), organization = save the analysed company / school, contacts = save the analysed people (optionally linked to opportunityId), archive = dismiss. For emails, prefer apply_actions with inboxId.",
     input: z.object({
       id: z.string().uuid(),
-      to: z.enum(["opportunity", "note", "archive"]),
+      to: z.enum(["opportunity", "note", "listing", "organization", "contacts", "archive"]),
+      moveId: z.string().uuid().optional().describe("listing: the move to file the listing into"),
       overrides: opportunityPatchSchema.optional(),
       force: z.boolean().optional(),
       opportunityId: z.string().uuid().optional(),
@@ -512,6 +518,26 @@ export const TOOLS: McpTool[] = [
       }
       const result = storedResult(item);
       if (!result) throw new AppError("VALIDATION", "This capture has no analysis yet — submit_inbox_analysis first, or use create_opportunity with captureId.");
+      if (a.to === "listing") {
+        const draft = listingDraftFromCapture(result, item, { by: ctx.actor });
+        const moveId = a.moveId ?? draft?.matchedMoveId;
+        if (!draft) throw new AppError("VALIDATION", "The analysis contains no housing listing");
+        if (!moveId) throw new AppError("VALIDATION", "Give the moveId to file this listing into (list_moves)");
+        const r = await convertToListing(a.id, { moveId, listing: { ...draft.listing, provenance: draft.provenance } }, ctx);
+        return { listingId: r.listingId, created: r.created, url: listingUrl(r.moveId, r.listingId) };
+      }
+      if (a.to === "organization") {
+        const draft = organizationDraftFromCapture(result, item);
+        if (!draft.name) throw new AppError("VALIDATION", "The analysis contains no organization name");
+        const r = await convertToOrganization(a.id, draft, ctx);
+        return { id: r.id, created: r.created, url: `${appUrl()}/${r.kind === "INSTITUTION" ? "institutions" : "companies"}/${r.id}` };
+      }
+      if (a.to === "contacts") {
+        const people = contactDraftsFromCapture(result);
+        if (!people.length) throw new AppError("VALIDATION", "The analysis contains no contact");
+        const saved = await convertToContacts(a.id, { contacts: people, opportunityId: a.opportunityId ?? null }, ctx);
+        return saved.map((c) => ({ ...c, url: `${appUrl()}/contacts/${c.id}` }));
+      }
       const settings = await getSettings();
       const draft = draftFromCapture(result, item, { timeZone: settings.general.timezone, by: ctx.actor });
       if (!draft) throw new AppError("VALIDATION", "The analysis contains no opportunity");
@@ -584,7 +610,7 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "get_profile",
     title: "Get the user's profile",
-    description: "The user's profile used for matching (skills, experience, languages, education, targets) and preferences.",
+    description: "The user's profile used for matching (headline, summary, skills, experience, languages, education, certifications, targets) and preferences.",
     input: z.object({}),
     readOnly: true,
     handler: async () => {
@@ -595,8 +621,9 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "update_profile",
     title: "Update the user's profile",
-    description: "Merge fields into the profile (e.g. after reading the user's CV). Lists replace the previous lists — include existing items you want to keep.",
-    input: z.object({ patch: profileSchema.partial() }),
+    description:
+      "Merge fields into the profile (e.g. after reading the user's CV). Only the fields sent change. Lists replace the previous lists — include existing items you want to keep. certifications: [{ name, issuer, credentialId, issuedOn (YYYY-MM-DD or YYYY-MM), expiresOn (null if it never expires), documentId (a CERTIFICATE document of the library, or null) }] — from the source only.",
+    input: z.object({ patch: profilePatchSchema }),
     handler: async ({ patch }, ctx) => ({ profile: await patchSettingsSection("profile", patch, ctx) }),
   }),
   tool({
@@ -639,6 +666,12 @@ export const TOOLS: McpTool[] = [
         appliedDate: opp.appliedAt ? formatISODate(opp.appliedAt, "long", template.language === "fr" ? "fr-FR" : "en-GB") : "",
         userName: settings.general.userName || settings.profile.fullName || "",
         today: formatISODate(todayISO(settings.general.timezone), "long", template.language === "fr" ? "fr-FR" : "en-GB"),
+        // Same information as the app's own rendering (Paramètres → Modèles d’e-mails offers all of them).
+        contactName: contact?.fullName ?? "",
+        userEmail: settings.profile.email || "",
+        userPhone: settings.profile.phone || "",
+        headline: settings.profile.headline || "",
+        applyUrl: opp.url ?? "",
       };
       return { template: template.name, to: contact?.email ?? null, subject: renderTemplate(template.subject, vars), body: renderTemplate(template.body, vars) };
     },
@@ -656,12 +689,27 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "get_calendar",
     title: "Calendar",
-    description: "Dated events between two dates: interviews, deadlines, follow-ups, tasks, application openings, expected answers.",
-    input: z.object({ from: z.string(), to: z.string() }),
+    description:
+      "Dated events between two dates: interviews, deadlines, follow-ups, tasks, application openings, expected answers. includeOtherCalendars adds the events of the user's other calendars shown on the Calendar page (read-only, kind OTHER_CALENDAR), e.g. to check availability.",
+    input: z.object({ from: z.string(), to: z.string(), includeOtherCalendars: z.boolean().optional() }),
     readOnly: true,
-    handler: async ({ from, to }) => {
+    handler: async ({ from, to, includeOtherCalendars }) => {
       if (!isISODate(from) || !isISODate(to)) throw new AppError("VALIDATION", "from/to must be YYYY-MM-DD");
-      return (await getCalendarEvents(from, to)).map((e) => ({ ...e, url: `${appUrl()}${e.href}` }));
+      const own = (await getCalendarEvents(from, to)).map((e) => ({ ...e, url: `${appUrl()}${e.href}` }));
+      if (!includeOtherCalendars) return own;
+      const sources = new Map((await listCalendarSources()).map((c) => [c.id, c.name]));
+      const other = (await getExternalEvents(from, to)).map((e) => ({
+        kind: "OTHER_CALENDAR" as const,
+        calendar: sources.get(e.calendarId) ?? null,
+        title: e.title,
+        date: e.date,
+        endDate: e.endDate,
+        time: e.time,
+        endTime: e.endTime,
+        allDay: e.allDay,
+        location: e.location,
+      }));
+      return [...own, ...other];
     },
   }),
   tool({
@@ -693,15 +741,53 @@ export const TOOLS: McpTool[] = [
     title: "Export a CV variant to PDF",
     description: "Renders a CV variant with the fixed template (no AI) and stores it as a new frozen version in the document library; with opportunityId, attaches it to that application as its CV.",
     input: z.object({ variantId: z.string().uuid(), opportunityId: z.string().uuid().optional() }),
-    handler: async ({ variantId, opportunityId }, ctx) => ({ ...(await exportVariant(variantId, ctx, { opportunityId: opportunityId ?? null })), url: `${appUrl()}/cv` }),
+    handler: async ({ variantId, opportunityId }, ctx) => {
+      const result = await exportVariant(variantId, ctx, { opportunityId: opportunityId ?? null });
+      return { ...result, url: `${appUrl()}/documents/${result.documentId}` };
+    },
   }),
   tool({
     name: "list_sources",
     title: "Sources of the discovery engine",
-    description: "Job and housing sources: API connectors (Greenhouse, Lever, Ashby boards per company, Remotive, Arbeitnow, Adzuna with key), Claude web research, and sites the user must open himself (LinkedIn, Indeed, Immoweb…) with pre-filled search links. Also the saved searches with their last run.",
-    input: z.object({ domain: z.enum(["JOBS", "HOUSING"]).optional() }),
+    description:
+      "Job and housing sources: the user's trusted sources per country (read them first, in their order), API connectors (Greenhouse, Lever, Ashby boards per company, Remotive, Arbeitnow, Adzuna with key), Claude web research, and sites the user must open himself (LinkedIn, Indeed, Immoweb…) with pre-filled search links. Also the saved searches with their last run. Optional country (ISO code or name) narrows the trusted sources to that country, the EU ones when it's covered, and the international ones.",
+    input: z.object({ domain: z.enum(["JOBS", "HOUSING"]).optional(), country: z.string().max(80).optional() }),
     readOnly: true,
-    handler: async ({ domain }) => ({ sources: DISCOVERY_SOURCES.filter((s) => !domain || s.domain === domain), searches: (await listSearches()).filter((s) => !domain || s.domain === domain).map((s) => ({ id: s.id, domain: s.domain, name: s.name, criteria: s.criteria, schedule: s.schedule, useAgent: s.useAgent, lastRun: s.lastRun ? { at: s.lastRun.startedAt, status: s.lastRun.status, found: s.lastRun.resultsFound, new: s.lastRun.resultsNew, report: s.lastRun.report } : null })) }),
+    handler: async ({ domain, country }) => {
+      const code = country ? resolveCountry(country) : null;
+      const categories = domain ? TRUSTED_CATEGORIES[domain] : null;
+      const all = await listTrustedSources();
+      const trusted = code ? pickTrusted(all, { countries: [code], categories }) : all.filter((s) => !categories || s.categories.some((c) => categories.includes(c)));
+      return {
+        trusted: trusted.map(trustedView),
+        sources: DISCOVERY_SOURCES.filter((s) => !domain || s.domain === domain),
+        searches: (await listSearches()).filter((s) => !domain || s.domain === domain).map((s) => ({ id: s.id, domain: s.domain, name: s.name, criteria: s.criteria, schedule: s.schedule, useAgent: s.useAgent, lastRun: s.lastRun ? { at: s.lastRun.startedAt, status: s.lastRun.status, found: s.lastRun.resultsFound, new: s.lastRun.resultsNew, report: s.lastRun.report } : null })),
+      };
+    },
+  }),
+  tool({
+    name: "trusted_sources",
+    title: "Trusted sources by country",
+    description: `The sites the user trusts, per country, in priority order: official job boards, internship and study application platforms, visa and procedure portals, housing aid. Read them FIRST when you search for jobs, internships, studies, housing or procedures in a country, then the general web, and tell the user which source each result came from. With country (ISO code like BE, or a name), returns that country's sources, then the EU ones (EU, EEA, Switzerland) and the international ones (INT). category: ${SOURCE_CATEGORIES.join("|")}. origin SEED = suggested by Career OS, USER = added by the user, ASSISTANT = added by you.`,
+    input: z.object({ country: z.string().max(80).optional(), category: z.enum(SOURCE_CATEGORIES).optional() }),
+    readOnly: true,
+    handler: async ({ country, category }) => {
+      const code = country ? resolveCountry(country) : null;
+      if (country && !code) throw new AppError("VALIDATION", `Unknown country: ${country}. Use an ISO code (FR, BE…), EU or INT.`);
+      const all = await listTrustedSources();
+      const list = code ? pickTrusted(all, { countries: [code], categories: category ? [category] : null }) : all.filter((s) => !category || s.categories.includes(category));
+      return { country: code, countryName: code ? countryLabel(code) : null, sources: list.map(trustedView), softLimitPerCountry: TRUSTED_SOFT_LIMIT, url: `${appUrl()}/sources` };
+    },
+  }),
+  tool({
+    name: "source_add",
+    title: "Add a trusted source",
+    description: `Adds a site to the user's trusted sources for a country, marked as added by you (the user sees it on the Sources fiables page and can remove it). Only for a clearly reliable site you actually read: an official or government domain, a public agency, an official application platform, a recognized body. Never an aggregator, an ad or a site the user removed. Propose it to the user first unless they asked you to add it; at most two or three per conversation. country: ISO code, EU or INT. categories: ${SOURCE_CATEGORIES.join("|")}. nature: ${SOURCE_NATURES.join("|")}. justification: one short sentence on why it is reliable.`,
+    input: assistantSourceSchema,
+    handler: async (input, ctx) => {
+      const r = await proposeTrustedSource(input, ctx);
+      return { id: r.source.id, created: r.created, alreadyThere: !r.created, country: r.source.country, name: r.source.name, origin: r.source.origin, url: `${appUrl()}/sources?country=${r.source.country}` };
+    },
   }),
   tool({
     name: "save_search",
@@ -727,16 +813,23 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "procedures_list",
     title: "Administrative procedures of a move",
-    description: "Procedures of an installation project (visa, residence registration, health, tax, bank, transport, insurance…) with status, due date, official link and steps. toCheck = found by research and not yet verified by the user. Also returns the templates that fit the move.",
+    description:
+      "Procedures of an installation project (visa, residence registration, health, tax, bank, transport, insurance…) with status, due date, official link and steps. Each step has its own status (TODO|IN_PROGRESS|WAITING = waiting for an answer, since waitingSince|DONE|NOT_NEEDED), expectedDays (usual processing time from the source), outcome + outcomeKinds (what the user receives at the end: EMAIL|LETTER|DOCUMENT|CARD|APPOINTMENT|NUMBER|DECISION), requiredDocuments with documentLinks to library documents, receivedDocumentIds and notes. progress = where it stands (current step, waiting days, waitingTooLong). toCheck = found by research and not yet verified by the user. Also returns the templates that fit the move.",
     input: z.object({ moveId: z.string().uuid() }),
     readOnly: true,
-    handler: async ({ moveId }) => ({ procedures: await listProcedures(moveId), templates: await procedureTemplatesFor(moveId), url: `${moveUrl(moveId)}?tab=procedures` }),
+    handler: async ({ moveId }) => {
+      const templates = await procedureTemplatesFor(moveId);
+      const trusted = await trustedForMove({ country: templates.countryCode });
+      const today = todayISO((await getSettings()).general.timezone);
+      const list = (await listProcedures(moveId)).map((p) => ({ ...p, progress: progressForAssistant(p, today) }));
+      return { procedures: list, templates, trustedSources: trusted.map(trustedView), url: `${moveUrl(moveId)}?tab=procedures` };
+    },
   }),
   tool({
     name: "add_procedures",
     title: "Add administrative procedures to a move",
     description:
-      "Either apply versioned templates (templateKeys, e.g. FR-GENERIC, FR-BE, FR-CA, FR-US; empty = the ones that fit the destination) or add procedures you researched: each {title, category (VISA|RESIDENCE|HEALTH|TAX|BANK|TRANSPORT|INSURANCE|OTHER), summary, dueDate YYYY-MM-DD, officialUrl (https, an official page you actually read), sources [{label,url}], steps [{title, detail, officialUrl, requiredDocuments[]}]}. Researched procedures are marked 'to check' for the user. Only official sources; never invent deadlines or rules. Duplicates (same title) are skipped.",
+      "Either apply versioned templates (templateKeys, e.g. FR-GENERIC, FR-BE, FR-CA, FR-US; empty = the ones that fit the destination) or add procedures you researched: each {title, category (VISA|RESIDENCE|HEALTH|TAX|BANK|TRANSPORT|INSURANCE|OTHER), summary, dueDate YYYY-MM-DD, officialUrl (https, an official page you actually read), sources [{label,url}], steps [{title, detail, officialUrl, requiredDocuments[], expectedDays?, outcome?, outcomeKinds?[]}]}. expectedDays = usual processing time in days and outcome/outcomeKinds (EMAIL|LETTER|DOCUMENT|CARD|APPOINTMENT|NUMBER|DECISION) = what the user receives at the end of the step: only when the official page states it (a deadline is not a processing time). Researched procedures are marked 'to check' for the user. Only official sources; never invent deadlines or rules. Duplicates (same title) are skipped.",
     input: z.object({ moveId: z.string().uuid(), templateKeys: z.array(z.string()).optional(), procedures: z.array(z.record(z.string(), z.unknown())).max(30).optional() }),
     handler: async ({ moveId, templateKeys, procedures: list }, ctx) => {
       const fromTemplates = templateKeys !== undefined || !list?.length ? await addProceduresFromTemplates(moveId, templateKeys ?? null, ctx) : { added: 0, templates: [] };
@@ -747,19 +840,62 @@ export const TOOLS: McpTool[] = [
   tool({
     name: "procedure_update",
     title: "Update an administrative procedure",
-    description: "Change a procedure's status (TODO|IN_PROGRESS|WAITING|DONE|NOT_NEEDED), due date, notes or official link, and tick its steps ({stepId, done}). The status follows the steps when all are ticked.",
+    description:
+      "Change a procedure's status (TODO|IN_PROGRESS|WAITING|DONE|NOT_NEEDED), due date, notes or official link, and update its steps: {stepId, done} ticks one (older form), or {stepId, status (WAITING = sent, waiting for an answer; DONE = validated), notes, dueDate, expectedDays, outcome, outcomeKinds}. The procedure status follows its steps (all done → DONE, current step waiting → WAITING). Never mark a step done without the user saying so or a source showing it (e.g. the approval e-mail).",
     input: z.object({
       procedureId: z.string().uuid(),
       status: z.enum(PROCEDURE_STATUSES).optional(),
       dueDate: z.string().nullable().optional(),
       notes: z.string().nullable().optional(),
       officialUrl: z.string().nullable().optional(),
-      steps: z.array(z.object({ stepId: z.string().uuid(), done: z.boolean() })).max(20).optional(),
+      steps: z
+        .array(
+          z.object({
+            stepId: z.string().uuid(),
+            done: z.boolean().optional(),
+            status: z.enum(PROCEDURE_STATUSES).optional(),
+            notes: z.string().max(10_000).nullable().optional(),
+            dueDate: z.string().nullable().optional(),
+            expectedDays: z.number().int().min(1).max(730).nullable().optional(),
+            outcome: z.string().max(500).nullable().optional(),
+            outcomeKinds: z.array(z.enum(STEP_OUTCOME_KINDS)).optional(),
+          }),
+        )
+        .max(20)
+        .optional(),
     }),
     handler: async ({ procedureId, steps, ...patch }, ctx) => {
-      for (const s of steps ?? []) await updateStep(s.stepId, { done: s.done });
+      for (const { stepId, ...s } of steps ?? []) await updateStep(stepId, s);
       const row = Object.keys(patch).length ? await updateProcedure(procedureId, patch, ctx) : null;
-      return { updated: true, status: row?.status ?? null, url: row ? `${moveUrl(row.moveId)}?tab=procedures` : null };
+      const moveId = row?.moveId ?? (steps?.length ? (await getStepContext(steps[0].stepId)).move.id : null);
+      return { updated: true, status: row?.status ?? null, url: moveId ? `${moveUrl(moveId)}?tab=procedures` : null };
+    },
+  }),
+  tool({
+    name: "procedure_inbox_match",
+    title: "Which procedure step an inbox item is about",
+    description:
+      "For an inbox item (an e-mail, a letter or a document received for the move's paperwork): the open procedures with their steps (for the user's choice) and the steps it most likely concerns (rules: same official site, shared words; plus the in-app assistant's verified reading when it ran), with the suggested effect (COMPLETES = validates the step, WAITING = request received and being processed, REQUEST = asks for something more) and whether the item carries a file that can be filed in the documents. Read the item yourself (get_inbox_item) and decide with the user, then call procedure_apply_inbox.",
+    input: z.object({ inboxId: z.string().uuid() }),
+    readOnly: true,
+    handler: async ({ inboxId }) => inboxProcedureProposal(inboxId),
+  }),
+  tool({
+    name: "procedure_apply_inbox",
+    title: "File an inbox item on a procedure step",
+    description:
+      "Applies an inbox item to a procedure step once the user agrees: status (DONE = step validated, WAITING = being processed, or leave out), saveDocument=true files the imported file in the documents library and links it to the step as received (documentName optional), note = a line added to the step's notes (e.g. 'E-mail du 12 mars : dossier approuvé'). The item is then marked as filed. Returns the next step of the procedure.",
+    input: z.object({
+      inboxId: z.string().uuid(),
+      stepId: z.string().uuid(),
+      status: z.enum(PROCEDURE_STATUSES).nullable().optional(),
+      saveDocument: z.boolean().optional(),
+      documentName: z.string().max(200).nullable().optional(),
+      note: z.string().max(2000).nullable().optional(),
+    }),
+    handler: async ({ inboxId, ...input }, ctx) => {
+      const r = await applyInboxToStep(inboxId, input, ctx);
+      return { ...r, url: `${appUrl()}${r.url}` };
     },
   }),
   tool({
@@ -925,4 +1061,6 @@ Conventions:
 - Never send emails or messages yourself: draft them (render_email_template) for the user.
 - Always give the user the record url returned by the tools.
 - Matching analyses are descriptive; the user decides whether to apply.
-- Relocation: a « move » is the installation project after an offer (housing, budget). For housing listings, read the full listing and split rent / charges / deposit / lease; dedup is by URL. Before adding listings to a move, list_listings shows the ones already tracked (get_move is large); adding a tracked URL again completes it without replacing the user's title, status, notes or visits. Never contact landlords or pay anything: draft messages (draft_listing_message) for the user.`;
+- Trusted sources: the user keeps, per country, the sites they trust (trusted_sources; also in list_sources and procedures_list). When you look for jobs, internships, studies, housing or administrative procedures in a country, read those first, in their order, then the general web, and say which source each result came from. When you find a clearly reliable site that is missing (official or government domain, public agency, official application platform), suggest it to the user and add it with source_add once they agree: at most two or three per conversation, never aggregators, ads or a site the user removed.
+- Relocation: a « move » is the installation project after an offer (housing, budget). For housing listings, read the full listing and split rent / charges / deposit / lease; dedup is by URL. Before adding listings to a move, list_listings shows the ones already tracked (get_move is large); adding a tracked URL again completes it without replacing the user's title, status, notes or visits. Never contact landlords or pay anything: draft messages (draft_listing_message) for the user.
+- Paperwork: each procedure of a move has steps with their own status (WAITING = sent, waiting for an answer). When an inbox item (e-mail, letter, PDF) is about a procedure (an acknowledgement, an approval, a card, a number, a request for more documents), check procedure_inbox_match, tell the user which step it concerns and what you propose (validate the step, mark it waiting, file the document), then apply it with procedure_apply_inbox once they agree.`;

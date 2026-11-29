@@ -33,6 +33,8 @@ export interface OpportunityTypeMeta {
   description: string;
 }
 
+// i18n-ignore-start: French labels of the data model, the fallback for code with no language at hand (tests, scripts,
+// prompts, first-launch pipelines before server.seed). The screens use messages `labels.*` (docs/I18N.md).
 export const OPPORTUNITY_TYPE_META: Record<OpportunityType, OpportunityTypeMeta> = {
   JOB: { key: "JOB", label: "Emploi", plural: "Emplois", family: "JOB", orgKind: "COMPANY", description: "CDI, CDD, freelance…" },
   INTERNSHIP: { key: "INTERNSHIP", label: "Stage", plural: "Stages", family: "JOB", orgKind: "COMPANY", description: "Stage en entreprise" },
@@ -433,17 +435,21 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
 
 export const INBOX_STATUSES = ["NEW", "QUEUED", "PROCESSING", "READY", "CONVERTED", "ARCHIVED", "FAILED"] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
-export const INBOX_KINDS = ["UNKNOWN", "JOB_POSTING", "PROGRAM", "EMAIL", "MESSAGE", "NOTE", "OTHER"] as const;
+export const INBOX_KINDS = ["UNKNOWN", "JOB_POSTING", "PROGRAM", "HOUSING", "EMAIL", "MESSAGE", "NOTE", "CONTACT", "ORGANIZATION", "OTHER"] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 export const INBOX_KIND_LABEL: Record<InboxKind, string> = {
   UNKNOWN: "Non classé",
   JOB_POSTING: "Offre d’emploi",
   PROGRAM: "Programme / formation",
+  HOUSING: "Logement",
   EMAIL: "E-mail",
   MESSAGE: "Message",
   NOTE: "Note",
+  CONTACT: "Contact",
+  ORGANIZATION: "Entreprise / école",
   OTHER: "Autre",
 };
+// i18n-ignore-end
 export const CAPTURE_SOURCES = ["PASTE", "URL", "FILE", "MCP", "EXTENSION", "EMAIL", "API"] as const;
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 
@@ -454,5 +460,9 @@ export const CONFIDENCES = ["HIGH", "MEDIUM", "LOW"] as const;
 export type Confidence = (typeof CONFIDENCES)[number];
 
 export const APP_NAME = "Career OS";
-/** v6: the assistant's conversations (chatThreads, chatMessages) are exported too. */
-export const EXPORT_SCHEMA_VERSION = 6;
+/**
+ * v6: the assistant's conversations (chatThreads, chatMessages) are exported too. v7: other calendars
+ * (calendarSources). v8: trusted sources per country (trustedSources). v9: procedure steps carry their own status
+ * (waiting for an answer…), processing time, outcome, documents and notes.
+ */
+export const EXPORT_SCHEMA_VERSION = 9;

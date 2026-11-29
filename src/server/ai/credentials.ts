@@ -1,21 +1,27 @@
 /**
- * Anthropic API key pasted in the app (Settings → IA, or the welcome wizard), so nobody has to edit `.env`.
+ * API keys pasted in the app (Settings → Assistant IA, or the welcome wizard), so nobody has to edit `.env`:
+ * Claude (Anthropic), OpenAI, and the key of an OpenAI-compatible service.
  *
  * Stored in `<APP_DATA_DIR>/secrets.json` (owner-only permissions where the OS supports it): outside the database,
- * so it never ends up in exports, automatic backups or share links. The key is never sent back to the browser, only a
- * hint (sk-ant-…abcd). When present, it is used for every Claude call: the in-app chat, web research and analyses
- * (passed to Claude Code as ANTHROPIC_API_KEY), and the direct API provider.
+ * so they never end up in exports, automatic backups or share links. A key is never sent back to the browser, only a
+ * hint (sk-ant-…abcd).
  */
 import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { AppError } from "@/server/context";
 import { storageConfig } from "@/server/storage";
+import { aiT, type AiT } from "./text";
 
 interface SecretsFile {
   anthropicApiKey?: string;
   savedAt?: string;
+  openaiApiKey?: string;
+  compatibleApiKey?: string;
 }
+
+/** Keys other than the Claude one (which keeps its historical field names). */
+export type SecretName = "openaiApiKey" | "compatibleApiKey";
 
 const FILE = "secrets.json";
 const KEY_PATTERN = /^sk-ant-[A-Za-z0-9_-]{20,300}$/;
@@ -54,6 +60,21 @@ function writeSecrets(value: SecretsFile) {
   delete cache.__careerOsSecrets;
 }
 
+/** A key pasted in the app (OpenAI, compatible service), if any. */
+export function storedSecret(name: SecretName): string | null {
+  return readSecrets()[name]?.trim() || null;
+}
+
+export function saveSecret(name: SecretName, value: string) {
+  writeSecrets({ ...readSecrets(), [name]: value });
+}
+
+export function removeSecret(name: SecretName) {
+  const rest = { ...readSecrets() };
+  delete rest[name];
+  writeSecrets(rest);
+}
+
 /** Key pasted in the app, if any. */
 export function storedAnthropicKey(): string | null {
   const key = readSecrets().anthropicApiKey?.trim();
@@ -77,9 +98,6 @@ export function claudeKeyEnv(): Record<string, string | undefined> | undefined {
   // folder so the key is the only credential it sees.
   return { ANTHROPIC_API_KEY: key, CLAUDE_CODE_OAUTH_TOKEN: undefined, CLAUDE_CONFIG_DIR: claudeApiConfigDir() };
 }
-
-/** Message shown wherever the assistant is needed but no key was pasted yet (Windows install). */
-export const NEEDS_KEY_MESSAGE = "Pour activer l'assistant, colle ta clé Claude dans Paramètres → IA.";
 
 /**
  * Installs made with the Windows command ship their own Claude Code, logged in to no account (CLAUDE_REQUIRES_KEY=true):
@@ -119,15 +137,13 @@ export function apiKeyState() {
 }
 
 /** Normalizes what people paste (spaces, quotes, "ANTHROPIC_API_KEY=" prefix) and checks the shape. */
-export function normalizeApiKey(raw: string): string {
+export function normalizeApiKey(raw: string, t: AiT): string {
   const key = raw
     .trim()
     .replace(/^ANTHROPIC_API_KEY\s*=\s*/i, "")
     .replace(/^["'`]+|["'`]+$/g, "")
     .replace(/\s+/g, "");
-  if (!KEY_PATTERN.test(key)) {
-    throw new AppError("VALIDATION", "Ce n'est pas une clé Claude : elle commence par « sk-ant- ». Copie-la depuis console.anthropic.com → API Keys.");
-  }
+  if (!KEY_PATTERN.test(key)) throw new AppError("VALIDATION", t("errors.keys.claudeFormat"));
   return key;
 }
 
@@ -137,17 +153,18 @@ export async function checkAnthropicKey(key: string, client?: Pick<Anthropic, "m
   try {
     await api.models.list({ limit: 1 });
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) throw new AppError("VALIDATION", "Anthropic refuse cette clé : vérifie qu'elle est complète et qu'elle n'a pas été désactivée.");
-    if (error instanceof Anthropic.PermissionDeniedError) throw new AppError("VALIDATION", "Cette clé n'a pas accès à l'API Claude.");
-    if (error instanceof Anthropic.APIConnectionError) throw new AppError("UNAVAILABLE", "Impossible de joindre Anthropic : vérifie ta connexion internet.");
-    if (error instanceof Anthropic.APIError) throw new AppError("UNAVAILABLE", `Anthropic a répondu une erreur (${error.status}). Réessaie dans un instant.`);
-    throw error;
+    if (!(error instanceof Anthropic.APIError)) throw error;
+    const t = await aiT();
+    if (error instanceof Anthropic.AuthenticationError) throw new AppError("VALIDATION", t("errors.keys.anthropicRefused"));
+    if (error instanceof Anthropic.PermissionDeniedError) throw new AppError("VALIDATION", t("errors.keys.noApiAccess"));
+    if (error instanceof Anthropic.APIConnectionError) throw new AppError("UNAVAILABLE", t("errors.anthropic.unreachable"));
+    throw new AppError("UNAVAILABLE", t("errors.keys.anthropicError", { status: String(error.status ?? "?") }));
   }
 }
 
 /** Validates then stores the key. Returns its hint. */
 export async function saveAnthropicKey(raw: string, options: { check?: (key: string) => Promise<void> } = {}) {
-  const key = normalizeApiKey(raw);
+  const key = normalizeApiKey(raw, await aiT());
   await (options.check ?? checkAnthropicKey)(key);
   writeSecrets({ ...readSecrets(), anthropicApiKey: key, savedAt: new Date().toISOString() });
   return { hint: keyHint(key) };
@@ -160,16 +177,11 @@ export function removeAnthropicKey() {
   writeSecrets(rest);
 }
 
-/** Plain-French version of the errors Claude reports when the API key is the problem; other messages pass through. */
-export function explainClaudeError(message: string): string {
-  if (/invalid (x-)?api[ -]?key|authentication_error|fix external api key/i.test(message)) {
-    return "Ta clé Claude ne fonctionne pas (refusée par Anthropic). Remplace-la dans Paramètres → IA.";
-  }
-  if (/credit balance is too low|insufficient.?credit|billing/i.test(message)) {
-    return "Plus de crédit sur le compte Anthropic de cette clé. Ajoute du crédit sur console.anthropic.com, ou colle une autre clé dans Paramètres → IA.";
-  }
-  if (/rate.?limit|overloaded|\b529\b|\b429\b/i.test(message)) {
-    return "Claude est très sollicité en ce moment : réessaie dans une minute.";
-  }
+/** Plain words for the errors Claude reports when the key or the sign-in is the problem; other messages pass through. */
+export function explainClaudeError(message: string, t: AiT): string {
+  if (/invalid (x-)?api[ -]?key|authentication_error|fix external api key/i.test(message)) return t("errors.claude.keyInvalid");
+  if (/credit balance is too low|insufficient.?credit|billing/i.test(message)) return t("errors.claude.noCredit");
+  if (/oauth session expired|could not be refreshed|not logged in|please run \/login|invalid bearer token|oauth token has expired/i.test(message)) return t("errors.claude.signedOut");
+  if (/rate.?limit|overloaded|\b529\b|\b429\b/i.test(message)) return t("errors.claude.busy");
   return message;
 }

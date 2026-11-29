@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ export function MarkdownEditor({
   minRows?: number;
   className?: string;
 }) {
+  const t = useTranslations("app.markdown");
   const [mode, setMode] = useState<"write" | "preview">("write");
   return (
     <div className={cn("rounded-lg border", className)}>
@@ -51,10 +53,10 @@ export function MarkdownEditor({
             onClick={() => setMode(m)}
             className={cn("rounded px-2 py-0.5 capitalize", mode === m ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}
           >
-            {m === "write" ? "Écrire" : "Aperçu"}
+            {m === "write" ? t("write") : t("preview")}
           </button>
         ))}
-        <span className="ml-auto text-muted-foreground">Markdown pris en charge</span>
+        <span className="ml-auto text-muted-foreground">{t("supported")}</span>
       </div>
       {mode === "write" ? (
         <Textarea
@@ -65,7 +67,7 @@ export function MarkdownEditor({
           className="min-h-32 resize-y rounded-none border-0 text-sm leading-relaxed shadow-none focus-visible:ring-0"
         />
       ) : (
-        <div className="min-h-32 p-3">{value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-muted-foreground">Rien à prévisualiser.</p>}</div>
+        <div className="min-h-32 p-3">{value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-muted-foreground">{t("nothing")}</p>}</div>
       )}
     </div>
   );

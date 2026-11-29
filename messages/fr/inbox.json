@@ -1,0 +1,295 @@
+{
+  "meta": {
+    "list": "À trier",
+    "review": "Vérifier et ranger"
+  },
+  "status": {
+    "NEW": "Non analysé",
+    "QUEUED": "En file d’attente",
+    "PROCESSING": "Analyse…",
+    "READY": "Prêt à vérifier",
+    "CONVERTED": "Rangé",
+    "ARCHIVED": "Archivé",
+    "FAILED": "Analyse non aboutie"
+  },
+  "untitled": "Import sans titre",
+  "analyze": "Analyser",
+  "analysisStarted": "Analyse lancée",
+  "archive": "Archiver",
+  "archived": "Archivé",
+  "delete": "Supprimer",
+  "deleted": "Supprimé",
+  "ai": "l’assistant",
+  "pipeline": {
+    "label": "Où en est cet import",
+    "steps": {
+      "imported": "Importé",
+      "analyzed": "Analysé",
+      "review": "À vérifier",
+      "filed": "Rangé"
+    },
+    "states": {
+      "done": "fait",
+      "current": "étape en cours",
+      "running": "en cours",
+      "skipped": "sans assistant",
+      "failed": "pas abouti",
+      "todo": "à venir"
+    },
+    "explain": {
+      "imported": "Tu colles un texte, un lien ou un fichier dans Import rapide.",
+      "analyzed": "L’assistant le met en forme et ajoute conseils et points d’attention.",
+      "review": "Tu vérifies la fiche et tu choisis où la ranger.",
+      "filed": "Tu valides : c’est rangé au bon endroit dans l’app."
+    },
+    "hint": {
+      "running": "L’assistant prépare la fiche. Ça prend en général moins d’une minute.",
+      "ready": "La fiche est prête : vérifie-la, choisis où la ranger, puis valide.",
+      "notAnalyzed": "Lance l’analyse pour que l’assistant prépare la fiche, ou range ce contenu toi-même ci-dessous.",
+      "manual": "Choisis où ranger ce contenu, complète la fiche, puis valide.",
+      "failed": "L’analyse n’a pas abouti : tu peux la relancer, ou ranger ce contenu toi-même ci-dessous.",
+      "filed": "C’est rangé. Rien d’autre à faire ici."
+    }
+  },
+  "destinations": {
+    "title": "Où ranger ça ?",
+    "suggested": "Suggéré",
+    "pick": "Choisis où ranger ce contenu : la fiche à vérifier s’affiche juste en dessous.",
+    "validate": "Valider et ranger",
+    "validateHint": "Rien n’est enregistré avant que tu valides.",
+    "application": {
+      "title": "Nouvelle candidature",
+      "description": "Une offre d’emploi, un stage, une alternance ou une formation à suivre dans tes candidatures."
+    },
+    "timeline": {
+      "title": "Candidature existante",
+      "description": "Un e-mail, un message ou une note à ajouter à l’historique d’une candidature que tu suis déjà.",
+      "application": "Candidature",
+      "pickApplication": "Choisir la candidature",
+      "as": "Ajouter comme",
+      "types": {
+        "NOTE": "Note",
+        "EMAIL": "E-mail",
+        "MESSAGE": "Message"
+      },
+      "titleLabel": "Titre",
+      "done": "Ajouté à l’historique de la candidature"
+    },
+    "housing": {
+      "title": "Logement",
+      "description": "Une annonce de logement, rangée dans le projet d’installation de la ville où tu pars.",
+      "move": "Installation",
+      "pickMove": "Choisir l’installation",
+      "newMove": "Nouvelle installation",
+      "newMoveTitle": "Installation à {city}",
+      "noMoveYet": "Tu n’as pas encore d’installation : on en crée une pour ranger ce logement.",
+      "moveMatched": "Choisie d’après la ville de l’annonce. Modifie-la si besoin.",
+      "validate": "Valider et ranger le logement",
+      "done": "Logement rangé dans « {move} »",
+      "updated": "Annonce déjà suivie : elle a été mise à jour"
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "Une ou plusieurs personnes à garder dans ton carnet. Celles que tu connais déjà sont complétées, pas dupliquées.",
+      "person": "Personne {index}",
+      "remove": "Retirer cette personne",
+      "noRelationship": "Non précisée",
+      "add": "Ajouter une personne",
+      "linkTo": "Lier à une candidature",
+      "linkToHint": "Facultatif",
+      "pickApplication": "Choisir la candidature",
+      "validate": "Valider et ranger le contact",
+      "validateMany": "Valider et ranger les {count} contacts",
+      "done": "{count, plural, one {Contact rangé} other {# contacts rangés}}"
+    },
+    "organization": {
+      "title": "Entreprise ou école",
+      "description": "Une entreprise ou une école à garder dans ton réseau, même sans candidature pour l’instant.",
+      "kind": "Type",
+      "completed": "Déjà connue : sa fiche a été complétée",
+      "validateCompany": "Valider et ranger l’entreprise",
+      "validateSchool": "Valider et ranger l’école"
+    },
+    "procedure": {
+      "title": "Démarche",
+      "description": "Un e-mail, un courrier ou un document reçu pour une démarche de ton installation : l’étape avance et le document est rangé.",
+      "none": "Aucune démarche en cours avec des étapes. Ajoute-les dans l’onglet Démarches de ton installation.",
+      "openMove": "Ouvrir les démarches de « {move} »",
+      "validate": "Valider et ranger",
+      "validateStep": "Valider l’étape {position} : {title}",
+      "question": "C’est pour une de tes démarches ?",
+      "found": "Ça concerne sans doute ta démarche « {procedure} »",
+      "move": "Installation : {move}",
+      "byAssistant": "trouvé par l’assistant",
+      "reason": {
+        "SAME_SITE": "même site officiel",
+        "KEYWORDS": "mots en commun : {words}",
+        "WAITING_STEP": "cette étape attend une réponse",
+        "CURRENT_STEP": "c’est l’étape en cours"
+      },
+      "effect": {
+        "COMPLETES": "Ce message semble valider l’étape.",
+        "WAITING": "Ce message confirme que ta demande est en cours de traitement.",
+        "REQUEST": "Ce message te demande quelque chose de plus : lis-le bien avant de valider."
+      },
+      "step": "Étape concernée",
+      "pick": "Choisir l’étape",
+      "stepOption": "Étape {position} : {title}",
+      "whatToDo": "Ce que ça change pour l’étape",
+      "markWaiting": "Noter qu’elle est en cours de traitement",
+      "keep": "Ne rien changer à l’étape",
+      "saveDocument": "Ranger ce document dans tes documents et le lier à l’étape",
+      "documentName": "Nom du document",
+      "addNote": "Garder une trace dans les notes de l’étape",
+      "noteEmail": "E-mail reçu le {date} : {subject}",
+      "noteFile": "Document reçu le {date} : {name}",
+      "noteOther": "Reçu le {date} : {title}",
+      "applied": "C’est rangé dans ta démarche",
+      "appliedNext": "Rangé. Prochaine étape : {title}",
+      "appliedDone": "Rangé. La démarche « {procedure} » est terminée",
+      "askAssistant": "Demander à l’assistant",
+      "asking": "L’assistant cherche l’étape concernée…",
+      "assistantNone": "L’assistant n’a pas trouvé d’étape qui corresponde.",
+      "noCandidate": "Aucune étape ne ressort. Si ce message concerne une démarche, choisis l’étape."
+    }
+  },
+  "list": {
+    "title": "À trier",
+    "description": "Tout ce que tu importes arrive ici. L’assistant le met en forme, tu vérifies, puis tu valides pour le ranger au bon endroit.",
+    "quickImport": "Import rapide",
+    "tabs": {
+      "active": "À trier",
+      "converted": "Rangés",
+      "archived": "Archivés"
+    },
+    "assistant": {
+      "title": "Laisser l’assistant préparer les fiches",
+      "description": "Connecte un assistant (Claude, ChatGPT, Ollama…) : il lit chaque import et prépare la fiche, que tu vérifies ici. Sans assistant, tu ranges toi-même en quelques clics.",
+      "action": "Connecter un assistant"
+    },
+    "empty": {
+      "title": "Rien à trier",
+      "description": "Colle une offre, une annonce de logement, un e-mail ou des notes dans Import rapide. Voici ce qui se passe ensuite :"
+    },
+    "emptyConverted": {
+      "title": "Rien de rangé pour l’instant",
+      "description": "Ce que tu valides depuis À trier apparaît ici, avec un lien vers l’endroit où c’est rangé."
+    },
+    "emptyArchived": {
+      "title": "Rien d’archivé",
+      "description": "Ce que tu mets de côté depuis À trier apparaît ici."
+    },
+    "backToInbox": "Retour à À trier",
+    "demo": "démo",
+    "analyzedBy": "analysé par {by}",
+    "claude": "Claude",
+    "review": "Vérifier",
+    "sort": "Trier",
+    "open": "Voir",
+    "deleteConfirm": {
+      "title": "Supprimer définitivement cet import ?",
+      "description": "Le texte d’origine sera perdu. Ce qui a été rangé à partir de lui est conservé."
+    }
+  },
+  "review": {
+    "institution": "Établissement",
+    "back": "À trier",
+    "captured": "Importé {when} via {source}",
+    "source": {
+      "PASTE": "collage",
+      "URL": "lien",
+      "FILE": "fichier",
+      "MCP": "Claude",
+      "EXTENSION": "le navigateur",
+      "EMAIL": "e-mail",
+      "API": "une autre application"
+    },
+    "reanalyze": "Réanalyser",
+    "deleteConfirm": {
+      "title": "Supprimer cet import ?",
+      "description": "Le texte d’origine est supprimé définitivement."
+    },
+    "busy": {
+      "title": "L’assistant analyse ce contenu…",
+      "description": "En général 15 à 60 secondes. Tu peux quitter la page : il apparaîtra comme « Prêt à vérifier » dans À trier."
+    },
+    "failed": "L’analyse n’a pas abouti",
+    "failedHint": "Relance l’analyse dans un moment, ou range ce contenu toi-même ci-dessous.",
+    "failedDetail": "Détail",
+    "converted": {
+      "title": "C’est rangé",
+      "open": {
+        "opportunity": "Voir la candidature",
+        "listing": "Voir le logement",
+        "contact": "Voir le contact",
+        "organization": "Voir la fiche",
+        "other": "Voir où c’est rangé",
+        "procedure_step": "Voir la démarche"
+      },
+      "done": "Ce contenu a été rangé."
+    }
+  },
+  "summary": {
+    "detected": "Détecté : {kind}",
+    "confidenceLabel": "(confiance {level})",
+    "confidence": {
+      "HIGH": "élevée",
+      "MEDIUM": "moyenne",
+      "LOW": "faible"
+    },
+    "byClaude": "Préparé par Claude",
+    "byAssistant": "Préparé par l’assistant",
+    "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+    "tips": "Bon à savoir",
+    "warnings": "Points d’attention",
+    "fields": "{count, plural, one {# champ rattaché à la source} other {# champs rattachés à la source}}",
+    "unverified": "{count, plural, one {# non vérifiable (marqué comme déduit)} other {# non vérifiables (marqués comme déduits)}}",
+    "allVerified": "toutes les citations vérifiées",
+    "nothingCreated": "Rien n’est enregistré avant que tu valides."
+  },
+  "raw": {
+    "title": "Contenu d’origine",
+    "characters": "{count} caractères",
+    "jsonLd": "La page contient des informations structurées : elles servent de faits fiables."
+  },
+  "actions": {
+    "defaultMessageTitle": "Message",
+    "applied": "{done}/{count, plural, one {# action appliquée} other {# actions appliquées}}",
+    "title": "Actions proposées",
+    "createOpportunity": "C’est une nouvelle opportunité : la créer",
+    "target": "Candidature concernée",
+    "targetMatched": "Associée automatiquement. Modifie-la si besoin.",
+    "targetNone": "Aucune correspondance : choisis-en une, ou n’applique que le contact et l’historique.",
+    "pickApplication": "Choisir la candidature",
+    "logEmail": "Ajouter l’e-mail à l’historique",
+    "logMessage": "Ajouter le message à l’historique",
+    "saveSender": "Enregistrer l’expéditeur comme contact",
+    "contactName": "Nom",
+    "contactEmail": "E-mail",
+    "contactRole": "Fonction",
+    "changeStatus": "Changer le statut",
+    "newStatus": "Nouveau statut",
+    "createInterview": "Créer l’entretien",
+    "meetingUrl": "Lien de la réunion",
+    "location": "Lieu",
+    "timezone": "Heure indiquée en {from} : elle sera convertie en {to}.",
+    "createTask": "Créer une tâche",
+    "nextAction": "Prochaine action",
+    "later": "Plus tard",
+    "applySelected": "Valider les actions cochées"
+  },
+  "note": {
+    "defaultTitle": "Note",
+    "title": "Structurer cette note",
+    "pickApplicationOptional": "Choisir la candidature (facultatif)",
+    "logNote": "Ajouter la note à l’historique",
+    "saveContact": "Enregistrer le contact : {name}",
+    "scheduleFollowUp": "Planifier la prochaine relance",
+    "apply": "Valider et ranger"
+  },
+  "manual": {
+    "notAnalyzed": "Pas encore analysé",
+    "aiOn": "L’assistant peut préparer la fiche pour toi en moins d’une minute.",
+    "analyzeWithAi": "Analyser avec l’assistant"
+  }
+}

@@ -17,6 +17,10 @@ const eslintConfig = defineConfig([
     "documents/**",
     "data/**",
     "backups/**",
+    // Local work folders (agent worktrees, packaging output, video projects)
+    ".claude/**",
+    "release/**",
+    "videos/**",
   ]),
 ]);
 

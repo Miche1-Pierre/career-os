@@ -1,0 +1,256 @@
+{
+  "meta": {
+    "list": "Documents",
+    "detail": "Document"
+  },
+  "size": {
+    "kb": "{value} Ko",
+    "mb": "{value} Mo"
+  },
+  "fileStatus": {
+    "ok": {
+      "label": "Fichier OK",
+      "hint": "Le fichier correspond à la version enregistrée."
+    },
+    "modified": {
+      "label": "Modifié",
+      "hint": "Le fichier a changé depuis l’enregistrement de cette version — créez une nouvelle version pour garder les deux."
+    },
+    "missing": {
+      "label": "Manquant",
+      "hint": "Le fichier n’est plus dans le dossier et aucune copie n’existe."
+    },
+    "external": {
+      "label": "Référence seule",
+      "hint": "Hors du dossier de documents : Career OS ne conserve que le chemin."
+    },
+    "snapshot_only": {
+      "label": "Copie seule",
+      "hint": "Le fichier d’origine a été déplacé ou supprimé — la copie figée reste disponible."
+    }
+  },
+  "library": {
+    "title": "Documents",
+    "description": "Tous tes documents au même endroit : CV, lettres, diplômes, certificats. Chaque version envoyée reste retrouvable.",
+    "scan": "Analyser le dossier",
+    "add": "Ajouter un document",
+    "readOnly": "Career OS peut lire tes documents mais n'arrive pas à en ajouter pour l'instant. Relance l'application ; si ça continue, vérifie qu'il reste de la place sur ton ordinateur.",
+    "folderMissing": "Career OS ne trouve pas ton dossier de documents. Relance l'application.",
+    "filter": "Rechercher un document…",
+    "showArchived": "Afficher les archivés",
+    "empty": {
+      "title": "Aucun autre document pour l'instant",
+      "description": "Ajoute tes lettres, diplômes et certificats pour les joindre à tes candidatures."
+    },
+    "emptyArchived": {
+      "title": "Aucun document archivé",
+      "description": "Les documents que tu archives apparaissent ici.",
+      "action": "Voir mes documents"
+    },
+    "noResults": {
+      "title": "Aucun résultat",
+      "description": "Aucun document ne correspond à ta recherche.",
+      "action": "Tout afficher"
+    },
+    "groups": {
+      "cv": "CV",
+      "coverLetters": "Lettres de motivation",
+      "academic": "Parcours académique",
+      "certificates": "Certificats",
+      "portfolio": "Portfolio et présentations",
+      "other": "Autres",
+      "admin": "Contrats et papiers"
+    },
+    "archived": "archivé",
+    "demo": "démo",
+    "noVersion": "Aucune version",
+    "usedBy": "Utilisé par {count, plural, one {# candidature} other {# candidatures}}",
+    "unused": "Inutilisé",
+    "newVersion": "Nouvelle version",
+    "open": "Ouvrir",
+    "createCv": "Créer un CV",
+    "more": "Plus d'actions",
+    "all": "Tout",
+    "kindFilter": "Filtrer par type de document",
+    "view": {
+      "label": "Affichage",
+      "grid": "Vignettes",
+      "list": "Liste"
+    },
+    "newCvTile": {
+      "title": "Créer un CV",
+      "description": "Mis en page comme sur Canva, prêt à exporter en PDF"
+    },
+    "emptyGroup": {
+      "title": "Rien dans cette catégorie",
+      "description": "Ajoute un document : Career OS le range tout seul au bon endroit."
+    }
+  },
+  "detail": {
+    "back": "Documents",
+    "usedBy": "Document utilisé par {count, plural, one {<b>#</b> candidature} other {<b>#</b> candidatures}}.",
+    "unused": "Utilisé par aucune candidature pour l’instant.",
+    "newVersion": "Nouvelle version",
+    "edit": "Modifier",
+    "moreActions": "Plus d’actions",
+    "archive": "Archiver",
+    "unarchive": "Désarchiver",
+    "archived": "Archivé",
+    "unarchived": "Désarchivé",
+    "delete": "Supprimer",
+    "trash": {
+      "title": "Mettre ce document à la corbeille ?",
+      "description": "Les versions utilisées par des candidatures sont toujours conservées. Vos fichiers sur le disque ne sont jamais supprimés.",
+      "confirm": "Mettre à la corbeille",
+      "done": "Mis à la corbeille"
+    },
+    "versions": "Versions",
+    "noLabel": "Sans libellé",
+    "copyPath": "Copier le chemin",
+    "pathCopied": "Chemin copié",
+    "versionUsed": "utilisée {count, plural, one {# fois} other {# fois}}",
+    "versionUnused": "inutilisée",
+    "asSent": "Telle qu’envoyée",
+    "asSentHint": "La copie figée prise à l’enregistrement de cette version",
+    "currentFile": "Fichier actuel",
+    "download": "Télécharger",
+    "deleteVersion": {
+      "title": "Supprimer la v{version} ?",
+      "description": "Seul l’enregistrement de cette version inutilisée est supprimé ; le fichier sur le disque est conservé.",
+      "done": "Version supprimée"
+    },
+    "usedIn": "Utilisé dans",
+    "usedInEmpty": "À joindre depuis une candidature → onglet Documents.",
+    "appliedOn": "postulé le {date}",
+    "editCv": "Modifier le CV",
+    "show": "Voir"
+  },
+  "versionLabel": {
+    "button": "Libellé",
+    "title": "Libellé de la version",
+    "placeholder": "Qu’est-ce qui change dans cette version ?",
+    "notes": "Notes"
+  },
+  "editDialog": {
+    "title": "Modifier le document",
+    "name": "Nom",
+    "type": "Type",
+    "description": "Description",
+    "tags": "Tags"
+  },
+  "filePicker": {
+    "choose": "Choisir un fichier (PDF, DOCX, images…)"
+  },
+  "newDocument": {
+    "title": "Ajouter un document",
+    "description": "Career OS garde une copie figée de chaque version — ce que vous avez envoyé reste accessible même si le fichier change.",
+    "tabs": {
+      "upload": "Téléverser",
+      "library": "Depuis mon dossier",
+      "path": "Chemin"
+    },
+    "uploadHint": "Enregistré dans votre dossier de documents ({folder}) — les fichiers existants ne sont jamais écrasés.",
+    "scanningFolder": "Analyse de {folder}…",
+    "noNewFiles": "Aucun fichier non enregistré dans {folder}. Déposez-y des fichiers ou utilisez Téléverser.",
+    "pickFile": "Choisir un fichier de votre dossier",
+    "pathHint": "Dans votre dossier de documents → suivi et copié. Ailleurs → conservé comme simple référence (Career OS ne peut pas le lire).",
+    "name": "Nom",
+    "namePlaceholder": "CV HealthTech",
+    "type": "Type",
+    "versionLabel": "Libellé de version (facultatif)",
+    "versionLabelPlaceholder": "ex. Ajout du projet AWS",
+    "tags": "Tags",
+    "submit": "Ajouter le document",
+    "added": "Document ajouté",
+    "defaultName": "Document",
+    "scanFailed": "Career OS n'a pas pu regarder dans ton dossier pour l'instant. Tu peux réessayer, ou téléverser le fichier."
+  },
+  "newVersion": {
+    "title": "Nouvelle version",
+    "description": "Les versions précédentes restent rattachées aux candidatures qui les ont utilisées.",
+    "tabs": {
+      "upload": "Téléverser",
+      "path": "Fichier de mon dossier"
+    },
+    "pathHint": "Même fichier modifié sur place ? Gardez son chemin : le nouveau contenu devient la version suivante.",
+    "change": "Qu’est-ce qui change ?",
+    "changePlaceholder": "ex. Résumé réécrit pour les postes IA",
+    "notes": "Notes",
+    "submit": "Enregistrer la version",
+    "saved": "Nouvelle version enregistrée"
+  },
+  "scan": {
+    "title": "Analyser le dossier de documents",
+    "scanning": "Analyse en cours…",
+    "found": "{count, plural, one {# fichier trouvé} other {# fichiers trouvés}}.",
+    "modifiedTitle": "Modifiés depuis leur dernière version",
+    "createVersion": "Créer la v{version}",
+    "newFiles": "Nouveaux fichiers ({count})",
+    "allRegistered": "Tout le contenu du dossier est déjà enregistré.",
+    "missingTitle": "Absents du dossier",
+    "snapshotKept": "(copie conservée ✓)",
+    "noSnapshot": "(aucune copie)",
+    "submit": "Enregistrer la sélection",
+    "registered": "{count, plural, one {# document enregistré} other {# documents enregistrés}}",
+    "updatedLabel": "Fichier mis à jour",
+    "versionCreated": "Nouvelle version créée",
+    "failed": "Career OS n'a pas pu regarder dans ton dossier pour l'instant. Réessaie dans un moment."
+  },
+  "drop": {
+    "prompt": "Dépose ton CV, tes lettres de motivation et tes autres documents utiles (diplômes, certificats, relevés…)",
+    "chooseFiles": "Choisir des fichiers",
+    "chooseFolder": "Choisir un dossier",
+    "hint": "Career OS les range tout seul : CV, lettres, diplômes, certificats… Tu pourras corriger leur nom ensuite.",
+    "adding": "Ajout en cours…",
+    "noneAdded": "Aucun nouveau document ajouté.",
+    "added": "{count, plural, one {# document ajouté.} other {# documents ajoutés.}}",
+    "capped": "Seuls les {max} premiers fichiers ont été pris. Ajoute les autres ensuite.",
+    "filedIn": "Rangé dans {kind}",
+    "duplicateOf": "Déjà dans tes documents : {name}",
+    "status": {
+      "waiting": "en attente",
+      "sending": "envoi…",
+      "added": "ajouté ✓",
+      "duplicate": "déjà présent",
+      "unsupported": "non pris en charge",
+      "failed": "pas ajouté"
+    },
+    "reasons": {
+      "noExtension": "Ce fichier n'a pas d'extension : impossible de savoir ce que c'est.",
+      "unsupportedType": "Ce type de fichier n'est pas pris en charge. Ajoute plutôt des PDF, des documents Word, des images ou des présentations.",
+      "empty": "Ce fichier est vide.",
+      "tooBig": "Ce fichier est trop lourd ({max} Mo au maximum).",
+      "tooLarge": "Ce fichier est trop lourd.",
+      "sendFailed": "Le fichier n'a pas pu être envoyé. Réessaie.",
+      "offline": "Le fichier n'a pas pu être envoyé. Vérifie que Career OS est bien ouvert, puis réessaie."
+    }
+  },
+  "card": {
+    "editable": "Modifiable",
+    "edit": "Modifier",
+    "meta": "{kind} · v{version} · {date}",
+    "metaNoVersion": "{kind} · aucune version",
+    "versions": "Voir les versions",
+    "details": "Ouvrir",
+    "openAria": "Ouvrir {name}"
+  },
+  "viewer": {
+    "fileVersion": "{fileName} · v{version}",
+    "loading": "Ouverture du document…",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "pageAlt": "Page {number} de {name}",
+    "imageAlt": "Aperçu de {name}",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "zoomValue": "{value} %",
+    "fit": "Ajuster à la largeur",
+    "openTab": "Ouvrir dans un nouvel onglet",
+    "download": "Télécharger",
+    "failed": "Impossible d'afficher ce document ici. Tu peux l'ouvrir dans un nouvel onglet ou le télécharger.",
+    "noPreview": "Pas d'aperçu pour ce type de fichier. Télécharge-le pour l'ouvrir avec ton application habituelle.",
+    "external": "Ce document est rangé hors de ton dossier : Career OS n'en garde que l'emplacement, il n'y a donc pas d'aperçu.",
+    "noVersion": "Aucune version pour l'instant. Ajoute une version pour la voir ici.",
+    "olderVersion": "Tu regardes la v{version}.",
+    "backToLatest": "Revenir à la dernière version"
+  }
+}

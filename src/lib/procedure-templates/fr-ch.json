@@ -30,7 +30,8 @@
         {
           "title": "Savoir déclarer un accident",
           "detail": "Si le stage est couvert par la France, prévenez votre établissement dans les 24 heures, éventuellement par l'intermédiaire de l'entreprise d'accueil. L'établissement adresse ensuite la déclaration d'accident du travail à la CPAM dans les 48 heures.",
-          "officialUrl": "https://www.cleiss.fr/particuliers/partir/stage/ue-eee-suisse.html"
+          "officialUrl": "https://www.cleiss.fr/particuliers/partir/stage/ue-eee-suisse.html",
+          "outcome": "L'établissement adresse la déclaration d'accident du travail à la CPAM dans les 48 heures."
         },
         {
           "title": "Vérifier l'assurance-maladie suisse si le stage est rémunéré",
@@ -71,7 +72,8 @@
             "Copie couleur d'une pièce d'identité en cours de validité",
             "Copie du bail ou attestation du logeur (formulaire AL)",
             "Formulaire M (seulement pour une demande par courrier)"
-          ]
+          ],
+          "outcome": "Pour un contrat de plus de 4 mois, l'activité peut commencer dès l'envoi du dossier complet à l'OCPM, sauf profession réglementée."
         },
         {
           "title": "À Lausanne : se présenter au guichet sur rendez-vous",
@@ -99,7 +101,11 @@
         {
           "title": "Vérifier le type de permis reçu",
           "detail": "Pour une activité de 364 jours au plus, vous recevez un livret L UE/AELE, valable pour la durée du contrat. À partir d'un an de contrat, c'est un livret B UE/AELE, valable cinq ans et prolongeable.",
-          "officialUrl": "https://www.sem.admin.ch/fr/faq-libre-circulation-des-personnes"
+          "officialUrl": "https://www.sem.admin.ch/fr/faq-libre-circulation-des-personnes",
+          "outcome": "Un livret L UE/AELE pour une activité de 364 jours au plus, ou un livret B UE/AELE valable cinq ans à partir d'un an de contrat.",
+          "outcomeKinds": [
+            "CARD"
+          ]
         },
         {
           "title": "Renouveler le permis si le contrat est prolongé",
@@ -114,7 +120,8 @@
         {
           "title": "Annoncer tout déménagement en Suisse",
           "detail": "Le permis est valable dans toute la Suisse, et le livret L permet de changer d'emploi salarié. Si vous changez de domicile, présentez votre livret lors de la déclaration d'arrivée dans la nouvelle commune pour y faire inscrire la nouvelle adresse.",
-          "officialUrl": "https://www.sem.admin.ch/fr/faq-libre-circulation-des-personnes"
+          "officialUrl": "https://www.sem.admin.ch/fr/faq-libre-circulation-des-personnes",
+          "outcome": "La nouvelle adresse est inscrite dans le livret par la nouvelle commune."
         }
       ]
     },
@@ -140,7 +147,11 @@
         {
           "title": "Envoyer la demande d'affiliation dans les 3 mois",
           "detail": "La demande se fait directement auprès de la caisse choisie, qui doit vous accepter dans l'assurance de base sans réserve ni délai d'attente. Dans le délai, l'assurance prend effet à la prise de domicile et vous payez les primes depuis cette date. En retard, elle ne prend effet qu'à l'affiliation, avec un supplément de prime si le retard n'est pas excusable.",
-          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-obligation-de-sassurer-pour-les-assures-domicilies-en-suisse"
+          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-obligation-de-sassurer-pour-les-assures-domicilies-en-suisse",
+          "outcome": "La caisse accepte l'affiliation à l'assurance de base sans réserve ni délai d'attente, avec effet à la prise de domicile si le délai est respecté.",
+          "outcomeKinds": [
+            "DECISION"
+          ]
         },
         {
           "title": "Permis L : compter le délai depuis l'annonce à la commune",
@@ -150,12 +161,17 @@
         {
           "title": "Suspendre la couverture accidents",
           "detail": "Si vous travaillez au moins 8 heures par semaine, l'assurance-accidents de votre employeur couvre aussi les accidents non professionnels. Vous pouvez alors faire suspendre la couverture accidents de votre assurance-maladie de base, ce qui réduit la prime.",
-          "officialUrl": "https://www.ch.ch/fr/assurances/assurance-accident/"
+          "officialUrl": "https://www.ch.ch/fr/assurances/assurance-accident/",
+          "outcome": "La couverture accidents de l'assurance de base est suspendue, ce qui réduit la prime."
         },
         {
           "title": "Vérifier si une exemption vous concerne",
           "detail": "Les exemptions visent des cas précis, par exemple un travailleur de l'UE détaché en Suisse pour 24 mois au plus, un étudiant de l'UE sans activité lucrative en Suisse, ou une personne résidant dans l'UE qui exerce son droit d'option. Les autorités cantonales compétentes statuent sur les demandes.",
-          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-obligation-de-sassurer-pour-les-assures-domicilies-en-suisse"
+          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-obligation-de-sassurer-pour-les-assures-domicilies-en-suisse",
+          "outcome": "Les autorités cantonales compétentes statuent sur la demande d'exemption.",
+          "outcomeKinds": [
+            "DECISION"
+          ]
         },
         {
           "title": "Réfléchir avant de prendre une assurance complémentaire",
@@ -186,7 +202,11 @@
         {
           "title": "Obtenir votre numéro AVS",
           "detail": "Le numéro AVS sert de numéro d'assurance sociale. Si vous n'en avez pas, votre employeur vous déclare à une caisse de compensation, qui le demande. Il figure ensuite sur votre carte d'assurance-maladie et commence par 756.",
-          "officialUrl": "https://www.bsv.admin.ch/fr/numero-avs"
+          "officialUrl": "https://www.bsv.admin.ch/fr/numero-avs",
+          "outcome": "La caisse de compensation demande le numéro AVS, qui figure ensuite sur la carte d'assurance-maladie et commence par 756.",
+          "outcomeKinds": [
+            "NUMBER"
+          ]
         },
         {
           "title": "Vérifier les cotisations AVS",
@@ -206,7 +226,11 @@
         {
           "title": "Demander un extrait de votre compte AVS",
           "detail": "Vous pouvez demander à tout moment un extrait de votre compte individuel. En cas d'erreur, demandez la correction à la caisse de compensation dans les 30 jours suivant sa réception.",
-          "officialUrl": "https://www.ch.ch/fr/retraite/prevoyance-vieillesse/le-premier-pilier-avs/contributions-avs/"
+          "officialUrl": "https://www.ch.ch/fr/retraite/prevoyance-vieillesse/le-premier-pilier-avs/contributions-avs/",
+          "outcome": "Un extrait du compte individuel AVS : une correction se demande à la caisse de compensation dans les 30 jours suivant sa réception.",
+          "outcomeKinds": [
+            "DOCUMENT"
+          ]
         }
       ]
     },
@@ -292,12 +316,17 @@
         {
           "title": "Verser la garantie sur un compte au nom du locataire",
           "detail": "La caution, de trois mois de loyer au maximum, est placée sur un compte bancaire spécial, le compte de garantie de loyer, au nom du locataire. Vous la récupérez avec les intérêts en quittant le logement.",
-          "officialUrl": "https://www.bwo.admin.ch/dam/fr/sd-web/91P4EJuLuPSK/franzoesisch.pdf"
+          "officialUrl": "https://www.bwo.admin.ch/dam/fr/sd-web/91P4EJuLuPSK/franzoesisch.pdf",
+          "outcome": "La caution est placée sur un compte de garantie de loyer au nom du locataire, récupérée avec les intérêts en quittant le logement."
         },
         {
           "title": "Faire l'état des lieux d'entrée",
           "detail": "Avant l'emménagement, le bailleur et le locataire font ensemble l'état des lieux et notent par écrit tous les défauts, même minimes.",
-          "officialUrl": "https://www.bwo.admin.ch/dam/fr/sd-web/91P4EJuLuPSK/franzoesisch.pdf"
+          "officialUrl": "https://www.bwo.admin.ch/dam/fr/sd-web/91P4EJuLuPSK/franzoesisch.pdf",
+          "outcome": "Un état des lieux écrit, fait ensemble, qui note tous les défauts, même minimes.",
+          "outcomeKinds": [
+            "DOCUMENT"
+          ]
         },
         {
           "title": "En sous-location, prévoir les justificatifs du locataire principal",
@@ -368,6 +397,10 @@
           "officialUrl": "https://www.ch.ch/fr/circulation-et-vehicules/permis-de-conduire/changement-de-permis-de-conduire/",
           "requiredDocuments": [
             "Permis de conduire français original"
+          ],
+          "outcome": "Le permis suisse, obtenu sans contrôle supplémentaire des qualifications avec un permis de l'UE.",
+          "outcomeKinds": [
+            "DOCUMENT"
           ]
         },
         {
@@ -386,6 +419,10 @@
             "Rapport d'expertise (formulaire 13.20A)",
             "Pièce d'identité ou permis de séjour",
             "Attestation de domicile de la commune (première immatriculation)"
+          ],
+          "outcome": "Le permis de circulation et les plaques, qui coûtent en général entre 50 et 100 francs selon le canton.",
+          "outcomeKinds": [
+            "DOCUMENT"
           ]
         },
         {
@@ -480,6 +517,10 @@
             "Carte nationale d'identité ou passeport français",
             "Justificatif de résidence en Suisse",
             "Photo d'identité récente"
+          ],
+          "outcome": "Le consulat de rattachement prend contact pour valider l'inscription.",
+          "outcomeKinds": [
+            "DECISION"
           ]
         },
         {
@@ -519,12 +560,17 @@
           "requiredDocuments": [
             "Formulaire de départ daté et signé",
             "Copie couleur d'une pièce d'identité valable"
+          ],
+          "outcome": "L'attestation définitive de départ, que demandent les caisses de pension et les assurances, s'obtient à partir de la date de départ.",
+          "outcomeKinds": [
+            "DOCUMENT"
           ]
         },
         {
           "title": "Mettre fin à l'assurance-maladie",
           "detail": "Pour un permis L, l'OFSP indique que l'assurance prend fin à la date de départ annoncée au contrôle des habitants, et dans tous les cas le jour du départ effectif. Prévenez votre caisse-maladie.",
-          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-travailleurs-de-courte-duree-en-suisse"
+          "officialUrl": "https://www.bag.admin.ch/fr/assurance-maladie-travailleurs-de-courte-duree-en-suisse",
+          "outcome": "L'assurance prend fin à la date de départ annoncée au contrôle des habitants (permis L), et dans tous les cas le jour du départ effectif."
         },
         {
           "title": "Régler votre 2e pilier",
@@ -547,6 +593,10 @@
           "officialUrl": "https://www.arbeit.swiss/fr/demandeurs-demploi/retour-en-suisse",
           "requiredDocuments": [
             "Formulaire « Demande d'établissement d'un PD U1 »"
+          ],
+          "outcome": "Le PD U1, qui atteste les périodes d'assurance en Suisse pour le calcul des prestations de chômage.",
+          "outcomeKinds": [
+            "DOCUMENT"
           ]
         },
         {

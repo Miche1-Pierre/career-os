@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
+  AArrowDown,
+  AArrowUp,
   AlignCenter,
   AlignHorizontalJustifyCenter,
   AlignHorizontalJustifyEnd,
@@ -24,21 +27,25 @@ import {
   Copy,
   Download,
   Eye,
-  Heading1,
-  Heading2,
+  Files,
   Italic,
+  LibraryBig,
   List,
   Loader2,
   Lock,
+  Maximize2,
   Minus,
+  MoreHorizontal,
+  Palette,
+  PenLine,
   Plus,
   Redo2,
-  RectangleHorizontal,
+  Shapes,
   Sparkles,
   Trash2,
-  Type,
   Undo2,
   Unlock,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -51,17 +58,26 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { editCvWithClaudeAction, exportVariantAction, renameVariantAction, saveDesignAction } from "@/app/actions/cv";
 import {
+  type RefusedOp,
+  ACCENT_SWATCHES,
+  FONT_CSS,
   FONT_LABEL,
   FONTS,
   PAGE_H,
   PAGE_W,
+  accentOf,
+  applyAccent,
+  applyFont,
   contentBottom,
   cvDesignSchema,
   findElement,
   heightOf,
   layoutToFit,
+  mainFont,
   newId,
   pushBelow,
+  rowLeaders,
+  scaleText,
   snapBox,
   snapTargets,
   snapValue,
@@ -70,13 +86,16 @@ import {
   type Box,
   type CvDesign,
   type DesignElement,
+  type FontKey,
   type Guide,
   type TextElement,
   type TextStyle,
 } from "@/lib/cv-design";
-import { CV_SECTION_LABEL, CV_SECTIONS, type CvBlock, type CvEntryView, type CvHeader, type CvLang, type CvStyle } from "@/lib/cv";
+import { CV_SECTIONS, type CvBlock, type CvEntryView, type CvHeader, type CvLang, type CvStyle } from "@/lib/cv";
+import { CV_SECTION_HREF } from "@/lib/documents-catalog";
 import { cn } from "@/lib/utils";
-import { ElementView, TextContent, createDomMeasure, fillTextBox, textCss } from "./design-view";
+import { PdfUrlPreview } from "@/components/documents/document-preview";
+import { ElementView, FitPageThumb, TextContent, createDomMeasure, fillTextBox, textCss } from "./design-view";
 
 export interface EditorVariant {
   id: string;
@@ -100,6 +119,29 @@ interface Pending {
 }
 
 const HISTORY = 100;
+
+/**
+ * Starting text of the boxes added from the left panel. It is CV content, so it follows the CV's language (not the
+ * interface's): the person replaces it with their own words.
+ */
+const PRESET_TEXT: Record<CvLang, { title: string; subtitle: string; body: string; list: string }> = {
+  // i18n-ignore: CV content in the CV's own language
+  fr: { title: "| TITRE", subtitle: "Intitulé du poste, Entreprise", body: "Ton texte", list: "Première réalisation\nDeuxième réalisation" },
+  // i18n-ignore: CV content in the CV's own language
+  en: { title: "| TITLE", subtitle: "Job title, Company", body: "Your text", list: "First achievement\nSecond achievement" },
+};
+
+const CLAUDE_SUGGESTIONS = ["shorten", "fitOnePage", "translate", "greyDates"] as const;
+/** Tools of the left rail (a bottom bar on phones); each opens its panel. */
+const PANELS = [
+  { key: "elements", icon: Shapes },
+  { key: "content", icon: LibraryBig },
+  { key: "design", icon: Palette },
+  { key: "pages", icon: Files },
+] as const;
+type PanelKey = (typeof PANELS)[number]["key"];
+/** Below this width the editor switches to its phone layout (bottom bar, page fitted to the screen). */
+const NARROW = 768;
 const round = (n: number) => Math.round(n * 10) / 10;
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -143,6 +185,9 @@ function serialize(root: HTMLElement): string {
 }
 
 export function CvEditor({ variant, entries, opportunities }: { variant: EditorVariant; entries: CvEntryView[]; opportunities: { id: string; label: string }[] }) {
+  const t = useTranslations("cv");
+  const tl = useTranslations("labels");
+  const tRefused = useTranslations("server.lib.cvDesign.refused");
   const firstSave = useRef(!variant.design);
   const [design, setDesignState] = useState<CvDesign>(() => {
     if (variant.design) {
@@ -170,7 +215,13 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
   const syncHistory = useCallback(() => setHist({ past: history.current.past.length, future: history.current.future.length }), []);
   const [selection, setSelection] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1.2);
+  const [zoom, setZoom] = useState(1);
+  /** The page follows the width of the screen until the person zooms by hand. */
+  const [autoFit, setAutoFit] = useState(true);
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW);
+  const [panel, setPanel] = useState<PanelKey | null>(() => (typeof window !== "undefined" && window.innerWidth >= 1100 ? "elements" : null));
+  const [dragging, setDragging] = useState(false);
+  const canvasRef = useRef<HTMLElement | null>(null);
   const [guides, setGuides] = useState<{ page: number; guides: Guide[] } | null>(null);
   const [marquee, setMarquee] = useState<{ page: number; box: Box } | null>(null);
   const [pushDown, setPushDown] = useState(true);
@@ -199,8 +250,8 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     setSaveState("saving");
     const r = await saveDesignAction(variant.id, designRef.current);
     setSaveState(r.ok ? "saved" : "error");
-    if (!r.ok) toast.error(`Enregistrement impossible : ${r.error}`);
-  }, [variant.id]);
+    if (!r.ok) toast.error(t("editor.saveFailed", { error: r.error }));
+  }, [variant.id, t]);
 
   const scheduleSave = useCallback(() => {
     setSaveState("dirty");
@@ -354,6 +405,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
       let dy = (e.clientY - d.startY) / z;
       if (!d.moved && Math.abs(dx) + Math.abs(dy) < 2 / z) return;
       d.moved = true;
+      setDragging(true);
       const threshold = 6 / z;
       const page = d.from.pages[d.page];
       if (d.kind === "move") {
@@ -411,6 +463,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     const d = drag.current;
     drag.current = null;
     setGuides(null);
+    setDragging(false);
     if (!d) return;
     if (d.kind === "marquee") {
       setMarquee((m) => {
@@ -439,10 +492,12 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       onPointerUp();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   const onElementPointerDown = (e: React.PointerEvent, page: number, el: DesignElement) => {
@@ -453,6 +508,8 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     if (e.shiftKey) ids = selection.includes(el.id) ? selection.filter((x) => x !== el.id) : [...selection, el.id];
     else if (!selection.includes(el.id)) ids = [el.id];
     setSelection(ids);
+    // On a touch screen a finger on the page scrolls it: elements are selected, not dragged.
+    if (e.pointerType === "touch") return;
     if (!e.shiftKey && !el.locked) startDrag({ kind: "move", page, startX: e.clientX, startY: e.clientY, from: designRef.current, ids: ids.filter((id) => findElement(designRef.current, id)?.page === page), moved: false });
   };
 
@@ -466,6 +523,10 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     if (e.button !== 0) return;
     if (editingId) {
       editRef.current?.blur();
+      return;
+    }
+    if (e.pointerType === "touch") {
+      if (e.target === e.currentTarget) setSelection([]);
       return;
     }
     const rect = pageRefs.current[page]!.getBoundingClientRect();
@@ -612,19 +673,25 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
 
   const addText = (kind: "title" | "subtitle" | "body" | "list") => {
     const { page, y } = insertionPoint();
-    const presets: Record<typeof kind, { text: string; style: Partial<TextStyle>; list?: TextElement["list"] }> = {
-      title: { text: "| TITRE", style: { size: 11, bold: true } },
-      subtitle: { text: "Intitulé du poste, Entreprise", style: { bold: true, italic: true } },
-      body: { text: "Ton texte", style: { align: "justify" } },
-      list: { text: "Première réalisation\nDeuxième réalisation", style: { align: "justify" }, list: "dash" },
+    const words = PRESET_TEXT[variant.lang] ?? PRESET_TEXT.fr;
+    // New texts take the CV's font, and titles its accent colour.
+    const font = mainFont(designRef.current) ?? "gelasio";
+    const accent = accentOf(designRef.current) ?? "#111111";
+    const presets: Record<typeof kind, { role: string; text: string; style: Partial<TextStyle>; list?: TextElement["list"] }> = {
+      title: { role: "heading", text: words.title, style: { size: 11, bold: true, color: accent } },
+      subtitle: { role: "subtitle", text: words.subtitle, style: { bold: true, italic: true } },
+      body: { role: "body", text: words.body, style: { align: "justify" } },
+      list: { role: "bullets", text: words.list, style: { align: "justify" }, list: "dash" },
     };
     const p = presets[kind];
-    insert(page, [{ type: "text", id: newId("t"), x: 44, y, w: PAGE_W - 88, text: p.text, list: p.list ?? "none", style: textStyleSchema.parse({ size: 9.2, ...p.style }) }]);
+    insert(page, [{ type: "text", id: newId("t"), role: p.role, x: 44, y, w: PAGE_W - 88, text: p.text, list: p.list ?? "none", style: textStyleSchema.parse({ size: 9.2, font, ...p.style }) }]);
+    scrollToPage(page);
   };
 
   const addShape = (kind: "line" | "rect") => {
     const { page, y } = insertionPoint();
     insert(page, [kind === "line" ? { type: "line", id: newId("l"), x: 44, y, w: PAGE_W - 88, h: 0.6, color: "#9a9a9a" } : { type: "rect", id: newId("r"), x: 44, y, w: 160, h: 60, fill: "#eef2ff", stroke: null, strokeWidth: 0, radius: 6 }]);
+    scrollToPage(page);
   };
 
   /** Inserts an entry of the library (experience, project, education) as title + dates + bullets. */
@@ -633,36 +700,54 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
     const { measure, dispose } = createDomMeasure();
     try {
       const W = PAGE_W - 88;
+      // In the CV's own font.
+      const font = mainFont(designRef.current) ?? "gelasio";
       const datesW = entry.dates ? Math.min(150, Math.max(70, entry.dates.length * 4.6)) : 0;
       const els: DesignElement[] = [];
-      const title: TextElement = { type: "text", id: newId("t"), role: "entry-title", x: 44, y, w: W - datesW - 10, text: entry.title, list: "none", style: textStyleSchema.parse({ bold: true, italic: true }) };
+      const title: TextElement = { type: "text", id: newId("t"), role: "entry-title", x: 44, y, w: W - datesW - 10, text: entry.title, list: "none", style: textStyleSchema.parse({ font, bold: true, italic: true }) };
       title.h = measure(title);
       els.push(title);
       let bottom = y + title.h;
       if (entry.dates) {
-        const dates: TextElement = { type: "text", id: newId("t"), role: "dates", x: 44 + W - datesW, y, w: datesW, text: entry.dates, list: "none", style: textStyleSchema.parse({ color: "#444444", align: "right" }) };
+        const dates: TextElement = { type: "text", id: newId("t"), role: "dates", x: 44 + W - datesW, y, w: datesW, text: entry.dates, list: "none", style: textStyleSchema.parse({ font, color: "#444444", align: "right" }) };
         dates.h = measure(dates);
         els.push(dates);
         bottom = Math.max(bottom, y + dates.h);
       }
       if (entry.subtitle) {
-        const sub: TextElement = { type: "text", id: newId("t"), role: "subtitle", x: 44, y: bottom, w: W, text: entry.subtitle, list: "none", style: textStyleSchema.parse({ size: 8.8, italic: true, color: "#444444" }) };
+        const sub: TextElement = { type: "text", id: newId("t"), role: "subtitle", x: 44, y: bottom, w: W, text: entry.subtitle, list: "none", style: textStyleSchema.parse({ font, size: 8.8, italic: true, color: "#444444" }) };
         sub.h = measure(sub);
         els.push(sub);
         bottom += sub.h;
       }
       if (entry.bullets.length) {
-        const bullets: TextElement = { type: "text", id: newId("t"), role: "bullets", x: 48, y: bottom, w: W - 4, text: entry.bullets.join("\n"), list: "dash", style: textStyleSchema.parse({ align: "justify" }) };
+        const bullets: TextElement = { type: "text", id: newId("t"), role: "bullets", x: 48, y: bottom, w: W - 4, text: entry.bullets.join("\n"), list: "dash", style: textStyleSchema.parse({ font, align: "justify" }) };
         bullets.h = measure(bullets);
         els.push(bullets);
       }
       insert(page, els);
+      scrollToPage(page);
     } finally {
       dispose();
     }
   };
 
-  const addPage = () => commit({ ...designRef.current, pages: [...designRef.current.pages, { id: newId("p"), elements: [] }] });
+  /** Changes for the whole CV (Design panel): one history step, texts measured again afterwards. */
+  const restyleAll = (fn: (d: CvDesign) => CvDesign) => {
+    const before = designRef.current;
+    const next = fn(before);
+    if (next === before) return;
+    watchGrowth(before, rowLeaders(before));
+    commit(next, before);
+  };
+
+  const pageBoxes = useRef<(HTMLDivElement | null)[]>([]);
+  const scrollToPage = (index: number) => requestAnimationFrame(() => pageBoxes.current[index]?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  const addPage = () => {
+    if (designRef.current.pages.length >= 6) return;
+    commit({ ...designRef.current, pages: [...designRef.current.pages, { id: newId("p"), elements: [] }] });
+    scrollToPage(designRef.current.pages.length - 1);
+  };
   const removePage = (index: number) => {
     if (designRef.current.pages.length < 2) return;
     commit({ ...designRef.current, pages: designRef.current.pages.filter((_, i) => i !== index) });
@@ -746,7 +831,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
       await flush();
       const r = await exportVariantAction(variant.id);
       if (!r.ok) return void toast.error(r.error);
-      toast.success(`Version enregistrée : ${r.data.fileName}`, { action: { label: "Télécharger", onClick: () => window.open(`/api/files/versions/${r.data.versionId}?download=1`, "_blank") } });
+      toast.success(t("editor.exported", { fileName: r.data.fileName ?? "" }), { action: { label: t("editor.download"), onClick: () => window.open(`/api/files/versions/${r.data.versionId}?download=1`, "_blank") } });
     } finally {
       setExporting(false);
     }
@@ -759,7 +844,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
   const [instruction, setInstruction] = useState("");
   const [offerId, setOfferId] = useState<string>("none");
   const [claudeBusy, setClaudeBusy] = useState(false);
-  const [claudeNote, setClaudeNote] = useState<{ summary: string; refused: string[] } | null>(null);
+  const [claudeNote, setClaudeNote] = useState<{ summary: string; refused: RefusedOp[] } | null>(null);
   const [claudeFocused, setClaudeFocused] = useState(false);
   const claudeInputRef = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
@@ -794,518 +879,758 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
   // Render
   // ---------------------------------------------------------------------------
 
+  // Zoom: the page fits the canvas until the person zooms by hand (« Ajuster » goes back to fitting).
+  useLayoutEffect(() => {
+    const node = canvasRef.current;
+    if (!node) return;
+    const update = () => {
+      const isNarrow = window.innerWidth < NARROW;
+      setNarrow(isNarrow);
+      if (!autoFit) return;
+      const room = node.clientWidth - (isNarrow ? 24 : 112);
+      setZoom(Math.max(0.3, Math.min(1.2, Math.floor((room / PAGE_W) * 100) / 100)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [autoFit]);
+  const zoomBy = (delta: number) => {
+    setAutoFit(false);
+    setZoom((z) => Math.max(0.3, Math.min(3, Math.round((z + delta) * 10) / 10)));
+  };
+
   const canUndo = hist.past > 0;
   const canRedo = hist.future > 0;
   const textStyle = selectedTexts[0]?.style;
   const single = selected.length === 1 ? selected[0].el : null;
   const lang = variant.lang;
   const library = CV_SECTIONS.map((section) => ({ section, items: entries.filter((e) => e.section === section && e.lang === lang) })).filter((g) => g.items.length);
+  const togglePanel = (key: PanelKey) => setPanel((p) => (p === key ? null : key));
+  // Insert from a panel on a phone: the sheet closes so the person sees the result.
+  const fromPanel = (fn: () => void) => {
+    fn();
+    if (narrow) setPanel(null);
+  };
+  const selectionPage = selected.length && selected.every((s) => s.page === selected[0].page) ? selected[0].page : null;
+  const font = mainFont(design);
+  const accent = accentOf(design);
+
+  const panelBody =
+    panel === "elements" ? (
+      <div className="space-y-5">
+        <PanelSection title={t("editor.panels.texts")}>
+          <div className="space-y-1.5">
+            <PresetButton onClick={() => fromPanel(() => addText("title"))} className="text-lg font-bold">
+              {t("editor.add.heading")}
+            </PresetButton>
+            <PresetButton onClick={() => fromPanel(() => addText("subtitle"))} className="text-sm font-semibold italic">
+              {t("editor.add.subtitle")}
+            </PresetButton>
+            <PresetButton onClick={() => fromPanel(() => addText("body"))} className="text-xs">
+              {t("editor.add.body")}
+            </PresetButton>
+            <PresetButton onClick={() => fromPanel(() => addText("list"))} className="text-xs">
+              <span className="flex items-center gap-2">
+                <List className="size-3.5 text-muted-foreground" /> {t("editor.add.list")}
+              </span>
+            </PresetButton>
+          </div>
+        </PanelSection>
+        <PanelSection title={t("editor.panels.shapes")}>
+          <div className="grid grid-cols-2 gap-1.5">
+            <ShapeButton label={t("editor.add.line")} onClick={() => fromPanel(() => addShape("line"))}>
+              <span className="h-0.5 w-10 rounded bg-foreground/60" />
+            </ShapeButton>
+            <ShapeButton label={t("editor.add.shape")} onClick={() => fromPanel(() => addShape("rect"))}>
+              <span className="h-7 w-10 rounded-md bg-highlight-100 ring-1 ring-highlight-200" />
+            </ShapeButton>
+          </div>
+        </PanelSection>
+      </div>
+    ) : panel === "content" ? (
+      library.length ? (
+        <div className="space-y-4">
+          <p className="copy-xs text-muted-foreground">{t("editor.panels.contentHint")}</p>
+          {library.map((g) => (
+            <PanelSection key={g.section} title={tl(`cvSection.${g.section}`)}>
+              <div className="space-y-1">
+                {g.items.map((e) => (
+                  <button key={e.id} type="button" onClick={() => fromPanel(() => insertEntry(e))} className="group/entry flex w-full items-start gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-xs transition-colors hover:border-border hover:bg-background" title={t("editor.addToCv")}>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 font-medium text-foreground">{e.title}</span>
+                      {e.dates && <span className="text-muted-foreground">{e.dates}</span>}
+                    </span>
+                    <Plus className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/entry:opacity-100" />
+                  </button>
+                ))}
+              </div>
+            </PanelSection>
+          ))}
+        </div>
+      ) : (
+        <p className="copy-sm text-muted-foreground">{t("editor.panels.contentEmpty")}</p>
+      )
+    ) : panel === "design" ? (
+      <div className="space-y-5">
+        <PanelSection title={t("editor.panels.font")}>
+          <div className="space-y-1.5">
+            {FONTS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => restyleAll((d) => applyFont(d, f as FontKey))}
+                aria-pressed={font === f}
+                className={cn("flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors", font === f ? "border-highlight-400 bg-highlight-50" : "border-border bg-background hover:bg-hover")}
+                style={{ fontFamily: FONT_CSS[f] }}
+              >
+                {FONT_LABEL[f]}
+                {font === f && <Check className="size-4 text-highlight-600" />}
+              </button>
+            ))}
+          </div>
+        </PanelSection>
+        <PanelSection title={t("editor.panels.accent")} description={t("editor.panels.accentHint")}>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENT_SWATCHES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => restyleAll((d) => applyAccent(d, c))}
+                aria-pressed={accent === c}
+                aria-label={t("editor.panels.accentSwatch", { color: c })}
+                className={cn("size-7 rounded-full ring-offset-2 ring-offset-background transition-shadow", accent === c ? "ring-2 ring-highlight-500" : "ring-1 ring-border hover:ring-2")}
+                style={{ background: c }}
+              />
+            ))}
+            <label className="relative flex size-7 cursor-pointer items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:bg-hover" title={t("editor.panels.accentCustom")}>
+              <Plus className="size-3.5" />
+              <input type="color" value={accent ?? "#111111"} onChange={(e) => restyleAll((d) => applyAccent(d, e.target.value))} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("editor.panels.accentCustom")} />
+            </label>
+          </div>
+        </PanelSection>
+        <PanelSection title={t("editor.panels.textSize")} description={t("editor.panels.textSizeHint")}>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => restyleAll((d) => scaleText(d, 1 / 1.05))}>
+              <AArrowDown /> {t("editor.panels.smaller")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => restyleAll((d) => scaleText(d, 1.05))}>
+              <AArrowUp /> {t("editor.panels.bigger")}
+            </Button>
+          </div>
+        </PanelSection>
+      </div>
+    ) : panel === "pages" ? (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          {design.pages.map((pg, i) => (
+            <div key={pg.id} className="group/page space-y-1">
+              <button type="button" onClick={() => fromPanel(() => scrollToPage(i))} className="block w-full overflow-hidden rounded-md bg-white shadow-card ring-1 ring-black/5 transition-shadow hover:ring-2 hover:ring-highlight-400" aria-label={t("editor.page", { number: i + 1 })}>
+                <FitPageThumb page={pg} className="w-full" />
+              </button>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{t("editor.page", { number: i + 1 })}</span>
+                {design.pages.length > 1 && (
+                  <button type="button" onClick={() => removePage(i)} className="rounded p-0.5 hover:bg-hover hover:text-destructive" aria-label={t("editor.deletePageNumber", { number: i + 1 })} title={t("editor.deletePage")}>
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {design.pages.length < 6 && (
+          <Button variant="outline" size="sm" className="w-full" onClick={() => fromPanel(addPage)}>
+            <Plus /> {t("editor.addPage")}
+          </Button>
+        )}
+        <label className="flex items-start gap-2 rounded-lg bg-background p-2.5 text-xs text-muted-foreground">
+          <input type="checkbox" className="mt-0.5" checked={pushDown} onChange={(e) => setPushDown(e.target.checked)} />
+          {t("editor.pushDown")}
+        </label>
+      </div>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-muted-background text-foreground">
-      {/* Top bar */}
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-separator bg-background px-3">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/cv" onClick={() => void flush()}>
-            <ArrowLeft /> CV
+      {/* Top bar: back, name, history, zoom, preview and export */}
+      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-separator bg-background px-2 sm:gap-2 sm:px-3">
+        <Button variant="ghost" size={narrow ? "icon-sm" : "sm"} asChild>
+          <Link href={CV_SECTION_HREF} onClick={() => void flush()} aria-label={t("editor.back")}>
+            <ArrowLeft /> {!narrow && t("editor.back")}
           </Link>
         </Button>
-        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void rename()} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} className="h-8 w-64 font-medium" aria-label="Nom du CV (nom du fichier PDF)" title="Nom du fichier PDF" />
-        <span className="text-xs text-muted-foreground">.pdf</span>
-        <span className={cn("ml-1 text-xs", saveState === "error" ? "text-destructive" : "text-muted-foreground")}>
-          {saveState === "saving" ? "Enregistrement…" : saveState === "dirty" ? "Modifications non enregistrées" : saveState === "error" ? "Erreur d’enregistrement" : "Enregistré"}
-        </span>
-        <div className="ml-auto flex items-center gap-1">
-          <ToolButton label="Annuler (Ctrl Z)" onClick={undo} disabled={!canUndo}>
+        <span className="hidden h-5 w-px bg-border sm:block" />
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+          <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void rename()} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} className="h-8 w-full min-w-0 border-transparent bg-transparent font-medium shadow-none hover:border-border sm:w-56 lg:w-72" aria-label={t("nameAria")} title={t("editor.nameTitle")} />
+          <SaveState state={saveState} compact={narrow} />
+        </div>
+        <div className="flex items-center gap-0.5 sm:mx-auto">
+          <ToolButton label={t("editor.undo")} onClick={undo} disabled={!canUndo}>
             <Undo2 />
           </ToolButton>
-          <ToolButton label="Rétablir (Ctrl Y)" onClick={redo} disabled={!canRedo}>
+          <ToolButton label={t("editor.redo")} onClick={redo} disabled={!canRedo}>
             <Redo2 />
           </ToolButton>
-          <span className="mx-1 h-5 w-px bg-border" />
-          <ToolButton label="Zoom arrière" onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))}>
-            <ZoomOut />
-          </ToolButton>
-          <button type="button" className="w-12 text-center text-xs tabular-nums text-muted-foreground hover:text-foreground" onClick={() => setZoom(1)} title="100 %">
-            {Math.round(zoom * 100)} %
-          </button>
-          <ToolButton label="Zoom avant" onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.1) * 10) / 10))}>
-            <ZoomIn />
-          </ToolButton>
-          <span className="mx-1 h-5 w-px bg-border" />
-          <Button variant="outline" size="sm" onClick={() => void openPreview()}>
-            <Eye /> Aperçu PDF
-          </Button>
-          <Button variant="highlight" size="sm" onClick={() => void exportPdf()} disabled={exporting}>
-            {exporting ? <Loader2 className="animate-spin" /> : <Download />} Exporter
+          {!narrow && (
+            <>
+              <Sep />
+              <ToolButton label={t("editor.zoomOut")} onClick={() => zoomBy(-0.1)}>
+                <ZoomOut />
+              </ToolButton>
+              <span className="w-12 text-center text-xs text-muted-foreground tabular-nums">{t("editor.zoomValue", { value: Math.round(zoom * 100) })}</span>
+              <ToolButton label={t("editor.zoomIn")} onClick={() => zoomBy(0.1)}>
+                <ZoomIn />
+              </ToolButton>
+              <ToolButton label={t("editor.zoomFit")} onClick={() => setAutoFit(true)} active={autoFit}>
+                <Maximize2 />
+              </ToolButton>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {narrow ? (
+            <ToolButton label={t("editor.preview")} onClick={() => void openPreview()}>
+              <Eye />
+            </ToolButton>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => void openPreview()}>
+              <Eye /> {t("editor.preview")}
+            </Button>
+          )}
+          <Button variant="highlight" size="sm" onClick={() => void exportPdf()} disabled={exporting} aria-label={t("editor.export")}>
+            {exporting ? <Loader2 className="animate-spin" /> : <Download />} {!narrow && t("editor.export")}
           </Button>
         </div>
       </header>
 
-      {/* Contextual toolbar */}
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-separator bg-background px-3 py-1">
-        {!selected.length && <span className="text-xs text-muted-foreground">Clique un élément pour le modifier, double-clique un texte pour l’écrire. Glisse pour déplacer : les guides roses alignent (Alt pour les ignorer).</span>}
-        {onlyTexts && textStyle && (
-          <>
-            <Select value={textStyle.font} onValueChange={(v) => styleTexts({ font: v as TextStyle["font"] })}>
-              <SelectTrigger size="sm" className="h-8 w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                {FONTS.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {FONT_LABEL[f]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="flex items-center">
-              <ToolButton label="Plus petit" onClick={() => styleTexts({ size: Math.max(4, Math.round((textStyle.size - 0.5) * 10) / 10) })}>
-                <Minus />
-              </ToolButton>
-              <Input
-                key={`${selection.join()}-${textStyle.size}`}
-                defaultValue={textStyle.size}
-                onBlur={(e) => {
-                  const v = Number(e.target.value.replace(",", "."));
-                  if (Number.isFinite(v) && v >= 4 && v <= 96 && v !== textStyle.size) styleTexts({ size: v });
-                }}
-                onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                className="h-8 w-14 text-center tabular-nums"
-                aria-label="Taille du texte"
-              />
-              <ToolButton label="Plus grand" onClick={() => styleTexts({ size: Math.min(96, Math.round((textStyle.size + 0.5) * 10) / 10) })}>
-                <Plus />
-              </ToolButton>
-            </div>
-            <Sep />
-            <ToolButton label="Gras (Ctrl B)" active={editingId ? false : textStyle.bold} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("bold") : styleTexts({ bold: !textStyle.bold }))}>
-              <Bold />
-            </ToolButton>
-            <ToolButton label="Italique (Ctrl I)" active={editingId ? false : textStyle.italic} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("italic") : styleTexts({ italic: !textStyle.italic }))}>
-              <Italic />
-            </ToolButton>
-            <ToolButton label="Majuscules" active={textStyle.uppercase} onClick={() => styleTexts({ uppercase: !textStyle.uppercase })}>
-              <CaseUpper />
-            </ToolButton>
-            <label className="relative flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-hover" title="Couleur du texte">
-              <span className="size-4 rounded-full border border-border" style={{ background: textStyle.color }} />
-              <input type="color" value={textStyle.color} onChange={(e) => styleTexts({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Couleur du texte" />
-            </label>
-            <Sep />
-            {(
-              [
-                ["left", AlignLeft, "Aligner à gauche"],
-                ["center", AlignCenter, "Centrer"],
-                ["right", AlignRight, "Aligner à droite"],
-                ["justify", AlignJustify, "Justifier"],
-              ] as const
-            ).map(([a, Icon, label]) => (
-              <ToolButton key={a} label={label} active={textStyle.align === a} onClick={() => styleTexts({ align: a })}>
-                <Icon />
-              </ToolButton>
-            ))}
-            <Sep />
-            <ToolButton
-              label={selectedTexts[0].list === "none" ? "Liste à tirets" : selectedTexts[0].list === "dash" ? "Liste à puces" : "Sans liste"}
-              active={selectedTexts[0].list !== "none"}
-              onClick={() => patchSelected((el) => (el.type === "text" ? { ...el, list: el.list === "none" ? "dash" : el.list === "dash" ? "bullet" : "none" } : el))}
+      <div className={cn("flex min-h-0 flex-1", narrow && "flex-col-reverse")}>
+        {/* Rail of tools: a slim column on the left, a bottom bar on phones */}
+        <nav aria-label={t("editor.panels.aria")} className={cn("flex shrink-0 bg-background", narrow ? "h-16 items-stretch justify-around border-t border-separator px-1" : "w-[76px] flex-col items-stretch gap-1 border-r border-separator px-1.5 py-2")}>
+          {PANELS.map(({ key, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => togglePanel(key)}
+              aria-pressed={panel === key}
+              className={cn(
+                "flex flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] leading-tight font-medium transition-colors",
+                narrow ? "flex-1" : "py-2.5",
+                panel === key ? "bg-highlight-50 text-highlight-700" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+              )}
             >
-              <List />
-            </ToolButton>
-            <Select value={String(textStyle.lineHeight)} onValueChange={(v) => styleTexts({ lineHeight: Number(v) })}>
-              <SelectTrigger size="sm" className="h-8 w-24" title="Interligne">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                {[...new Set([1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.75, 2, textStyle.lineHeight])]
-                  .sort((a, b) => a - b)
-                  .map((v) => (
-                    <SelectItem key={v} value={String(v)}>
-                      Interligne {v}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-            <Select value={String(textStyle.letterSpacing)} onValueChange={(v) => styleTexts({ letterSpacing: Number(v) })}>
-              <SelectTrigger size="sm" className="h-8 w-28" title="Espacement des lettres">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                {[...new Set([-0.3, 0, 0.3, 0.6, 1, 1.5, 2, 3, textStyle.letterSpacing])]
-                  .sort((a, b) => a - b)
-                  .map((v) => (
-                    <SelectItem key={v} value={String(v)}>
-                      Lettres {v > 0 ? `+${v}` : v}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </>
-        )}
-        {single?.type === "line" && (
-          <>
-            <ColorField label="Couleur" value={single.color} onChange={(c) => patchSelected((el) => (el.type === "line" ? { ...el, color: c } : el))} />
-            <Select value={String(single.h)} onValueChange={(v) => patchSelected((el) => (el.type === "line" ? { ...el, h: Number(v) } : el))}>
-              <SelectTrigger size="sm" className="h-8 w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                {[...new Set([0.3, 0.6, 1, 1.5, 2, 3, 4, single.h])]
-                  .sort((a, b) => a - b)
-                  .map((v) => (
-                    <SelectItem key={v} value={String(v)}>
-                      Épaisseur {v}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </>
-        )}
-        {single?.type === "rect" && (
-          <>
-            <ColorField label="Fond" value={single.fill ?? "#ffffff"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, fill: c } : el))} />
-            <ColorField label="Bordure" value={single.stroke ?? "#9a9a9a"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, stroke: c, strokeWidth: el.strokeWidth || 1 } : el))} />
-            <Select value={String(single.radius)} onValueChange={(v) => patchSelected((el) => (el.type === "rect" ? { ...el, radius: Number(v) } : el))}>
-              <SelectTrigger size="sm" className="h-8 w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                {[...new Set([0, 2, 4, 6, 8, 12, 20, single.radius])]
-                  .sort((a, b) => a - b)
-                  .map((v) => (
-                    <SelectItem key={v} value={String(v)}>
-                      Arrondi {v}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </>
-        )}
-        {selected.length > 0 && (
-          <div className="ml-auto flex items-center gap-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <AlignHorizontalJustifyCenter /> Position
+              <Icon className="size-5" strokeWidth={1.75} />
+              {t(`editor.panels.${key}`)}
+            </button>
+          ))}
+        </nav>
+
+        <div className="relative flex min-h-0 min-w-0 flex-1">
+          {/* Panel of the selected tool (a sheet over the page on phones) */}
+          {panel && (
+            <aside
+              className={cn(
+                "flex flex-col bg-muted-background",
+                narrow ? "absolute inset-x-0 bottom-0 z-20 max-h-[60%] rounded-t-2xl border-t border-separator shadow-[0_-8px_30px_rgba(0,0,0,0.12)]" : "w-72 shrink-0 border-r border-separator",
+              )}
+              aria-label={t(`editor.panels.${panel}`)}
+            >
+              <div className="flex h-11 shrink-0 items-center justify-between px-4">
+                <p className="heading-sm text-foreground">{t(`editor.panels.${panel}`)}</p>
+                <Button variant="ghost-secondary" size="icon-xs" onClick={() => setPanel(null)} aria-label={t("editor.panels.close")}>
+                  <X />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="z-[60] w-56">
-                <DropdownMenuLabel>{selected.length > 1 ? "Aligner la sélection" : "Aligner sur la page"}</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => align("left")}>
-                  <AlignHorizontalJustifyStart /> À gauche
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => align("hcenter")}>
-                  <AlignHorizontalJustifyCenter /> Au centre
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => align("right")}>
-                  <AlignHorizontalJustifyEnd /> À droite
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => align("top")}>
-                  <AlignVerticalJustifyStart /> En haut
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => align("vcenter")}>
-                  <AlignVerticalJustifyCenter /> Au milieu
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => align("bottom")}>
-                  <AlignVerticalJustifyEnd /> En bas
-                </DropdownMenuItem>
-                {selected.length > 2 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => distribute("x")}>Répartir horizontalement</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => distribute("y")}>Répartir verticalement</DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => reorder("front")}>
-                  <ArrowUpToLine /> Au premier plan
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => reorder("back")}>
-                  <ArrowDownToLine /> À l’arrière-plan
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <ToolButton label="Dupliquer (Ctrl D)" onClick={() => duplicate()}>
-              <Copy />
-            </ToolButton>
-            <ToolButton label={selected.every((s) => s.el.locked) ? "Déverrouiller" : "Verrouiller"} onClick={() => patchSelected((el) => ({ ...el, locked: !selected.every((s) => s.el.locked) }))}>
-              {selected.every((s) => s.el.locked) ? <Unlock /> : <Lock />}
-            </ToolButton>
-            <ToolButton label="Supprimer (Suppr)" onClick={removeSelected}>
-              <Trash2 />
-            </ToolButton>
-          </div>
-        )}
-      </div>
-
-      <div className="flex min-h-0 flex-1">
-        {/* Left panel */}
-        <aside className="hidden w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-separator bg-background p-3 md:flex">
-          <div className="space-y-1.5">
-            <p className="label-xs text-muted-foreground">Ajouter</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              <AddButton icon={Heading1} label="Titre" onClick={() => addText("title")} />
-              <AddButton icon={Heading2} label="Sous-titre" onClick={() => addText("subtitle")} />
-              <AddButton icon={Type} label="Texte" onClick={() => addText("body")} />
-              <AddButton icon={List} label="Liste" onClick={() => addText("list")} />
-              <AddButton icon={Minus} label="Ligne" onClick={() => addShape("line")} />
-              <AddButton icon={RectangleHorizontal} label="Forme" onClick={() => addShape("rect")} />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input type="checkbox" checked={pushDown} onChange={(e) => setPushDown(e.target.checked)} />
-            Décaler le contenu en dessous quand un texte grandit
-          </label>
-          {library.length > 0 && (
-            <div className="space-y-2">
-              <p className="label-xs text-muted-foreground">Bibliothèque</p>
-              {library.map((g) => (
-                <div key={g.section} className="space-y-1">
-                  <p className="text-xs font-medium text-foreground">{CV_SECTION_LABEL[g.section]}</p>
-                  {g.items.map((e) => (
-                    <button key={e.id} type="button" onClick={() => insertEntry(e)} className="block w-full rounded-md px-2 py-1 text-left text-xs hover:bg-hover" title="Ajouter au CV">
-                      <span className="line-clamp-2">{e.title}</span>
-                      {e.dates && <span className="text-muted-foreground">{e.dates}</span>}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{panelBody}</div>
+            </aside>
           )}
-        </aside>
 
-        {/* Canvas */}
-        <main className="relative min-w-0 flex-1 overflow-auto bg-stone-200/60 dark:bg-stone-950" onPointerDown={(e) => e.target === e.currentTarget && setSelection([])}>
-          <div className="mx-auto flex w-max flex-col items-center gap-8 px-12 pt-10 pb-48">
-            {design.pages.map((pg, p) => {
-              const overflow = contentBottom(pg) > PAGE_H + 0.5;
-              return (
-                <div key={pg.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      Page {p + 1}
-                      {overflow && <span className="ml-2 text-destructive">Le contenu dépasse la page</span>}
-                    </span>
-                    {design.pages.length > 1 && (
-                      <button type="button" onClick={() => removePage(p)} className="hover:text-destructive">
-                        Supprimer la page
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative bg-white shadow-lg ring-1 ring-black/5" style={{ width: PAGE_W * zoom, height: PAGE_H * zoom }}>
-                    <div
-                      ref={(node) => {
-                        pageRefs.current[p] = node;
-                      }}
-                      className="absolute top-0 left-0 origin-top-left text-[#111]"
-                      style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${zoom})` }}
-                      onPointerDown={(e) => onPagePointerDown(e, p)}
-                    >
-                      {pg.elements.map((el) => {
-                        const isSel = selection.includes(el.id);
-                        if (el.type === "text" && editingId === el.id)
-                          return (
-                            // Own key: React must drop this node (and the DOM typed into it) when editing ends.
-                            <div
-                              key={`edit-${el.id}`}
-                              ref={editorRef}
-                              data-text-id={el.id}
-                              contentEditable
-                              suppressContentEditableWarning
-                              spellCheck
-                              lang={lang}
-                              className="cv-text outline outline-2 outline-[#8b5cf6] outline-offset-1"
-                              style={{ position: "absolute", left: el.x, top: el.y, width: el.w, minHeight: el.style.size * el.style.lineHeight, cursor: "text", ...textCss(el) }}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onBlur={finishEditing}
-                            />
-                          );
-                        return (
-                          <div
-                            key={el.id}
-                            data-el={el.id}
-                            className={cn("absolute", !el.locked && "cursor-move", el.locked && "cursor-default")}
-                            style={{ left: el.x, top: el.y, width: el.w, height: el.type === "text" ? undefined : Math.max(el.h, 4) }}
-                            onPointerDown={(e) => onElementPointerDown(e, p, el)}
-                            onDoubleClick={() => el.type === "text" && startEditing(el.id)}
-                          >
-                            {el.type === "text" ? (
-                              <div className="cv-text" data-text-id={el.id} style={textCss(el)}>
-                                <TextContent el={el} />
-                              </div>
-                            ) : (
-                              <div className="pointer-events-none absolute inset-0">
-                                <ElementView el={{ ...el, x: 0, y: 0 }} />
-                              </div>
-                            )}
-                            {!isSel && <div className="pointer-events-none absolute -inset-px rounded-[1px] opacity-0 ring-1 ring-[#8b5cf6]/60 hover:opacity-100" />}
+          <main ref={canvasRef} className="relative min-w-0 flex-1 overflow-auto bg-stone-200/60 dark:bg-stone-950" onPointerDown={(e) => e.target === e.currentTarget && setSelection([])}>
+            {/* Contextual toolbar: what can be changed on the selection */}
+            <div className="pointer-events-none sticky top-0 z-10 flex justify-center px-2 pt-2 sm:px-3 sm:pt-3">
+              {selected.length > 0 || editingId ? (
+                <div className="pointer-events-auto flex h-11 max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-border bg-background px-1.5 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {onlyTexts && textStyle && (
+                    <>
+                      <Select value={textStyle.font} onValueChange={(v) => styleTexts({ font: v as TextStyle["font"] })}>
+                        <SelectTrigger size="sm" className="h-8 w-36 shrink-0 border-transparent shadow-none hover:bg-hover" aria-label={t("editor.font")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {FONTS.map((f) => (
+                            <SelectItem key={f} value={f}>
+                              <span style={{ fontFamily: FONT_CSS[f] }}>{FONT_LABEL[f]}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Sep />
+                      <div className="flex shrink-0 items-center">
+                        <ToolButton label={t("editor.smaller")} onClick={() => styleTexts({ size: Math.max(4, Math.round((textStyle.size - 0.5) * 10) / 10) })}>
+                          <Minus />
+                        </ToolButton>
+                        <Input
+                          key={`${selection.join()}-${textStyle.size}`}
+                          defaultValue={textStyle.size}
+                          onBlur={(e) => {
+                            const v = Number(e.target.value.replace(",", "."));
+                            if (Number.isFinite(v) && v >= 4 && v <= 96 && v !== textStyle.size) styleTexts({ size: v });
+                          }}
+                          onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+                          className="h-8 w-12 px-1 text-center tabular-nums"
+                          aria-label={t("editor.fontSize")}
+                        />
+                        <ToolButton label={t("editor.bigger")} onClick={() => styleTexts({ size: Math.min(96, Math.round((textStyle.size + 0.5) * 10) / 10) })}>
+                          <Plus />
+                        </ToolButton>
+                      </div>
+                      <Sep />
+                      <label className="relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[10px] hover:bg-hover" title={t("editor.textColor")}>
+                        <span className="flex flex-col items-center">
+                          <span className="text-sm leading-none font-semibold">A</span>
+                          <span className="mt-0.5 h-1 w-4 rounded-full border border-black/10" style={{ background: textStyle.color }} />
+                        </span>
+                        <input type="color" value={textStyle.color} onChange={(e) => styleTexts({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("editor.textColor")} />
+                      </label>
+                      <ToolButton label={t("editor.bold")} active={editingId ? false : textStyle.bold} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("bold") : styleTexts({ bold: !textStyle.bold }))}>
+                        <Bold />
+                      </ToolButton>
+                      <ToolButton label={t("editor.italic")} active={editingId ? false : textStyle.italic} onMouseDown={(e) => e.preventDefault()} onClick={() => (editingId ? document.execCommand("italic") : styleTexts({ italic: !textStyle.italic }))}>
+                        <Italic />
+                      </ToolButton>
+                      <ToolButton label={t("editor.uppercase")} active={textStyle.uppercase} onClick={() => styleTexts({ uppercase: !textStyle.uppercase })}>
+                        <CaseUpper />
+                      </ToolButton>
+                      <Sep />
+                      <DropdownMenu>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon-sm" aria-label={t("editor.alignment")}>
+                                {textStyle.align === "center" ? <AlignCenter /> : textStyle.align === "right" ? <AlignRight /> : textStyle.align === "justify" ? <AlignJustify /> : <AlignLeft />}
+                              </Button>
+                            </DropdownMenuTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent className="z-[60]">{t("editor.alignment")}</TooltipContent>
+                        </Tooltip>
+                        <DropdownMenuContent align="center" className="z-[60] min-w-0">
+                          <div className="flex gap-0.5 p-0.5">
+                            {(
+                              [
+                                ["left", AlignLeft],
+                                ["center", AlignCenter],
+                                ["right", AlignRight],
+                                ["justify", AlignJustify],
+                              ] as const
+                            ).map(([a, Icon]) => (
+                              <ToolButton key={a} label={t(`editor.align.${a}`)} active={textStyle.align === a} onClick={() => styleTexts({ align: a })}>
+                                <Icon />
+                              </ToolButton>
+                            ))}
                           </div>
-                        );
-                      })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <ToolButton
+                        label={selectedTexts[0].list === "none" ? t("editor.list.dash") : selectedTexts[0].list === "dash" ? t("editor.list.bullet") : t("editor.list.none")}
+                        active={selectedTexts[0].list !== "none"}
+                        onClick={() => patchSelected((el) => (el.type === "text" ? { ...el, list: el.list === "none" ? "dash" : el.list === "dash" ? "bullet" : "none" } : el))}
+                      >
+                        <List />
+                      </ToolButton>
+                      <Select value={String(textStyle.lineHeight)} onValueChange={(v) => styleTexts({ lineHeight: Number(v) })}>
+                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent shadow-none hover:bg-hover" title={t("editor.lineHeight")} aria-label={t("editor.lineHeight")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {[...new Set([1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.75, 2, textStyle.lineHeight])]
+                            .sort((a, b) => a - b)
+                            .map((v) => (
+                              <SelectItem key={v} value={String(v)}>
+                                {t("editor.lineHeightValue", { value: String(v) })}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <Select value={String(textStyle.letterSpacing)} onValueChange={(v) => styleTexts({ letterSpacing: Number(v) })}>
+                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent shadow-none hover:bg-hover" title={t("editor.letterSpacing")} aria-label={t("editor.letterSpacing")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {[...new Set([-0.3, 0, 0.3, 0.6, 1, 1.5, 2, 3, textStyle.letterSpacing])]
+                            .sort((a, b) => a - b)
+                            .map((v) => (
+                              <SelectItem key={v} value={String(v)}>
+                                {t("editor.letterSpacingValue", { value: v > 0 ? `+${v}` : String(v) })}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
+                  {single?.type === "line" && (
+                    <>
+                      <ColorField label={t("editor.color")} value={single.color} onChange={(c) => patchSelected((el) => (el.type === "line" ? { ...el, color: c } : el))} />
+                      <Select value={String(single.h)} onValueChange={(v) => patchSelected((el) => (el.type === "line" ? { ...el, h: Number(v) } : el))}>
+                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent shadow-none hover:bg-hover" aria-label={t("editor.thicknessLabel")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {[...new Set([0.3, 0.6, 1, 1.5, 2, 3, 4, single.h])]
+                            .sort((a, b) => a - b)
+                            .map((v) => (
+                              <SelectItem key={v} value={String(v)}>
+                                {t("editor.thickness", { value: String(v) })}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
+                  {single?.type === "rect" && (
+                    <>
+                      <ColorField label={t("editor.fill")} value={single.fill ?? "#ffffff"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, fill: c } : el))} />
+                      <ColorField label={t("editor.border")} value={single.stroke ?? "#9a9a9a"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, stroke: c, strokeWidth: el.strokeWidth || 1 } : el))} />
+                      <Select value={String(single.radius)} onValueChange={(v) => patchSelected((el) => (el.type === "rect" ? { ...el, radius: Number(v) } : el))}>
+                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent shadow-none hover:bg-hover" aria-label={t("editor.radiusLabel")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {[...new Set([0, 2, 4, 6, 8, 12, 20, single.radius])]
+                            .sort((a, b) => a - b)
+                            .map((v) => (
+                              <SelectItem key={v} value={String(v)}>
+                                {t("editor.radius", { value: String(v) })}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
+                  {!onlyTexts && !single && <span className="px-2 text-xs whitespace-nowrap text-muted-foreground">{t("editor.selectedCount", { count: selected.length })}</span>}
+                </div>
+              ) : (
+                !narrow && <p className="pointer-events-auto rounded-full bg-background/80 px-3 py-1.5 text-xs text-muted-foreground shadow-sm backdrop-blur">{t("editor.hint")}</p>
+              )}
+            </div>
 
-                      {/* Selection frames and handles (constant size on screen) */}
-                      {selected
-                        .filter((s) => s.page === p && s.el.id !== editingId)
-                        .map(({ el }) => {
-                          const h = heightOf(el);
-                          const hs = 8 / zoom;
-                          const handles = el.locked || selected.length > 1 ? [] : el.type === "rect" ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"] : ["w", "e"];
+            <div className="mx-auto flex w-max flex-col items-center gap-6 px-3 pt-4 pb-56 sm:px-12">
+              {design.pages.map((pg, p) => {
+                const overflow = contentBottom(pg) > PAGE_H + 0.5;
+                const selBox =
+                  selectionPage === p && !editingId && !dragging
+                    ? (() => {
+                        const els = selected.map((s) => s.el);
+                        const x0 = Math.min(...els.map((e) => e.x));
+                        const y0 = Math.min(...els.map((e) => e.y));
+                        const x1 = Math.max(...els.map((e) => e.x + e.w));
+                        const y1 = Math.max(...els.map((e) => e.y + heightOf(e)));
+                        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+                      })()
+                    : null;
+                return (
+                  <div
+                    key={pg.id}
+                    ref={(node) => {
+                      pageBoxes.current[p] = node;
+                    }}
+                    className="scroll-mt-16 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>
+                        {t("editor.page", { number: p + 1 })}
+                        {overflow && <span className="ml-2 text-destructive">{t("editor.overflow")}</span>}
+                      </span>
+                      {design.pages.length > 1 && (
+                        <button type="button" onClick={() => removePage(p)} className="rounded px-1 hover:text-destructive">
+                          {t("editor.deletePage")}
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative bg-white shadow-lg ring-1 ring-black/5" style={{ width: PAGE_W * zoom, height: PAGE_H * zoom }}>
+                      <div
+                        ref={(node) => {
+                          pageRefs.current[p] = node;
+                        }}
+                        className="absolute top-0 left-0 origin-top-left text-[#111] select-none"
+                        style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${zoom})` }}
+                        onPointerDown={(e) => onPagePointerDown(e, p)}
+                      >
+                        {pg.elements.map((el) => {
+                          const isSel = selection.includes(el.id);
+                          if (el.type === "text" && editingId === el.id)
+                            return (
+                              // Own key: React must drop this node (and the DOM typed into it) when editing ends.
+                              <div
+                                key={`edit-${el.id}`}
+                                ref={editorRef}
+                                data-text-id={el.id}
+                                contentEditable
+                                suppressContentEditableWarning
+                                spellCheck
+                                lang={lang}
+                                className="cv-text outline outline-2 outline-[#8b5cf6] outline-offset-1 select-text"
+                                style={{ position: "absolute", left: el.x, top: el.y, width: el.w, minHeight: el.style.size * el.style.lineHeight, cursor: "text", ...textCss(el) }}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onBlur={finishEditing}
+                              />
+                            );
                           return (
-                            <div key={`sel-${el.id}`} className="pointer-events-none absolute" style={{ left: el.x, top: el.y, width: el.w, height: Math.max(h, 2) }}>
-                              <div className="absolute inset-0" style={{ outline: `${1.5 / zoom}px solid ${el.locked ? "#a8a29e" : "#8b5cf6"}` }} />
-                              {handles.map((hd) => {
-                                const left = hd.includes("w") ? 0 : hd.includes("e") ? el.w : el.w / 2;
-                                const top = hd.includes("n") ? 0 : hd.includes("s") ? Math.max(h, 2) : Math.max(h, 2) / 2;
-                                const vertical = hd === "w" || hd === "e";
-                                return (
-                                  <div
-                                    key={hd}
-                                    className="pointer-events-auto absolute rounded-full border bg-white shadow-sm"
-                                    style={{
-                                      left: left - (vertical ? hs / 3 : hs / 2),
-                                      top: top - (vertical ? hs : hs / 2),
-                                      width: vertical ? (hs * 2) / 3 : hs,
-                                      height: vertical ? hs * 2 : hs,
-                                      borderColor: "#8b5cf6",
-                                      borderWidth: 1 / zoom,
-                                      cursor: hd === "n" || hd === "s" ? "ns-resize" : vertical ? "ew-resize" : hd === "nw" || hd === "se" ? "nwse-resize" : "nesw-resize",
-                                    }}
-                                    onPointerDown={(e) => onHandlePointerDown(e, p, el.id, hd)}
-                                  />
-                                );
-                              })}
+                            <div
+                              key={el.id}
+                              data-el={el.id}
+                              className={cn("absolute", !el.locked && "cursor-move", el.locked && "cursor-default")}
+                              style={{ left: el.x, top: el.y, width: el.w, height: el.type === "text" ? undefined : Math.max(el.h, 4) }}
+                              onPointerDown={(e) => onElementPointerDown(e, p, el)}
+                              onDoubleClick={() => el.type === "text" && startEditing(el.id)}
+                            >
+                              {el.type === "text" ? (
+                                <div className="cv-text" data-text-id={el.id} style={textCss(el)}>
+                                  <TextContent el={el} />
+                                </div>
+                              ) : (
+                                <div className="pointer-events-none absolute inset-0">
+                                  <ElementView el={{ ...el, x: 0, y: 0 }} />
+                                </div>
+                              )}
+                              {!isSel && <div className="pointer-events-none absolute -inset-px rounded-[1px] opacity-0 ring-1 ring-[#8b5cf6]/60 hover:opacity-100" />}
                             </div>
                           );
                         })}
 
-                      {/* Alignment guides */}
-                      {guides?.page === p &&
-                        guides.guides.map((g, i) => (
-                          <div key={i} className="pointer-events-none absolute bg-[#ff2fb3]" style={g.axis === "x" ? { left: g.at - 0.5 / zoom, top: 0, width: 1 / zoom, height: PAGE_H } : { top: g.at - 0.5 / zoom, left: 0, height: 1 / zoom, width: PAGE_W }} />
+                        {/* Selection frames and handles (constant size on screen) */}
+                        {selected
+                          .filter((s) => s.page === p && s.el.id !== editingId)
+                          .map(({ el }) => {
+                            const h = heightOf(el);
+                            const hs = (narrow ? 12 : 8) / zoom;
+                            const handles = el.locked || selected.length > 1 ? [] : el.type === "rect" ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"] : ["w", "e"];
+                            return (
+                              <div key={`sel-${el.id}`} className="pointer-events-none absolute" style={{ left: el.x, top: el.y, width: el.w, height: Math.max(h, 2) }}>
+                                <div className="absolute inset-0" style={{ outline: `${1.5 / zoom}px solid ${el.locked ? "#a8a29e" : "#8b5cf6"}` }} />
+                                {handles.map((hd) => {
+                                  const left = hd.includes("w") ? 0 : hd.includes("e") ? el.w : el.w / 2;
+                                  const top = hd.includes("n") ? 0 : hd.includes("s") ? Math.max(h, 2) : Math.max(h, 2) / 2;
+                                  const vertical = hd === "w" || hd === "e";
+                                  return (
+                                    <div
+                                      key={hd}
+                                      className="pointer-events-auto absolute touch-none rounded-full border bg-white shadow-sm"
+                                      style={{
+                                        left: left - (vertical ? hs / 3 : hs / 2),
+                                        top: top - (vertical ? hs : hs / 2),
+                                        width: vertical ? (hs * 2) / 3 : hs,
+                                        height: vertical ? hs * 2 : hs,
+                                        borderColor: "#8b5cf6",
+                                        borderWidth: 1 / zoom,
+                                        cursor: hd === "n" || hd === "s" ? "ns-resize" : vertical ? "ew-resize" : hd === "nw" || hd === "se" ? "nwse-resize" : "nesw-resize",
+                                      }}
+                                      onPointerDown={(e) => onHandlePointerDown(e, p, el.id, hd)}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
+
+                        {/* Alignment guides */}
+                        {guides?.page === p &&
+                          guides.guides.map((g, i) => (
+                            <div key={i} className="pointer-events-none absolute bg-[#ff2fb3]" style={g.axis === "x" ? { left: g.at - 0.5 / zoom, top: 0, width: 1 / zoom, height: PAGE_H } : { top: g.at - 0.5 / zoom, left: 0, height: 1 / zoom, width: PAGE_W }} />
+                          ))}
+                        {marquee?.page === p && <div className="pointer-events-none absolute border border-[#8b5cf6] bg-[#8b5cf6]/10" style={{ left: marquee.box.x, top: marquee.box.y, width: marquee.box.w, height: marquee.box.h }} />}
+                      </div>
+
+                      {/* Small toolbar next to the selection (on screen, outside the scaled page) */}
+                      {selBox && (
+                        <SelectionToolbar box={selBox} zoom={zoom}>
+                          {single?.type === "text" && !single.locked && (
+                            <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => startEditing(single.id)}>
+                              <PenLine /> {t("editor.editText")}
+                            </Button>
+                          )}
+                          <ToolButton label={t("editor.duplicate")} onClick={() => duplicate()}>
+                            <Copy />
+                          </ToolButton>
+                          <ToolButton label={selected.every((s) => s.el.locked) ? t("editor.unlock") : t("editor.lock")} onClick={() => patchSelected((el) => ({ ...el, locked: !selected.every((s) => s.el.locked) }))}>
+                            {selected.every((s) => s.el.locked) ? <Unlock /> : <Lock />}
+                          </ToolButton>
+                          <DropdownMenu>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon-sm" aria-label={t("editor.position.button")}>
+                                    <MoreHorizontal />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                              </TooltipTrigger>
+                              <TooltipContent className="z-[60]">{t("editor.position.button")}</TooltipContent>
+                            </Tooltip>
+                            <DropdownMenuContent align="end" className="z-[60] w-56">
+                              <DropdownMenuLabel>{selected.length > 1 ? t("editor.position.alignSelection") : t("editor.position.alignPage")}</DropdownMenuLabel>
+                              <DropdownMenuItem onClick={() => align("left")}>
+                                <AlignHorizontalJustifyStart /> {t("editor.position.left")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => align("hcenter")}>
+                                <AlignHorizontalJustifyCenter /> {t("editor.position.hcenter")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => align("right")}>
+                                <AlignHorizontalJustifyEnd /> {t("editor.position.right")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => align("top")}>
+                                <AlignVerticalJustifyStart /> {t("editor.position.top")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => align("vcenter")}>
+                                <AlignVerticalJustifyCenter /> {t("editor.position.vcenter")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => align("bottom")}>
+                                <AlignVerticalJustifyEnd /> {t("editor.position.bottom")}
+                              </DropdownMenuItem>
+                              {selected.length > 2 && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => distribute("x")}>{t("editor.position.distributeX")}</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => distribute("y")}>{t("editor.position.distributeY")}</DropdownMenuItem>
+                                </>
+                              )}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => reorder("front")}>
+                                <ArrowUpToLine /> {t("editor.position.front")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => reorder("back")}>
+                                <ArrowDownToLine /> {t("editor.position.back")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <ToolButton label={t("editor.remove")} onClick={removeSelected} className="hover:text-destructive">
+                            <Trash2 />
+                          </ToolButton>
+                        </SelectionToolbar>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {design.pages.length < 6 && (
+                <Button variant="outline" size="sm" onClick={addPage}>
+                  <Plus /> {t("editor.addPage")}
+                </Button>
+              )}
+            </div>
+          </main>
+
+          {/* Claude */}
+          {!(narrow && panel) && (
+            <div className="pointer-events-none absolute right-0 bottom-0 z-10 flex justify-center px-3 pb-3" style={{ left: panel && !narrow ? 288 : 0 }}>
+              <div className="pointer-events-auto w-full max-w-2xl space-y-2">
+                {claudeNote && (
+                  <div className="rounded-2xl border border-border bg-background px-3 py-2 text-sm shadow-lg">
+                    <div className="flex items-start gap-2">
+                      <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
+                      <p className="min-w-0 flex-1">{claudeNote.summary}</p>
+                      <Button size="xs" variant="ghost" onClick={() => (undo(), setClaudeNote(null))} disabled={!canUndo}>
+                        {t("editor.claude.undo")}
+                      </Button>
+                      <Button size="icon-xs" variant="ghost" onClick={() => setClaudeNote(null)} aria-label={t("editor.claude.close")}>
+                        <Check />
+                      </Button>
+                    </div>
+                    {claudeNote.refused.length > 0 && (
+                      <ul className="mt-1 list-disc pl-9 text-xs text-warning-700">
+                        {claudeNote.refused.map((r, i) => (
+                          <li key={i}>{r.kind === "add" ? tRefused("add", { numbers: r.numbers.join(", ") }) : tRefused("text", { excerpt: r.excerpt ?? "", numbers: r.numbers.join(", ") })}</li>
                         ))}
-                      {marquee?.page === p && <div className="pointer-events-none absolute border border-[#8b5cf6] bg-[#8b5cf6]/10" style={{ left: marquee.box.x, top: marquee.box.y, width: marquee.box.w, height: marquee.box.h }} />}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                <div className="relative isolate">
+                  <div aria-hidden className={cn("composer-halo pointer-events-none absolute -inset-[3px] -z-10 rounded-[23px] opacity-45 blur-md transition-opacity duration-300", (claudeFocused || claudeBusy) && "opacity-100")} />
+                  <div className={cn("relative rounded-[20px] border bg-background shadow-lg transition-colors", claudeFocused || claudeBusy ? "border-transparent" : "border-border")}>
+                    <textarea
+                      ref={claudeInputRef}
+                      value={instruction}
+                      rows={1}
+                      disabled={claudeBusy}
+                      onChange={(e) => setInstruction(e.target.value)}
+                      onFocus={() => setClaudeFocused(true)}
+                      onBlur={() => setClaudeFocused(false)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          void askClaude();
+                        }
+                      }}
+                      placeholder={claudeBusy ? t("editor.claude.busy") : t("editor.claude.placeholder")}
+                      className="block min-h-11 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-5 outline-none placeholder:text-faint disabled:cursor-wait"
+                      aria-label={t("editor.claude.aria")}
+                    />
+                    <div className="flex items-center gap-1.5 px-2 pt-1 pb-2">
+                      <div className="min-w-0 flex-1">
+                        {!instruction.trim() && !claudeBusy && (
+                          <div className="flex items-center gap-1.5 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                            <Sparkles className="size-3.5 shrink-0 text-highlight-500" aria-hidden />
+                            {CLAUDE_SUGGESTIONS.map((key) => t(`editor.claude.suggestions.${key}`)).map((text) => (
+                              <button
+                                key={text}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => void askClaude(text)}
+                                className="shrink-0 rounded-full bg-highlight-50 px-2.5 py-1 text-xs whitespace-nowrap text-highlight-700 transition-colors hover:bg-highlight-100"
+                              >
+                                {text}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {claudeBusy && (
+                          <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
+                            <Loader2 className="size-3.5 animate-spin" /> {t("editor.claude.busy")}
+                          </p>
+                        )}
+                      </div>
+                      <Select value={offerId} onValueChange={setOfferId}>
+                        <SelectTrigger size="sm" className="h-7 w-auto max-w-40 shrink-0 gap-1 rounded-full border-transparent bg-muted-background px-2.5 text-xs shadow-none sm:max-w-52" title={t("editor.claude.offer")} aria-label={t("editor.claude.offer")}>
+                          <Briefcase className="size-3.5 text-muted-foreground" />
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60] max-h-72">
+                          <SelectItem value="none">{t("editor.claude.noOffer")}</SelectItem>
+                          {opportunities.map((o) => (
+                            <SelectItem key={o.id} value={o.id}>
+                              {o.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button variant="highlight" size="icon-sm" onClick={() => void askClaude()} disabled={!instruction.trim() || claudeBusy} aria-label={t("editor.claude.send")}>
+                        {claudeBusy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+                      </Button>
                     </div>
                   </div>
                 </div>
-              );
-            })}
-            <Button variant="outline" size="sm" onClick={addPage}>
-              <Plus /> Ajouter une page
-            </Button>
-          </div>
-        </main>
-      </div>
-
-      {/* Claude */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-4 md:pl-64">
-        <div className="pointer-events-auto w-full max-w-2xl space-y-2">
-          {claudeNote && (
-            <div className="rounded-2xl border border-border bg-background px-3 py-2 text-sm shadow-lg">
-              <div className="flex items-start gap-2">
-                <Sparkles className="mt-0.5 size-4 shrink-0 text-highlight-500" />
-                <p className="min-w-0 flex-1">{claudeNote.summary}</p>
-                <Button size="xs" variant="ghost" onClick={() => (undo(), setClaudeNote(null))} disabled={!canUndo}>
-                  Annuler
-                </Button>
-                <Button size="icon-xs" variant="ghost" onClick={() => setClaudeNote(null)} aria-label="Fermer">
-                  <Check />
-                </Button>
               </div>
-              {claudeNote.refused.length > 0 && (
-                <ul className="mt-1 list-disc pl-9 text-xs text-warning-700">
-                  {claudeNote.refused.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              )}
             </div>
           )}
-          <div className="relative isolate">
-            <div aria-hidden className={cn("composer-halo pointer-events-none absolute -inset-[3px] -z-10 rounded-[23px] opacity-45 blur-md transition-opacity duration-300", (claudeFocused || claudeBusy) && "opacity-100")} />
-            <div className={cn("relative rounded-[20px] border bg-background shadow-lg transition-colors", claudeFocused || claudeBusy ? "border-transparent" : "border-border")}>
-              <textarea
-                ref={claudeInputRef}
-                value={instruction}
-                rows={1}
-                disabled={claudeBusy}
-                onChange={(e) => setInstruction(e.target.value)}
-                onFocus={() => setClaudeFocused(true)}
-                onBlur={() => setClaudeFocused(false)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void askClaude();
-                  }
-                }}
-                placeholder={claudeBusy ? "Claude modifie ton CV…" : "Demande une modification à Claude…"}
-                className="block min-h-11 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-5 outline-none placeholder:text-faint disabled:cursor-wait"
-                aria-label="Instruction pour Claude"
-              />
-              <div className="flex items-center gap-1.5 px-2 pt-1 pb-2">
-                <div className="min-w-0 flex-1">
-                  {!instruction.trim() && !claudeBusy && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      <Sparkles className="size-3.5 shrink-0 text-highlight-500" aria-hidden />
-                      {["Raccourcis le profil à 3 lignes", "Resserre pour tenir sur une page", "Traduis en anglais", "Mets les dates en gris"].map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => void askClaude(t)}
-                          className="shrink-0 rounded-full bg-highlight-50 px-2.5 py-1 text-xs whitespace-nowrap text-highlight-700 transition-colors hover:bg-highlight-100"
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {claudeBusy && (
-                    <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
-                      <Loader2 className="size-3.5 animate-spin" /> Claude modifie ton CV…
-                    </p>
-                  )}
-                </div>
-                <Select value={offerId} onValueChange={setOfferId}>
-                  <SelectTrigger size="sm" className="h-7 w-auto max-w-52 shrink-0 gap-1 rounded-full border-transparent bg-muted-background px-2.5 text-xs shadow-none" title="Adapter le CV à une offre">
-                    <Briefcase className="size-3.5 text-muted-foreground" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="z-[60] max-h-72">
-                    <SelectItem value="none">Sans offre</SelectItem>
-                    {opportunities.map((o) => (
-                      <SelectItem key={o.id} value={o.id}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="highlight" size="icon-sm" onClick={() => void askClaude()} disabled={!instruction.trim() || claudeBusy} aria-label="Envoyer à Claude">
-                  {claudeBusy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
-                </Button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="z-[60] sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Aperçu du PDF</DialogTitle>
+            <DialogTitle>{t("editor.previewTitle")}</DialogTitle>
           </DialogHeader>
-          {preview && <iframe title="Aperçu du PDF" src={preview} className="h-[75vh] w-full rounded-lg border border-border" />}
+          {preview && <PdfUrlPreview url={preview} title={`${name.trim() || variant.name}.pdf`} />}
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-function ToolButton({ label, active, children, ...props }: { label: string; active?: boolean; children: React.ReactNode } & React.ComponentProps<typeof Button>) {
+function ToolButton({ label, active, children, className, ...props }: { label: string; active?: boolean; children: React.ReactNode } & React.ComponentProps<typeof Button>) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={label} aria-pressed={active} className={cn(active && "bg-selected text-foreground")} {...props}>
+        <Button variant="ghost" size="icon-sm" aria-label={label} aria-pressed={active} className={cn("shrink-0", active && "bg-selected text-foreground", className)} {...props}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -1315,21 +1640,67 @@ function ToolButton({ label, active, children, ...props }: { label: string; acti
 }
 
 function Sep() {
-  return <span className="mx-1 h-5 w-px bg-border" />;
+  return <span className="mx-1 h-5 w-px shrink-0 bg-border" />;
 }
 
-function AddButton({ icon: Icon, label, onClick }: { icon: typeof Type; label: string; onClick: () => void }) {
+function SaveState({ state, compact }: { state: "saved" | "saving" | "dirty" | "error"; compact?: boolean }) {
+  const t = useTranslations("cv");
+  const label = t(`editor.saveState.${state}`);
   return (
-    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1 rounded-xl border border-border px-2 py-2.5 text-xs hover:bg-hover">
-      <Icon className="size-4 text-highlight-500" />
+    <span className={cn("flex shrink-0 items-center gap-1.5 text-xs", state === "error" ? "text-destructive" : "text-muted-foreground")} title={label} role="status">
+      {state === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : state === "saved" ? <Check className="size-3.5" /> : <span className={cn("size-2 rounded-full", state === "error" ? "bg-destructive" : "bg-warning-400")} />}
+      <span className={cn(compact && "sr-only")}>{label}</span>
+    </span>
+  );
+}
+
+function PanelSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <div className="space-y-0.5">
+        <p className="label-xs text-muted-foreground">{title}</p>
+        {description && <p className="copy-xs text-faint">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PresetButton({ onClick, className, children }: { onClick: () => void; className?: string; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={cn("block w-full rounded-lg border border-border bg-background px-3 py-2.5 text-left text-foreground transition-colors hover:border-highlight-300 hover:bg-highlight-50", className)}>
+      {children}
+    </button>
+  );
+}
+
+function ShapeButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="flex h-20 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-background text-xs text-muted-foreground transition-colors hover:border-highlight-300 hover:bg-highlight-50 hover:text-foreground">
+      <span className="flex h-7 items-center">{children}</span>
       {label}
     </button>
   );
 }
 
+/** The small toolbar shown above the selection (below it when the selection touches the top of the page). */
+function SelectionToolbar({ box, zoom, children }: { box: { x: number; y: number; w: number; h: number }; zoom: number; children: React.ReactNode }) {
+  const above = box.y * zoom > 52;
+  const center = Math.min(Math.max((box.x + box.w / 2) * zoom, 90), PAGE_W * zoom - 90);
+  return (
+    <div
+      className="absolute z-[5] flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-border bg-background p-0.5 shadow-lg"
+      style={{ left: center, top: above ? box.y * zoom - 46 : (box.y + box.h) * zoom + 10 }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {children}
+    </div>
+  );
+}
+
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
   return (
-    <label className="relative flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs hover:bg-hover">
+    <label className="relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap hover:bg-hover">
       <span className="size-4 rounded-full border border-border" style={{ background: value }} />
       {label}
       <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label={label} />

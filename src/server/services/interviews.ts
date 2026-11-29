@@ -2,7 +2,8 @@ import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { db } from "@/server/db";
 import { interviews, opportunities, organizations, pipelineStages, type Interview } from "@/server/db/schema";
 import { interviewInputSchema, interviewPatchSchema, type InterviewInput } from "@/lib/schemas";
-import { familyOf, interviewKindTitle, type InterviewKind } from "@/lib/constants";
+import { familyOf, INTERVIEW_KINDS, type InterviewKind } from "@/lib/constants";
+import { serverT } from "@/server/i18n";
 import { formatInstant } from "@/lib/dates";
 import { notFound, type Ctx } from "@/server/context";
 import { logAudit } from "./audit";
@@ -13,10 +14,11 @@ import { changeStatus } from "./opportunities";
 import { listStages } from "./stages";
 import { onInterviewCompleted, onInterviewScheduled } from "./rules";
 
-const OUTCOME_FR: Record<string, string> = { PASSED: "réussi", FAILED: "non retenu", UNKNOWN: "résultat inconnu" };
-
-function interviewTitle(kind: InterviewKind, title?: string | null) {
-  return title?.trim() || interviewKindTitle(kind);
+/** The interview's own title, else its kind's default one (« Entretien RH ») in the user's language. */
+async function interviewTitle(kind: InterviewKind, title?: string | null) {
+  if (title?.trim()) return title.trim();
+  const t = await serverT("applications.interviews");
+  return t(`kindTitle.${(INTERVIEW_KINDS as readonly string[]).includes(kind) ? kind : "OTHER"}`);
 }
 
 const JOB_STAGE_FOR_KIND: Record<InterviewKind, string> = {
@@ -47,7 +49,7 @@ async function advanceStageForInterview(opportunityId: string, kind: InterviewKi
   const target = stages.find((s) => s.key === targetKey) ?? stages.find((s) => s.category === "INTERVIEW");
   if (!target || target.id === stage.id) return;
   if (stage.category === "INTERVIEW" && target.position <= stage.position) return;
-  await changeStatus(opportunityId, { status: target.key, note: "Entretien planifié" }, ctx);
+  await changeStatus(opportunityId, { status: target.key, note: (await serverT("server.services.interviews"))("scheduledNote") }, ctx);
 }
 
 export async function createInterview(raw: InterviewInput, ctx: Ctx, options: { advanceStage?: boolean; isDemo?: boolean } = {}) {
@@ -57,6 +59,7 @@ export async function createInterview(raw: InterviewInput, ctx: Ctx, options: { 
   if (!opp) throw notFound("Opportunity");
   const scheduledAt = input.scheduledAt ? new Date(input.scheduledAt) : null;
   const status = input.status ?? (scheduledAt ? "SCHEDULED" : "TO_SCHEDULE");
+  const t = await serverT("server.services.interviews");
   const interview = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(interviews)
@@ -78,20 +81,21 @@ export async function createInterview(raw: InterviewInput, ctx: Ctx, options: { 
         isDemo: options.isDemo ?? false,
       })
       .returning();
-    const when = scheduledAt ? formatInstant(scheduledAt, { timeZone: settings.general.timezone, locale: settings.general.dateLocale }) : "date to be scheduled";
+    const when = scheduledAt ? formatInstant(scheduledAt, { timeZone: settings.general.timezone, locale: settings.general.dateLocale }) : t("dateToSet");
+    const name = await interviewTitle(row.kind, row.title);
     await addEvent(
       tx,
       {
         opportunityId: input.opportunityId,
         interviewId: row.id,
         type: status === "COMPLETED" ? "INTERVIEW_DONE" : "INTERVIEW_SCHEDULED",
-        title: `${interviewTitle(row.kind, row.title)} — ${when}`,
+        title: t("event", { name, when }),
         metadata: { kind: row.kind },
         isDemo: options.isDemo,
       },
       ctx,
     );
-    await logAudit(tx, { entityType: "interview", entityId: row.id, action: "CREATE", summary: interviewTitle(row.kind, row.title) }, ctx);
+    await logAudit(tx, { entityType: "interview", entityId: row.id, action: "CREATE", summary: name }, ctx);
     return row;
   });
   if (options.advanceStage !== false) await advanceStageForInterview(input.opportunityId, input.kind, ctx);
@@ -108,8 +112,10 @@ export async function updateInterview(id: string, raw: Partial<Omit<InterviewInp
   const values: Partial<typeof interviews.$inferInsert> = { ...patch, scheduledAt: undefined };
   if (patch.scheduledAt !== undefined) values.scheduledAt = patch.scheduledAt ? new Date(patch.scheduledAt) : null;
   if (values.scheduledAt && before.status === "TO_SCHEDULE" && !patch.status) values.status = "SCHEDULED";
+  const t = await serverT("server.services.interviews");
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx.update(interviews).set(values).where(eq(interviews.id, id)).returning();
+    const name = await interviewTitle(updated.kind, updated.title);
     const rescheduled = values.scheduledAt !== undefined && (values.scheduledAt?.getTime() ?? null) !== (before.scheduledAt?.getTime() ?? null);
     if (rescheduled && updated.scheduledAt) {
       await addEvent(
@@ -118,10 +124,10 @@ export async function updateInterview(id: string, raw: Partial<Omit<InterviewInp
           opportunityId: updated.opportunityId,
           interviewId: id,
           type: "INTERVIEW_SCHEDULED",
-          title: `${interviewTitle(updated.kind, updated.title)} ${before.scheduledAt ? "replanifié" : "planifié"} — ${formatInstant(updated.scheduledAt, {
-            timeZone: settings.general.timezone,
-            locale: settings.general.dateLocale,
-          })}`,
+          title: t(before.scheduledAt ? "rescheduled" : "scheduled", {
+            name,
+            when: formatInstant(updated.scheduledAt, { timeZone: settings.general.timezone, locale: settings.general.dateLocale }),
+          }),
         },
         ctx,
       );
@@ -133,14 +139,14 @@ export async function updateInterview(id: string, raw: Partial<Omit<InterviewInp
           opportunityId: updated.opportunityId,
           interviewId: id,
           type: "INTERVIEW_DONE",
-          title: `${interviewTitle(updated.kind, updated.title)} terminé${updated.outcome !== "PENDING" ? ` — ${OUTCOME_FR[updated.outcome] ?? updated.outcome.toLowerCase()}` : ""}`,
+          title: updated.outcome === "PASSED" || updated.outcome === "FAILED" || updated.outcome === "UNKNOWN" ? t(`done${updated.outcome}`, { name }) : t("done", { name }),
           body: updated.feedback ?? null,
         },
         ctx,
       );
       await completeAutoRule(tx, updated.opportunityId, "interview");
     }
-    await logAudit(tx, { entityType: "interview", entityId: id, action: "UPDATE", summary: interviewTitle(updated.kind, updated.title) }, ctx);
+    await logAudit(tx, { entityType: "interview", entityId: id, action: "UPDATE", summary: name }, ctx);
     return { updated, rescheduled };
   });
   if (row.updated.status === "SCHEDULED" && (row.rescheduled || before.status !== "SCHEDULED")) await onInterviewScheduled(row.updated, settings);
@@ -151,7 +157,7 @@ export async function updateInterview(id: string, raw: Partial<Omit<InterviewInp
 export async function deleteInterview(id: string, ctx: Ctx) {
   const [row] = await db.delete(interviews).where(eq(interviews.id, id)).returning();
   if (!row) throw notFound("Interview");
-  await logAudit(db, { entityType: "interview", entityId: id, action: "DELETE", summary: interviewTitle(row.kind, row.title) }, ctx);
+  await logAudit(db, { entityType: "interview", entityId: id, action: "DELETE", summary: await interviewTitle(row.kind, row.title) }, ctx);
   return row;
 }
 

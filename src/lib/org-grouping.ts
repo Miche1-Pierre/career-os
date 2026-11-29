@@ -117,6 +117,7 @@ export function websiteDomain(website: string | null | undefined): string | null
 // Location vocabulary (normalized: lowercase, no accents, words separated by single spaces)
 // ---------------------------------------------------------------------------
 
+// i18n-ignore-start: matching data (place names in several languages), never shown
 const COUNTRIES = [
   "france", "germany", "allemagne", "deutschland", "spain", "espagne", "espana", "italy", "italie", "italia", "portugal",
   "belgium", "belgique", "belgie", "netherlands", "pays bas", "nederland", "holland", "hollande", "luxembourg",
@@ -171,6 +172,8 @@ const CITIES = [
   "perth", "auckland", "dubai", "abu dhabi", "doha", "riyadh", "tel aviv", "cairo", "le caire", "casablanca", "rabat", "tunis",
   "alger", "algiers", "dakar", "abidjan", "lagos", "nairobi", "johannesburg", "cape town", "le cap",
 ];
+
+// i18n-ignore-end
 
 const LOCATIONS = new Set([...COUNTRIES, ...REGIONS, ...CITIES]);
 const MAX_PHRASE_WORDS = 5;

@@ -92,7 +92,7 @@ await sharp({ create: { width: 310, height: 150, channels: 4, background: { r: 0
 const xml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 let manifest = fs.readFileSync(path.join(root, "packaging", "windows", "AppxManifest.xml"), "utf8");
 for (const [k, v] of Object.entries(identity)) manifest = manifest.replaceAll(`{{${k}}}`, xml(v));
-manifest = manifest.replace(/<!--[\s\S]*?-->\s*/, "");
+manifest = manifest.replace(/<!--[\s\S]*?-->\s*/g, "");
 fs.writeFileSync(path.join(layout, "AppxManifest.xml"), manifest);
 log(`version ${version}, identité ${identity.IDENTITY_NAME}`);
 

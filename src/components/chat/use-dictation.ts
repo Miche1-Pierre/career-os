@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { encodeWav, TRANSCRIBE_SAMPLE_RATE } from "@/lib/wav";
 
 export type DictationState = "idle" | "recording" | "transcribing";
@@ -31,6 +32,7 @@ async function toWav16k(blob: Blob): Promise<ArrayBuffer> {
  * the text (like Claude's dictation: the text appears once you stop, not while you speak).
  */
 export function useDictation({ onText, onError, onLevel }: { onText: (text: string) => void; onError: (message: string) => void; onLevel?: (level: number) => void }) {
+  const t = useTranslations("chat");
   const [state, setState] = useState<DictationState>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
@@ -69,9 +71,9 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
         const wav = await toWav16k(blob);
         const res = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav });
         const body = (await res.json().catch(() => ({}))) as { data?: { text: string }; error?: { message?: string } };
-        if (!res.ok || !body.data) throw new Error(body.error?.message ?? `Erreur ${res.status}`);
+        if (!res.ok || !body.data) throw new Error(body.error?.message ?? t("errors.status", { status: res.status }));
         if (body.data.text) onText(body.data.text);
-        else onError("Je n'ai rien compris, réessaie un peu plus près du micro.");
+        else onError(t("dictation.nothingUnderstood"));
       } catch (error) {
         onError(error instanceof Error ? error.message : String(error));
       } finally {
@@ -80,7 +82,7 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
         setState("idle");
       }
     },
-    [onError, onText],
+    [onError, onText, t],
   );
 
   const stop = useCallback(() => {
@@ -96,7 +98,7 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
   const start = useCallback(async () => {
     if (state !== "idle") return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      onError("Ce navigateur ne permet pas d'enregistrer le micro.");
+      onError(t("dictation.unsupported"));
       return;
     }
     let stream: MediaStream;
@@ -104,7 +106,7 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
     } catch (error) {
       const name = (error as DOMException).name;
-      onError(name === "NotAllowedError" ? "Accès au micro refusé : autorise-le dans les réglages du site." : name === "NotFoundError" ? "Aucun micro détecté." : `Micro indisponible (${name}).`);
+      onError(name === "NotAllowedError" ? t("dictation.denied") : name === "NotFoundError" ? t("dictation.noMicrophone") : t("dictation.unavailable", { name }));
       return;
     }
     // Let the server load the model while you speak.
@@ -129,7 +131,7 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
       if (cancelled) setState("idle");
       else if (silent) {
         setState("idle");
-        onError("Je n'ai rien entendu : vérifie que le bon micro est sélectionné.");
+        onError(t("dictation.silent"));
       } else void send(blob);
     };
 
@@ -157,7 +159,7 @@ export function useDictation({ onText, onError, onLevel }: { onText: (text: stri
     }, 200);
     recorder.start(250);
     setState("recording");
-  }, [cleanup, onError, send, state, stop]);
+  }, [cleanup, onError, send, state, stop, t]);
 
   return { state, elapsedMs, progress, start, stop, cancel };
 }

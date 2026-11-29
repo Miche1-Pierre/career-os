@@ -133,7 +133,7 @@ describe("documents & exact versions", () => {
     const v1 = await addVersionFromPath(doc.id, { path: "C:\\Candidature\\documents\\CV\\CV-HealthTech.pdf" }, USER); // host path mapped
     expect(v1.storage).toBe("LIBRARY");
     expect(v1.relativePath).toBe("CV/CV-HealthTech.pdf");
-    await expect(addVersionFromPath(doc.id, { path: "CV/CV-HealthTech.pdf" }, USER)).rejects.toThrow(/identical/);
+    await expect(addVersionFromPath(doc.id, { path: "CV/CV-HealthTech.pdf" }, USER)).rejects.toThrow(/identique/);
 
     const opp = await createOpportunity({ type: "JOB", title: "Backend Engineer", organizationName: "Alan" }, USER);
     await attachDocument({ opportunityId: opp.opportunity!.id, documentVersionId: v1.id, role: "CV" }, USER);
@@ -150,7 +150,7 @@ describe("documents & exact versions", () => {
     expect(fs.readFileSync(sent.path, "utf8")).toBe("version one");
     const details = await getDocument(doc.id);
     expect(details.versions.find((v) => v.id === v1.id)?.usageCount).toBe(1);
-    await expect(deleteVersion(v1.id, USER)).rejects.toThrow(/used in 1 application/);
+    await expect(deleteVersion(v1.id, USER)).rejects.toThrow(/servi pour 1 candidature/);
   });
 
   it("keeps external paths as references only", async () => {

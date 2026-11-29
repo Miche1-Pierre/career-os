@@ -4,6 +4,7 @@
  * HTML drawing of a CV design, shared by the editor and the thumbnails. 1 CSS px = 1 PDF point inside the page,
  * then the page is scaled: line breaks do not depend on the zoom and match the PDF (same fonts and metrics).
  */
+import { useLayoutEffect, useRef, useState } from "react";
 import { FONT_CSS, PAGE_H, PAGE_W, paragraphs, type DesignElement, type DesignPage, type Measure, type Run, type TextElement } from "@/lib/cv-design";
 
 export function textCss(el: TextElement): React.CSSProperties {
@@ -105,6 +106,26 @@ export function PageThumb({ page, width }: { page: DesignPage; width: number }) 
           <ElementView key={el.id} el={el} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A read-only page filling the width of its box (catalog cards, page list of the editor). */
+export function FitPageThumb({ page, className }: { page: DesignPage; className?: string }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const update = () => setWidth(node.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={className} style={{ aspectRatio: `${PAGE_W} / ${PAGE_H}` }}>
+      {width > 0 && <PageThumb page={page} width={width} />}
     </div>
   );
 }

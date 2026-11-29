@@ -11,6 +11,8 @@ export interface ListFilters {
   sources?: string[];
   priorities?: Priority[];
   countries?: string[];
+  /** Cities (accent- and case-insensitive), e.g. from the dashboard map. */
+  cities?: string[];
   includeClosed?: boolean;
   archived?: boolean;
   sort?: string;
@@ -36,6 +38,7 @@ export function parseListFilters(sp: SearchParamsLike | Record<string, string | 
     sources: splitList(get("sources")),
     priorities: splitList(get("priorities")) as Priority[] | undefined,
     countries: splitList(get("countries")),
+    cities: splitList(get("cities")),
     includeClosed: get("closed") === "1" ? true : get("closed") === "0" ? false : undefined,
     archived: get("archived") === "1" || undefined,
     sort: get("sort") ?? undefined,
@@ -54,6 +57,7 @@ export function filtersToSearch(filters: ListFilters, extra: Record<string, stri
   set("sources", filters.sources?.join(","));
   set("priorities", filters.priorities?.join(","));
   set("countries", filters.countries?.join(","));
+  set("cities", filters.cities?.join(","));
   if (filters.includeClosed !== undefined) params.set("closed", filters.includeClosed ? "1" : "0");
   if (filters.archived) params.set("archived", "1");
   set("sort", filters.sort);
@@ -63,5 +67,5 @@ export function filtersToSearch(filters: ListFilters, extra: Record<string, stri
 }
 
 export function hasActiveFilters(f: ListFilters) {
-  return !!(f.q || f.family || f.types?.length || f.categories?.length || f.stages?.length || f.tags?.length || f.sources?.length || f.priorities?.length || f.countries?.length || f.archived || f.includeClosed === false);
+  return !!(f.q || f.family || f.types?.length || f.categories?.length || f.stages?.length || f.tags?.length || f.sources?.length || f.priorities?.length || f.countries?.length || f.cities?.length || f.archived || f.includeClosed === false);
 }

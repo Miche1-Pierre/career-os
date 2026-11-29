@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Briefcase, CheckCircle2, ExternalLink, Home, MoreHorizontal, Play, Plus, Radar, Sparkles, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { AlertTriangle, Briefcase, CheckCircle2, ExternalLink, Home, MoreHorizontal, Play, Plus, Radar, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -15,7 +16,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { deleteSearchAction, runSearchAction, updateSearchAction } from "@/app/actions/discovery";
-import { SCHEDULES, SCHEDULE_LABEL, type DiscoverySource, type Schedule } from "@/lib/discovery";
+import { SCHEDULES, sourceNote, type DiscoverySource, type Schedule } from "@/lib/discovery";
 import { SearchForm, type SearchMoveOption } from "./search-form";
 import type { SearchView } from "@/server/services/discovery";
 import { cn } from "@/lib/utils";
@@ -23,28 +24,24 @@ import { cn } from "@/lib/utils";
 type MoveOption = SearchMoveOption;
 
 export function SearchesView({ searches, moves, sources, adzunaReady, openNew }: { searches: SearchView[]; moves: MoveOption[]; sources: DiscoverySource[]; adzunaReady: boolean; openNew: "JOBS" | "HOUSING" | null }) {
+  const t = useTranslations("searches");
   const [creating, setCreating] = useState<"JOBS" | "HOUSING" | null>(openNew);
   return (
     <PageContainer>
       <PageHeader
-        title="Recherches"
-        description="Des recherches d’offres et de logements, lancées à la demande ou chaque jour. Les nouvelles offres arrivent dans À trier, les logements dans l’installation."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button variant="highlight" onClick={() => setCreating("JOBS")}>
-            <Plus /> Nouvelle recherche
+            <Plus /> {t("list.new")}
           </Button>
         }
       />
       {searches.length === 0 ? (
-        <EmptyState icon={Radar} title="Aucune recherche sauvegardée" description="Une recherche lit les pages carrières des entreprises que tu suis, des API d’offres publiques et, si tu le veux, Claude cherche sur le web.">
+        <EmptyState icon={Radar} title={t("list.empty.title")} description={t("list.empty.description")}>
           <Button variant="outline" onClick={() => setCreating("JOBS")}>
-            <Briefcase /> Offres d’emploi
+            <Briefcase /> {t("list.empty.action")}
           </Button>
-          {moves.length > 0 && (
-            <Button variant="outline" onClick={() => setCreating("HOUSING")}>
-              <Home /> Logement
-            </Button>
-          )}
         </EmptyState>
       ) : (
         <div className="space-y-3">
@@ -59,6 +56,9 @@ export function SearchesView({ searches, moves, sources, adzunaReady, openNew }:
 }
 
 function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
+  const t = useTranslations("searches");
+  const tl = useTranslations("labels");
+  const td = useTranslations("server.lib.discovery");
   const { dateLocale } = useAppData();
   const { run, pending } = useAction();
   const confirm = useConfirm();
@@ -67,12 +67,12 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
   const criteria = s.criteria as Record<string, unknown>;
   const summary =
     s.domain === "JOBS"
-      ? [((criteria.keywords as string[]) ?? []).join(", "), ((criteria.locations as string[]) ?? []).join(", "), (criteria.companies as unknown[])?.length ? `${(criteria.companies as unknown[]).length} entreprise(s) suivie(s)` : null].filter(Boolean).join(" · ")
-      : [criteria.city, criteria.maxTotalMonthly ? `≤ ${criteria.maxTotalMonthly} ${criteria.currency ?? ""}/mois` : null, criteria.furnished === "REQUIRED" ? "meublé" : null].filter(Boolean).join(" · ");
+      ? [((criteria.keywords as string[]) ?? []).join(", "), ((criteria.locations as string[]) ?? []).join(", "), (criteria.companies as unknown[])?.length ? t("card.companies", { count: (criteria.companies as unknown[]).length }) : null].filter(Boolean).join(" · ")
+      : [criteria.city, criteria.maxTotalMonthly ? t("card.maxPerMonth", { amount: String(criteria.maxTotalMonthly), currency: String(criteria.currency ?? "") }).trim() : null, criteria.furnished === "REQUIRED" ? t("card.furnished") : null].filter(Boolean).join(" · ");
   const launch = () => {
     setRunning(true);
     run(() => runSearchAction(s.id), {
-      success: (d) => (d.status === "ERROR" ? `Échec : ${d.error ?? "erreur"}` : d.resultsNew ? `${d.resultsNew} nouveau${d.resultsNew > 1 ? "x" : ""} résultat${d.resultsNew > 1 ? "s" : ""}` : `${d.resultsFound} trouvé${d.resultsFound > 1 ? "s" : ""}, rien de nouveau`),
+      success: (d) => (d.status === "ERROR" ? t("card.runFailed", { error: d.error ?? t("card.unknownError") }) : d.resultsNew ? t("card.newResults", { count: d.resultsNew }) : t("card.nothingNew", { count: d.resultsFound })),
       onSuccess: () => setRunning(false),
       onError: () => setRunning(false),
     });
@@ -98,51 +98,52 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
           </div>
           <p className="truncate copy-sm text-muted-foreground">{summary}</p>
         </div>
-        <Select value={s.schedule} onValueChange={(v) => run(() => updateSearchAction(s.id, { schedule: v as Schedule }), { success: "Fréquence mise à jour" })}>
+        <Select value={s.schedule} onValueChange={(v) => run(() => updateSearchAction(s.id, { schedule: v as Schedule }), { success: t("card.scheduleUpdated") })}>
           <SelectTrigger size="sm" className="w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SCHEDULES.map((x) => (
               <SelectItem key={x} value={x}>
-                {SCHEDULE_LABEL[x]}
+                {tl(`schedule.${x}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Button size="sm" onClick={launch} disabled={running || pending}>
-          {running ? <Spinner /> : <Play />} Lancer
+          {running ? <Spinner /> : <Play />} {t("card.launch")}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="Plus d’actions">
+            <Button size="icon-sm" variant="ghost" aria-label={t("card.moreActions")}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => run(() => updateSearchAction(s.id, { useAgent: !s.useAgent }), { success: s.useAgent ? "Claude désactivé pour cette recherche" : "Claude activé pour cette recherche" })}>
-              <Sparkles /> {s.useAgent ? "Ne plus utiliser Claude" : "Utiliser aussi Claude"}
+            <DropdownMenuItem onClick={() => run(() => updateSearchAction(s.id, { useAgent: !s.useAgent }), { success: s.useAgent ? t("card.agentOff") : t("card.agentOn") })}>
+              <Sparkles /> {s.useAgent ? t("card.stopAgent") : t("card.useAgent")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
               onClick={async () => {
-                if (await confirm({ title: "Supprimer cette recherche ?", description: "Les résultats déjà ajoutés restent.", confirmLabel: "Supprimer", destructive: true })) run(() => deleteSearchAction(s.id), { success: "Recherche supprimée" });
+                if (await confirm({ title: t("card.deleteConfirm.title"), description: t("card.deleteConfirm.description"), confirmLabel: t("card.delete"), destructive: true })) run(() => deleteSearchAction(s.id), { success: t("card.deleted") });
               }}
             >
-              <Trash2 /> Supprimer
+              <Trash2 /> {t("card.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {running && <p className="copy-sm text-muted-foreground">Recherche en cours{s.useAgent ? " (Claude lit les pages : plusieurs minutes)" : ""}…</p>}
+      {running && <p className="copy-sm text-muted-foreground">{s.useAgent ? t("card.runningAgent") : t("card.running")}</p>}
 
       {last && (
         <div className="space-y-2 rounded-xl bg-background px-3 py-3">
           <p className="text-xs text-muted-foreground">
-            Dernière recherche : {new Date(last.startedAt).toLocaleString(dateLocale, { dateStyle: "medium", timeStyle: "short" })}
-            {last.status === "DONE" ? ` · ${last.resultsFound} trouvé${last.resultsFound > 1 ? "s" : ""}, ${last.resultsNew} nouveau${last.resultsNew > 1 ? "x" : ""}` : last.status === "RUNNING" ? " · en cours" : " · échec"}
-            {s.nextRunAt && s.schedule !== "OFF" ? ` · prochaine le ${new Date(s.nextRunAt).toLocaleDateString(dateLocale)}` : ""}
+            {t("card.lastRun", { date: new Date(last.startedAt).toLocaleString(dateLocale, { dateStyle: "medium", timeStyle: "short" }) })}
+            {" · "}
+            {last.status === "DONE" ? t("card.lastRunDone", { found: last.resultsFound, count: last.resultsNew }) : last.status === "RUNNING" ? t("card.lastRunRunning") : t("card.lastRunFailed")}
+            {s.nextRunAt && s.schedule !== "OFF" ? ` · ${t("card.nextRun", { date: new Date(s.nextRunAt).toLocaleDateString(dateLocale) })}` : ""}
           </p>
           {last.report && <p className="copy-sm text-foreground">{last.report}</p>}
           {last.error && <p className="copy-sm text-warning-700">{last.error}</p>}
@@ -154,7 +155,7 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
                   title={src.reason ?? undefined}
                   className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs", src.ok ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700")}
                 >
-                  {src.ok ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
+                  {src.trusted ? <ShieldCheck className="size-3" /> : src.ok ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
                   {src.name}
                   {src.ok ? ` · ${src.found}` : ""}
                 </span>
@@ -163,7 +164,7 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
           )}
           {last.resultsNew > 0 && (
             <Button size="xs" variant="link" className="px-0" asChild>
-              <Link href={s.domain === "JOBS" ? "/inbox" : `/moves/${s.moveId}?tab=housing`}>Voir les nouveaux résultats</Link>
+              <Link href={s.domain === "JOBS" ? "/inbox" : `/moves/${s.moveId}?tab=housing`}>{t("card.seeNew")}</Link>
             </Button>
           )}
           {last.suggestions.length > 0 && (
@@ -181,31 +182,59 @@ function SearchCard({ s, move }: { s: SearchView; move: MoveOption | null }) {
         </div>
       )}
 
-      {s.links.length > 0 && (
+      {s.links.some((l) => l.trusted) && (
         <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">À ouvrir toi-même (connexion ou robots interdits), puis importe ce qui t’intéresse :</p>
+          <p className="text-xs text-muted-foreground">{t("card.trustedLinks")}</p>
           <div className="flex flex-wrap gap-1.5">
-            {s.links.map((l) => (
-              <Button key={l.key} size="xs" variant="outline" asChild>
-                <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.note}>
-                  <ExternalLink /> {l.name}
-                </a>
-              </Button>
-            ))}
+            {s.links
+              .filter((l) => l.trusted)
+              .map((l) => (
+                <Button key={l.key} size="xs" variant="outline" asChild>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={sourceNote(l, td)}>
+                    <ShieldCheck className="text-success-600" /> {l.name}
+                  </a>
+                </Button>
+              ))}
           </div>
         </div>
+      )}
+      {s.links.some((l) => !l.trusted) && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-muted-foreground">
+            {s.links.some((l) => l.trusted) ? t("card.otherLinks") : t("card.manualLinks")}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {s.links
+              .filter((l) => !l.trusted)
+              .map((l) => (
+                <Button key={l.key} size="xs" variant="outline" asChild>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={sourceNote(l, td)}>
+                    <ExternalLink /> {l.name}
+                  </a>
+                </Button>
+              ))}
+          </div>
+        </div>
+      )}
+      {s.links.length > 0 && (
+        <p className="text-xs text-faint">
+          <Link href="/sources" className="underline underline-offset-2 hover:text-muted-foreground">
+            {s.links.some((l) => l.trusted) ? t("card.manageSources") : t("card.chooseSources")}
+          </Link>
+        </p>
       )}
     </section>
   );
 }
 
 function NewSearchDialog({ initialDomain, moves, sources, adzunaReady, onClose }: { initialDomain: "JOBS" | "HOUSING"; moves: MoveOption[]; sources: DiscoverySource[]; adzunaReady: boolean; onClose: () => void }) {
+  const t = useTranslations("searches");
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Nouvelle recherche</DialogTitle>
-          <DialogDescription>Rien n’est envoyé à personne : la recherche lit des pages publiques et range les résultats chez toi.</DialogDescription>
+          <DialogTitle>{t("list.new")}</DialogTitle>
+          <DialogDescription>{t("dialog.description")}</DialogDescription>
         </DialogHeader>
         <SearchForm initial={{ domain: initialDomain }} moves={moves} sources={sources} adzunaReady={adzunaReady} onCancel={onClose} onDone={onClose} />
       </DialogContent>

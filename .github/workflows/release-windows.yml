@@ -118,7 +118,7 @@ jobs:
           node scripts/package-msix.mjs
           if (-not (Get-ChildItem release/career-os-*-x64.msix -ErrorAction SilentlyContinue)) { throw 'no .msix produced (makeappx missing?)' }
 
-      - name: Smoke test the Store layout (launcher, read-only app folder)
+      - name: Smoke test the Store layout (launcher, read-only app folder, move out of Documents)
         shell: pwsh
         run: |
           $layout = Resolve-Path release/msix/layout
@@ -126,7 +126,19 @@ jobs:
           # The Store installs the app in a folder where nothing can be created: forbid it here too.
           icacls $layout /deny '*S-1-1-0:(CI)(WD,AD,DC)' | Out-Null
           $local = Join-Path $env:RUNNER_TEMP 'store-local\.careeros'
+          # An install of a version up to 0.1, in Documents\CareerOS: moved to the home at the first launch.
+          $old = Join-Path $env:RUNNER_TEMP 'store-old\Documents\CareerOS'
+          $oldFiles = @{
+            'documents\CV\CV Léa.pdf' = 'mon CV'; 'backups\career-os-auto-20261128-090000.json.gz' = 'sauvegarde'
+            'data\app\settings.env' = "AI_OUTPUT_LANGUAGE=en`n"; 'data\app\career-os.log' = 'ancien journal'
+            'LISEZ-MOI.txt' = 'Career OS : tes données'
+          }
+          foreach ($f in $oldFiles.GetEnumerator()) {
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent (Join-Path $old $f.Key)) | Out-Null
+            [IO.File]::WriteAllText((Join-Path $old $f.Key), $f.Value)
+          }
           $env:CAREER_OS_HOME = $home_
+          $env:CAREER_OS_PREVIOUS_HOME = $old
           $env:CAREER_OS_LOCAL_DIR = $local
           $env:CAREER_OS_NO_BROWSER = '1'
           $env:CAREER_OS_NO_DIALOG = '1'
@@ -151,9 +163,23 @@ jobs:
           if (-not $ok -or $welcome -ne 200 -or $beat -ne 204) { throw "Store layout smoke test failed (health $ok, welcome $welcome, beat $beat)" }
           if (-not (Test-Path (Join-Path $home_ 'data\app\.heartbeat'))) { throw 'the heartbeat file was not written' }
           if ($secondCode -ne 0) { throw "a second launch did not exit cleanly ($secondCode)" }
-          # The live database stays on the computer, out of Documents (which OneDrive often syncs).
+          # The live database stays on the computer, out of the home.
           if (-not (Test-Path (Join-Path $local 'db\PG_VERSION'))) { throw "the database is not in $local\db" }
-          if (Test-Path (Join-Path $home_ 'data\db')) { throw 'a database folder was created in Documents\CareerOS' }
+          if (Test-Path (Join-Path $home_ 'data\db')) { throw 'a database folder was created in the home' }
+          # The old install's files are in the home, the same bytes (settings.env is rewritten at launch: checked below);
+          # the old folder only holds its note.
+          foreach ($f in $oldFiles.GetEnumerator()) {
+            if ($f.Key -eq 'LISEZ-MOI.txt') { continue }
+            $target = Join-Path $home_ $(if ($f.Key -eq 'data\app\career-os.log') { 'data\app\career-os-avant-deplacement.log' } else { $f.Key })
+            if (-not (Test-Path -LiteralPath $target)) { throw "not moved: $($f.Key)" }
+            if ($f.Key -ne 'data\app\settings.env' -and [IO.File]::ReadAllText($target) -ne $f.Value) { throw "moved with other bytes: $($f.Key)" }
+          }
+          $left = @(Get-ChildItem -LiteralPath $old -Recurse -Force | ForEach-Object { $_.FullName.Substring($old.Length + 1) })
+          if (($left -join ',') -ne 'LISEZ-MOI.txt') { throw "left in the old folder: $($left -join ', ')" }
+          if (-not ((Get-Content -LiteralPath (Join-Path $old 'LISEZ-MOI.txt') -Raw -Encoding UTF8) -match [regex]::Escape($home_))) { throw 'the old folder note does not name the home' }
+          $moved = Get-Content $settings -Raw
+          if ($moved -notmatch 'AI_OUTPUT_LANGUAGE=en' -or $moved -notmatch [regex]::Escape("DOCUMENTS_ROOT=$($home_ -replace '\\', '/')/documents")) { throw "settings not moved or not rewritten: $moved" }
+          if (-not (Test-Path (Join-Path $local 'dossier-careeros.txt'))) { throw 'the move state was not saved' }
 
       - name: Keep the Store package
         uses: actions/upload-artifact@v4

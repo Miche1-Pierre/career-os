@@ -39,7 +39,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast !rounded-xl !border-border !shadow-md !text-sm",
+          // i18n-ignore: class names, not text
           title: "!font-medium",
+          // i18n-ignore: class names, not text
           description: "!text-muted-foreground",
         },
       }}

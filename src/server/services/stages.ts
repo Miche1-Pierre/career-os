@@ -2,8 +2,9 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DBOrTx } from "@/server/db";
 import { opportunities, pipelineStages, type PipelineStage } from "@/server/db/schema";
-import { DEFAULT_PIPELINES, STAGE_CATEGORIES, type PipelineKey, type StageCategory } from "@/lib/constants";
+import { STAGE_CATEGORIES, type PipelineKey, type StageCategory } from "@/lib/constants";
 import { AppError, notFound, type Ctx } from "@/server/context";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 
 export async function listStages(tx: DBOrTx = db, options: { includeArchived?: boolean } = {}): Promise<PipelineStage[]> {
@@ -17,6 +18,15 @@ export async function stagesByPipeline(tx: DBOrTx = db): Promise<Record<Pipeline
     JOB: rows.filter((r) => r.pipeline === "JOB"),
     EDUCATION: rows.filter((r) => r.pipeline === "EDUCATION"),
   };
+}
+
+/** Number of opportunities (trash included) in each stage: a stage in use can be hidden, not deleted. */
+export async function stageUsageCounts(tx: DBOrTx = db): Promise<Record<string, number>> {
+  const rows = await tx
+    .select({ stageId: opportunities.stageId, count: sql<number>`count(*)::int` })
+    .from(opportunities)
+    .groupBy(opportunities.stageId);
+  return Object.fromEntries(rows.map((r) => [r.stageId, r.count]));
 }
 
 export async function getStage(id: string, tx: DBOrTx = db): Promise<PipelineStage> {
@@ -82,23 +92,6 @@ export async function mapStageToPipeline(stage: PipelineStage, target: PipelineK
   );
 }
 
-export async function ensureDefaultStages(tx: DBOrTx = db) {
-  const existing = await tx.select({ pipeline: pipelineStages.pipeline, key: pipelineStages.key }).from(pipelineStages);
-  const have = new Set(existing.map((e) => `${e.pipeline}:${e.key}`));
-  const rows: (typeof pipelineStages.$inferInsert)[] = [];
-  for (const pipeline of Object.keys(DEFAULT_PIPELINES) as PipelineKey[]) {
-    const hasAny = existing.some((e) => e.pipeline === pipeline);
-    DEFAULT_PIPELINES[pipeline].forEach((stage, index) => {
-      if (have.has(`${pipeline}:${stage.key}`)) return;
-      // Only seed a full pipeline once; afterwards, the user owns it.
-      if (hasAny) return;
-      rows.push({ pipeline, key: stage.key, label: stage.label, category: stage.category, position: index * 10, isDefault: !!stage.isDefault });
-    });
-  }
-  if (rows.length) await tx.insert(pipelineStages).values(rows);
-  return rows.length;
-}
-
 export const stageInputSchema = z.object({
   pipeline: z.enum(["JOB", "EDUCATION"]),
   key: z
@@ -115,7 +108,7 @@ export const stageInputSchema = z.object({
 export async function createStage(raw: z.input<typeof stageInputSchema>, ctx: Ctx) {
   const input = stageInputSchema.parse(raw);
   const stages = (await listStages(db, { includeArchived: true })).filter((s) => s.pipeline === input.pipeline);
-  if (stages.some((s) => s.key === input.key)) throw new AppError("CONFLICT", `Stage ${input.key} already exists`);
+  if (stages.some((s) => s.key === input.key)) throw new AppError("CONFLICT", (await serverT("server.services.stages"))("exists", { key: input.key }));
   const sameCategory = stages.filter((s) => s.category === input.category);
   const position = sameCategory.length ? Math.max(...sameCategory.map((s) => s.position)) + 1 : (stages.at(-1)?.position ?? 0) + 10;
   const [row] = await db.insert(pipelineStages).values({ ...input, position }).returning();
@@ -129,6 +122,7 @@ export async function updateStage(
   ctx: Ctx,
 ) {
   const stage = await getStage(id);
+  const t = await serverT("server.services.stages");
   return db.transaction(async (tx) => {
     if (patch.isDefault) {
       await tx.update(pipelineStages).set({ isDefault: false }).where(eq(pipelineStages.pipeline, stage.pipeline));
@@ -138,7 +132,7 @@ export async function updateStage(
         .select({ count: sql<number>`count(*)::int` })
         .from(opportunities)
         .where(eq(opportunities.stageId, id));
-      if (count > 0 && stage.isDefault) throw new AppError("CONFLICT", "The default stage cannot be archived");
+      if (count > 0 && stage.isDefault) throw new AppError("CONFLICT", t("defaultNotArchivable"));
     }
     const [row] = await tx
       .update(pipelineStages)
@@ -174,8 +168,9 @@ export async function deleteStage(id: string, ctx: Ctx) {
     .select({ count: sql<number>`count(*)::int` })
     .from(opportunities)
     .where(eq(opportunities.stageId, id));
-  if (count > 0) throw new AppError("CONFLICT", `${count} opportunities use "${stage.label}". Move them first or archive the stage.`);
-  if (stage.isDefault) throw new AppError("CONFLICT", "The default stage cannot be deleted");
+  const t = await serverT("server.services.stages");
+  if (count > 0) throw new AppError("CONFLICT", t("inUse", { count, label: stage.label }));
+  if (stage.isDefault) throw new AppError("CONFLICT", t("defaultNotDeletable"));
   await db.delete(pipelineStages).where(eq(pipelineStages.id, id));
   await logAudit(db, { entityType: "stage", entityId: id, action: "DELETE", summary: `${stage.pipeline}: ${stage.label}` }, ctx);
 }

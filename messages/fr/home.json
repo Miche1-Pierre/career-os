@@ -1,0 +1,57 @@
+{
+  "metaTitle": "Rechercher",
+  "greeting": "Bonjour {name}, on cherche quoi ?",
+  "greetingAnonymous": "On cherche quoi ?",
+  "subtitle": "Des offres, un logement, une réponse : demande, Career OS s’en occupe.",
+  "actions": {
+    "jobs": "Chercher des offres",
+    "housing": "Chercher un logement",
+    "housingHint": "Crée d’abord une installation",
+    "import": "Importer une offre",
+    "today": "Ma journée",
+    "interview": "Préparer un entretien"
+  },
+  "prompts": {
+    "today": "Qu'est-ce que je dois faire aujourd'hui ?",
+    "interview": "Prépare mon entretien chez "
+  },
+  "start": {
+    "title": "Par où commencer ?",
+    "hide": "Masquer",
+    "import": {
+      "title": "Ajoute une offre qui t'intéresse",
+      "text": "Colle son lien ou son texte : Career OS remplit la fiche pour toi.",
+      "action": "Importer une offre"
+    },
+    "documents": {
+      "title": "Ajoute ton CV",
+      "text": "Il sera prêt à joindre à chacune de tes candidatures.",
+      "action": "Ouvrir Documents"
+    },
+    "today": {
+      "title": "Passe sur Aujourd'hui chaque jour",
+      "text": "Les relances, entretiens et dates limites du jour, au même endroit.",
+      "action": "Voir Aujourd'hui"
+    },
+    "demo": {
+      "title": "Regarde les exemples",
+      "text": "Des candidatures fictives pour voir comment tout marche. Tu les supprimes quand tu veux dans Paramètres → Données et sauvegardes.",
+      "action": "Voir les candidatures"
+    }
+  },
+  "searches": {
+    "title": "Mes recherches",
+    "all": "Toutes",
+    "lastRunNew": "{when} · {count, plural, one {# nouveau} other {# nouveaux}}",
+    "never": "Jamais lancée",
+    "run": "Lancer {name}",
+    "result": "{found, plural, one {# résultat} other {# résultats}}, {fresh, plural, one {# nouveau} other {# nouveaux}}",
+    "empty": "Aucune recherche pour l’instant. Décris ce que tu cherches, ou :",
+    "searchJobs": "Chercher des offres"
+  },
+  "threads": {
+    "title": "Discussions récentes",
+    "new": "Nouvelle",
+    "empty": "Tes conversations avec Claude apparaîtront ici."
+  }
+}

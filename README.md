@@ -25,8 +25,8 @@ Mono-utilisateur, local, vos données restent chez vous (PostgreSQL + dossiers s
 
 **[Career OS sur le Microsoft Store](https://apps.microsoft.com/detail/9NCQ7PFQVM2Q)** : « Obtenir », puis ouvrir
 Career OS depuis le menu Démarrer. Le Store le met à jour tout seul. Lanceur sans console, dossier de l'app en lecture
-seule, documents et sauvegardes dans `Documents\CareerOS`, base dans `%USERPROFILE%\.careeros` (hors OneDrive), arrêt
-automatique après la fermeture du dernier onglet. Claude Code n'est pas
+seule, documents, réglages et sauvegardes dans `%USERPROFILE%\CareerOS`, base dans `%USERPROFILE%\.careeros` (les deux
+sur l'ordinateur, hors de Documents et de OneDrive), arrêt automatique après la fermeture du dernier onglet. Claude Code n'est pas
 inclus : un bouton de l'app l'installe (`winget`) si l'assistant est voulu. Fiche et réponses pour la certification :
 [docs/store](docs/store/README.md).
 
@@ -42,10 +42,11 @@ irm https://get-career-os.vercel.app/install.ps1 | iex
 
 Le script ([site/install.ps1](site/install.ps1)) télécharge Node.js (nodejs.org) et la version compilée de Career OS
 (dernière release GitHub, construite par [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml)),
-vérifie leurs empreintes, installe Claude Code (npm) pour l'assistant, crée `Documents\CareerOS` et
+vérifie leurs empreintes, installe Claude Code (npm) pour l'assistant, crée `%USERPROFILE%\CareerOS` (tes fichiers) et
 `%USERPROFILE%\.careeros` (la base), les raccourcis et l'entrée de désinstallation, puis ouvre l'app. L'application va
 dans `%LOCALAPPDATA%\CareerOS`, sans droits administrateur.
-L'assistant s'active en collant une clé API Claude au premier lancement (ou dans Paramètres → IA). Relancer la commande
+L'assistant s'active au premier lancement ou dans Paramètres → Assistant IA : Claude ou ChatGPT (abonnement ou clé),
+Ollama (gratuit, sur l'ordinateur) ou un service compatible, en un ou deux clics. Relancer la commande
 met à jour. Le même workflow fabrique aussi le paquet MSIX du Microsoft Store.
 
 ### Avec Claude Code (Mac, Linux, ou pour tout régler avec Claude)
@@ -107,20 +108,29 @@ de renseigner votre profil et, si vous le souhaitez, de charger des données de 
 
 ### Où sont mes données ?
 
-Tout ce qui vous concerne reste chez vous, hors du dossier du projet. Par défaut, dans `Documents/CareerOS` :
+Tout ce qui vous concerne reste chez vous, hors du dossier du projet. Par défaut, dans `~/CareerOS` (Windows :
+`%USERPROFILE%\CareerOS`, par exemple `C:\Users\lea\CareerOS`) :
 - `documents/` : vos fichiers (CV, lettres, diplômes…) ;
 - `data/app/` : réglages et fichiers de l'application ;
 - `backups/` : une sauvegarde JSON complète chaque jour.
 
-En mode local, la base est dans `~/.careeros/db` (Windows : `%USERPROFILE%\.careeros\db`), **hors de Documents** :
+En mode local, la base est dans `~/.careeros/db` (Windows : `%USERPROFILE%\.careeros\db`). Rien n'est dans Documents :
 OneDrive (« sauvegarde de Documents », réglage par défaut de nombreux PC Windows 11), iCloud ou Dropbox synchronisent
-souvent ce dossier, et un outil de synchronisation qui verrouille, met « en ligne seulement » ou fusionne les centaines
-de petits fichiers d'une base ouverte peut l'abîmer. Les documents et les sauvegardes, eux, gagnent à être synchronisés.
-Les installations plus anciennes (base dans `Documents\CareerOS\data\db`) la déplacent seules au lancement suivant,
-après avoir vérifié chaque fichier copié.
+souvent ce dossier ; ils transforment les fichiers en copies « en ligne seulement », et un outil de synchronisation qui
+verrouille ou fusionne les centaines de petits fichiers d'une base ouverte peut l'abîmer.
 
-Changer d'ordinateur : *Paramètres → Données et sauvegardes → Sauvegarder maintenant*, copiez `Documents/CareerOS` sur
-le nouvel ordinateur, installez Career OS puis restaurez la dernière sauvegarde : candidatures, documents et
+Les installations plus anciennes gardaient tout dans `Documents\CareerOS` (OneDrive compris) : au premier lancement de
+la nouvelle version, Career OS déplace la base puis les fichiers, une fois, avant d'ouvrir la base. Chaque fichier est
+copié et vérifié (taille et SHA-256) avant que l'ancien soit retiré ; si un fichier du même nom existe déjà avec un
+autre contenu, ou si un fichier ne peut pas être lu (OneDrive pas encore téléchargé), rien n'est supprimé et l'ancien
+dossier reste utilisé jusqu'au lancement suivant. Un `LISEZ-MOI.txt` dans l'ancien dossier dit où sont les fichiers, et
+le chemin affiché des documents suit (calculé à la lecture, rien n'est réécrit dans la base). Pour une installation
+faite à la main (`npm run local`), mettez les nouveaux chemins dans `.env` avec `CAREER_OS_DATA_DIR=<nouveau dossier>`
+et `CAREER_OS_PREVIOUS_HOME=<ancien dossier>` : le démarrage suivant fait le même déplacement.
+
+Changer d'ordinateur : *Paramètres → Données et sauvegardes → Sauvegarder maintenant*, copiez le dossier `CareerOS`
+(clé USB, disque externe…) dans le dossier personnel du nouvel ordinateur, installez Career OS puis restaurez la
+dernière sauvegarde : candidatures, documents et
 conversations avec l'assistant reviennent (une conversation reprise sur le nouvel ordinateur repart d'une nouvelle
 session Claude, ses messages restent affichés).
 
@@ -229,8 +239,8 @@ candidature reste consultable même si vous modifiez ou supprimez le fichier d'o
 
   ou `scripts\backup.ps1` (Windows) / `scripts/backup.sh`. Restauration : `scripts\restore.ps1 backups\<fichier>.dump`
   (remplace la base actuelle, demande confirmation).
-- Pensez à inclure `documents/`, `data/app/` et `backups/` dans votre sauvegarde habituelle (OneDrive, disque
-  externe…). Pas le dossier de la base (`~/.careeros/db`) : synchronisé pendant qu'elle tourne, il peut s'abîmer ; les
+- Pensez à inclure `documents/`, `data/app/` et `backups/` dans votre sauvegarde habituelle (disque externe, service
+  de sauvegarde…). Pas le dossier de la base (`~/.careeros/db`) : synchronisé pendant qu'elle tourne, il peut s'abîmer ; les
   sauvegardes de `backups/` suffisent à la retrouver.
 
 ## Déploiement sur un VPS (HTTPS)
@@ -247,7 +257,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 - REST : `http://localhost:3000/api/v1/*` (ex. `GET /api/v1/today`, `POST /api/v1/capture`, `GET /api/v1/export?format=json`),
   réponses `{ data }` / `{ error }`. Base pour une future extension navigateur ou une CLI.
 - MCP : `http://localhost:3000/api/mcp` (Streamable HTTP, 39 outils).
-- Calendrier : `http://localhost:3000/api/v1/calendar.ics`.
+- Calendrier : `http://localhost:3000/api/v1/calendar.ics` (photo à importer dans un agenda) ; autres agendas affichés
+  dans Career OS : `GET/POST /api/v1/calendars` (l’adresse d’un agenda n’est jamais renvoyée).
 - Si `APP_ACCESS_TOKEN` est défini, les clients envoient `Authorization: Bearer <jeton>` ; pour Claude Code, ajoutez
   `"headers": { "Authorization": "Bearer <jeton>" }` au serveur `career-os` de `.mcp.json`.
 

@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CalendarClock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { tagColorClass } from "@/components/app/badges";
 import { useAppData } from "@/components/app/app-data";
-import { STAGE_CATEGORY_META, type StageCategory } from "@/lib/constants";
+import type { StageCategory } from "@/lib/constants";
+import { stageTone } from "@/lib/stage-colors";
 import { formatISODate, type DueKind } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { nextActionOf, type NextActionSource } from "./applications-params";
@@ -39,8 +41,8 @@ export function TruncatedChip({ text, details, icon, className }: { text: string
   );
 }
 
-export function StageChip({ label, category, className }: { label: string; category: StageCategory; className?: string }) {
-  const meta = STAGE_CATEGORY_META[category];
+export function StageChip({ label, category, color, className }: { label: string; category: StageCategory; color?: string | null; className?: string }) {
+  const meta = stageTone({ category, color });
   return <TruncatedChip text={label} icon={<span className={cn("size-1.5 shrink-0 rounded-full", meta.dot)} />} className={cn("gap-1.5", meta.badge, className)} />;
 }
 
@@ -56,13 +58,15 @@ const DUE_TONE: Record<DueKind, string> = {
 
 /** Deadline, follow-up or expected answer, whichever comes next. */
 export function NextActionChip({ row, hideEmpty, className }: { row: NextActionSource; hideEmpty?: boolean; className?: string }) {
+  const t = useTranslations("applications");
+  const locale = useLocale();
   const { today, dateLocale } = useAppData();
-  const action = nextActionOf(row, today, dateLocale);
+  const action = nextActionOf(row, today, dateLocale, locale);
   if (!action) return hideEmpty ? null : <span className="text-sm text-faint">—</span>;
   return (
     <TruncatedChip
       text={action.text}
-      details={`${formatISODate(action.date, "long", dateLocale)}${action.time ? ` à ${action.time}` : ""}`}
+      details={action.time ? t("nextAction.at", { date: formatISODate(action.date, "long", dateLocale), time: action.time }) : formatISODate(action.date, "long", dateLocale)}
       icon={action.tone === "overdue" ? <AlertTriangle className="size-3 shrink-0" /> : <CalendarClock className="size-3 shrink-0 opacity-70" />}
       className={cn(DUE_TONE[action.tone], className)}
     />

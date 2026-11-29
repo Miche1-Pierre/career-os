@@ -3,7 +3,8 @@ import type { CaptureSource, InboxKind } from "@/lib/constants";
 import type { InboxExtras } from "@/server/db/schema";
 import { normalizeText, truncate } from "@/lib/text";
 import { AppError } from "@/server/context";
-import { safeFetch } from "./safe-fetch";
+import { safeFetch, safeFetchFailure } from "./safe-fetch";
+import { serverT } from "@/server/i18n";
 import { extractHtml, normalizeWhitespace } from "./html";
 import { extractFromFile, extractPdf, looksLikeEmail, parseEmail } from "./files";
 import { extractJsonLdHints } from "./jsonld";
@@ -77,7 +78,14 @@ export async function buildCapture(input: CaptureInput): Promise<BuiltCapture> {
     if (extracted.jsonLd?.length) extras.jsonLd = extracted.jsonLd;
   } else if (url && !text) {
     sourceType = input.sourceType ?? "URL";
-    const resource = await safeFetch(url);
+    const resource = await safeFetch(url).catch(async (error) => {
+      // The reason in the user's language (the raw message stays for the logs and the API).
+      const failure = safeFetchFailure(error);
+      if (!failure || !(error instanceof AppError)) throw error;
+      const t = await serverT("server.services.inbox.fetch");
+      const refused = failure.reason === "HTTP" && (failure.status === 401 || failure.status === 403 || failure.status === 999);
+      throw new AppError(error.code, refused ? t("REFUSED", { status: failure.status ?? "" }) : t(failure.reason, { status: failure.status ?? "" }), error.details);
+    });
     extras.finalUrl = resource.finalUrl;
     if (resource.contentType === "application/pdf") {
       const pdf = await extractPdf(resource.body);
@@ -94,7 +102,7 @@ export async function buildCapture(input: CaptureInput): Promise<BuiltCapture> {
       // Many career sites render with JavaScript: the JSON-LD description is then the best text source.
       text = hints?.description && hints.description.length > html.text.length * 0.6 ? `${hints.title ?? ""}\n\n${hints.description}` : html.text;
       if (html.loginWall && !hints) {
-        extras.warnings!.push("The page seems to require a login (login wall). Paste the text of the posting instead for a reliable import.");
+        extras.warnings!.push((await serverT("server.services.inbox"))("loginWall"));
       }
     } else {
       text = normalizeWhitespace(resource.body.toString("utf8"));
@@ -108,7 +116,8 @@ export async function buildCapture(input: CaptureInput): Promise<BuiltCapture> {
 
   text = normalizeWhitespace(text);
   if (!text) {
-    throw new AppError("VALIDATION", url ? "No readable text found on this page. Copy the text and paste it instead." : "Nothing to import: paste some text, a URL or a file.");
+    const t = await serverT("server.services.inbox");
+    throw new AppError("VALIDATION", url ? t("noTextOnPage") : t("nothingToImport"));
   }
   if (text.length > MAX_STORED_CHARS) {
     text = text.slice(0, MAX_STORED_CHARS);

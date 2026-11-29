@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, arrayOverlaps, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type DBOrTx } from "@/server/db";
 import {
   contacts,
@@ -42,8 +42,9 @@ import { parseOffer } from "@/lib/offer";
 import { provenanceKeyFor } from "@/lib/capture-schema";
 import { computeNextFollowUp, resolveFollowUpInterval } from "@/lib/followups";
 import { todayISO, type ISODate } from "@/lib/dates";
-import { normalizedContains } from "@/server/db/sql-helpers";
+import { normalizedContains, normalizedEquals } from "@/server/db/sql-helpers";
 import { AppError, notFound, type Ctx } from "@/server/context";
+import { versionDisplayPath } from "@/server/storage";
 import { diffFields, logAudit } from "./audit";
 import { businessCalendar, getSettings } from "./settings";
 import { getStage, mapStageToPipeline, resolveStage } from "./stages";
@@ -53,6 +54,7 @@ import { linkContactToOpportunity, upsertContactFromRef } from "./contacts";
 import { addEvent } from "./timeline";
 import { applyChecklist, completeAutoRule } from "./tasks";
 import { onStatusChanged } from "./rules";
+import { serverT } from "@/server/i18n";
 
 // ---------------------------------------------------------------------------
 // Listing
@@ -69,6 +71,8 @@ export interface OpportunityFilters {
   sources?: string[];
   priorities?: Priority[];
   countries?: string[];
+  /** Accent- and case-insensitive match on the city. */
+  cities?: string[];
   organizationId?: string;
   includeClosed?: boolean;
   archived?: "exclude" | "only" | "include";
@@ -219,6 +223,7 @@ export function buildOpportunityConditions(f: OpportunityFilters): (SQL | undefi
     f.sources?.length ? inArray(opportunities.source, f.sources) : undefined,
     f.priorities?.length ? inArray(opportunities.priority, f.priorities) : undefined,
     f.countries?.length ? inArray(opportunities.locationCountry, f.countries) : undefined,
+    f.cities?.length ? or(...f.cities.map((c) => normalizedEquals(opportunities.locationCity, c))) : undefined,
     f.organizationId ? eq(opportunities.organizationId, f.organizationId) : undefined,
     f.hasDeadline ? isNotNull(opportunities.deadline) : undefined,
     f.q
@@ -322,7 +327,7 @@ export async function getOpportunity(id: string) {
   return {
     ...opp,
     contacts: contactRows.map((r) => ({ ...r.contact, opportunityRole: r.role })),
-    documents: documentRows.map((r) => ({ ...r.link, version: r.version, document: r.document })),
+    documents: documentRows.map((r) => ({ ...r.link, version: { ...r.version, displayPath: versionDisplayPath(r.version) }, document: r.document })),
     interviews: interviewRows,
     tasks: taskRows,
     events: eventRows,
@@ -434,6 +439,7 @@ export async function createOpportunity(
   const settings = await getSettings();
   const tz = settings.general.timezone;
   const today = todayISO(tz);
+  const t = await serverT("server.services.opportunities");
 
   const duplicates = await findDuplicates({
     title: input.title,
@@ -528,7 +534,7 @@ export async function createOpportunity(
       {
         opportunityId: row.id,
         type: input.captureId ? "IMPORTED" : "CREATED",
-        title: input.captureId ? `Importée (${ctx.actor === "CLAUDE" ? "Claude" : ctx.actor === "AI" ? "extraction IA" : "capture"})` : "Opportunité créée",
+        title: input.captureId ? (ctx.actor === "CLAUDE" ? t("importedByClaude") : ctx.actor === "AI" ? t("importedByAi") : t("importedFromCapture")) : t("created"),
         metadata: { stage: stage.key, captureId: input.captureId ?? null },
         isDemo: options.isDemo,
       },
@@ -537,7 +543,7 @@ export async function createOpportunity(
     if (appliedAt) {
       await addEvent(
         tx,
-        { opportunityId: row.id, type: "APPLIED", title: "Candidature envoyée", occurredAt: new Date(`${appliedAt}T12:00:00Z`), isDemo: options.isDemo },
+        { opportunityId: row.id, type: "APPLIED", title: t("applied"), occurredAt: new Date(`${appliedAt}T12:00:00Z`), isDemo: options.isDemo },
         ctx,
       );
     }
@@ -652,12 +658,13 @@ export async function updateOpportunity(id: string, raw: OpportunityPatch, ctx: 
     const changes = diffFields(before, row, AUDITED_FIELDS.filter((f) => f in values));
     if (changes.length) await logAudit(tx, { entityType: "opportunity", entityId: id, action: "UPDATE", changes }, ctx);
     if (patch.deadline !== undefined && patch.deadline !== before.deadline) {
+      const t = await serverT("server.services.opportunities");
       await addEvent(
         tx,
         {
           opportunityId: id,
           type: "DEADLINE_CHANGED",
-          title: patch.deadline ? `Date limite fixée au ${patch.deadline}` : "Date limite supprimée",
+          title: patch.deadline ? t("deadlineSet", { date: patch.deadline }) : t("deadlineRemoved"),
           metadata: { from: before.deadline, to: patch.deadline },
         },
         ctx,
@@ -743,13 +750,14 @@ export async function changeStatus(
       },
       ctx,
     );
+    const t = await serverT("server.services.opportunities");
     if (submittedNow && !opp.appliedAt) {
-      await addEvent(tx, { opportunityId: id, type: "APPLIED", title: "Candidature envoyée", occurredAt }, ctx);
+      await addEvent(tx, { opportunityId: id, type: "APPLIED", title: t("applied"), occurredAt }, ctx);
     }
     if (to.category === "OFFER") {
-      await addEvent(tx, { opportunityId: id, type: "OFFER_RECEIVED", title: familyOf(opp.type) === "EDUCATION" ? "Admission reçue" : "Offre reçue", occurredAt }, ctx);
+      await addEvent(tx, { opportunityId: id, type: "OFFER_RECEIVED", title: familyOf(opp.type) === "EDUCATION" ? t("admissionReceived") : t("offerReceived"), occurredAt }, ctx);
     }
-    if (to.key === "REJECTED") await addEvent(tx, { opportunityId: id, type: "REJECTED", title: "Refus", occurredAt }, ctx);
+    if (to.key === "REJECTED") await addEvent(tx, { opportunityId: id, type: "REJECTED", title: t("rejected"), occurredAt }, ctx);
     if (submittedNow) await completeAutoRule(tx, id, "status:APPLIED");
     await logAudit(
       tx,
@@ -801,7 +809,7 @@ export async function duplicateOpportunity(id: string, ctx: Ctx) {
   const result = await createOpportunity(
     {
       type: source.type,
-      title: `${source.title} (copie)`,
+      title: (await serverT("server.services.opportunities"))("copyTitle", { title: source.title }),
       organizationId: source.organizationId,
       priority: source.priority,
       source: source.source,

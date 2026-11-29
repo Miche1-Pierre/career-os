@@ -17,7 +17,9 @@
         {
           "title": "Demander le document écrit des conditions du stage",
           "detail": "Selon la loi sur la preuve des conditions de travail (Nachweisgesetz), l'entreprise vous le remet sans délai après la conclusion du contrat, et au plus tard avant le début du stage. Il indique notamment les objectifs d'apprentissage, le début et la durée, le temps de stage quotidien, la rémunération et la durée des congés.",
-          "officialUrl": "https://www.gesetze-im-internet.de/nachwg/__2.html"
+          "officialUrl": "https://www.gesetze-im-internet.de/nachwg/__2.html",
+          "outcome": "L'entreprise remet le document écrit des conditions du stage, au plus tard avant son début.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier si le salaire minimum s'applique",
@@ -69,7 +71,9 @@
         {
           "title": "Obtenir la Wohnungsgeberbestätigung du bailleur",
           "detail": "Le bailleur doit vous confirmer l'emménagement par écrit dans le même délai, ou le confirmer en ligne directement à la commune. L'attestation indique son nom et son adresse, la date d'emménagement, l'adresse du logement et le nom des personnes à déclarer. S'il refuse ou si elle n'arrive pas à temps, prévenez sans délai la commune.",
-          "officialUrl": "https://www.gesetze-im-internet.de/bmg/__19.html"
+          "officialUrl": "https://www.gesetze-im-internet.de/bmg/__19.html",
+          "outcome": "Le bailleur confirme l'emménagement par écrit (Wohnungsgeberbestätigung) ou directement en ligne à la commune.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Prendre rendez-vous au Bürgeramt",
@@ -79,12 +83,16 @@
             "Carte d'identité ou passeport en cours de validité",
             "Wohnungsgeberbestätigung remplie et signée par le bailleur",
             "Formulaire de déclaration (Anmeldung) rempli"
-          ]
+          ],
+          "outcome": "Un rendez-vous au Bürgeramt pour la déclaration sur place.",
+          "outcomeKinds": ["APPOINTMENT"]
         },
         {
           "title": "Se présenter en personne ou mandater quelqu'un",
           "detail": "À Munich par exemple, vous vous déclarez en personne ou par une personne munie d'une procuration écrite. Vous recevez une confirmation écrite de l'inscription : gardez-la.",
-          "officialUrl": "https://stadt.muenchen.de/infos/residence-registration.html"
+          "officialUrl": "https://stadt.muenchen.de/infos/residence-registration.html",
+          "outcome": "Une confirmation écrite de l'inscription, à conserver.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Respecter le délai",
@@ -105,7 +113,9 @@
         {
           "title": "Attendre le courrier du BZSt",
           "detail": "Le BZSt attribue le numéro dès que la commune lui a transmis vos données. Mettez votre nom sur la boîte aux lettres pour que le courrier vous parvienne.",
-          "officialUrl": "https://www.bzst.de/DE/Privatpersonen/SteuerlicheIdentifikationsnummer/FAQ/faq_node.html"
+          "officialUrl": "https://www.bzst.de/DE/Privatpersonen/SteuerlicheIdentifikationsnummer/FAQ/faq_node.html",
+          "outcome": "Le BZSt attribue le numéro d'identification fiscale, valable à vie, envoyé uniquement par courrier.",
+          "outcomeKinds": ["NUMBER", "LETTER"]
         },
         {
           "title": "Communiquer le numéro à l'employeur",
@@ -119,12 +129,16 @@
           "requiredDocuments": [
             "Copie de la carte d'identité ou du passeport",
             "Copie de la confirmation d'Anmeldung"
-          ]
+          ],
+          "outcome": "Le BZSt contacte lui-même la commune."
         },
         {
           "title": "Redemander le numéro en cas de perte",
           "detail": "Un formulaire en ligne permet de le recevoir à nouveau par courrier à votre adresse déclarée, jamais par e-mail ni par téléphone. Le BZSt indique un traitement pouvant actuellement prendre jusqu'à quatre semaines.",
-          "officialUrl": "https://www.bzst.de/SiteGlobals/Kontaktformulare/DE/IdNr/Mitteilung_IdNr/mitteilung_IdNr_node.html"
+          "officialUrl": "https://www.bzst.de/SiteGlobals/Kontaktformulare/DE/IdNr/Mitteilung_IdNr/mitteilung_IdNr_node.html",
+          "expectedDays": 28,
+          "outcome": "Le numéro est renvoyé par courrier à l'adresse déclarée, jamais par e-mail ni par téléphone.",
+          "outcomeKinds": ["NUMBER", "LETTER"]
         }
       ]
     },
@@ -140,7 +154,9 @@
         {
           "title": "Vérifier que l'employeur vous a déclaré",
           "detail": "Vous n'avez pas à demander le numéro vous-même : l'employeur vous déclare à la Rentenversicherung dès le premier jour. Le numéro figure ensuite sur les courriers de la DRV ; indiquez-le dans toutes vos demandes.",
-          "officialUrl": "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Azubis-Studierende-und-Berufseinsteiger/Berufseinsteiger/berufseinsteiger_node.html"
+          "officialUrl": "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Azubis-Studierende-und-Berufseinsteiger/Berufseinsteiger/berufseinsteiger_node.html",
+          "outcome": "La DRV envoie ensuite un courrier avec le numéro de sécurité sociale personnel.",
+          "outcomeKinds": ["LETTER", "NUMBER"]
         },
         {
           "title": "Garder le Versicherungsnummernachweis",
@@ -197,7 +213,9 @@
         {
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Demandez-la en ligne, au 36 46 ou en point d'accueil, au moins 15 jours avant le départ selon ameli. Elle est valable 2 ans au maximum, sans dépasser la durée de vos droits. Si le départ est trop proche, un certificat provisoire valable 3 mois la remplace.",
-          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger"
+          "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
+          "outcome": "Une CEAM valable 2 ans au maximum, ou un certificat provisoire valable 3 mois si le départ est trop proche.",
+          "outcomeKinds": ["CARD", "DOCUMENT"]
         },
         {
           "title": "Se faire soigner avec la CEAM en Allemagne",
@@ -206,7 +224,8 @@
           "requiredDocuments": [
             "Carte européenne d'assurance maladie (ou certificat provisoire)",
             "Carte d'identité ou passeport"
-          ]
+          ],
+          "outcome": "Une caisse allemande, choisie dans la Patientenerklärung, gère la prise en charge."
         },
         {
           "title": "Vérifier que la CEAM convient à votre séjour",
@@ -232,7 +251,9 @@
         {
           "title": "Sinon, déclarer le logement en ligne",
           "detail": "Le formulaire en ligne de déclaration du logement est le moyen le plus simple. Vous recevez ensuite un numéro de cotisant à neuf chiffres. La contribution représente 55,08 € par trimestre.",
-          "officialUrl": "https://www.rundfunkbeitrag.de/presse-und-aktuelles/servicethemen/worauf-muessen-sie-bei-einem-umzug-achten"
+          "officialUrl": "https://www.rundfunkbeitrag.de/presse-und-aktuelles/servicethemen/worauf-muessen-sie-bei-einem-umzug-achten",
+          "outcome": "Un numéro de cotisant à neuf chiffres.",
+          "outcomeKinds": ["NUMBER"]
         }
       ]
     },
@@ -254,7 +275,10 @@
           "title": "Demander un Basiskonto en cas de refus",
           "detail": "Toute personne résidant légalement dans l'UE et sans compte de paiement en Allemagne y a droit. Une fois le formulaire complet remis, la banque a dix jours ouvrables pour répondre. Les frais doivent rester raisonnables et la banque ne peut refuser que dans des cas prévus par la loi, par exemple si vous avez déjà un compte en Allemagne.",
           "officialUrl": "https://www.bafin.de/DE/verbraucherinnen-verbraucher/themen-finanzprodukte/konten-zahlungen/konten/basiskonto/basiskonto.html",
-          "requiredDocuments": ["Carte d'identité ou passeport en cours de validité"]
+          "requiredDocuments": ["Carte d'identité ou passeport en cours de validité"],
+          "expectedDays": 14,
+          "outcome": "La banque répond dans les dix jours ouvrables suivant la remise du formulaire complet.",
+          "outcomeKinds": ["DECISION"]
         }
       ]
     },
@@ -270,7 +294,8 @@
         {
           "title": "Souscrire l'abonnement",
           "detail": "Il s'achète auprès de toutes les entreprises et communautés de transport, y compris en ligne, sous forme de billet numérique. L'abonnement est résiliable chaque mois.",
-          "officialUrl": "https://www.bundesregierung.de/breg-de/service/fragen-und-anworten/deutschlandticket-2134074"
+          "officialUrl": "https://www.bundesregierung.de/breg-de/service/fragen-und-anworten/deutschlandticket-2134074",
+          "outcome": "Un abonnement sous forme de billet numérique, résiliable chaque mois."
         },
         {
           "title": "Anticiper la hausse du 1er janvier 2027",
@@ -316,7 +341,8 @@
         {
           "title": "Déclarer en ligne avec ELSTER",
           "detail": "La déclaration se fait sur Mein ELSTER après inscription, qui peut prendre jusqu'à deux semaines. Le délai de quatre ans pour une déclaration volontaire ne peut pas être prolongé.",
-          "officialUrl": "https://service.berlin.de/dienstleistung/325685/"
+          "officialUrl": "https://service.berlin.de/dienstleistung/325685/",
+          "expectedDays": 14
         },
         {
           "title": "Déclarer en France les revenus de l'année du départ",
@@ -347,7 +373,9 @@
             "Carte nationale d'identité ou passeport français",
             "Justificatif de résidence en Allemagne",
             "Photo d'identité récente"
-          ]
+          ],
+          "outcome": "Le consulat prend contact, puis un e-mail confirme la validation de l'inscription.",
+          "outcomeKinds": ["EMAIL", "DECISION"]
         },
         {
           "title": "Identifier votre consulat",
@@ -377,7 +405,9 @@
           "requiredDocuments": [
             "Carte d'identité ou passeport (copie en cas d'envoi par courrier)",
             "Formulaire « Abmeldung bei der Meldebehörde » signé (envoi par courrier)"
-          ]
+          ],
+          "outcome": "Une confirmation de désinscription (Abmeldebestätigung).",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Arrêter le Rundfunkbeitrag",

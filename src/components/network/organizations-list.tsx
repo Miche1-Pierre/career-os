@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, ChevronRight, GraduationCap, Plus, Search } from "lucide-react";
@@ -17,7 +18,7 @@ import { OrgAvatar } from "@/components/app/org-avatar";
 import { useAppData } from "@/components/app/app-data";
 import { formatISODate, formatRelativeInstant } from "@/lib/dates";
 import { groupOrganizations, locationsLabel, type OrganizationGroup } from "@/lib/org-grouping";
-import { normalizeText, pluralize } from "@/lib/text";
+import { normalizeText } from "@/lib/text";
 import type { OrgKind } from "@/lib/constants";
 import type { OpportunitySummary, OrganizationListItem } from "@/server/services/organizations";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,7 @@ export function OrganizationsList({
   openNew?: boolean;
 }) {
   useAppData();
+  const t = useTranslations("network.orgList");
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(!!openNew);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -106,30 +108,38 @@ export function OrganizationsList({
       <PageHeader
         title={
           <span className="flex items-center gap-2">
-            {institution ? "Établissements" : "Entreprises"} <Counter value={groups.length} size="sm" />
+            {institution ? t("institutions") : t("companies")} <Counter value={groups.length} size="sm" />
           </span>
         }
-        description={
-          institution
-            ? "Universités et écoles : formations, contacts et notes au même endroit. Les campus d’un même établissement sont regroupés."
-            : "Les entreprises où vous avez postulé ou que vous suivez. Les filiales d’une même marque sont regroupées."
-        }
+        description={institution ? t("institutionsDescription") : t("companiesDescription")}
         actions={
           <Button onClick={() => setCreating(true)} className="whitespace-nowrap">
-            <Plus /> {institution ? "Nouvel établissement" : "Nouvelle entreprise"}
+            <Plus /> {institution ? t("newInstitution") : t("newCompany")}
           </Button>
         }
       />
       <div className="relative mb-4 w-full max-w-xs">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer" className="pl-9" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("filterPlaceholder")} aria-label={t("filterLabel")} className="pl-9" />
       </div>
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={Icon}
-          title={rows.length ? "Aucun résultat" : institution ? "Aucun établissement pour l’instant" : "Aucune entreprise pour l’instant"}
-          description={rows.length ? undefined : "Ils sont créés automatiquement quand vous importez une opportunité."}
-        />
+        rows.length ? (
+          <EmptyState icon={Icon} title={t("noResultsTitle")} description={institution ? t("noInstitutionMatch") : t("noCompanyMatch")}>
+            <Button variant="outline" onClick={() => setQ("")}>
+              {t("showAll")}
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={Icon}
+            title={institution ? t("emptyInstitutions") : t("emptyCompanies")}
+            description={institution ? t("emptyInstitutionsDescription") : t("emptyCompaniesDescription")}
+          >
+            <Button variant="outline" onClick={() => setCreating(true)}>
+              <Plus /> {institution ? t("newInstitution") : t("newCompany")}
+            </Button>
+          </EmptyState>
+        )
       ) : (
         // Columns follow the width actually available (container queries), not the viewport: the sidebar takes room.
         <div className="@container min-w-0">
@@ -137,23 +147,23 @@ export function OrganizationsList({
             <TableHeader>
               <TableRow>
                 <SortableHead column="name" {...head} className="pl-3">
-                  Nom
+                  {t("columns.name")}
                 </SortableHead>
                 <SortableHead column="industry" {...head} className="hidden @3xl:table-cell">
-                  {institution ? "Type" : "Secteur"}
+                  {institution ? t("columns.type") : t("columns.industry")}
                 </SortableHead>
                 <SortableHead column="location" {...head} className="hidden @xl:table-cell">
-                  Localisation
+                  {t("columns.location")}
                 </SortableHead>
                 <SortableHead column="opportunities" {...head} align="right" className="text-right">
-                  {institution ? "Formations" : "Candidatures"}
+                  {institution ? t("columns.formations") : t("columns.applications")}
                 </SortableHead>
                 <SortableHead column="contacts" {...head} align="right" className="hidden text-right @5xl:table-cell">
-                  Contacts
+                  {t("columns.contacts")}
                 </SortableHead>
-                <TableHead className="hidden @6xl:table-cell">Tags</TableHead>
+                <TableHead className="hidden @6xl:table-cell">{t("columns.tags")}</TableHead>
                 <SortableHead column="activity" {...head} className="hidden @5xl:table-cell">
-                  Activité
+                  {t("columns.activity")}
                 </SortableHead>
               </TableRow>
             </TableHeader>
@@ -176,6 +186,7 @@ export function OrganizationsList({
 
 function OrganizationRow({ row: r, base }: { row: Row; base: string }) {
   const router = useRouter();
+  const locale = useLocale();
   return (
     <TableRow className="cursor-pointer" onClick={() => router.push(`${base}/${r.id}`)}>
       <TableCell className="h-14 pl-3">
@@ -203,7 +214,7 @@ function OrganizationRow({ row: r, base }: { row: Row; base: string }) {
       <TableCell className="hidden @6xl:table-cell">
         <TagList tags={r.tags} max={2} className="flex-nowrap" />
       </TableCell>
-      <TableCell className="hidden text-sm text-muted-foreground @5xl:table-cell">{r.lastActivityAt ? formatRelativeInstant(r.lastActivityAt) : <Dash />}</TableCell>
+      <TableCell className="hidden text-sm text-muted-foreground @5xl:table-cell">{r.lastActivityAt ? formatRelativeInstant(r.lastActivityAt, new Date(), locale) : <Dash />}</TableCell>
     </TableRow>
   );
 }
@@ -232,6 +243,8 @@ function BrandRows({
   oppsByOrg: Map<string, OpportunitySummary[]>;
   institution: boolean;
 }) {
+  const t = useTranslations("network.orgList");
+  const locale = useLocale();
   const { dateLocale } = useAppData();
   const members = group.members;
   const lead = members[0];
@@ -239,7 +252,7 @@ function BrandRows({
   const where = locationsLabel(members);
   const tags = [...new Set(members.flatMap((m) => m.tags))];
   const last = members.reduce<string | Date | null>((acc, m) => (m.lastActivityAt && (!acc || new Date(m.lastActivityAt) > new Date(acc)) ? m.lastActivityAt : acc), null);
-  const sites = pluralize(members.length, institution ? "campus" : "site", institution ? "campus" : "sites");
+  const sites = institution ? t("campuses", { count: members.length }) : t("sites", { count: members.length });
   return (
     <Collapsible asChild open={open} onOpenChange={onOpenChange}>
       <tbody>
@@ -247,7 +260,7 @@ function BrandRows({
           <TableCell className="h-14 pl-1">
             <div className="flex min-w-0 items-center gap-2 max-w-[min(24rem,calc(100cqw-140px))] @xl:max-w-[min(24rem,calc(100cqw-320px))] @3xl:max-w-[min(24rem,calc(100cqw-500px))] @5xl:max-w-[min(24rem,calc(100cqw-700px))] @6xl:max-w-[min(26rem,calc(100cqw-870px))]">
               <CollapsibleTrigger asChild>
-                <Button variant="ghost-secondary" size="icon-xs" aria-label={open ? `Masquer les ${sites} de ${group.name}` : `Afficher les ${sites} de ${group.name}`} onClick={(e) => e.stopPropagation()}>
+                <Button variant="ghost-secondary" size="icon-xs" aria-label={open ? t("hideSites", { sites, name: group.name }) : t("showSites", { sites, name: group.name })} onClick={(e) => e.stopPropagation()}>
                   <ChevronRight className={cn("transition-transform duration-150", open && "rotate-90")} />
                 </Button>
               </CollapsibleTrigger>
@@ -282,7 +295,7 @@ function BrandRows({
           <TableCell className="hidden @6xl:table-cell">
             <TagList tags={tags} max={2} className="flex-nowrap" />
           </TableCell>
-          <TableCell className="hidden text-sm text-muted-foreground @5xl:table-cell">{last ? formatRelativeInstant(last) : <Dash />}</TableCell>
+          <TableCell className="hidden text-sm text-muted-foreground @5xl:table-cell">{last ? formatRelativeInstant(last, new Date(), locale) : <Dash />}</TableCell>
         </TableRow>
         <CollapsibleContent asChild>
           <tr className="border-b border-separator bg-muted-background/60">
@@ -300,7 +313,7 @@ function BrandRows({
                         </Link>
                         {place(m) && <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">{place(m)}</span>}
                         <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                          {pluralize(m.opportunityCount, institution ? "formation" : "candidature")} · {pluralize(m.contactCount, "contact")}
+                          {institution ? t("memberFormations", { count: m.opportunityCount }) : t("memberApplications", { count: m.opportunityCount })} · {t("memberContacts", { count: m.contactCount })}
                         </span>
                       </div>
                       {opps.length > 0 ? (
@@ -312,13 +325,13 @@ function BrandRows({
                                   {o.title}
                                 </span>
                                 <StageBadge label={o.stageLabel} category={o.stageCategory} className="shrink-0" />
-                                {o.appliedAt && <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">postulé le {formatISODate(o.appliedAt, "dayMonth", dateLocale)}</span>}
+                                {o.appliedAt && <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">{t("appliedOn", { date: formatISODate(o.appliedAt, "dayMonth", dateLocale) })}</span>}
                               </Link>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="pl-8.5 text-xs text-muted-foreground">{institution ? "Aucune formation." : "Aucune candidature."}</p>
+                        <p className="pl-8.5 text-xs text-muted-foreground">{institution ? t("noFormations") : t("noApplications")}</p>
                       )}
                     </li>
                   );

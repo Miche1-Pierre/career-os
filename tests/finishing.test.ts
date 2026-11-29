@@ -5,7 +5,8 @@ import { USER } from "@/server/context";
 import { convert, needsConversion, parseEcbRates } from "@/lib/fx";
 import { countryInfo } from "@/lib/countries";
 import { formatPhotonFeature } from "@/lib/place-search";
-import { companyFromTitle, findBoards, prettySlug, searchName } from "@/lib/discovery";
+import { companyFromTitle, findBoards, prettySlug, searchName, sourceNote } from "@/lib/discovery";
+import { serverT } from "@/server/i18n";
 import { placeTrips } from "@/lib/relocation";
 import { addPlace, createMove, getMove, removePlace, updateBudget, upsertListing } from "@/server/services/moves";
 import { createShare, getSharedMove, listShares, revokeShare } from "@/server/services/shares";
@@ -82,11 +83,19 @@ describe("place suggestions", () => {
 });
 
 describe("searches", () => {
-  it("names a search from its filters", () => {
-    expect(searchName({ domain: "JOBS", criteria: { keywords: ["AI engineer", "full-stack"], locations: ["Bruxelles", "Paris", "Lyon"], remoteOk: true, companies: [] } })).toBe("AI engineer, full-stack · Bruxelles, Paris +1");
-    expect(searchName({ domain: "JOBS", criteria: { keywords: ["FDE"], locations: [], remoteOk: true, companies: [] } })).toBe("FDE · télétravail");
-    expect(searchName({ domain: "HOUSING", criteria: { city: "Bruxelles", types: ["ROOM_FLATSHARE", "STUDIO"], maxTotalMonthly: 800, currency: "EUR" } })).toMatch(/^Coloc, studio · Bruxelles · max 800\s€$/);
-    expect(searchName({ domain: "HOUSING", criteria: { city: "Zurich", types: [], maxTotalMonthly: null, currency: "CHF" } })).toBe("Logement · Zurich");
+  it("names a search from its filters, in the user's language", async () => {
+    const fr = await serverT("server.lib.discovery", "fr");
+    const en = await serverT("server.lib.discovery", "en");
+    expect(searchName({ domain: "JOBS", criteria: { keywords: ["AI engineer", "full-stack"], locations: ["Bruxelles", "Paris", "Lyon"], remoteOk: true, companies: [] } }, fr, "fr")).toBe("AI engineer, full-stack · Bruxelles, Paris +1");
+    expect(searchName({ domain: "JOBS", criteria: { keywords: ["FDE"], locations: [], remoteOk: true, companies: [] } }, fr, "fr")).toBe("FDE · télétravail");
+    expect(searchName({ domain: "HOUSING", criteria: { city: "Bruxelles", types: ["ROOM_FLATSHARE", "STUDIO"], maxTotalMonthly: 800, currency: "EUR" } }, fr, "fr")).toMatch(/^Coloc, studio · Bruxelles · max 800\s€$/);
+    expect(searchName({ domain: "HOUSING", criteria: { city: "Zurich", types: [], maxTotalMonthly: null, currency: "CHF" } }, fr, "fr")).toBe("Logement · Zurich");
+    expect(searchName({ domain: "JOBS", criteria: { keywords: ["FDE"], locations: [], remoteOk: true, companies: [] } }, en, "en")).toBe("FDE · remote");
+    expect(searchName({ domain: "HOUSING", criteria: { city: "Brussels", types: ["ROOM_FLATSHARE", "STUDIO"], maxTotalMonthly: 800, currency: "EUR" } }, en, "en")).toBe("Flatshare, studio · Brussels · max €800");
+    expect(sourceNote({ key: "linkedin", note: "" }, en)).toBe("Login required, scraping forbidden: open the search, then import the jobs.");
+    expect(sourceNote({ key: "linkedin", note: "" }, fr)).toBe("Connexion requise, scraping interdit : ouvre la recherche puis importe les offres.");
+    expect(sourceNote({ key: "trusted:1", note: "Trusted source" }, fr)).toBe("Source fiable");
+    expect(sourceNote({ key: "trusted:1", note: "Le site du consulat" }, en)).toBe("Le site du consulat");
   });
 
   it("finds the Greenhouse, Lever or Ashby board behind a careers link or page", () => {

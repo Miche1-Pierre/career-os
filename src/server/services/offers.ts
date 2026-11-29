@@ -23,10 +23,12 @@ import { generateStructured } from "@/server/ai";
 import { contractSystemPrompt, contractTask, PROMPT_VERSIONS } from "@/server/ai/prompts";
 import { evidenceFound, normalizeForMatch } from "@/server/ai/verify";
 import { extractFromFile } from "@/server/capture/files";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { resolveVersionFile } from "./documents";
 import { getSettings } from "./settings";
 import { addEvent } from "./timeline";
+import { aiOutputLanguage } from "@/server/ai/text";
 
 const CONTRACT_MAX_CHARS = 120_000;
 
@@ -62,9 +64,10 @@ export async function updateOffer(id: string, raw: unknown, ctx: Ctx) {
     next.reviewChecklist = [...byKey.values()];
   }
   await writeOffer(id, row.details, next);
-  await logAudit(db, { entityType: "opportunity", entityId: id, action: "UPDATE", summary: "Offre mise à jour" }, ctx);
+  const t = await serverT("server.services.offers");
+  await logAudit(db, { entityType: "opportunity", entityId: id, action: "UPDATE", summary: t("updated") }, ctx);
   if (patch.signedAt && patch.signedAt !== before.signedAt) {
-    await addEvent(db, { opportunityId: id, type: "NOTE", title: `Contrat signé le ${patch.signedAt}` }, ctx);
+    await addEvent(db, { opportunityId: id, type: "NOTE", title: t("signed", { date: patch.signedAt }) }, ctx);
   }
   return next;
 }
@@ -85,12 +88,13 @@ export async function contractCandidates(id: string) {
 export async function readContract(id: string, documentVersionId?: string | null) {
   const offer = await getOffer(id);
   const versionId = documentVersionId ?? offer?.contractDocumentVersionId ?? (await contractCandidates(id))[0]?.versionId;
-  if (!versionId) throw new AppError("VALIDATION", "Aucun contrat joint : ajoute le PDF du contrat ou de la convention dans l’onglet Documents.");
+  const t = await serverT("server.services.offers");
+  if (!versionId) throw new AppError("VALIDATION", t("noContract"));
   const file = await resolveVersionFile(versionId);
   const buffer = await fs.readFile(file.path);
   const extraction = await extractFromFile(buffer, file.fileName, file.version.mimeType);
   const text = extraction.text.trim();
-  if (text.length < 200) throw new AppError("VALIDATION", "Le texte du contrat est illisible (PDF scanné ?). Joins une version texte ou un PDF non scanné.");
+  if (text.length < 200) throw new AppError("VALIDATION", t("unreadable"));
   return { versionId, fileName: file.fileName, text, truncated: text.length > CONTRACT_MAX_CHARS };
 }
 
@@ -151,7 +155,7 @@ export async function saveContractAnalysis(
 
   const next: Offer = { ...before, ...filled, reviewChecklist: [...byKey.values()], contractAnalysis: stored, contractDocumentVersionId: stored.documentVersionId ?? before.contractDocumentVersionId ?? null };
   await writeOffer(id, row.details, next);
-  await logAudit(db, { entityType: "opportunity", entityId: id, action: "ANALYSIS", summary: `Analyse du contrat par ${stored.by}` }, ctx);
+  await logAudit(db, { entityType: "opportunity", entityId: id, action: "ANALYSIS", summary: (await serverT("server.services.offers"))("analyzed", { by: stored.by }) }, ctx);
   return { offer: next, filled: Object.keys(filled) };
 }
 
@@ -169,7 +173,7 @@ export async function analyzeContract(id: string, options: { documentVersionId?:
     `OFFER DETAILS ALREADY KNOWN (from emails, may differ from the contract):\n${JSON.stringify(offerTerms, null, 1)}`,
     `CONTRACT (${contract.fileName}${contract.truncated ? ", truncated" : ""}):\n<<<CONTRACT\n${truncate(contract.text, CONTRACT_MAX_CHARS)}\nCONTRACT>>>`,
   ].join("\n\n");
-  const { data, meta } = await generateStructured({ ...contractTask, system: contractSystemPrompt(settings.ai.outputLanguage), prompt, timeoutMs: 420_000 });
+  const { data, meta } = await generateStructured({ ...contractTask, system: contractSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 420_000 });
   const [doc] = await db
     .select({ name: documents.name })
     .from(documentVersions)

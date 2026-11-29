@@ -1,0 +1,295 @@
+{
+  "key": "FR-BE",
+  "title": "France → Belgium (internship or job)",
+  "caveats": [
+    "Internship under a CIP (convention d'immersion professionnelle, professional immersion agreement): according to Actiris (Brussels employment agency), interns are in principle not subject to Belgian social security. Whether the CEAM is enough, or whether you need an S1 form or a Belgian mutualité (health insurance fund), depends on your situation (residence, other income): ask your CPAM (local Assurance Maladie office) and a mutualité before you leave.",
+    "Since 1 September 2025, your application for an annexe 19 must be complete when you submit it, according to the federal instructions on population registers. Some federal pages (ibz.be) still mention a 3-month period to provide the supporting documents.",
+    "Registration deadline: the federal rule sets a maximum of 3 months after arrival (an administrative fine is possible), but some municipalities such as Ixelles ask you to come in within 8 days. Check with your municipality (commune).",
+    "The documents required and the fees vary by municipality and status (worker, intern, sufficient means). Example found: the City of Brussels (Ville de Bruxelles) charges €25 for the application and €30 for the card.",
+    "CEAM (European Health Insurance Card): ameli advises ordering it at least 15 days before you leave, service-public.fr says 20 days. It covers a temporary stay, not settling for the long term.",
+    "Tax residence: Belgium presumes that anyone registered in a municipality is resident, and France may also consider you resident; the France-Belgium tax treaty settles it. The tax treatment of the CIP allowance has not been confirmed: check with the SPF Finances (Belgian federal tax administration).",
+    "A new France-Belgium tax treaty was signed on 9 November 2021 to replace the 1964 treaty cited here: check whether it has come into force before relying on these rules.",
+    "The SPF Finances pages (finances.belgium.be, MyMinfin) and belgium.be could not be checked (anti-bot page): no direct link to the Belgian tax administration is given.",
+    "The two-month cap on the rental deposit and the mandatory fire insurance apply to Brussels leases signed or renewed since 1 November 2024. For a furnished room in a shared apartment or a short-term rental, check which type of lease was signed.",
+    "The prices (STIB public transport in Brussels, MOBIB card, municipal fees) were noted on 23 November 2026 and may change."
+  ],
+  "procedures": {
+    "cip": {
+      "title": "Check your professional immersion agreement (CIP)",
+      "summary": "In the Brussels Region, the CIP (convention d'immersion professionnelle) governs an in-company internship of 1 to 6 months. The internship can only start once the training plan has been approved.",
+      "appliesIf": "you do an internship under a convention d'immersion professionnelle (CIP, professional immersion agreement) in the Brussels-Capital Region",
+      "steps": [
+        {
+          "title": "Check that your training plan is approved",
+          "detail": "The training plan must be approved by Bruxelles Formation (Brussels public training agency), or by the VDAB (Flemish employment and training agency) for an internship in Dutch, before the internship starts. The answer comes within 10 working days of receiving a complete application.",
+          "outcome": "Bruxelles Formation (or the VDAB) answers within 10 working days of receiving a complete application."
+        },
+        {
+          "title": "Check the duration and the allowance",
+          "detail": "A CIP lasts 1 to 6 months, or up to 1 year with an exemption from Bruxelles Formation. For an intern aged 18 or over, the minimum allowance is half of the revenu minimum mensuel moyen garanti (RMMMG, guaranteed average minimum monthly income)."
+        },
+        {
+          "title": "Check your workplace accident insurance",
+          "detail": "The company must insure you against accidents at work and on the way to and from work. An intern on a CIP is in principle not subject to Belgian social security."
+        },
+        {
+          "title": "Keep a signed copy of the agreement",
+          "detail": "The municipality (commune) asks for an internship agreement (convention de stage) to register an intern staying more than 3 months.",
+          "requiredDocuments": [
+            "Signed professional immersion agreement (CIP)"
+          ]
+        }
+      ]
+    },
+    "ceam": {
+      "title": "Order your European Health Insurance Card (CEAM)",
+      "summary": "The CEAM covers care that becomes necessary during a temporary stay in Belgium, under Belgian rules.",
+      "appliesIf": "while you remain covered by the French Assurance Maladie (check for your status)",
+      "steps": [
+        {
+          "title": "Order the card from your ameli account",
+          "detail": "Ameli advises ordering it at least 15 days before you leave: online, by calling 36 46 or at a reception desk. It is valid for up to 2 years, but not beyond the end of your entitlement.",
+          "outcome": "A CEAM valid for up to 2 years, but not beyond the end of your entitlement."
+        },
+        {
+          "title": "Use the provisional certificate if you leave soon",
+          "detail": "If you leave in less than 15 days, you receive a provisional replacement certificate valid for 3 months.",
+          "outcome": "A provisional replacement certificate, valid for 3 months."
+        },
+        {
+          "title": "Check that the CEAM suits your stay",
+          "detail": "The CEAM is for temporary stays and does not cover planned care. If you settle in another European country, service-public.fr refers you to the S1 form."
+        },
+        {
+          "title": "If you are a student, read the CLEISS internship fact sheet",
+          "detail": "For an internship done as part of studies in France, the CLEISS (French body for international social security) details health and workplace accident coverage. Under the host country's law, an intern may be considered an employee there."
+        }
+      ]
+    },
+    "residence-fiscale": {
+      "title": "Clarify your tax residence",
+      "summary": "France and Belgium may each consider you a tax resident. In case of conflict, the France-Belgium tax treaty decides.",
+      "steps": [
+        {
+          "title": "Check the criteria for French tax residence",
+          "detail": "Meeting a single criterion is enough to be tax resident in France: your home or main place of stay, your main professional activity, or your center of economic interests."
+        },
+        {
+          "title": "Take the Belgian presumption into account",
+          "detail": "Unless proven otherwise, Belgium presumes that anyone registered in a municipality (commune) has their tax residence there. They must then declare all their income there, both Belgian and foreign."
+        },
+        {
+          "title": "Give your new address to the French tax authorities",
+          "detail": "Give your new address to your last tax office (centre des finances publiques) from your personal account on impots.gouv.fr. Also inform any employers or pension funds you have in France."
+        }
+      ]
+    },
+    "bail": {
+      "title": "Sign the lease and set up the rental deposit",
+      "summary": "In Brussels, the Code bruxellois du logement (Brussels Housing Code) governs the lease, the rental deposit, the check-in inventory (état des lieux) and the registration of the contract.",
+      "appliesIf": "you rent a home in the Brussels-Capital Region",
+      "steps": [
+        {
+          "title": "Choose the right type of lease",
+          "detail": "The bail de résidence principale (main residence lease) applies if the home becomes your main residence. The Region provides templates, including shared-housing leases and student leases."
+        },
+        {
+          "title": "Pay the rental deposit into an account in your name",
+          "detail": "For a lease signed or renewed since 1 November 2024, the deposit cannot exceed two months' rent. An individual account opened in the tenant's name is one of the five permitted forms."
+        },
+        {
+          "title": "Do the check-in inventory",
+          "detail": "This document is mandatory. It is done before you move in or during the first month of the lease.",
+          "outcome": "A check-in inventory (état des lieux d'entrée), a mandatory document."
+        },
+        {
+          "title": "Check that the lease is registered",
+          "detail": "The landlord must register the lease, free of charge, within two months of signing, on Irisrent (Region) and on MyRent (federal). You can also do it yourself."
+        }
+      ]
+    },
+    "assurances": {
+      "title": "Get home and liability insurance",
+      "summary": "In Brussels, tenants must be insured against fire and water damage. Family liability insurance (assurance RC familiale) is not mandatory but is recommended.",
+      "appliesIf": "you have a Brussels lease signed or renewed since 1 November 2024 (for the fire insurance)",
+      "steps": [
+        {
+          "title": "Take out fire and water damage insurance",
+          "detail": "Take it out before you move in, unless agreed otherwise with the landlord. You must provide proof every year that the premiums have been paid.",
+          "requiredDocuments": [
+            "Lease"
+          ]
+        },
+        {
+          "title": "Check your private liability insurance (RC vie privée)",
+          "detail": "Family liability insurance (RC familiale) covers damage caused to third parties in your private life and is not mandatory in Belgium. Check whether your French policy covers you in Belgium; if not, take one out locally."
+        }
+      ]
+    },
+    "commune": {
+      "title": "Register with your municipality (commune)",
+      "summary": "For a stay of more than 3 months, an EU citizen must register with the municipality where they live within 3 months of arrival. Some municipalities, such as Ixelles, ask you to contact them within 8 days.",
+      "appliesIf": "for a stay of more than 3 months",
+      "steps": [
+        {
+          "title": "Contact your municipality's foreigners' department",
+          "detail": "Each of the 19 Brussels municipalities has its own department (service des étrangers). In Ixelles, the « Bureau des étrangers » (foreigners' office) must be contacted within 8 days of entering the country."
+        },
+        {
+          "title": "Submit a complete application for the annexe 19",
+          "detail": "Your file must be complete at the appointment, otherwise the application is not processed, and fees are charged. The municipality then gives you an annexe 19 (application for a registration certificate).",
+          "requiredDocuments": [
+            "Valid ID card or passport",
+            "Lease",
+            "Proof of health insurance",
+            "Recent ID photos",
+            "Employment contract, internship agreement or proof of sufficient means, depending on your status"
+          ],
+          "outcome": "The municipality gives you an annexe 19 (application for a registration certificate)."
+        },
+        {
+          "title": "Be reachable for the residence check",
+          "detail": "The agent de quartier (local police officer) comes by to check that you live at the address, sometimes in the evening or on the weekend. If they never find you in, a negative report can block your application.",
+          "outcome": "The local police officer checks that you live at the address: after a positive check, you are given a provisional certificate (annexe 8 ter)."
+        },
+        {
+          "title": "Collect your EU card",
+          "detail": "After a positive check, you receive a provisional certificate (annexe 8 ter), then the municipality calls you in to order the electronic EU residence card (carte de séjour électronique EU), which you collect in person.",
+          "outcome": "A provisional certificate (annexe 8 ter), then an appointment to order the electronic EU residence card, to be collected in person."
+        },
+        {
+          "title": "Get free help if you need it",
+          "detail": "The Expat Welcome Desk, a free regional public service, gives advice on registering with the municipality, residence, social security and taxes."
+        }
+      ]
+    },
+    "mutualite": {
+      "title": "Join a Belgian mutualité (health insurance fund)",
+      "summary": "In Belgium, healthcare is reimbursed through a mutualité or through the CAAMI, a public fund. You need to be a member to be entitled to reimbursements.",
+      "appliesIf": "if you come under Belgian social security, in particular if you work for a Belgian employer; on a CIP, check for your situation",
+      "steps": [
+        {
+          "title": "Choose a mutualité or the CAAMI",
+          "detail": "You can choose one of the five national unions of mutualités or the CAAMI. The CAAMI does not offer supplementary insurance and charges no contribution if you are up to date with Belgian social security."
+        },
+        {
+          "title": "Fill out the registration form",
+          "detail": "For a first membership in Belgium, a registration form is all the CAAMI needs. The mutualités have their own procedures."
+        },
+        {
+          "title": "Report your change of residence to your CPAM (local Assurance Maladie office)",
+          "detail": "If you are leaving to work abroad, send the declaration of transfer of residence outside France (déclaration de transfert de résidence hors de France) within one month after your residence in France ends. Return your carte Vitale (French health insurance card) and your CEAM."
+        },
+        {
+          "title": "Consider the Caisse des Français de l'étranger (optional)",
+          "detail": "The CFE (French health insurance for people living abroad) lets you keep French coverage, on top of the mandatory contributions to the Belgian system."
+        }
+      ]
+    },
+    "banque": {
+      "title": "Open a Belgian bank account if needed",
+      "summary": "In principle, a French account in euros can be used for SEPA transfers and direct debits. Open a Belgian account if you are asked to or if it makes your payments simpler.",
+      "appliesIf": "if your French account is not enough",
+      "steps": [
+        {
+          "title": "Check whether your French account can be used",
+          "detail": "For a SEPA transfer or direct debit, an account cannot be refused solely because it is located in another EU country. This rule applies if the other party accepts these payments from domestic accounts."
+        },
+        {
+          "title": "Ask for the basic banking service if you are refused",
+          "detail": "Anyone legally resident in the EU can ask the bank of their choice for this basic account. It is not necessarily free.",
+          "requiredDocuments": [
+            "ID card or passport"
+          ]
+        }
+      ]
+    },
+    "stib": {
+      "title": "Get a STIB travel pass",
+      "summary": "In Brussels, passes for the STIB (public transport) are loaded onto a personal MOBIB card, ordered online or at a BOOTIK (STIB sales office).",
+      "steps": [
+        {
+          "title": "Order a personal MOBIB card",
+          "detail": "The card costs €6 and is valid for 5 years. The anonymous MOBIB basic card can only be loaded with tickets.",
+          "outcome": "A personal MOBIB card, valid for 5 years."
+        },
+        {
+          "title": "Choose and load your pass",
+          "detail": "Check the current prices on the STIB website. If you are 18 to 24 and officially resident in the Brussels Region, the annual STIB 18-24 pass costs €12."
+        }
+      ]
+    },
+    "registre-francais": {
+      "title": "Join the register of French nationals abroad (registre des Français établis hors de France)",
+      "summary": "Optional but recommended, registration is free and valid for 5 years. It makes consular procedures easier and means you can be contacted in an emergency.",
+      "appliesIf": "you want to (optional)",
+      "steps": [
+        {
+          "title": "Register online on service-public.fr",
+          "detail": "Complete the procedure online with scanned documents. The French Consulate General in Brussels then approves your registration.",
+          "requiredDocuments": [
+            "French national ID card or passport",
+            "Proof of residence in Belgium (lease, recent bill)",
+            "ID photo less than 6 months old"
+          ],
+          "outcome": "The French Consulate General in Brussels then approves your registration."
+        },
+        {
+          "title": "Choose where to vote (optional)",
+          "detail": "When you register, you can say that you want to vote from abroad. Being added to a new electoral roll automatically removes you from the previous one."
+        }
+      ]
+    },
+    "declaration-revenus": {
+      "title": "Declare your income in Belgium and in France",
+      "summary": "Under the France-Belgium tax treaty, private-sector salaries are in principle taxable in the country where the work is done. Your filing obligations depend on your tax residence.",
+      "appliesIf": "you earn income for work done in Belgium",
+      "steps": [
+        {
+          "title": "Check the tax withheld from your pay",
+          "detail": "With a Belgian payslip, income tax is withheld from your salary and you receive a net amount."
+        },
+        {
+          "title": "Fill out the Belgian tax return",
+          "detail": "If you are registered in a municipality (commune), Belgium presumes you are a tax resident: you must declare all your income there when you receive the annual form."
+        },
+        {
+          "title": "Declare your income for the year you leave in France",
+          "detail": "The tax return for the year you leave is mandatory. Foreign-source income is declared on form 2047."
+        },
+        {
+          "title": "Attach form 2047 if you remain a French tax resident",
+          "detail": "If you are tax resident in France and receive income from outside France, form 2047 is attached to your main income tax return (déclaration d'ensemble des revenus)."
+        },
+        {
+          "title": "Understand how double taxation is avoided",
+          "detail": "For a resident of France, income taxable in Belgium under the treaty is excluded from the French tax base but taken into account to calculate the tax rate."
+        }
+      ]
+    },
+    "depart": {
+      "title": "Deregister from the municipality before you leave",
+      "summary": "If you are leaving Belgium for good, go to your municipality (commune) in person no later than the day before you leave.",
+      "appliesIf": "you are leaving Belgium for good",
+      "steps": [
+        {
+          "title": "Report your departure to the municipality",
+          "detail": "Go in person no later than the day before you leave and return your residence permit (titre de séjour). The municipality removes you from the population registers.",
+          "requiredDocuments": [
+            "EU residence card"
+          ],
+          "outcome": "The municipality removes you from the population registers."
+        },
+        {
+          "title": "Get your rental deposit back",
+          "detail": "Do the check-out inventory (état des lieux de sortie) with the landlord. The deposit and its interest are returned to you within two months of your departure if you have met your obligations.",
+          "outcome": "The deposit and its interest are returned within two months of leaving, if you have met your obligations."
+        },
+        {
+          "title": "Reopen your Assurance Maladie rights when you return",
+          "detail": "If you were covered by the Belgian system, notify it of your departure, then send your CPAM (local Assurance Maladie office) the S1106 form to apply for your rights to be opened."
+        }
+      ]
+    }
+  }
+}

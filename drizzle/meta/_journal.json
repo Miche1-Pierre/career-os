@@ -64,6 +64,27 @@
       "when": 1795429472968,
       "tag": "0008_cv_design",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795896398178,
+      "tag": "0009_calendar_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795898588485,
+      "tag": "0010_trusted_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795944183460,
+      "tag": "0011_procedure_step_tracking",
+      "breakpoints": true
     }
   ]
 }

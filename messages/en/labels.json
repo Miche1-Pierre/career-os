@@ -1,0 +1,330 @@
+{
+  "opportunityType": {
+    "JOB": "Job",
+    "INTERNSHIP": "Internship",
+    "ALTERNANCE": "Work-study",
+    "VIE": "VIE",
+    "FORMATION": "Program of study",
+    "PHD": "PhD",
+    "PROGRAM": "Program",
+    "OTHER": "Other"
+  },
+  "opportunityTypeDescription": {
+    "JOB": "Permanent, fixed-term, freelance…",
+    "INTERNSHIP": "Internship in a company",
+    "ALTERNANCE": "Apprenticeship or work-study contract",
+    "VIE": "French international volunteer program (VIE)",
+    "FORMATION": "Master's, MSc, school…",
+    "PHD": "Thesis, doctoral position",
+    "PROGRAM": "Bootcamp, fellowship, international program",
+    "OTHER": "Everything else"
+  },
+  "family": {
+    "JOB": "Jobs",
+    "EDUCATION": "Studies"
+  },
+  "stageCategory": {
+    "BACKLOG": "Spotted",
+    "TO_APPLY": "To apply",
+    "PREPARING": "Preparing",
+    "APPLIED": "Applied",
+    "INTERVIEW": "Interview",
+    "OFFER": "Offer",
+    "WON": "Accepted",
+    "LOST": "Closed"
+  },
+  "priority": {
+    "LOW": "Low",
+    "NORMAL": "Normal",
+    "HIGH": "High",
+    "CRITICAL": "Critical"
+  },
+  "remote": {
+    "ONSITE": "On site",
+    "HYBRID": "Hybrid",
+    "REMOTE": "Remote"
+  },
+  "contract": {
+    "CDI": "Permanent",
+    "CDD": "Fixed-term",
+    "FREELANCE": "Freelance",
+    "INTERNSHIP": "Internship",
+    "ALTERNANCE": "Work-study",
+    "VIE": "VIE",
+    "PART_TIME": "Part-time",
+    "TEMPORARY": "Temporary",
+    "OTHER": "Other"
+  },
+  "educationFormat": {
+    "FULL_TIME": "Full-time",
+    "PART_TIME": "Part-time",
+    "ONLINE": "Online",
+    "HYBRID": "Hybrid",
+    "ALTERNANCE": "Work-study"
+  },
+  "source": {
+    "LINKEDIN": "LinkedIn",
+    "WELCOME_TO_THE_JUNGLE": "Welcome to the Jungle",
+    "INDEED": "Indeed",
+    "GLASSDOOR": "Glassdoor",
+    "MON_MASTER": "Mon Master",
+    "UNIVERSITY_WEBSITE": "University website",
+    "COMPANY_WEBSITE": "Company website",
+    "REFERRAL": "Referral",
+    "NETWORKING": "Networking",
+    "RECRUITER": "Recruiter",
+    "REMOTE_PEOPLE": "Remote People",
+    "JOB_BOARD": "Other job board",
+    "EMAIL": "Email",
+    "OTHER": "Other"
+  },
+  "linkKind": {
+    "POSTING": "Job posting",
+    "APPLICATION": "Application portal",
+    "COMPANY": "Company or school website",
+    "PROGRAM": "Program page",
+    "LINKEDIN": "LinkedIn",
+    "RECRUITER": "Recruiter's profile",
+    "INTERVIEW": "Interview link",
+    "OTHER": "Other"
+  },
+  "documentKind": {
+    "CV": "CV",
+    "COVER_LETTER": "Cover letter",
+    "PORTFOLIO": "Portfolio",
+    "TRANSCRIPT": "Transcript",
+    "DIPLOMA": "Diploma",
+    "CERTIFICATE": "Certificate",
+    "RECOMMENDATION": "Recommendation letter",
+    "LANGUAGE_CERT": "Language certificate",
+    "PRESENTATION": "Presentation",
+    "ID_DOCUMENT": "ID document",
+    "CONTRACT": "Contract / agreement",
+    "OTHER": "Other"
+  },
+  "documentKindPlural": {
+    "CV": "CVs",
+    "COVER_LETTER": "Cover letters",
+    "PORTFOLIO": "Portfolios",
+    "TRANSCRIPT": "Transcripts",
+    "DIPLOMA": "Diplomas",
+    "CERTIFICATE": "Certificates",
+    "RECOMMENDATION": "Recommendation letters",
+    "LANGUAGE_CERT": "Language certificates",
+    "PRESENTATION": "Presentations",
+    "ID_DOCUMENT": "ID documents",
+    "CONTRACT": "Contracts and agreements",
+    "OTHER": "Other documents"
+  },
+  "interviewKind": {
+    "HR": "HR",
+    "TECHNICAL": "Technical",
+    "MANAGER": "Manager",
+    "FOUNDER": "Founder",
+    "CULTURE": "Culture fit",
+    "CASE_STUDY": "Case study",
+    "ACADEMIC": "Academic",
+    "PANEL": "Panel",
+    "OTHER": "Other"
+  },
+  "interviewStatus": {
+    "TO_SCHEDULE": "To schedule",
+    "SCHEDULED": "Scheduled",
+    "COMPLETED": "Done",
+    "CANCELLED": "Cancelled"
+  },
+  "relationship": {
+    "RECRUITER": "Recruiter",
+    "HIRING_MANAGER": "Hiring manager",
+    "EMPLOYEE": "Employee",
+    "FOUNDER": "Founder",
+    "REFERRAL": "Referrer",
+    "ALUMNI": "Alumni",
+    "PROFESSOR": "Professor",
+    "ADMISSIONS": "Admissions office",
+    "MENTOR": "Mentor",
+    "FRIEND": "Friend",
+    "OTHER": "Other"
+  },
+  "actor": {
+    "USER": "You",
+    "CLAUDE": "Claude",
+    "AI": "AI",
+    "RULE": "Automation",
+    "SYSTEM": "System",
+    "IMPORT": "Import",
+    "API": "API"
+  },
+  "eventType": {
+    "CREATED": "Created",
+    "STATUS_CHANGED": "Status changed",
+    "APPLIED": "Application sent",
+    "FOLLOW_UP_SENT": "Follow-up sent",
+    "RESPONSE_RECEIVED": "Reply received",
+    "EMAIL": "Email",
+    "MESSAGE": "Message",
+    "CALL": "Call",
+    "MEETING": "Meeting",
+    "INTERVIEW_SCHEDULED": "Interview scheduled",
+    "INTERVIEW_DONE": "Interview done",
+    "OFFER_RECEIVED": "Offer received",
+    "REJECTED": "Rejected",
+    "DOCUMENT_ATTACHED": "Document attached",
+    "DEADLINE_CHANGED": "Deadline changed",
+    "NOTE": "Note",
+    "IMPORTED": "Imported",
+    "OTHER": "Event"
+  },
+  "channel": {
+    "EMAIL": "Email",
+    "LINKEDIN": "LinkedIn",
+    "PHONE": "Phone",
+    "VIDEO": "Video call",
+    "IN_PERSON": "In person",
+    "PORTAL": "Portal",
+    "OTHER": "Other"
+  },
+  "inboxKind": {
+    "UNKNOWN": "Unsorted",
+    "JOB_POSTING": "Job posting",
+    "PROGRAM": "Program / course",
+    "HOUSING": "Housing",
+    "EMAIL": "Email",
+    "MESSAGE": "Message",
+    "NOTE": "Note",
+    "CONTACT": "Contact",
+    "ORGANIZATION": "Company or school",
+    "OTHER": "Other"
+  },
+  "cvSection": {
+    "EXPERIENCE": "Experience",
+    "PROJECT": "Projects",
+    "EDUCATION": "Education and certifications"
+  },
+  "schedule": {
+    "OFF": "Manual",
+    "DAILY": "Every day",
+    "WEEKLY": "Every week"
+  },
+  "kitChannel": {
+    "EMAIL": "Direct email",
+    "LINKEDIN": "LinkedIn",
+    "SITE": "Company website",
+    "INDEED": "Indeed",
+    "HELLOWORK": "HelloWork",
+    "WTTJ": "Welcome to the Jungle",
+    "FRANCE_TRAVAIL": "France Travail",
+    "OTHER": "Other"
+  },
+  "reviewStatus": {
+    "TODO": "To check",
+    "OK": "OK",
+    "WARN": "Worth a look",
+    "MISSING": "Not in the contract",
+    "NA": "Not applicable"
+  },
+  "procedureCategory": {
+    "VISA": "Visa and permits",
+    "RESIDENCE": "Residence",
+    "HEALTH": "Health",
+    "TAX": "Taxes",
+    "BANK": "Bank",
+    "TRANSPORT": "Transport",
+    "INSURANCE": "Insurance",
+    "OTHER": "Other"
+  },
+  "procedureStatus": {
+    "TODO": "To do",
+    "IN_PROGRESS": "In progress",
+    "WAITING": "Waiting",
+    "DONE": "Done",
+    "NOT_NEEDED": "Not needed"
+  },
+  "moveStatus": {
+    "PLANNING": "Preparing",
+    "SEARCHING": "Looking for housing",
+    "READY": "Ready to go",
+    "MOVED": "Settled in",
+    "DONE": "Finished"
+  },
+  "listingStatus": {
+    "NEW": "New",
+    "SHORTLISTED": "To contact",
+    "CONTACTED": "Contacted",
+    "REPLIED": "Reply received",
+    "VISIT_PLANNED": "Visit planned",
+    "VISITED": "Visited",
+    "APPLIED": "Application sent",
+    "CHOSEN": "Chosen",
+    "DECLINED": "Declined",
+    "GONE": "No longer available",
+    "EXCLUDED": "Ruled out"
+  },
+  "housingType": {
+    "ROOM_COLIVING": "Room in a co-living",
+    "ROOM_FLATSHARE": "Room in a flatshare",
+    "STUDIO": "Studio",
+    "APARTMENT": "Apartment",
+    "OTHER": "Other"
+  },
+  "ruleTitle": {
+    "interview_prep_task": "Interview scheduled → preparation task",
+    "post_interview_thanks": "Interview done → thank-you note",
+    "deadline_urgent": "Deadline close → urgent",
+    "missing_documents": "Documents missing before the deadline",
+    "ghost_suggestion": "No reply after the follow-ups → suggest « No reply »",
+    "offer_decision": "Offer / admission → decision task",
+    "stale_interview": "Past interview with no outcome"
+  },
+  "ruleDescription": {
+    "interview_prep_task": "Creates a preparation task due N days before each scheduled interview.",
+    "post_interview_thanks": "Creates a task to send a thank-you note the day after an interview marked as done.",
+    "deadline_urgent": "Flags opportunities whose application deadline falls within N days (notification + Today).",
+    "missing_documents": "Warns when required documents are still missing N days before the deadline.",
+    "ghost_suggestion": "After the maximum number of follow-ups with no reply, suggests closing the application.",
+    "offer_decision": "Creates a « Decide on the offer » task due N days after an offer or an admission.",
+    "stale_interview": "Reminds you to note the summary and outcome of interviews that took place."
+  },
+  "sourceCategory": {
+    "JOBS": "Jobs",
+    "INTERNSHIPS": "Internships and work-study",
+    "STUDIES": "Studies and courses",
+    "HOUSING": "Housing",
+    "PROCEDURES": "Visas and paperwork",
+    "OTHER": "Other"
+  },
+  "sourceNature": {
+    "OFFICIAL": "Official or government site",
+    "RECOGNIZED": "Recognized organization",
+    "PLATFORM": "Well-known platform",
+    "OTHER": "Other"
+  },
+  "sort": {
+    "updated": "Recently updated",
+    "created": "Recently added",
+    "priority": "Priority",
+    "deadline": "Deadline",
+    "followup": "Next follow-up",
+    "applied": "Application date",
+    "organization": "Organization",
+    "title": "Title"
+  },
+  "profileField": {
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "location": "City",
+    "headline": "Title",
+    "summary": "Summary",
+    "yearsOfExperience": "Years of experience",
+    "skills": "Skills and technologies",
+    "skillGroups": "Skill categories",
+    "languages": "Languages",
+    "education": "Education (degrees, schools)",
+    "certifications": "Certifications",
+    "targetRoles": "Target roles",
+    "targetDomains": "Target fields",
+    "preferredLocations": "Preferred places",
+    "dealBreakers": "Deal-breakers"
+  }
+}

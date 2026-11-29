@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Boxes, CodeXml, FileUp, FolderInput, GraduationCap, Languages, MoreHorizontal, Pencil, Plus, ScrollText, ShieldCheck, Sparkles, Tag, Trash2, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,13 @@ import { FormField, NumberInput } from "@/components/app/fields";
 import { useAction } from "@/hooks/use-action";
 import { skillIconsAction, updateSettingsAction } from "@/app/actions/settings";
 import type { AppSettings } from "@/lib/settings-schema";
-import { PROFILE_FIELD_LABELS } from "@/lib/cv-import";
-import { categoryIcon, flattenSkillGroups, groupSkills, OTHER_GROUP, SKILL_CATEGORIES, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
+
+import { categoryIcon, flattenSkillGroups, groupSkills, isOtherGroup, otherGroup, sameSkillGroup, skillCategories, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
 import type { SkillIcon } from "@/server/skill-icons";
+import type { DocumentCard } from "@/server/services/documents";
 import { SettingsCard } from "./settings-shell";
 import { CvImportDialog } from "./cv-import-dialog";
+import { CertificationsEditor, MyDocuments } from "./profile-documents";
 import { cn } from "@/lib/utils";
 
 type Profile = AppSettings["profile"];
@@ -48,16 +51,20 @@ export function BrandIcon({ icon, className }: { icon: SkillIcon; className?: st
   );
 }
 
-/** Profile page: identity, skills arranged by category (with brand icons), languages, education and search criteria. */
-export function ProfileSettings({ value, icons: initialIcons }: { value: Profile; icons: Record<string, SkillIcon> }) {
+/** Profile page: identity, skills arranged by category (with brand icons), languages, education, certifications, search criteria and the user's documents. */
+export function ProfileSettings({ value, icons: initialIcons, documents, maxUploadMb }: { value: Profile; icons: Record<string, SkillIcon>; documents: DocumentCard[]; maxUploadMb: number }) {
+  const t = useTranslations("settings.profile");
+  const tc = useTranslations("common");
+  const tl = useTranslations("labels.profileField");
+  const locale = useLocale();
   const { run, pending } = useAction();
-  const initial = useMemo(() => ({ ...value, skillGroups: groupSkills(value.skills, value.skillGroups) }), [value]);
+  const initial = useMemo(() => ({ ...value, skillGroups: groupSkills(value.skills, value.skillGroups, { locale }) }), [value, locale]);
   const [v, setV] = useState<Profile>(initial);
   const [icons, setIcons] = useState(initialIcons);
   const [importing, setImporting] = useState(false);
   const dirty = JSON.stringify(v) !== JSON.stringify(initial);
 
-  const groups = useMemo(() => groupSkills(v.skills, v.skillGroups, { keepEmpty: true }), [v.skills, v.skillGroups]);
+  const groups = useMemo(() => groupSkills(v.skills, v.skillGroups, { keepEmpty: true, locale }), [v.skills, v.skillGroups, locale]);
   const setGroups = (next: SkillGroup[]) => setV((p) => ({ ...p, skillGroups: next, skills: flattenSkillGroups(next) }));
 
   // Look up the brand icon of skills added in the editor.
@@ -73,16 +80,21 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
   }, [v.skills]);
 
   const save = (next: Profile = v) => {
-    const cleaned = { ...next, skillGroups: next.skillGroups.filter((g) => g.skills.length > 0) };
-    run(() => updateSettingsAction("profile", cleaned), { success: "Profil enregistré" });
+    const cleaned = {
+      ...next,
+      skillGroups: next.skillGroups.filter((g) => g.skills.length > 0),
+      // A certification row left without a name is dropped rather than refused.
+      certifications: next.certifications.map((c) => ({ ...c, name: c.name.trim() })).filter((c) => c.name),
+    };
+    run(() => updateSettingsAction("profile", cleaned), { success: t("saved") });
   };
   const saveButton = (
     <Button onClick={() => save()} disabled={pending || !dirty}>
-      Enregistrer
+      {tc("save")}
     </Button>
   );
   const list = (key: "languages" | "targetRoles" | "targetDomains" | "preferredLocations" | "dealBreakers", placeholder: string) => (
-    <FormField label={PROFILE_FIELD_LABELS[key]}>
+    <FormField label={tl(key)}>
       <ChipsInput value={v[key]} onChange={(items) => setV({ ...v, [key]: items })} placeholder={placeholder} />
     </FormField>
   );
@@ -90,70 +102,78 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
   return (
     <>
       <SettingsCard
-        title="Profil"
-        description="Sert à comparer les opportunités avec ton parcours (compétences communes, analyses IA) et à préparer tes candidatures."
+        title={t("title")}
+        description={t("description")}
         footer={
           <>
-            {dirty && <span className="mr-auto self-center text-xs text-muted-foreground">Modifications non enregistrées</span>}
+            {dirty && <span className="mr-auto self-center text-xs text-muted-foreground">{t("unsaved")}</span>}
             {saveButton}
           </>
         }
       >
         <div className="@container">
           <div className="flex flex-col items-start gap-3 rounded-xl bg-muted-background px-3 py-3 @lg:flex-row @lg:items-center @lg:justify-between">
-            <p className="copy-sm text-muted-foreground">Préremplis le profil à partir de ton CV, puis vérifie chaque champ avant d’enregistrer.</p>
+            <p className="copy-sm text-muted-foreground">{t("cvIntro")}</p>
             <Button variant="outline" className="shrink-0 whitespace-nowrap" onClick={() => setImporting(true)}>
-              <FileUp /> Importer depuis un CV
+              <FileUp /> {t("importCv")}
             </Button>
           </div>
         </div>
         <div className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_160px]">
-          <FormField label={PROFILE_FIELD_LABELS.fullName}>
+          <FormField label={tl("fullName")}>
             <Input value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} />
           </FormField>
-          <FormField label={PROFILE_FIELD_LABELS.yearsOfExperience}>
+          <FormField label={tl("yearsOfExperience")}>
             <NumberInput value={v.yearsOfExperience} onChange={(n) => setV({ ...v, yearsOfExperience: n })} />
           </FormField>
           <div className="grid gap-4 @md:col-span-2 @md:grid-cols-3">
-            <FormField label={PROFILE_FIELD_LABELS.email}>
-              <Input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} placeholder="prenom.nom@exemple.fr" />
+            <FormField label={tl("email")}>
+              <Input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} placeholder={t("emailPlaceholder")} />
             </FormField>
-            <FormField label={PROFILE_FIELD_LABELS.phone}>
+            <FormField label={tl("phone")}>
               <Input value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
             </FormField>
-            <FormField label={PROFILE_FIELD_LABELS.location}>
-              <Input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} placeholder="Lyon, France" />
+            <FormField label={tl("location")}>
+              <Input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} placeholder={t("locationPlaceholder")} />
             </FormField>
           </div>
-          <FormField label={PROFILE_FIELD_LABELS.headline} className="@md:col-span-2">
-            <Input value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} placeholder="Ingénieur full-stack — HealthTech et IA" />
+          <FormField label={tl("headline")} className="@md:col-span-2" hint={t("headlineHint")}>
+            <Input value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} placeholder={t("headlinePlaceholder")} />
           </FormField>
-          <FormField label={PROFILE_FIELD_LABELS.summary} className="@md:col-span-2">
+          <FormField label={tl("summary")} className="@md:col-span-2" hint={t("summaryHint")}>
             <Textarea value={v.summary} onChange={(e) => setV({ ...v, summary: e.target.value })} rows={5} />
           </FormField>
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Compétences" description={`${v.skills.length} compétences, comparées à chaque offre. Range-les par catégorie ; les nouvelles se classent toutes seules.`} footer={saveButton}>
+      <SettingsCard title={t("skillsTitle")} description={t("skillsDescription", { count: v.skills.length })} footer={saveButton}>
         <SkillsEditor groups={groups} icons={icons} onChange={setGroups} />
       </SettingsCard>
 
-      <SettingsCard title="Langues et formation" footer={saveButton}>
-        <FormField label={PROFILE_FIELD_LABELS.languages}>
-          <ChipsInput value={v.languages} onChange={(items) => setV({ ...v, languages: items })} placeholder="Anglais (C1)…" icon={Languages} />
+      <SettingsCard title={t("languagesTitle")} footer={saveButton}>
+        <FormField label={tl("languages")}>
+          <ChipsInput value={v.languages} onChange={(items) => setV({ ...v, languages: items })} placeholder={t("languagesPlaceholder")} icon={Languages} />
         </FormField>
-        <FormField label={PROFILE_FIELD_LABELS.education}>
-          <RowsInput value={v.education} onChange={(items) => setV({ ...v, education: items })} placeholder="Diplôme, école, années…" icon={GraduationCap} />
+        <FormField label={tl("education")}>
+          <RowsInput value={v.education} onChange={(items) => setV({ ...v, education: items })} placeholder={t("educationPlaceholder")} icon={GraduationCap} />
         </FormField>
       </SettingsCard>
 
-      <SettingsCard title="Ce que tu cherches" footer={saveButton}>
+      <SettingsCard title={t("certificationsTitle")} description={t("certificationsDescription")} footer={saveButton}>
+        <CertificationsEditor value={v.certifications} onChange={(certifications) => setV({ ...v, certifications })} documents={documents} />
+      </SettingsCard>
+
+      <SettingsCard title={t("searchTitle")} footer={saveButton}>
         <div className="grid gap-4 @xl:grid-cols-2">
-          {list("targetRoles", "Software Engineer…")}
-          {list("targetDomains", "HealthTech…")}
-          {list("preferredLocations", "Bruxelles, Remote…")}
-          {list("dealBreakers", "Pas de full présentiel…")}
+          {list("targetRoles", t("rolesPlaceholder"))}
+          {list("targetDomains", t("domainsPlaceholder"))}
+          {list("preferredLocations", t("locationsPlaceholder"))}
+          {list("dealBreakers", t("dealBreakersPlaceholder"))}
         </div>
+      </SettingsCard>
+
+      <SettingsCard title={t("documentsTitle")} description={t("documentsDescription")}>
+        <MyDocuments documents={documents} maxUploadMb={maxUploadMb} />
       </SettingsCard>
 
       {importing && (
@@ -164,9 +184,9 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
           saving={pending}
           onApply={(next) => {
             // New skills from the CV land in their guessed category.
-            const merged = { ...next, skillGroups: groupSkills(next.skills, v.skillGroups) };
+            const merged = { ...next, skillGroups: groupSkills(next.skills, v.skillGroups, { locale }) };
             setV(merged);
-            run(() => updateSettingsAction("profile", merged), { success: "Profil mis à jour à partir du CV", onSuccess: () => setImporting(false) });
+            run(() => updateSettingsAction("profile", merged), { success: t("updatedFromCv"), onSuccess: () => setImporting(false) });
           }}
         />
       )}
@@ -175,6 +195,9 @@ export function ProfileSettings({ value, icons: initialIcons }: { value: Profile
 }
 
 function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons: Record<string, SkillIcon>; onChange: (groups: SkillGroup[]) => void }) {
+  const t = useTranslations("settings.profile.skills");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const [renaming, setRenaming] = useState<number | null>(null);
   const update = (i: number, g: SkillGroup) => onChange(groups.map((x, j) => (j === i ? g : x)));
   const exists = (skill: string) => groups.some((g) => g.skills.some((s) => s.toLowerCase() === skill.toLowerCase()));
@@ -185,15 +208,16 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
   };
-  // A removed category's skills go to "Autres" (deleting "Autres" removes them).
+  // A removed category's skills go to "Autres" / "Other" (deleting that group removes them).
+  const otherName = groups.find((x) => isOtherGroup(x.name))?.name ?? otherGroup(locale);
   const removeGroup = (i: number) => {
     const g = groups[i];
     const rest = groups.filter((_, j) => j !== i);
-    if (g.name === OTHER_GROUP || !g.skills.length) return onChange(rest);
-    const k = rest.findIndex((x) => x.name === OTHER_GROUP);
-    onChange(k >= 0 ? rest.map((x, j) => (j === k ? { ...x, skills: [...x.skills, ...g.skills] } : x)) : [...rest, { name: OTHER_GROUP, skills: g.skills }]);
+    if (isOtherGroup(g.name) || !g.skills.length) return onChange(rest);
+    const k = rest.findIndex((x) => isOtherGroup(x.name));
+    onChange(k >= 0 ? rest.map((x, j) => (j === k ? { ...x, skills: [...x.skills, ...g.skills] } : x)) : [...rest, { name: otherName, skills: g.skills }]);
   };
-  const unusedDefaults = SKILL_CATEGORIES.map((c) => c.name).filter((n) => !groups.some((g) => g.name === n));
+  const unusedDefaults = skillCategories(locale).map((c) => c.name).filter((n) => !groups.some((g) => sameSkillGroup(g.name, n)));
 
   return (
     <div className="space-y-5">
@@ -226,23 +250,23 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
               <span className="text-xs text-faint tabular-nums">{g.skills.length}</span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={`Actions de la catégorie ${g.name}`}>
+                  <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={t("categoryActions", { name: g.name })}>
                     <MoreHorizontal />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => setRenaming(i)}>
-                    <Pencil /> Renommer
+                    <Pencil /> {t("rename")}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={i === 0} onClick={() => swap(i, i - 1)}>
-                    <ArrowUp /> Monter
+                    <ArrowUp /> {t("up")}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={i === groups.length - 1} onClick={() => swap(i, i + 1)}>
-                    <ArrowDown /> Descendre
+                    <ArrowDown /> {t("down")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={() => removeGroup(i)}>
-                    <Trash2 /> {g.name === OTHER_GROUP && g.skills.length ? "Supprimer avec ses compétences" : g.skills.length ? `Supprimer (compétences vers ${OTHER_GROUP})` : "Supprimer"}
+                    <Trash2 /> {isOtherGroup(g.name) && g.skills.length ? t("deleteWithSkills") : g.skills.length ? t("deleteMove", { other: otherName }) : tc("delete")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -254,7 +278,7 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
                   <span className="truncate">{s}</span>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="rounded p-0.5 text-faint opacity-60 hover:bg-hover hover:text-foreground group-hover/chip:opacity-100" aria-label={`Options de ${s}`}>
+                      <button type="button" className="rounded p-0.5 text-faint opacity-60 hover:bg-hover hover:text-foreground group-hover/chip:opacity-100" aria-label={t("options", { name: s })}>
                         <MoreHorizontal className="size-3.5" />
                       </button>
                     </DropdownMenuTrigger>
@@ -263,7 +287,7 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
                       {groups.length > 1 && (
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger>
-                            <FolderInput /> Déplacer vers
+                            <FolderInput /> {t("moveTo")}
                           </DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>
                             {groups.map((t, j) =>
@@ -277,25 +301,25 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
                         </DropdownMenuSub>
                       )}
                       <DropdownMenuItem variant="destructive" onClick={() => update(i, { ...g, skills: g.skills.filter((x) => x !== s) })}>
-                        <X /> Retirer
+                        <X /> {tc("remove")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </span>
               ))}
-              <AddInline placeholder="Ajouter…" onAdd={(items) => update(i, { ...g, skills: [...g.skills, ...items.filter((x) => !exists(x))] })} />
+              <AddInline placeholder={t("add")} onAdd={(items) => update(i, { ...g, skills: [...g.skills, ...items.filter((x) => !exists(x))] })} />
             </div>
           </div>
         );
       })}
       <div className="flex flex-wrap items-center gap-1.5 border-t border-separator pt-4">
-        <span className="mr-1 text-xs text-muted-foreground">Nouvelle catégorie :</span>
+        <span className="mr-1 text-xs text-muted-foreground">{t("newCategory")}</span>
         {unusedDefaults.map((n) => (
           <Button key={n} size="xs" variant="outline" onClick={() => onChange([...groups, { name: n, skills: [] }])}>
             <Plus /> {n}
           </Button>
         ))}
-        <AddInline placeholder="Autre nom…" onAdd={(items) => onChange([...groups, ...items.filter((n) => !groups.some((g) => g.name === n)).map((name) => ({ name, skills: [] }))])} />
+        <AddInline placeholder={t("otherName")} onAdd={(items) => onChange([...groups, ...items.filter((n) => !groups.some((g) => g.name === n)).map((name) => ({ name, skills: [] }))])} />
       </div>
     </div>
   );
@@ -332,13 +356,14 @@ function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (items:
 
 /** Short items as removable chips, plus an inline input. */
 function ChipsInput({ value, onChange, placeholder, icon: Icon }: { value: string[]; onChange: (items: string[]) => void; placeholder: string; icon?: React.ComponentType<{ className?: string }> }) {
+  const t = useTranslations("settings.profile");
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {value.map((s) => (
         <span key={s} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background py-1 pr-1 pl-2 text-sm shadow-xs">
           {Icon && <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
           <span className="truncate">{s}</span>
-          <button type="button" onClick={() => onChange(value.filter((x) => x !== s))} className="rounded p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={`Retirer ${s}`}>
+          <button type="button" onClick={() => onChange(value.filter((x) => x !== s))} className="rounded p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={t("removeItem", { name: s })}>
             <X className="size-3.5" />
           </button>
         </span>
@@ -350,14 +375,15 @@ function ChipsInput({ value, onChange, placeholder, icon: Icon }: { value: strin
 
 /** Long items (a degree, a certification) as rows. */
 function RowsInput({ value, onChange, placeholder, icon: Icon }: { value: string[]; onChange: (items: string[]) => void; placeholder: string; icon: React.ComponentType<{ className?: string }> }) {
+  const t = useTranslations("settings.profile");
   const [text, setText] = useState("");
   return (
     <div className="overflow-hidden rounded-xl border border-border">
       {value.map((s, i) => (
         <div key={`${s}-${i}`} className="flex items-start gap-2.5 border-b border-separator px-3 py-2.5 text-sm">
           <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <input value={s} onChange={(e) => onChange(value.map((x, j) => (j === i ? e.target.value : x)))} onBlur={() => onChange(value.map((x) => x.trim()).filter(Boolean))} className="min-w-0 flex-1 bg-transparent outline-none" aria-label={`Élément ${i + 1}`} />
-          <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="rounded p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={`Retirer ${s}`}>
+          <input value={s} onChange={(e) => onChange(value.map((x, j) => (j === i ? e.target.value : x)))} onBlur={() => onChange(value.map((x) => x.trim()).filter(Boolean))} className="min-w-0 flex-1 bg-transparent outline-none" aria-label={t("item", { number: i + 1 })} />
+          <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="rounded p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={t("removeItem", { name: s })}>
             <X className="size-3.5" />
           </button>
         </div>

@@ -237,18 +237,35 @@ export interface DueStatus {
   label: string;
 }
 
-export function dueStatus(due: ISODate, today: ISODate): DueStatus {
-  const days = diffDays(due, today);
-  if (days < 0) return { kind: "overdue", days, label: days === -1 ? "En retard d'1 jour" : `En retard de ${-days} jours` };
-  if (days === 0) return { kind: "today", days, label: "Aujourd'hui" };
-  if (days === 1) return { kind: "tomorrow", days, label: "Demain" };
-  if (days <= 3) return { kind: "soon", days, label: `Dans ${days} jours` };
-  if (days <= 7) return { kind: "week", days, label: `Dans ${days} jours` };
-  return { kind: "later", days, label: `Dans ${days} jours` };
+/** Language of the generated labels: "fr" (default) or "en"; any other BCP 47 tag falls back to its base language. */
+type LabelLocale = string;
+const isEnglish = (locale: LabelLocale) => locale.toLowerCase().startsWith("en");
+
+function overdueLabel(days: number, locale: LabelLocale): string {
+  if (isEnglish(locale)) return days === 1 ? "1 day overdue" : `${days} days overdue`;
+  return days === 1 ? "En retard d'1 jour" : `En retard de ${days} jours`; // i18n-ignore: French branch (the English one is above)
 }
 
-export function relativeDayLabel(date: ISODate, today: ISODate): string {
+export function dueStatus(due: ISODate, today: ISODate, locale: LabelLocale = "fr"): DueStatus {
+  const days = diffDays(due, today);
+  if (days < 0) return { kind: "overdue", days, label: overdueLabel(-days, locale) };
+  const label = relativeDayLabel(due, today, locale);
+  if (days === 0) return { kind: "today", days, label };
+  if (days === 1) return { kind: "tomorrow", days, label };
+  if (days <= 3) return { kind: "soon", days, label };
+  if (days <= 7) return { kind: "week", days, label };
+  return { kind: "later", days, label };
+}
+
+/** « Aujourd'hui », « Demain », « Hier », « Dans 3 jours », « Il y a 3 jours » (or the English equivalents). */
+export function relativeDayLabel(date: ISODate, today: ISODate, locale: LabelLocale = "fr"): string {
   const days = diffDays(date, today);
+  if (isEnglish(locale)) {
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days === -1) return "Yesterday";
+    return days > 1 ? `In ${days} days` : `${-days} days ago`;
+  }
   if (days === 0) return "Aujourd'hui";
   if (days === 1) return "Demain";
   if (days === -1) return "Hier";
@@ -308,21 +325,31 @@ export function formatTime(instant: Date, timeZone = DEFAULT_TIMEZONE, locale = 
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(instant);
 }
 
-export function formatRelativeInstant(instant: Date | string, now: Date = new Date()): string {
+/** « il y a 3 heures », « dans 2 jours » (or "3 hours ago", "in 2 days"), lower case to sit inside a sentence. */
+export function formatRelativeInstant(instant: Date | string, now: Date = new Date(), locale: LabelLocale = "fr"): string {
   const d = typeof instant === "string" ? new Date(instant) : instant;
   const seconds = Math.round((now.getTime() - d.getTime()) / 1000);
   const abs = Math.abs(seconds);
   const future = seconds < 0;
-  const fmt = (n: number, unit: string) => {
-    const u = n > 1 && !unit.endsWith("s") ? `${unit}s` : unit;
-    return future ? `dans ${n} ${u}` : `il y a ${n} ${u}`;
-  };
-  if (abs < 45) return future ? "dans quelques secondes" : "à l'instant";
-  if (abs < 3600) return fmt(Math.round(abs / 60), "minute");
-  if (abs < 86_400) return fmt(Math.round(abs / 3600), "heure");
-  if (abs < 86_400 * 30) return fmt(Math.round(abs / 86_400), "jour");
-  if (abs < 86_400 * 365) return fmt(Math.round(abs / (86_400 * 30)), "mois");
-  return fmt(Math.round(abs / (86_400 * 365)), "an");
+  // i18n-ignore: one wording per language
+  if (abs < 45) return isEnglish(locale) ? (future ? "in a few seconds" : "just now") : future ? "dans quelques secondes" : "à l'instant";
+  const rtf = relativeTimeFormatter(isEnglish(locale) ? "en" : "fr");
+  const sign = future ? 1 : -1;
+  if (abs < 3600) return rtf.format(sign * Math.round(abs / 60), "minute");
+  if (abs < 86_400) return rtf.format(sign * Math.round(abs / 3600), "hour");
+  if (abs < 86_400 * 30) return rtf.format(sign * Math.round(abs / 86_400), "day");
+  if (abs < 86_400 * 365) return rtf.format(sign * Math.round(abs / (86_400 * 30)), "month");
+  return rtf.format(sign * Math.round(abs / (86_400 * 365)), "year");
+}
+
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
+function relativeTimeFormatter(locale: string): Intl.RelativeTimeFormat {
+  let f = relativeFormatters.get(locale);
+  if (!f) {
+    f = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
+    relativeFormatters.set(locale, f);
+  }
+  return f;
 }
 
 // ---------------------------------------------------------------------------

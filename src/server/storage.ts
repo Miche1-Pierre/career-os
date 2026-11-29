@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { SUPPORTED_EXTENSIONS } from "@/lib/document-guess";
 import { AppError } from "./context";
+import { serverT } from "./i18n";
 
 /**
  * File storage layout
@@ -30,9 +32,7 @@ export const storageConfig = {
   },
 };
 
-export const ALLOWED_EXTENSIONS = new Set([
-  ".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".csv", ".key", ".pages", ".eml",
-]);
+export const ALLOWED_EXTENSIONS = new Set<string>(SUPPORTED_EXTENSIONS);
 
 const MIME: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -89,6 +89,15 @@ export function displayPathFor(relativePath: string): string {
   const root = storageConfig.documentsHostRoot.replace(/[\\/]+$/, "");
   if (isWindowsPath(root)) return `${root.replace(/\//g, "\\")}\\${relativePath.replace(/\//g, "\\")}`;
   return `${root}/${relativePath.replace(/\\/g, "/")}`;
+}
+
+/**
+ * The path shown for a document version. A library file's is worked out from where the library is now (the stored
+ * one names the folder of the day it was added: Documents\CareerOS before the files moved out of it, another computer
+ * after a restore); any other version keeps the path it was given.
+ */
+export function versionDisplayPath(version: { storage: string; relativePath: string | null; displayPath: string | null }): string | null {
+  return version.storage === "LIBRARY" && version.relativePath ? displayPathFor(version.relativePath) : version.displayPath;
 }
 
 /**
@@ -239,25 +248,63 @@ export async function libraryStatus() {
   return { root, hostRoot: storageConfig.documentsHostRoot, exists, writable: exists && (await isLibraryWritable()) };
 }
 
-/** Saves an upload into the library (folder by document kind) or, if read-only, into app uploads. */
-export async function saveUpload(buffer: Buffer, originalName: string, folder: string): Promise<{ storage: "LIBRARY" | "UPLOAD"; relativePath: string; absolutePath: string }> {
+/**
+ * Writes a new file (never over an existing one: "wx") and reads it back: same size and same SHA-256 as the buffer,
+ * or the copy is removed (it is ours, created a moment ago) and the save fails.
+ */
+async function writeVerified(dest: string, buffer: Buffer, checksum: string) {
+  await fs.writeFile(dest, buffer, { flag: "wx" });
+  const st = await statSafe(dest);
+  if (!st || st.size !== buffer.byteLength || (await sha256File(dest)) !== checksum) {
+    await fs.rm(dest, { force: true });
+    throw new AppError("UNAVAILABLE", (await serverT("server.errors"))("fileNotSaved"));
+  }
+}
+
+/**
+ * Saves an upload into the library (folder by document kind) or, if read-only, into app uploads. The written file is
+ * checked against the upload (size + SHA-256) before returning.
+ */
+export async function saveUpload(buffer: Buffer, originalName: string, folder: string): Promise<{ storage: "LIBRARY" | "UPLOAD"; relativePath: string; absolutePath: string; checksum: string }> {
   const fileName = sanitizeFileName(originalName);
   const ext = path.extname(fileName).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext)) throw new AppError("VALIDATION", `File type ${ext || "(none)"} is not allowed`);
-  if (buffer.byteLength > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", `File too large (max ${Math.round(storageConfig.maxUploadBytes / 1024 / 1024)} MB)`);
+  if (!ALLOWED_EXTENSIONS.has(ext)) throw new AppError("VALIDATION", ext ? (await serverT("server.errors"))("fileTypeNotAllowed", { ext }) : (await serverT("server.errors"))("fileWithoutExtension"));
+  if (buffer.byteLength > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1024 / 1024) }));
   const safeFolder = sanitizeFileName(folder || "Other");
+  const checksum = sha256Buffer(buffer);
   if (await isLibraryWritable()) {
     const dir = path.join(/*turbopackIgnore: true*/ storageConfig.documentsRoot, safeFolder);
     await fs.mkdir(dir, { recursive: true });
     const dest = await uniqueDestination(dir, fileName);
-    await fs.writeFile(dest, buffer, { flag: "wx" });
-    return { storage: "LIBRARY", relativePath: path.relative(storageConfig.documentsRoot, dest).split(path.sep).join("/"), absolutePath: dest };
+    await writeVerified(dest, buffer, checksum);
+    return { storage: "LIBRARY", relativePath: path.relative(storageConfig.documentsRoot, dest).split(path.sep).join("/"), absolutePath: dest, checksum };
   }
   const dir = path.join(storageConfig.dataDir, "uploads", safeFolder);
   await fs.mkdir(dir, { recursive: true });
   const dest = await uniqueDestination(dir, fileName);
-  await fs.writeFile(dest, buffer, { flag: "wx" });
-  return { storage: "UPLOAD", relativePath: path.relative(path.join(storageConfig.dataDir, "uploads"), dest).split(path.sep).join("/"), absolutePath: dest };
+  await writeVerified(dest, buffer, checksum);
+  return { storage: "UPLOAD", relativePath: path.relative(path.join(storageConfig.dataDir, "uploads"), dest).split(path.sep).join("/"), absolutePath: dest, checksum };
+}
+
+/**
+ * A file of a library sub-folder with exactly this content (same size, then same SHA-256), e.g. a CV the user had
+ * already put in the folder by hand. Returns its relative path, or null.
+ */
+export async function findIdenticalLibraryFile(folder: string, size: number, checksum: string): Promise<string | null> {
+  const dir = path.join(/*turbopackIgnore: true*/ storageConfig.documentsRoot, sanitizeFileName(folder || "Other"));
+  let entries: import("node:fs").Dirent[];
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const abs = path.join(dir, entry.name);
+    const st = await statSafe(abs);
+    if (st?.size === size && (await sha256File(abs)) === checksum) return path.relative(storageConfig.documentsRoot, abs).split(path.sep).join("/");
+  }
+  return null;
 }
 
 export function uploadPath(relativePath: string): string {

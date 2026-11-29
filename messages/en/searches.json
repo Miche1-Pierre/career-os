@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "list": "Searches"
+  },
+  "list": {
+    "title": "Searches",
+    "description": "Job and housing searches, run when you ask or every day. New jobs land in To sort, homes in your move.",
+    "new": "New search",
+    "empty": {
+      "title": "No searches yet",
+      "description": "Describe what you're looking for: new jobs will land in To sort on their own.",
+      "action": "Look for jobs"
+    }
+  },
+  "dialog": {
+    "description": "Nothing is sent to anyone: the search reads public pages and files the results on your computer."
+  },
+  "card": {
+    "companies": "{count, plural, one {# company followed} other {# companies followed}}",
+    "maxPerMonth": "≤ {amount} {currency}/month",
+    "furnished": "furnished",
+    "runFailed": "Failed: {error}",
+    "unknownError": "error",
+    "newResults": "{count, plural, one {# new result} other {# new results}}",
+    "nothingNew": "{count} found, nothing new",
+    "scheduleUpdated": "Frequency updated",
+    "launch": "Run",
+    "moreActions": "More actions",
+    "agentOn": "Claude turned on for this search",
+    "agentOff": "Claude turned off for this search",
+    "useAgent": "Use Claude too",
+    "stopAgent": "Stop using Claude",
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete this search?",
+      "description": "Results already added stay."
+    },
+    "deleted": "Search deleted",
+    "running": "Searching…",
+    "runningAgent": "Searching (Claude reads the pages: a few minutes)…",
+    "lastRun": "Last search: {date}",
+    "lastRunDone": "{found} found, {count} new",
+    "lastRunRunning": "running",
+    "lastRunFailed": "failed",
+    "nextRun": "next on {date}",
+    "seeNew": "See the new results",
+    "trustedLinks": "Your trusted sources, to open first:",
+    "otherLinks": "Other sites to open yourself (sign-in needed or robots not allowed), then import what interests you:",
+    "manualLinks": "To open yourself (sign-in needed or robots not allowed), then import what interests you:",
+    "manageSources": "Manage my trusted sources",
+    "chooseSources": "Choose my trusted sources for this country"
+  },
+  "form": {
+    "careersNotFound": "No Greenhouse, Lever or Ashby page found at this link. For this company, turn on “The assistant also searches the web” instead.",
+    "saved": "Search saved",
+    "domain": {
+      "jobs": "Job offers",
+      "housing": "Housing"
+    },
+    "keywords": "Keywords (in the title)",
+    "keywordsHint": "A job must contain at least one",
+    "keywordsPlaceholder": "AI engineer, full-stack…",
+    "exclude": "To exclude",
+    "excludePlaceholder": "senior, internship…",
+    "locations": "Places",
+    "locationsPlaceholder": "Brussels, Paris…",
+    "remove": "Remove {name}",
+    "countries": "Countries (codes)",
+    "countriesHint": "Added with the places; used for Adzuna and the links",
+    "remoteOk": "Accept remote work outside these places",
+    "companies": "Companies to follow",
+    "companiesHint": "Paste the link of their careers page: if it runs on Greenhouse, Lever or Ashby, their jobs will be read directly.",
+    "jobs": "{count, plural, one {# job} other {# jobs}}",
+    "sources": "Sources",
+    "adzunaKey": "Free key to add (ADZUNA_APP_ID, ADZUNA_APP_KEY)",
+    "move": "Move",
+    "city": "City",
+    "cityPlaceholder": "Brussels",
+    "budget": "Total budget / month ({currency})",
+    "furnished": {
+      "label": "Furnished",
+      "REQUIRED": "Required",
+      "PREFERRED": "Preferably",
+      "ANY": "Doesn't matter"
+    },
+    "from": "From",
+    "to": "To",
+    "types": "Types",
+    "near": "Near",
+    "nearPlaceholder": "Office address, a station…",
+    "notes": "Details",
+    "notesPlaceholder": "Respectful flatmates, walking distance to the office…",
+    "agent": {
+      "label": "The assistant also searches the web",
+      "housing": "Essential for housing (no public listings feed). Uses your subscription or your key.",
+      "jobs": "Uses your subscription or your key.",
+      "unavailable": "Your current assistant doesn't search the internet: choose Claude, or ChatGPT with your subscription, in Settings → AI assistant."
+    },
+    "schedule": "Frequency",
+    "savedAs": "Saved as “{name}”",
+    "running": "Searching…",
+    "launch": "Start the search"
+  }
+}

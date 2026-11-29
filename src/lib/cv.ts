@@ -9,7 +9,6 @@ import { z } from "zod";
 
 export const CV_SECTIONS = ["EXPERIENCE", "PROJECT", "EDUCATION"] as const;
 export type CvSection = (typeof CV_SECTIONS)[number];
-export const CV_SECTION_LABEL: Record<CvSection, string> = { EXPERIENCE: "Expérience", PROJECT: "Projets", EDUCATION: "Formation et certifications" };
 
 export const CV_LANGS = ["fr", "en"] as const;
 export type CvLang = (typeof CV_LANGS)[number];
@@ -71,7 +70,7 @@ export const cvVariantInputSchema = z.object({
   name: line(120).min(1),
   lang: z.enum(CV_LANGS),
   /** File name of the exported PDF (the export date is added). */
-  fileName: line(160).regex(/^[\w .()-]+\.pdf$/i, "Nom de fichier PDF attendu").nullable().optional(),
+  fileName: line(160).regex(/^[\w .()-]+\.pdf$/i, "Expected a .pdf file name").nullable().optional(),
   header: cvHeaderSchema,
   sections: z.array(cvBlockSchema).max(12).default([]),
   style: cvStyleSchema.prefault({}),

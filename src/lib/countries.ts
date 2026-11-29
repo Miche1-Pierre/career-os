@@ -11,6 +11,7 @@ export interface CountryInfo {
   currency: string;
 }
 
+// i18n-ignore-start: canonical French names (data: read back by countryCode, stored with a geocoded place); screens use Intl.DisplayNames
 export const COUNTRIES: CountryInfo[] = [
   { code: "FR", name: "France", currency: "EUR" },
   { code: "BE", name: "Belgique", currency: "EUR" },
@@ -36,6 +37,7 @@ export const COUNTRIES: CountryInfo[] = [
   { code: "SG", name: "Singapour", currency: "SGD" },
   { code: "JP", name: "Japon", currency: "JPY" },
 ];
+// i18n-ignore-end
 
 /** Country of a free-text name or ISO code ("Suisse", "switzerland", "CH"), or null. */
 export function countryInfo(name: string | null | undefined): CountryInfo | null {

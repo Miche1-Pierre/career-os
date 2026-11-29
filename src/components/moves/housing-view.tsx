@@ -1,17 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Download, Home, LayoutGrid, List as ListIcon, Map as MapIcon, Plus, Share2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState } from "@/components/app/empty-state";
-import { BOARD_STATUSES, LISTING_STATUSES, LISTING_STATUS_META, type ListingStatus } from "@/lib/relocation";
+import { BoardColumn, BoardScroller } from "@/components/app/board";
+import { Counter } from "@/components/app/sparkle";
+import { BOARD_STATUSES, LISTING_STATUSES, LISTING_STATUS_META, type FitIssue, type ListingStatus } from "@/lib/relocation";
 import type { ListingView, MoveView } from "@/server/services/moves";
 import { normalizeText } from "@/lib/text";
 import { cn } from "@/lib/utils";
-import { FIT_ORDER, money, savingsTone, signedMoney, STATUS_BADGE } from "./format";
+import { FIT_ORDER, savingsTone, STATUS_BADGE } from "./format";
+import { useMoney } from "./use-money";
+import { useIssueText } from "./issue-text";
 import { HousingMap } from "./housing-map";
 import { PlacesPanel } from "./places-panel";
 import { ShareDialog } from "./share-dialog";
@@ -20,13 +25,17 @@ import { SortButton, useTableSort, type SortColumn } from "@/components/app/sort
 import { ariaSort } from "@/lib/table-sort";
 
 type Scope = "open" | "all" | "closed";
+type IssueLabel = (issue: FitIssue, l: ListingView) => string;
 
 export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; onOpenListing: (id: string) => void; onAdd: () => void }) {
+  const t = useTranslations("moves.housing");
+  const tc = useTranslations("common");
   const [view, setView] = useState<"list" | "board" | "map">("list");
   const [scope, setScope] = useState<Scope>("open");
   const [q, setQ] = useState("");
   const [sharing, setSharing] = useState(false);
   const cur = move.currency;
+  const { label: issueLabel } = useIssueText({ arrivalDate: move.arrivalDate, departureDate: move.departureDate, housingTarget: move.budgetPlan.housingTarget ?? null });
 
   const rows = useMemo(() => {
     const needle = normalizeText(q);
@@ -46,9 +55,9 @@ export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; on
 
   if (!move.listings.length) {
     return (
-      <EmptyState icon={Home} title="Aucune annonce" description="Ajoute les annonces trouvées (lien, prix, contact) ou demande à Claude de chercher et de les remplir pour toi. Chacune affiche son coût total, son trajet et ce qu'elle te laisse d'épargne.">
+      <EmptyState icon={Home} title={t("emptyTitle")} description={t("emptyDescription")}>
         <Button variant="highlight" onClick={onAdd}>
-          <Plus /> Ajouter une annonce
+          <Plus /> {t("addListing")}
         </Button>
       </EmptyState>
     );
@@ -58,62 +67,65 @@ export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; on
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup type="single" value={scope} onValueChange={(v) => v && setScope(v as Scope)} variant="outline" size="sm">
-          <ToggleGroupItem value="open">Actives ({move.summary.open})</ToggleGroupItem>
-          <ToggleGroupItem value="closed">Fermées ({closedCount})</ToggleGroupItem>
-          <ToggleGroupItem value="all">Toutes</ToggleGroupItem>
+          <ToggleGroupItem value="open">{t("scopeOpen", { count: move.summary.open })}</ToggleGroupItem>
+          <ToggleGroupItem value="closed">{t("scopeClosed", { count: closedCount })}</ToggleGroupItem>
+          <ToggleGroupItem value="all">{t("scopeAll")}</ToggleGroupItem>
         </ToggleGroup>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer…" className="h-8 w-44" />
-        <div className="ml-auto flex items-center gap-2">
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tc("filter")} className="h-8 w-44" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as "list" | "board" | "map")} variant="outline" size="sm">
-            <ToggleGroupItem value="list" aria-label="Liste">
+            <ToggleGroupItem value="list" aria-label={t("viewList")}>
               <ListIcon />
             </ToggleGroupItem>
-            <ToggleGroupItem value="board" aria-label="Tableau">
+            <ToggleGroupItem value="board" aria-label={t("viewBoard")}>
               <LayoutGrid />
             </ToggleGroupItem>
-            <ToggleGroupItem value="map" aria-label="Carte">
+            <ToggleGroupItem value="map" aria-label={t("viewMap")}>
               <MapIcon />
             </ToggleGroupItem>
           </ToggleGroup>
           <Button variant="outline" size="sm" asChild>
             <a href={`/api/v1/moves/${move.id}/listings.csv`}>
-              <Download /> Excel
+              <Download /> {t("export")}
             </a>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setSharing(true)}>
-            <Share2 /> Partager
+            <Share2 /> {t("share")}
           </Button>
           <Button variant="highlight" size="sm" onClick={onAdd}>
-            <Plus /> Ajouter
+            <Plus /> {tc("add")}
           </Button>
         </div>
       </div>
 
       {view === "list" ? (
-        <ListingTable rows={rows} currency={cur} onOpen={onOpenListing} />
+        <ListingTable rows={rows} currency={cur} onOpen={onOpenListing} issueLabel={issueLabel} />
       ) : view === "map" ? (
         <div className="space-y-3">
           <PlacesPanel move={move} />
           <HousingMap move={move} listings={rows} onOpen={onOpenListing} />
         </div>
       ) : (
-        <Board listings={move.listings} currency={cur} onOpen={onOpenListing} showClosed={scope !== "open"} />
+        <Board listings={move.listings} currency={cur} onOpen={onOpenListing} showClosed={scope !== "open"} issueLabel={issueLabel} />
       )}
       <ShareDialog moveId={move.id} open={sharing} onOpenChange={setSharing} />
     </div>
   );
 }
 
-function IssueChips({ l, max = 2 }: { l: ListingView; max?: number }) {
+function IssueChips({ l, max = 2, issueLabel }: { l: ListingView; max?: number; issueLabel: IssueLabel }) {
   const shown = l.issues.filter((i) => i.level === "ko" || i.level === "warn").slice(0, max);
   if (!shown.length) return null;
   return (
     <div className="mt-1 flex flex-wrap gap-1">
-      {shown.map((i) => (
-        <Badge key={i.key} size="sm" variant={i.level === "ko" ? "destructive" : "outline"}>
-          {i.label.length > 40 ? `${i.label.slice(0, 38)}…` : i.label}
-        </Badge>
-      ))}
+      {shown.map((i) => {
+        const label = issueLabel(i, l);
+        return (
+          <Badge key={i.key} size="sm" variant={i.level === "ko" ? "destructive" : "outline"}>
+            {label.length > 40 ? `${label.slice(0, 38)}…` : label}
+          </Badge>
+        );
+      })}
     </div>
   );
 }
@@ -130,9 +142,12 @@ const LISTING_COLUMNS: Record<ListingColumn, SortColumn<ListingView>> = {
   status: { value: (l) => STATUS_RANK[l.status] },
 };
 
-function ListingTable({ rows: input, currency, onOpen }: { rows: ListingView[]; currency: string; onOpen: (id: string) => void }) {
+function ListingTable({ rows: input, currency, onOpen, issueLabel }: { rows: ListingView[]; currency: string; onOpen: (id: string) => void; issueLabel: IssueLabel }) {
+  const t = useTranslations("moves.housing");
+  const tl = useTranslations("labels");
+  const { money, signedMoney } = useMoney();
   const { rows, sort, onSort } = useTableSort(input, LISTING_COLUMNS);
-  if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">Rien ici.</p>;
+  if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">{t("nothingHere")}</p>;
   const head = (column: ListingColumn, label: string, right = false) => (
     <th className={cn("px-3 py-2 font-medium", right && "text-right")} aria-sort={ariaSort(sort, column)}>
       <SortButton column={column} sort={sort} onSort={onSort} align={right ? "right" : "left"}>
@@ -145,12 +160,12 @@ function ListingTable({ rows: input, currency, onOpen }: { rows: ListingView[]; 
       <table className="w-full min-w-[820px] text-sm">
         <thead>
           <tr className="border-b border-separator text-left text-xs text-muted-foreground">
-            {head("title", "Annonce")}
-            {head("total", "Total / mois", true)}
-            {head("savings", "Épargne", true)}
-            {head("commute", "Trajet", true)}
-            {head("lease", "Bail et dispo")}
-            {head("status", "Statut")}
+            {head("title", t("colListing"))}
+            {head("total", t("colTotal"), true)}
+            {head("savings", t("colSavings"), true)}
+            {head("commute", t("colCommute"), true)}
+            {head("lease", t("colLease"))}
+            {head("status", t("colStatus"))}
           </tr>
         </thead>
         <tbody>
@@ -162,13 +177,13 @@ function ListingTable({ rows: input, currency, onOpen }: { rows: ListingView[]; 
                   <span className="truncate font-medium">{l.title}</span>
                 </div>
                 <div className="truncate text-xs text-muted-foreground">{[l.district ?? l.address, l.contacts?.manager].filter(Boolean).join(" · ")}</div>
-                <IssueChips l={l} />
+                <IssueChips l={l} issueLabel={issueLabel} />
               </td>
               <td className="px-3 py-2.5 text-right tabular-nums">
                 <div className="font-medium">{money(l.total, currency)}</div>
                 <Approx amount={l.total} currency={currency} className="block" />
                 {l.total !== null && l.rent !== null && !l.allInclusive && l.charges !== null && <div className="text-xs text-muted-foreground">{`${l.rent} + ${l.charges}`}</div>}
-                {l.allInclusive && <div className="text-xs text-muted-foreground">tout compris</div>}
+                {l.allInclusive && <div className="text-xs text-muted-foreground">{t("allInclusive")}</div>}
               </td>
               <td className={cn("px-3 py-2.5 text-right font-medium tabular-nums", savingsTone(l.budget?.savings))}>
                 {l.budget ? signedMoney(l.budget.savings, currency) : "–"}
@@ -177,21 +192,24 @@ function ListingTable({ rows: input, currency, onOpen }: { rows: ListingView[]; 
               <td className="px-3 py-2.5 text-right tabular-nums">
                 {l.commuteKm !== null ? (
                   <>
-                    <div>{`${l.walkMin} min`}</div>
-                    {l.trips.length > 0 && <div className="text-xs text-violet-700 dark:text-violet-300">{l.trips.map((t) => `${t.label} ${t.walkMin} min`).join(" · ")}</div>}
-                    <div className="text-xs text-muted-foreground">{`${l.distanceEstimated && l.lat === null ? "≈" : ""}${l.commuteKm} km${l.budget?.transport ? " · transports" : " · à pied"}`}</div>
+                    <div>{t("minutes", { count: l.walkMin ?? 0 })}</div>
+                    {l.trips.length > 0 && <div className="text-xs text-violet-700 dark:text-violet-300">{l.trips.map((trip) => t("trip", { label: trip.label, minutes: trip.walkMin })).join(" · ")}</div>}
+                    <div className="text-xs text-muted-foreground">
+                      {l.distanceEstimated && l.lat === null ? "≈" : ""}
+                      {l.budget?.transport ? t("kmTransit", { km: l.commuteKm }) : t("kmWalk", { km: l.commuteKm })}
+                    </div>
                   </>
                 ) : (
                   <span className="text-muted-foreground">–</span>
                 )}
               </td>
               <td className="px-3 py-2.5 text-xs">
-                <div>{l.minLeaseMonths !== null ? `${l.minLeaseMonths} mois min.` : <span className="text-muted-foreground">?</span>}</div>
-                <div className="text-muted-foreground">{l.availableFrom ? `dès le ${l.availableFrom}` : l.availableText ?? ""}</div>
+                <div>{l.minLeaseMonths !== null ? t("minLease", { count: l.minLeaseMonths }) : <span className="text-muted-foreground">?</span>}</div>
+                <div className="text-muted-foreground">{l.availableFrom ? t("availableFrom", { date: l.availableFrom }) : (l.availableText ?? "")}</div>
               </td>
               <td className="px-3 py-2.5">
                 <Badge size="sm" variant={STATUS_BADGE[LISTING_STATUS_META[l.status].tone]}>
-                  {LISTING_STATUS_META[l.status].label}
+                  {tl(`listingStatus.${l.status}`)}
                 </Badge>
                 {l.visitDate && l.status === "VISIT_PLANNED" && <div className="mt-1 text-xs text-muted-foreground">{`${l.visitDate}${l.visitTime ? ` ${l.visitTime}` : ""}`}</div>}
               </td>
@@ -203,39 +221,43 @@ function ListingTable({ rows: input, currency, onOpen }: { rows: ListingView[]; 
   );
 }
 
-function Board({ listings, currency, onOpen, showClosed }: { listings: ListingView[]; currency: string; onOpen: (id: string) => void; showClosed: boolean }) {
-  const columns: { key: string; title: string; items: ListingView[] }[] = BOARD_STATUSES.map((s: ListingStatus) => ({ key: s, title: LISTING_STATUS_META[s].label, items: listings.filter((l) => l.status === s) }));
-  if (showClosed) columns.push({ key: "closed", title: "Fermées", items: listings.filter((l) => !l.open) });
+function Board({ listings, currency, onOpen, showClosed, issueLabel }: { listings: ListingView[]; currency: string; onOpen: (id: string) => void; showClosed: boolean; issueLabel: IssueLabel }) {
+  const t = useTranslations("moves.housing");
+  const tl = useTranslations("labels");
+  const { money, signedMoney } = useMoney();
+  const columns: { key: string; title: string; items: ListingView[] }[] = BOARD_STATUSES.map((s: ListingStatus) => ({ key: s, title: tl(`listingStatus.${s}`), items: listings.filter((l) => l.status === s) }));
+  if (showClosed) columns.push({ key: "closed", title: t("closed"), items: listings.filter((l) => !l.open) });
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2">
-      <div className="flex min-w-max gap-3">
-        {columns
-          .filter((c) => c.items.length || ["NEW", "SHORTLISTED", "CONTACTED", "VISIT_PLANNED"].includes(c.key))
-          .map((c) => (
-            <div key={c.key} className="w-64 shrink-0 space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="heading-sm text-foreground">{c.title}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">{c.items.length}</span>
-              </div>
-              <div className="min-h-24 space-y-2 rounded-2xl bg-muted-background p-2">
-                {c.items.map((l) => (
-                  <button key={l.id} type="button" onClick={() => onOpen(l.id)} className="block w-full rounded-xl border border-border bg-background p-2.5 text-left shadow-card transition-colors hover:bg-hover dark:shadow-none">
-                    <div className="flex items-start gap-1.5">
-                      {l.pick === "YES" && <Star className="mt-0.5 size-3.5 shrink-0 fill-warning-400 text-warning-500" />}
-                      <span className="line-clamp-2 text-sm font-medium">{l.title}</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-xs">
-                      <span className="tabular-nums">{money(l.total, currency)}</span>
-                      <span className={cn("tabular-nums", savingsTone(l.budget?.savings))}>{l.budget ? signedMoney(l.budget.savings, currency) : ""}</span>
-                    </div>
-                    {l.walkMin !== null && <div className="text-xs text-muted-foreground">{`${l.walkMin} min à pied`}</div>}
-                    <IssueChips l={l} max={1} />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-      </div>
-    </div>
+    <BoardScroller>
+      {columns
+        .filter((c) => c.items.length || ["NEW", "SHORTLISTED", "CONTACTED", "VISIT_PLANNED"].includes(c.key))
+        .map((c) => (
+          <BoardColumn
+            key={c.key}
+            className="w-64"
+            header={
+              <>
+                <span className="min-w-0 truncate heading-sm text-foreground">{c.title}</span>
+                <Counter value={c.items.length} />
+              </>
+            }
+          >
+            {c.items.map((l) => (
+              <button key={l.id} type="button" onClick={() => onOpen(l.id)} className="block w-full shrink-0 rounded-xl border border-border bg-background p-2.5 text-left shadow-card transition-colors hover:bg-hover dark:shadow-none">
+                <div className="flex items-start gap-1.5">
+                  {l.pick === "YES" && <Star className="mt-0.5 size-3.5 shrink-0 fill-warning-400 text-warning-500" />}
+                  <span className="line-clamp-2 text-sm font-medium">{l.title}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-xs">
+                  <span className="tabular-nums">{money(l.total, currency)}</span>
+                  <span className={cn("tabular-nums", savingsTone(l.budget?.savings))}>{l.budget ? signedMoney(l.budget.savings, currency) : ""}</span>
+                </div>
+                {l.walkMin !== null && <div className="text-xs text-muted-foreground">{t("walk", { minutes: l.walkMin })}</div>}
+                <IssueChips l={l} max={1} issueLabel={issueLabel} />
+              </button>
+            ))}
+          </BoardColumn>
+        ))}
+    </BoardScroller>
   );
 }

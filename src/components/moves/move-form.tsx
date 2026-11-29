@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,9 @@ export function MoveFormDialog({ open, onOpenChange, move, opportunities = [] }:
 }
 
 function MoveFormBody({ onOpenChange, move, opportunities }: { onOpenChange: (o: boolean) => void; move?: Move | null; opportunities: ComboOption[] }) {
+  const t = useTranslations("moves.form");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const router = useRouter();
   const { run, pending } = useAction();
   const [s, setS] = useState<State>(() => ({
@@ -60,6 +64,16 @@ function MoveFormBody({ onOpenChange, move, opportunities }: { onOpenChange: (o:
     notes: move?.notes ?? "",
     opportunity: { id: move?.opportunityId ?? null, name: null },
   }));
+  // Country names in the interface language (countryInfo reads French and English names alike).
+  const countryNames = useMemo(() => {
+    let names: Intl.DisplayNames | null = null;
+    try {
+      names = new Intl.DisplayNames(locale, { type: "region" });
+    } catch {
+      names = null;
+    }
+    return COUNTRIES.map((c) => ({ code: c.code, name: names?.of(c.code) ?? c.name }));
+  }, [locale]);
   const set = <K extends keyof State>(k: K, v: State[K]) => setS((x) => ({ ...x, [k]: v }));
   /** Country typed or picked: the currency follows until the user picks one. */
   const setCountry = (country: string, code?: string | null) =>
@@ -82,21 +96,21 @@ function MoveFormBody({ onOpenChange, move, opportunities }: { onOpenChange: (o:
       notes: s.notes.trim() || null,
       opportunityId: s.opportunity.id,
     };
-    if (move) run(() => updateMoveAction(move.id, payload), { success: "Enregistré", onSuccess: () => onOpenChange(false) });
-    else run(() => createMoveAction(payload), { success: "Installation créée", onSuccess: (d) => (onOpenChange(false), router.push(`/moves/${d.id}`)) });
+    if (move) run(() => updateMoveAction(move.id, payload), { success: tc("saved"), onSuccess: () => onOpenChange(false) });
+    else run(() => createMoveAction(payload), { success: t("created"), onSuccess: (d) => (onOpenChange(false), router.push(`/moves/${d.id}`)) });
   };
 
   return (
     <>
         <DialogHeader>
-          <DialogTitle>{move ? "Modifier l'installation" : "Nouvelle installation"}</DialogTitle>
-          <DialogDescription>Où tu vas, quand, et où tu travailleras : les trajets et le budget en dépendent.</DialogDescription>
+          <DialogTitle>{move ? t("editTitle") : t("newTitle")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Nom" htmlFor="m-title" required className="sm:col-span-2">
-            <Input id="m-title" value={s.title} onChange={(e) => set("title", e.target.value)} placeholder="Acme · Lyon" autoFocus />
+          <FormField label={t("name")} htmlFor="m-title" required className="sm:col-span-2">
+            <Input id="m-title" value={s.title} onChange={(e) => set("title", e.target.value)} placeholder={t("namePlaceholder")} autoFocus />
           </FormField>
-          <FormField label="Ville" htmlFor="m-city">
+          <FormField label={t("city")} htmlFor="m-city">
             <PlaceInput
               id="m-city"
               mode="city"
@@ -106,34 +120,34 @@ function MoveFormBody({ onOpenChange, move, opportunities }: { onOpenChange: (o:
                 setS((x) => ({ ...x, city: p.city ?? p.label, cityCoords: { lat: p.lat, lng: p.lng } }));
                 if (p.country) setCountry(p.country, p.countryCode);
               }}
-              placeholder="Bruxelles"
+              placeholder={t("cityPlaceholder")}
             />
           </FormField>
-          <FormField label="Pays" htmlFor="m-country">
+          <FormField label={t("country")} htmlFor="m-country">
             <Input id="m-country" list="m-countries" value={s.country} onChange={(e) => setCountry(e.target.value)} autoComplete="off" />
             <datalist id="m-countries">
-              {COUNTRIES.map((c) => (
+              {countryNames.map((c) => (
                 <option key={c.code} value={c.name} />
               ))}
             </datalist>
           </FormField>
-          <FormField label="Arrivée / début" htmlFor="m-from">
+          <FormField label={t("arrival")} htmlFor="m-from">
             <DateInput id="m-from" value={s.arrivalDate} onChange={(v) => set("arrivalDate", v)} />
           </FormField>
-          <FormField label="Fin (si connue)" htmlFor="m-to">
+          <FormField label={t("end")} htmlFor="m-to">
             <DateInput id="m-to" value={s.departureDate} onChange={(v) => set("departureDate", v)} />
           </FormField>
-          <FormField label="Adresse du lieu de travail" htmlFor="m-work" className="sm:col-span-2" hint="Choisis une suggestion : elle sert aux temps de marche et à la carte.">
+          <FormField label={t("workAddress")} htmlFor="m-work" className="sm:col-span-2" hint={t("workAddressHint")}>
             <PlaceInput
               id="m-work"
               value={s.workAddress}
               near={s.cityCoords}
               onChange={(v) => setS((x) => ({ ...x, workAddress: v, workCoords: null }))}
               onSelect={(p) => set("workCoords", { lat: p.lat, lng: p.lng })}
-              placeholder="12 rue de la République, 69002 Lyon"
+              placeholder={t("workAddressPlaceholder")}
             />
           </FormField>
-          <FormField label="Devise" htmlFor="m-cur" hint={s.currencyTouched ? undefined : "Suit le pays"}>
+          <FormField label={t("currency")} htmlFor="m-cur" hint={s.currencyTouched ? undefined : t("currencyHint")}>
             <Select value={s.currency} onValueChange={(v) => setS((x) => ({ ...x, currency: v, currencyTouched: true }))}>
               <SelectTrigger id="m-cur" className="w-full">
                 <SelectValue />
@@ -148,20 +162,20 @@ function MoveFormBody({ onOpenChange, move, opportunities }: { onOpenChange: (o:
             </Select>
           </FormField>
           {!move && opportunities.length > 0 && (
-            <FormField label="Candidature liée" className="sm:col-span-1">
-              <EntityCombobox options={opportunities} value={s.opportunity} onChange={(v) => set("opportunity", v)} placeholder="Facultatif" allowCreate={false} />
+            <FormField label={t("opportunity")} className="sm:col-span-1">
+              <EntityCombobox options={opportunities} value={s.opportunity} onChange={(v) => set("opportunity", v)} placeholder={t("optional")} allowCreate={false} />
             </FormField>
           )}
-          <FormField label="Notes" htmlFor="m-notes" className="sm:col-span-2">
+          <FormField label={t("notes")} htmlFor="m-notes" className="sm:col-span-2">
             <Textarea id="m-notes" value={s.notes} onChange={(e) => set("notes", e.target.value)} rows={2} />
           </FormField>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Annuler
+            {tc("cancel")}
           </Button>
           <Button variant="highlight" onClick={submit} disabled={!s.title.trim() || pending}>
-            {move ? "Enregistrer" : "Créer"}
+            {move ? tc("save") : t("create")}
           </Button>
         </DialogFooter>
     </>

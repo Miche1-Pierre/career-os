@@ -10,12 +10,14 @@ import {
   pipelineStages,
   tasks,
 } from "@/server/db/schema";
-import { addDays, diffDays, dueStatus, formatISODate, instantToZonedParts, todayISO, type DueStatus, type ISODate } from "@/lib/dates";
-import { interviewKindTitle, type OpportunityType, type StageCategory } from "@/lib/constants";
+import { addDays, diffDays, dueStatus as dueStatusIn, formatISODate, instantToZonedParts, todayISO, type DueStatus, type ISODate } from "@/lib/dates";
+import { INTERVIEW_KINDS, type InterviewKind, type OpportunityType, type StageCategory } from "@/lib/constants";
+import { serverT, userLocale } from "@/server/i18n";
 import { getSettings } from "./settings";
 import { listNotifications } from "./notifications";
 import { listMoves } from "./moves";
-import { dueProcedures } from "./procedures";
+import { activeProcedures, dueProcedures } from "./procedures";
+import { moveProceduresOverview, procedureTodayEntries } from "@/lib/procedures";
 import { parseOffer, reviewProgress } from "@/lib/offer";
 
 export type TodayItemKind = "FOLLOW_UP" | "TASK" | "INTERVIEW" | "DEADLINE" | "OPENS" | "DECISION" | "WAITING" | "DOCUMENTS" | "OUTCOME" | "OFFER" | "VISIT" | "HOUSING" | "PROCEDURE";
@@ -60,6 +62,23 @@ export interface TodayMove {
   chosen: string | null;
   bestSavings: number | null;
   currency: string;
+  /** Paperwork still open: procedures, waiting for an answer, the next step to do. */
+  procedures?: { open: number; waiting: number; next: { title: string; procedureTitle: string } | null };
+}
+
+/** Step of an administrative procedure shown on Today (`meta.procedureStep`): the sentence is written by the page. */
+export interface TodayProcedureStep {
+  kind: "NEXT_STEP" | "WAITING_TOO_LONG";
+  procedureId: string;
+  procedureTitle: string;
+  stepId: string;
+  stepTitle: string;
+  position: number;
+  total: number;
+  moveId: string;
+  moveTitle: string;
+  waitingDays?: number;
+  expectedDays?: number | null;
 }
 
 export interface TodayData {
@@ -69,6 +88,8 @@ export interface TodayData {
   upcoming: TodayItem[];
   waiting: TodayItem[];
   missingDocuments: TodayItem[];
+  /** Next steps of the procedures without a date in the coming days, and the ones waiting too long for an answer. */
+  procedures: TodayItem[];
   moves: TodayMove[];
   suggestions: Awaited<ReturnType<typeof listNotifications>>;
   counts: {
@@ -88,6 +109,11 @@ const PRE_SUBMIT: StageCategory[] = ["BACKLOG", "TO_APPLY", "PREPARING"];
 
 export async function getToday(options: { horizonDays?: number } = {}): Promise<TodayData> {
   const settings = await getSettings();
+  const locale = await userLocale();
+  const t = await serverT("server.services.today", locale);
+  const tk = await serverT("applications.interviews", locale);
+  const kindTitle = (kind: string | null | undefined) => tk(`kindTitle.${(INTERVIEW_KINDS as readonly string[]).includes(kind ?? "") ? (kind as InterviewKind) : "OTHER"}`);
+  const dueStatus = (due: ISODate, from: ISODate) => dueStatusIn(due, from, locale);
   const tz = settings.general.timezone;
   const today = todayISO(tz);
   const horizon = addDays(today, options.horizonDays ?? 7);
@@ -140,8 +166,8 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         key: `followup:${o.id}`,
         kind: "FOLLOW_UP",
         date: o.nextFollowUpAt,
-        title: `Relance — ${a.orgName ?? o.title}`,
-        subtitle: `${o.title}${o.followUpCount ? ` · ${o.followUpCount} relance${o.followUpCount > 1 ? "s" : ""} envoyée${o.followUpCount > 1 ? "s" : ""}` : ""}${o.appliedAt ? ` · postulé il y a ${diffDays(today, o.appliedAt)} jour${diffDays(today, o.appliedAt) > 1 ? "s" : ""}` : ""}`,
+        title: t("followUp", { name: a.orgName ?? o.title }),
+        subtitle: [o.title, o.followUpCount ? t("followUpsSent", { count: o.followUpCount }) : null, o.appliedAt ? (diffDays(today, o.appliedAt) > 0 ? t("appliedDaysAgo", { days: diffDays(today, o.appliedAt) }) : t("appliedTodayShort")) : null].filter(Boolean).join(" · "),
         due: dueStatus(o.nextFollowUpAt, today),
         opportunity: refOf(a),
         contact: contactFor.get(o.id) ?? null,
@@ -154,7 +180,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         kind: "DEADLINE",
         date: o.deadline,
         time: o.deadlineTime,
-        title: `Date limite — ${o.title}`,
+        title: t("deadline", { title: o.title }),
         subtitle: [a.orgName, a.stageLabel].filter(Boolean).join(" · "), // the time is shown next to the title
         due: dueStatus(o.deadline, today),
         opportunity: refOf(a),
@@ -166,7 +192,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         key: `opens:${o.id}`,
         kind: "OPENS",
         date: o.applicationOpensAt,
-        title: `Ouverture des candidatures — ${o.title}`,
+        title: t("opens", { title: o.title }),
         subtitle: a.orgName,
         due: dueStatus(o.applicationOpensAt, today),
         opportunity: refOf(a),
@@ -178,7 +204,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         key: `decision:${o.id}`,
         kind: "DECISION",
         date: o.expectedResponseAt,
-        title: `Réponse attendue — ${a.orgName ?? o.title}`,
+        title: t("decision", { name: a.orgName ?? o.title }),
         subtitle: o.title,
         due: dueStatus(o.expectedResponseAt, today),
         opportunity: refOf(a),
@@ -210,7 +236,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
       kind: ended ? "OUTCOME" : "INTERVIEW",
       date: parts.date,
       time: parts.time,
-      title: ended ? `Noter le résultat — ${interviewKindTitle(interview.kind)}, ${a.orgName ?? a.opp.title}` : `${interviewKindTitle(interview.kind)} — ${a.orgName ?? a.opp.title}`,
+      title: ended ? t("outcome", { kind: kindTitle(interview.kind), name: a.orgName ?? a.opp.title }) : t("interview", { kind: kindTitle(interview.kind), name: a.orgName ?? a.opp.title }),
       subtitle: `${a.opp.title}${interview.location ? ` · ${interview.location}` : ""}`,
       due: dueStatus(parts.date, today),
       opportunity: refOf(a),
@@ -248,7 +274,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     const offer = parseOffer(a.opp.details);
     const who = a.orgName ?? a.opp.title;
     if (offer?.decisionDeadline && offer.decisionDeadline <= horizon) {
-      items.push({ key: `offer:${a.opp.id}`, kind: "OFFER", date: offer.decisionDeadline, title: `Répondre à l’offre — ${who}`, subtitle: a.opp.title, due: dueStatus(offer.decisionDeadline, today), opportunity: refOf(a), href: `/applications/${a.opp.id}?tab=offer` });
+      items.push({ key: `offer:${a.opp.id}`, kind: "OFFER", date: offer.decisionDeadline, title: t("offerAnswer", { name: who }), subtitle: a.opp.title, due: dueStatus(offer.decisionDeadline, today), opportunity: refOf(a), href: `/applications/${a.opp.id}?tab=offer` });
     } else if (!offer?.signedAt) {
       const review = reviewProgress(offer?.reviewChecklist);
       const left = review.total - review.done;
@@ -256,8 +282,11 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         key: `offer:${a.opp.id}`,
         kind: "OFFER",
         date: today,
-        title: offer?.contractDocumentVersionId || offer?.contractAnalysis ? `Relire le contrat — ${who}` : `Offre reçue — ${who}`,
-        subtitle: offer?.contractAnalysis || left < review.total ? `${left} point${left > 1 ? "s" : ""} à vérifier${review.warnings ? ` · ${review.warnings} point${review.warnings > 1 ? "s" : ""} d’attention` : ""}` : "Renseigne les conditions et joins le contrat",
+        title: offer?.contractDocumentVersionId || offer?.contractAnalysis ? t("contractReview", { name: who }) : t("offerReceived", { name: who }),
+        subtitle:
+          offer?.contractAnalysis || left < review.total
+            ? [t("pointsToCheck", { count: left }), review.warnings ? t("pointsOfAttention", { count: review.warnings }) : null].filter(Boolean).join(" · ")
+            : t("offerTerms"),
         due: dueStatus(today, today),
         opportunity: refOf(a),
         href: `/applications/${a.opp.id}?tab=offer`,
@@ -267,6 +296,13 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
 
   // Installation projects: visits and housing to contact.
   const moveViews = (await listMoves()).filter((m) => m.status !== "DONE" && m.status !== "MOVED");
+  const openProcedures = await activeProcedures();
+  const paperwork = (moveId: string): TodayMove["procedures"] => {
+    const list = openProcedures.filter((p) => p.moveId === moveId);
+    if (!list.length) return undefined;
+    const o = moveProceduresOverview(list, today);
+    return { open: o.open, waiting: o.waiting, next: o.next ? { title: o.next.step.title, procedureTitle: o.next.procedure.title } : null };
+  };
   const movesCard: TodayMove[] = moveViews.map((m) => ({
     id: m.id,
     title: m.title,
@@ -278,25 +314,59 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     chosen: m.summary.chosen?.title ?? null,
     bestSavings: m.summary.bestSavings?.savings ?? null,
     currency: m.currency,
+    procedures: paperwork(m.id),
   }));
   let housing = 0;
   for (const m of moveViews) {
     for (const l of m.listings) {
       if (l.status !== "VISIT_PLANNED" || !l.visitDate || l.visitDate < addDays(today, -1) || l.visitDate > horizon) continue;
-      items.push({ key: `visit:${l.id}`, kind: "VISIT", date: l.visitDate, time: l.visitTime, title: `Visite — ${l.title}`, subtitle: [l.address ?? l.district, m.title].filter(Boolean).join(" · "), due: dueStatus(l.visitDate, today), href: `/moves/${m.id}?tab=housing&listing=${l.id}` });
+      items.push({ key: `visit:${l.id}`, kind: "VISIT", date: l.visitDate, time: l.visitTime, title: t("visit", { title: l.title }), subtitle: [l.address ?? l.district, m.title].filter(Boolean).join(" · "), due: dueStatus(l.visitDate, today), href: `/moves/${m.id}?tab=housing&listing=${l.id}` });
       housing++;
     }
     if (m.summary.toContact > 0 && !m.summary.chosen) {
       const n = m.summary.toContact;
-      items.push({ key: `housing:${m.id}`, kind: "HOUSING", date: today, title: `${n} logement${n > 1 ? "s" : ""} à contacter — ${m.title}`, subtitle: "Les brouillons de message sont prêts sur chaque fiche", due: dueStatus(today, today), href: `/moves/${m.id}?tab=housing` });
+      items.push({ key: `housing:${m.id}`, kind: "HOUSING", date: today, title: t("housingToContact", { count: n, move: m.title }), subtitle: t("housingDrafts"), due: dueStatus(today, today), href: `/moves/${m.id}?tab=housing` });
       housing++;
     }
   }
 
-  // Administrative procedures with a due date (open ones, overdue included).
+  // Administrative procedures without steps, with a due date (open ones, overdue included).
   for (const { procedure: p, moveTitle } of await dueProcedures(horizon)) {
     items.push({ key: `procedure:${p.id}`, kind: "PROCEDURE", date: p.dueDate!, title: p.title, subtitle: moveTitle, due: dueStatus(p.dueDate!, today), href: `/moves/${p.moveId}?tab=procedures` });
   }
+  // Procedures with steps: the next step of each (dated in the coming days → with the other dated items, else in
+  // the Démarches section), and the steps waiting longer than expected for an answer.
+  const procedureItems: TodayItem[] = [];
+  for (const e of procedureTodayEntries(openProcedures, today)) {
+    const step: TodayProcedureStep = {
+      kind: e.kind,
+      procedureId: e.procedure.id,
+      procedureTitle: e.procedure.title,
+      moveId: e.procedure.moveId,
+      stepId: e.step.id,
+      stepTitle: e.step.title,
+      position: e.index + 1,
+      total: e.procedure.steps.length,
+      moveTitle: e.procedure.moveTitle,
+      ...(e.kind === "WAITING_TOO_LONG" ? { waitingDays: e.waitingDays, expectedDays: e.expectedDays } : {}),
+    };
+    const date = e.kind === "NEXT_STEP" ? e.dueDate : e.step.waitingSince;
+    const item: TodayItem = {
+      key: `procedure-step:${e.step.id}`,
+      kind: "PROCEDURE",
+      date: date ?? today,
+      title: e.step.title,
+      subtitle: `${e.procedure.title} · ${e.procedure.moveTitle}`,
+      due: dueStatus(date ?? today, today),
+      href: `/moves/${e.procedure.moveId}?tab=procedures&step=${e.step.id}`,
+      meta: { procedureStep: step, dated: e.kind === "NEXT_STEP" && !!e.dueDate },
+    };
+    if (e.kind === "NEXT_STEP" && e.dueDate && e.dueDate <= horizon) items.push(item);
+    else procedureItems.push(item);
+  }
+  // Waiting too long first, then the dated next steps (soonest first), then the others in the list order.
+  const rank = (i: TodayItem) => ((i.meta?.procedureStep as TodayProcedureStep).kind === "WAITING_TOO_LONG" ? 0 : i.meta?.dated ? 1 : 2);
+  procedureItems.sort((x, y) => rank(x) - rank(y) || (rank(x) === 1 ? x.date.localeCompare(y.date) : 0));
 
   const sortItems = (list: TodayItem[]) =>
     list.sort((x, y) => (x.date === y.date ? (x.time ?? "99:99").localeCompare(y.time ?? "99:99") : x.date.localeCompare(y.date)));
@@ -314,8 +384,8 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
         key: `waiting:${a.opp.id}`,
         kind: "WAITING" as const,
         date: a.opp.appliedAt!,
-        title: `${a.orgName ?? a.opp.title} — postulé ${since === 0 ? "aujourd’hui" : since === 1 ? "hier" : `il y a ${since} jours`}`,
-        subtitle: `${a.opp.title}${a.opp.nextFollowUpAt ? ` · prochaine relance le ${formatISODate(a.opp.nextFollowUpAt, "medium", settings.general.dateLocale)}` : ""}`,
+        title: since === 0 ? t("appliedToday", { name: a.orgName ?? a.opp.title }) : since === 1 ? t("appliedYesterday", { name: a.orgName ?? a.opp.title }) : t("appliedAgo", { name: a.orgName ?? a.opp.title, days: since }),
+        subtitle: [a.opp.title, a.opp.nextFollowUpAt ? t("nextFollowUp", { date: formatISODate(a.opp.nextFollowUpAt, "medium", settings.general.dateLocale) }) : null].filter(Boolean).join(" · "),
         due: dueStatus(a.opp.appliedAt!, today),
         opportunity: refOf(a),
         meta: { days: since, followUps: a.opp.followUpCount, nextFollowUpAt: a.opp.nextFollowUpAt, overThreshold: since >= settings.followUp.waitingThresholdDays },
@@ -367,6 +437,7 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
     upcoming,
     waiting,
     missingDocuments,
+    procedures: procedureItems,
     moves: movesCard,
     suggestions,
     counts: {

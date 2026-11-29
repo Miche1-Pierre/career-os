@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "Tasks"
+  },
+  "title": "Tasks",
+  "description": "Dated tasks from all your applications. Undated checklist steps stay on each application.",
+  "groups": {
+    "done": "Done",
+    "overdue": "Overdue",
+    "today": "Today",
+    "week": "Next 7 days",
+    "later": "Later",
+    "nodate": "No date"
+  },
+  "added": "Task added",
+  "newPlaceholder": "New task…",
+  "linkPlaceholder": "Link to an application",
+  "quick": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "in3": "In 3 days",
+    "nextWeek": "Next week"
+  },
+  "tabs": {
+    "open": "To do",
+    "done": "Done"
+  },
+  "includeChecklists": "Include undated checklist steps",
+  "includeClosed": "Include closed applications",
+  "emptyDoneTitle": "No completed tasks yet",
+  "emptyDoneDescription": "Tasks you tick off show up here.",
+  "seeOpen": "See tasks to do",
+  "emptyOpenTitle": "No tasks to do",
+  "emptyOpenDescription": "Career OS adds some for you, like preparing for an interview. You can also write your own.",
+  "addTask": "Add a task",
+  "auto": "auto",
+  "deleteAria": "Delete task",
+  "deleted": "Task deleted"
+}

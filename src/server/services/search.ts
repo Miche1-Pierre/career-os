@@ -2,8 +2,10 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { contacts, cvVariants, documents, housingListings, interviews, moves, opportunities, organizations, pipelineStages, timelineEvents } from "@/server/db/schema";
 import { normalizedContains } from "@/server/db/sql-helpers";
-import { INTERVIEW_KIND_LABEL } from "@/lib/constants";
+import { DOCUMENT_KINDS, INTERVIEW_KINDS, type DocumentKind, type InterviewKind } from "@/lib/constants";
+import { serverT } from "@/server/i18n";
 import { normalizeText } from "@/lib/text";
+import { cvEditorHref } from "@/lib/documents-catalog";
 
 export interface SearchHit {
   type: "opportunity" | "organization" | "contact" | "document" | "interview" | "event" | "move" | "listing" | "cv";
@@ -112,6 +114,11 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       .limit(limit),
   ]);
 
+  const t = await serverT("server.services.search");
+  const labels = await serverT("labels");
+  const ti = await serverT("applications.interviews");
+  const kindTitle = (kind: string) => ti(`kindTitle.${(INTERVIEW_KINDS as readonly string[]).includes(kind) ? (kind as InterviewKind) : "OTHER"}`);
+  const docKind = (kind: string) => ((DOCUMENT_KINDS as readonly string[]).includes(kind) ? labels(`documentKind.${kind as DocumentKind}`) : kind);
   const hits: SearchHit[] = [
     ...opps.map((o) => ({
       type: "opportunity" as const,
@@ -125,7 +132,7 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       type: "organization" as const,
       id: o.id,
       title: o.name,
-      subtitle: [o.kind === "INSTITUTION" ? "Établissement" : "Entreprise", o.industry, o.city].filter(Boolean).join(" · "),
+      subtitle: [o.kind === "INSTITUTION" ? t("institution") : t("company"), o.industry, o.city].filter(Boolean).join(" · "),
       href: `/${o.kind === "INSTITUTION" ? "institutions" : "companies"}/${o.id}`,
       score: score(o.name, q) + 4,
     })),
@@ -137,11 +144,11 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       href: `/contacts/${c.id}`,
       score: score(c.name, q) + 3,
     })),
-    ...docs.map((d) => ({ type: "document" as const, id: d.id, title: d.name, subtitle: d.kind, href: `/documents/${d.id}`, score: score(d.name, q) + 2 })),
+    ...docs.map((d) => ({ type: "document" as const, id: d.id, title: d.name, subtitle: docKind(d.kind), href: `/documents/${d.id}`, score: score(d.name, q) + 2 })),
     ...ivs.map((i) => ({
       type: "interview" as const,
       id: i.id,
-      title: `Entretien ${INTERVIEW_KIND_LABEL[i.kind]} · ${i.org ?? i.oppTitle}`,
+      title: `${kindTitle(i.kind)} · ${i.org ?? i.oppTitle}`,
       subtitle: i.oppTitle,
       href: `/applications/${i.oppId}?tab=interviews`,
       score: score(i.org, q) + 1,
@@ -158,7 +165,7 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       type: "move" as const,
       id: m.id,
       title: m.title,
-      subtitle: ["Installation", m.city, m.country].filter(Boolean).join(" · "),
+      subtitle: [t("move"), m.city, m.country].filter(Boolean).join(" · "),
       href: `/moves/${m.id}`,
       score: Math.max(score(m.title, q), score(m.city, q)) + 3,
     })),
@@ -166,7 +173,7 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       type: "listing" as const,
       id: l.id,
       title: l.title,
-      subtitle: ["Logement", l.district ?? l.address, l.moveTitle].filter(Boolean).join(" · "),
+      subtitle: [t("listing"), l.district ?? l.address, l.moveTitle].filter(Boolean).join(" · "),
       href: `/moves/${l.moveId}?tab=housing&listing=${l.id}`,
       score: Math.max(score(l.title, q), score(l.district, q)) + 2,
     })),
@@ -175,7 +182,7 @@ export async function searchAll(query: string, limit = 8): Promise<SearchHit[]> 
       id: c.id,
       title: c.name,
       subtitle: `CV · ${c.lang.toUpperCase()}`,
-      href: `/cv/${c.id}`,
+      href: cvEditorHref(c.id),
       score: score(c.name, q) + 3,
     })),
   ];

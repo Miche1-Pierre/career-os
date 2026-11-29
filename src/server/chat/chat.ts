@@ -1,16 +1,24 @@
 /**
- * In-app chat: Claude Code driving Career OS through its own MCP server (the same 39 tools as Claude Code in this
- * folder) + WebSearch / WebFetch. No shell, no file access. Conversations are stored (chat_threads / chat_messages)
- * and resumed with Claude Code sessions so the model keeps the full context.
+ * In-app chat, with whichever assistant is connected (Settings → Assistant IA). Same tools and rules for all of them:
+ *  - Claude Code / Codex (subscriptions): the CLI drives Career OS through the app's own MCP server, plus its web
+ *    search. No shell, no file access. Resumed with the CLI's session, so the model keeps the full context.
+ *  - API keys, Ollama, compatible services: the in-app agent loop (./agent) calls the same tool implementations
+ *    directly; the conversation so far is sent with each new message.
+ * Conversations are stored (chat_threads / chat_messages) and stream to the browser as NDJSON events.
  */
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { chatMessages, chatThreads, housingListings, moves, opportunities, organizations, type ChatToolCall } from "@/server/db/schema";
-import { chatAvailable, claudeMode, inDocker } from "@/server/ai";
-import { claudeKeyEnv, claudeNeedsKey, explainClaudeError, NEEDS_KEY_MESSAGE } from "@/server/ai/credentials";
+import { chatEngine, claudeChatModel, claudeMode, codexChatModel, inDocker } from "@/server/ai";
+import { explainClaudeError } from "@/server/ai/credentials";
+import { aiOutputLanguage, aiT } from "@/server/ai/text";
+import { serverT, type ServerT } from "@/server/i18n";
+import { streamCodex } from "@/server/ai/providers/codex";
+import type { AgentMessage, ChatEngine, CliChatEvent } from "@/server/ai/providers/types";
 import { streamClaude } from "../../../bridge/claude-runner.mjs";
-import { AppError, notFound } from "@/server/context";
+import { AI, AppError, CLAUDE, notFound } from "@/server/context";
+import { agentTools, runAgent } from "./agent";
 import { getSettings } from "@/server/services/settings";
 import { todayISO } from "@/lib/dates";
 
@@ -70,49 +78,24 @@ export async function deleteThread(id: string) {
 // Prompt
 // ---------------------------------------------------------------------------
 
-const TOOL_LABEL: Record<string, string> = {
-  WebSearch: "Recherche web",
-  WebFetch: "Lecture d'une page",
-  get_today: "Lecture des actions du jour",
-  search: "Recherche dans Career OS",
-  list_opportunities: "Lecture des candidatures",
-  get_opportunity: "Lecture d'une candidature",
-  check_duplicates: "Vérification des doublons",
-  create_opportunity: "Création d'une candidature",
-  update_opportunity: "Mise à jour d'une candidature",
-  set_status: "Changement de statut",
-  add_interview: "Ajout d'un entretien",
-  update_interview: "Mise à jour d'un entretien",
-  follow_up: "Relance",
-  render_email_template: "Préparation d'un email",
-  get_profile: "Lecture du profil",
-  update_profile: "Mise à jour du profil",
-  save_analysis: "Enregistrement d'une analyse",
-  get_calendar: "Lecture du calendrier",
-  get_analytics: "Lecture des statistiques",
-  capture: "Capture",
-  list_moves: "Lecture des installations",
-  get_move: "Lecture de l'installation",
-  create_move: "Création d'une installation",
-  update_move: "Mise à jour de l'installation",
-  update_budget: "Mise à jour du budget",
-  list_listings: "Lecture des annonces",
-  get_listing: "Lecture d'une annonce",
-  upsert_housing_listing: "Enregistrement d'une annonce",
-  set_listing_status: "Changement de statut d'une annonce",
-  draft_listing_message: "Préparation d'un message",
-};
+/** Tools that have a label in the chat (messages `server.chat.tools.<name>`); others show their name. */
+const TOOL_LABEL_KEYS = new Set([
+  "WebSearch", "WebFetch", "web_search", "web_fetch", "read_web_page", "get_today", "search", "list_opportunities", "get_opportunity", "check_duplicates", "create_opportunity", "update_opportunity", "set_status", "add_interview", "update_interview", "follow_up", "render_email_template", "get_profile", "update_profile", "save_analysis", "get_calendar", "get_analytics", "capture", "list_moves", "get_move", "create_move", "update_move", "update_budget", "list_listings", "get_listing", "upsert_housing_listing", "set_listing_status", "draft_listing_message", "get_reference", "log_event", "add_task", "update_task", "upsert_contact", "upsert_organization", "list_documents", "attach_document", "list_inbox", "get_inbox_item", "submit_inbox_analysis", "convert_inbox_item", "apply_actions", "update_offer", "get_contract_text", "save_contract_analysis", "cv_list", "cv_export", "list_sources", "save_search", "run_research", "procedures_list", "add_procedures", "procedure_update", "add_move_place",
+]);
 
-const READ_ONLY = /^(get_|list_|search$|check_duplicates$|render_email_template$|draft_listing_message$|WebSearch$|WebFetch$)/;
+const READ_ONLY = /^(get_|list_|search$|check_duplicates$|render_email_template$|draft_listing_message$|WebSearch$|WebFetch$|web_search$|web_fetch$|read_web_page$|cv_list$|procedures_list$)/;
 
-export function summarizeTool(rawName: string, input: unknown): ChatToolCall {
-  const name = rawName.replace(/^mcp__career-os__/, "");
+/** The line shown in the chat for a tool call (stored with the message, in the user's language at that time). */
+export function summarizeTool(rawName: string, input: unknown, t: ServerT<"server.chat">): ChatToolCall {
+  const name = rawName.replace(/^mcp__career-os__/, "").replace(/^careeros[.:/]/, "");
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const detail = [i.query, i.q, i.url, i.title, i.status, i.organizationName].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-  const label = TOOL_LABEL[name] ?? name.replace(/_/g, " ");
-  return { name, summary: detail ? `${label} · ${detail.slice(0, 120)}` : label };
+  const label = TOOL_LABEL_KEYS.has(name) ? t(`tools.${name}` as Parameters<typeof t>[0]) : name.replace(/_/g, " ");
+  return { name, summary: detail ? t("toolWithDetail", { label, detail: detail.slice(0, 120) }) : label };
 }
 
+/** What the user is looking at, told to the model (instructions for the model: they stay as they are). */
+// i18n-ignore-start: context for the model
 async function describeContext(req: ChatRequest) {
   const lines: string[] = [];
   const path = req.context?.path ?? null;
@@ -142,13 +125,36 @@ async function describeContext(req: ChatRequest) {
   for (const m of req.mentions ?? []) lines.push(`Élément mentionné (@) : ${m.label} — type ${m.type}, id ${m.id}${m.href ? `, lien ${m.href}` : ""}`);
   return lines;
 }
+// i18n-ignore-end
 
-async function systemPrompt() {
+/** What the assistant can reach, in its own words: tool names differ between Claude Code, Codex and the agent loop. */
+export type ChatToolsMode = "claude-cli" | "codex-cli" | "agent-web" | "agent-reader";
+
+// i18n-ignore-start: system prompt of the chat (instructions for the model; only the answer language follows the user)
+const TOOLS_LINE: Record<ChatToolsMode, string> = {
+  "claude-cli": "Tu agis dans l'application grâce aux outils Career OS (préfixe mcp__career-os__) et tu peux chercher sur le web (WebSearch) et lire des pages (WebFetch). Tu n'as accès à rien d'autre.",
+  "codex-cli": "Tu agis dans l'application grâce aux outils Career OS (serveur careeros) et tu peux chercher sur le web. Tu n'as accès à rien d'autre : pas de commandes, pas de fichiers de cet ordinateur.",
+  "agent-web": "Tu agis dans l'application grâce aux outils Career OS et tu peux chercher sur le web (web_search) et lire des pages (web_fetch). Tu n'as accès à rien d'autre.",
+  "agent-reader":
+    "Tu agis dans l'application grâce aux outils Career OS. Tu peux lire une page web dont tu as l'adresse (read_web_page), mais pas chercher sur le web : si l'utilisateur demande une recherche sur internet, dis-le simplement. Tu n'as accès à rien d'autre.",
+};
+
+const LOCAL_LINE = "Quand la réponse dépend des données de l'utilisateur (candidatures, entretiens, chiffres), appelle d'abord l'outil qui convient ; ne devine jamais un chiffre ni un nom.";
+
+/** Language line of the system prompt: the assistant answers in the user's language. */
+const ANSWER_LANGUAGE: Record<"fr" | "en" | "auto", string> = {
+  fr: "En français, en tutoyant l'utilisateur",
+  en: "En anglais (English), en t'adressant directement à l'utilisateur (« you »)",
+  auto: "Dans la langue du message de l'utilisateur, en t'adressant directement à lui (tutoiement en français)",
+};
+
+export async function systemPrompt(mode: ChatToolsMode = "claude-cli", options: { local?: boolean } = {}) {
   const settings = await getSettings();
+  const language = await aiOutputLanguage(settings);
   const tz = settings.general.timezone;
   const name = settings.general.userName || settings.profile.fullName || null;
   return `Tu es l'assistant intégré de Career OS, l'outil personnel de pilotage de carrière${name ? ` de ${name}` : ""} : candidatures (emplois, stages, VIE, formations, thèses), entretiens, relances, documents, réseau, puis installation après une offre (logement, budget).
-Tu agis dans l'application grâce aux outils Career OS (préfixe mcp__career-os__) et tu peux chercher sur le web (WebSearch) et lire des pages (WebFetch). Tu n'as accès à rien d'autre.
+${TOOLS_LINE[mode]}${options.local ? `\n${LOCAL_LINE}` : ""}
 
 Aujourd'hui : ${todayISO(tz)} (fuseau ${tz}). Les dates calendrier sont au format YYYY-MM-DD.
 
@@ -164,10 +170,11 @@ Règles, plus importantes que la vitesse :
 - Lancer une recherche d'offres ou de logement : ne pose pas les questions une à une et n'appelle pas save_search toi-même. Réponds par une phrase courte, puis un bloc de code \`\`\`careeros-form contenant uniquement du JSON, pré-rempli avec ce que l'utilisateur a dit : {"form":"search","domain":"JOBS","criteria":{"keywords":[],"excludeKeywords":[],"locations":[],"countries":[],"remoteOk":true}} ou {"form":"search","domain":"HOUSING","moveId":"<id de l'installation (list_moves)>","criteria":{"city":"","maxTotalMonthly":null,"furnished":"REQUIRED","types":["ROOM_COLIVING","ROOM_FLATSHARE","STUDIO"],"near":"","notes":""}}. L'application affiche un formulaire : l'utilisateur complète et lance lui-même. N'invente aucun critère qu'il n'a pas donné. Utilise save_search directement seulement s'il te demande explicitement de l'enregistrer sans formulaire.
 
 Réponse :
-- En français, en tutoyant l'utilisateur, courte et structurée (listes, gras pour l'essentiel). Pas de tirets cadratins.
+- ${ANSWER_LANGUAGE[language]}, courte et structurée (listes, gras pour l'essentiel). Pas de tirets cadratins.
 - Donne des liens vers les fiches Career OS en chemin relatif, par exemple [Cohabs Saint-Gilles](/moves/<id>?tab=housing&listing=<id>) : enlève le http://hôte des URLs renvoyées par les outils.
 - Termine par la prochaine action utile quand c'est pertinent.`;
 }
+// i18n-ignore-end
 
 // ---------------------------------------------------------------------------
 // Run
@@ -175,8 +182,21 @@ Réponse :
 
 const running = new Map<string, () => void>();
 
-/** What Claude Code answers when asked to resume a session this computer does not have. */
-const UNKNOWN_SESSION = /no conversation found/i;
+/** What a CLI answers when asked to resume a session this computer does not have (Claude Code, Codex). */
+const UNKNOWN_SESSION = /no conversation found|no (saved )?(session|thread|rollout)[^.]{0,40}found|(session|thread|rollout)[^.]{0,40}not found/i;
+
+/**
+ * Session ids are kept per CLI: Claude Code's as they are (conversations saved before this version), Codex's with a
+ * « codex: » prefix. A turn answered by another assistant clears it: that session no longer has the whole conversation.
+ */
+export function sessionFor(engine: ChatEngine["kind"], stored: string | null | undefined): string | null {
+  if (!stored) return null;
+  if (engine === "codex-cli") return stored.startsWith("codex:") ? stored.slice(6) : null;
+  if (engine === "claude-cli") return stored.startsWith("codex:") ? null : stored;
+  return null;
+}
+
+const storeSession = (engine: ChatEngine["kind"], id: string | null) => (!id ? null : engine === "codex-cli" ? `codex:${id}` : engine === "claude-cli" ? id : null);
 
 function mcpEndpoint(requestOrigin: string, mode: "cli" | "bridge") {
   const forced = process.env.CHAT_MCP_URL?.trim();
@@ -185,16 +205,39 @@ function mcpEndpoint(requestOrigin: string, mode: "cli" | "bridge") {
   return `${requestOrigin.replace(/\/$/, "")}/api/mcp`;
 }
 
-/** Settings → IA → « Assistant du chat », then CHAT_MODEL, then Sonnet. */
-async function chatModel() {
-  return (await getSettings()).ai.chatModel || process.env.CHAT_MODEL?.trim() || "sonnet";
+type StoredMessage = { role: string; content: string; error: string | null };
+
+/** Earlier messages as agent-loop history (text only, most recent first within the budget). */
+export function historyFromMessages(rows: StoredMessage[], budgetChars: number): AgentMessage[] {
+  const out: AgentMessage[] = [];
+  let used = 0;
+  for (const row of [...rows].reverse()) {
+    if (row.error || !row.content.trim() || (row.role !== "user" && row.role !== "assistant")) continue;
+    const content = row.content.length > 8000 ? `${row.content.slice(0, 8000)}…` : row.content;
+    if (used + content.length > budgetChars) break;
+    used += content.length;
+    out.unshift({ role: row.role, content } as AgentMessage);
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  return out;
 }
+
+/** The conversation so far, written into the prompt of a new CLI session (another assistant answered before, or a restored backup). */
+// i18n-ignore-start: context for the model
+export function transcriptFor(rows: StoredMessage[], budgetChars = 20_000): string {
+  const lines = historyFromMessages(rows, budgetChars).map((m) => `${m.role === "user" ? "Utilisateur" : "Assistant"} : ${(m as { content: string }).content}`);
+  return lines.length ? `[Conversation précédente, pour le contexte]\n${lines.join("\n\n")}\n\n[Nouveau message]\n` : "";
+}
+// i18n-ignore-end
 
 export async function startChat(raw: unknown, requestOrigin: string, signal?: AbortSignal): Promise<ReadableStream<Uint8Array>> {
   const req = chatRequestSchema.parse(raw);
-  if (!chatAvailable() || claudeNeedsKey()) throw new AppError("UNAVAILABLE", NEEDS_KEY_MESSAGE);
-  const mode = claudeMode();
-  if (!mode) throw new AppError("UNAVAILABLE", "Claude Code n'est pas configuré (Paramètres → IA).");
+  // The texts of this answer (tool lines, errors) are resolved now, in the user's language, for the whole stream.
+  const [t, ta] = await Promise.all([serverT("server.chat"), aiT()]);
+  const { status, engine } = await chatEngine();
+  if (!engine) throw new AppError("UNAVAILABLE", status.setup ? t("errors.notReady", { detail: status.detail, setup: status.setup }) : ta("errors.needsKey"));
+  const cliMode = engine.kind === "claude-cli" ? claudeMode() : engine.kind === "codex-cli" ? "cli" : null;
+  if (engine.kind === "claude-cli" && !cliMode) throw new AppError("UNAVAILABLE", t("errors.claudeNotConfigured"));
 
   let thread = req.threadId ? (await db.select().from(chatThreads).where(and(eq(chatThreads.id, req.threadId), isNull(chatThreads.deletedAt))))[0] : undefined;
   if (!thread) {
@@ -203,17 +246,17 @@ export async function startChat(raw: unknown, requestOrigin: string, signal?: Ab
       .values({ title: req.message.replace(/\s+/g, " ").slice(0, 80) })
       .returning();
   }
-  if (running.has(thread.id)) throw new AppError("CONFLICT", "Une réponse est déjà en cours dans cette conversation.");
+  if (running.has(thread.id)) throw new AppError("CONFLICT", t("errors.busy"));
   const threadId = thread.id;
   const contextLines = await describeContext(req);
+  const earlier = await db.select({ role: chatMessages.role, content: chatMessages.content, error: chatMessages.error }).from(chatMessages).where(eq(chatMessages.threadId, threadId)).orderBy(asc(chatMessages.createdAt));
   await db.insert(chatMessages).values({ threadId, role: "user", content: req.message, context: { path: req.context?.path ?? null, mentions: req.mentions ?? [] } });
 
+  // i18n-ignore: context for the model
   const prompt = contextLines.length ? `${req.message}\n\n[Contexte de l'application]\n${contextLines.map((l) => `- ${l}`).join("\n")}` : req.message;
-  const system = await systemPrompt();
-  const mcpUrl = mcpEndpoint(requestOrigin, mode);
-  const token = process.env.APP_ACCESS_TOKEN?.trim();
-  const mcpHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
-  const sessionId = thread.sessionId;
+  const mode = engine.kind === "agent" ? (engine.model.serverWebTools ? "agent-web" : "agent-reader") : engine.kind;
+  const system = await systemPrompt(mode, { local: engine.kind === "agent" && engine.model.local });
+  const sessionId = sessionFor(engine.kind, thread.sessionId);
   const encoder = new TextEncoder();
 
   return new ReadableStream<Uint8Array>({
@@ -221,7 +264,7 @@ export async function startChat(raw: unknown, requestOrigin: string, signal?: Ab
       let closed = false;
       const tools: ChatToolCall[] = [];
       let wrote = false;
-      let latestSession = sessionId;
+      let latestSession: string | null = sessionId;
       const emit = (event: ChatEvent) => {
         if (closed) return;
         try {
@@ -235,51 +278,80 @@ export async function startChat(raw: unknown, requestOrigin: string, signal?: Ab
         await db.insert(chatMessages).values({
           threadId,
           role: "assistant",
-          content: final.text || (final.error ? "" : "(réponse vide)"),
+          content: final.text || (final.error ? "" : t("emptyAnswer")),
           tools,
           model: final.model ?? null,
           costUsd: final.costUsd ?? null,
           durationMs: final.durationMs ?? null,
           error: final.error ?? null,
         });
-        await db.update(chatThreads).set({ sessionId: latestSession, updatedAt: new Date() }).where(eq(chatThreads.id, threadId));
+        await db.update(chatThreads).set({ sessionId: storeSession(engine.kind, latestSession), updatedAt: new Date() }).where(eq(chatThreads.id, threadId));
         if (!closed) {
           closed = true;
           controller.close();
         }
       };
-      const onEvent = (event: Record<string, unknown>) => {
-        switch (event.type) {
-          case "session":
-            latestSession = String(event.sessionId);
-            break;
-          case "text":
-            emit({ type: "text", delta: String(event.delta ?? "") });
-            break;
-          case "tool": {
-            const call = summarizeTool(String(event.name ?? ""), event.input);
-            if (!READ_ONLY.test(call.name)) wrote = true;
-            tools.push(call);
-            emit({ type: "tool", name: call.name, summary: call.summary });
-            break;
-          }
-        }
+      const onTool = (rawName: string, input: unknown) => {
+        const call = summarizeTool(rawName, input, t);
+        if (!READ_ONLY.test(call.name)) wrote = true;
+        tools.push(call);
+        emit({ type: "tool", name: call.name, summary: call.summary });
       };
 
       emit({ type: "thread", threadId });
-      const options = { system, prompt, mcpUrl, mcpHeaders, model: await chatModel(), sessionId };
-      const keyEnv = claudeKeyEnv();
-      let final: Record<string, unknown> | null = null;
+
+      // In-app agent loop (API keys, Ollama, compatible services).
+      if (engine.kind === "agent") {
+        const ac = new AbortController();
+        running.set(threadId, () => ac.abort());
+        signal?.addEventListener("abort", () => ac.abort());
+        const started = Date.now();
+        const history = [...historyFromMessages(earlier, engine.model.local ? 12_000 : 60_000), { role: "user" as const, content: prompt }];
+        try {
+          const result = await runAgent({
+            model: engine.model,
+            system,
+            history,
+            tools: agentTools(engine.model, engine.model.provider === "anthropic" ? CLAUDE : AI),
+            signal: ac.signal,
+            t,
+            onEvent: (event) => (event.type === "text" ? emit({ type: "text", delta: event.delta }) : onTool(event.name, event.input)),
+          });
+          const durationMs = Date.now() - started;
+          emit({ type: "done", text: result.text, model: result.model, costUsd: null, durationMs, wrote });
+          await finish({ text: result.text, model: result.model, durationMs });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          emit({ type: "error", message });
+          await finish({ text: "", error: message });
+        }
+        return;
+      }
+
+      // CLI agents (Claude Code, Codex) through the app's MCP server.
+      const mcpUrl = mcpEndpoint(requestOrigin, cliMode === "bridge" ? "bridge" : "cli");
+      const token = process.env.APP_ACCESS_TOKEN?.trim();
+      const mcpHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
+      const model = engine.kind === "claude-cli" ? await claudeChatModel() : codexChatModel();
+      let final: CliChatEvent | null = null;
       const capture = (event: Record<string, unknown>) => {
-        if (event.type === "done" || event.type === "error") final = event;
-        else onEvent(event);
+        if (event.type === "done" || event.type === "error") final = event as CliChatEvent;
+        else if (event.type === "session") latestSession = String(event.sessionId);
+        else if (event.type === "text") emit({ type: "text", delta: String(event.delta ?? "") });
+        else if (event.type === "tool") onTool(String(event.name ?? ""), event.input);
       };
       const ask = async (resume: string | null) => {
         final = null;
-        const turn = { ...options, sessionId: resume };
+        // A new session on a conversation that already has messages: give the model what was said so far.
+        const turn = { system, prompt: resume ? prompt : `${transcriptFor(earlier)}${prompt}`, mcpUrl, mcpHeaders, model, sessionId: resume };
         try {
-          if (mode === "cli") {
-            const run = streamClaude({ ...turn, env: keyEnv }, capture);
+          if (engine.kind === "codex-cli") {
+            const run = streamCodex({ ...turn, t: ta }, capture as (event: CliChatEvent) => void);
+            running.set(threadId, run.cancel);
+            signal?.addEventListener("abort", run.cancel);
+            await run.done;
+          } else if (cliMode === "cli") {
+            const run = streamClaude(turn, capture);
             running.set(threadId, run.cancel);
             signal?.addEventListener("abort", run.cancel);
             await run.done;
@@ -291,12 +363,12 @@ export async function startChat(raw: unknown, requestOrigin: string, signal?: Ab
             const res = await fetch(`${url}/v1/chat`, {
               method: "POST",
               headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLAUDE_BRIDGE_TOKEN ?? ""}` },
-              body: JSON.stringify({ ...turn, apiKey: keyEnv?.ANTHROPIC_API_KEY }),
+              body: JSON.stringify(turn),
               signal: ac.signal,
             });
             if (!res.ok || !res.body) {
               const body = (await res.json().catch(() => ({}))) as { error?: string };
-              throw new Error(body.error ?? `Bridge error ${res.status} (is the bridge up to date? restart it)`);
+              throw new Error(body.error ?? t("errors.bridge", { status: res.status }));
             }
             const reader = res.body.getReader();
             const decoder = new TextDecoder();
@@ -318,22 +390,22 @@ export async function startChat(raw: unknown, requestOrigin: string, signal?: Ab
         }
       };
       await ask(sessionId);
-      // The Claude session of a conversation restored from a backup stays on the computer it ran on (and Claude Code
-      // clears old sessions): rather than failing, carry on in a new session. The thread keeps its messages; Claude
-      // starts again from this one.
-      const first = final as Record<string, unknown> | null;
-      if (sessionId && first?.type === "error" && UNKNOWN_SESSION.test(String(first.message ?? "")) && !signal?.aborted) {
+      // The session of a conversation restored from a backup stays on the computer it ran on (and the CLIs clear old
+      // sessions): rather than failing, carry on in a new session that gets the conversation so far.
+      const first = final as CliChatEvent | null;
+      if (sessionId && first?.type === "error" && UNKNOWN_SESSION.test(first.message) && !signal?.aborted) {
         latestSession = null;
         await ask(null);
       }
-      const f = (final ?? { type: "error", message: "Pas de réponse de Claude Code" }) as Record<string, unknown>;
-      if (typeof f.sessionId === "string") latestSession = f.sessionId;
+      const f = (final ?? { type: "error", message: t("errors.noAnswer") }) as CliChatEvent;
+      if ("sessionId" in f && typeof f.sessionId === "string") latestSession = f.sessionId;
       if (f.type === "done") {
         const text = String(f.text ?? "");
-        emit({ type: "done", text, model: (f.model as string) ?? null, costUsd: (f.costUsd as number) ?? null, durationMs: Number(f.durationMs ?? 0), wrote });
-        await finish({ text, model: f.model as string, costUsd: f.costUsd as number, durationMs: Number(f.durationMs ?? 0) });
+        emit({ type: "done", text, model: f.model ?? null, costUsd: f.costUsd ?? null, durationMs: Number(f.durationMs ?? 0), wrote });
+        await finish({ text, model: f.model ?? null, costUsd: f.costUsd ?? null, durationMs: Number(f.durationMs ?? 0) });
       } else {
-        const message = explainClaudeError(String(f.message ?? "Erreur"));
+        const raw = f.type === "error" ? String(f.message) : t("errors.unknown");
+        const message = engine.kind === "claude-cli" ? explainClaudeError(raw, ta) : raw;
         emit({ type: "error", message });
         await finish({ text: "", error: message });
       }

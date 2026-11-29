@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Tableau de bord"
+  },
+  "title": "Tableau de bord",
+  "description": "Où tu en es, l’essentiel sans le bruit.",
+  "detailedStats": "Statistiques détaillées",
+  "empty": {
+    "title": "Ton tableau de bord est encore vide",
+    "description": "Il se remplit tout seul au fil de tes candidatures.",
+    "add": "Ajouter une offre"
+  },
+  "kpi": {
+    "active": "Actives",
+    "activeSubtitle": "{jobs, plural, one {# emploi} other {# emplois}} · {education} études",
+    "appliedThisMonth": "Candidatures ce mois-ci",
+    "lastMonth": "{count} le mois dernier",
+    "interviewsUpcoming": "Entretiens à venir",
+    "followUpsDue": "Relances à faire",
+    "pending": "En attente de réponse",
+    "deadlinesSoon": "Dates limites ≤ 7 jours",
+    "overdueDeadlines": "{count, plural, one {# déjà passée} other {# déjà passées}}",
+    "offers": "Offres",
+    "rejections": "Refus"
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "description": "Opportunités par catégorie d’étape"
+  },
+  "upcoming": {
+    "title": "À venir",
+    "description": "Entretiens et dates limites, 14 prochains jours",
+    "descriptionOverdue": "Entretiens et dates limites, 14 prochains jours · {count} en retard dans Aujourd’hui",
+    "none": "Rien de prévu ces deux prochaines semaines."
+  },
+  "goals": {
+    "title": "Objectifs",
+    "manage": "Gérer",
+    "none": "Aucun objectif pour l’instant, par exemple « 20 candidatures envoyées par mois »."
+  },
+  "recent": {
+    "title": "Activité récente",
+    "none": "Aucune activité pour l’instant."
+  },
+  "footnote": "Études et emplois sont comptés ensemble, sauf filtre.",
+  "map": {
+    "title": "Tes lieux",
+    "description": "Les villes où tu as postulé et celles où tu prépares ton installation.",
+    "emptyTitle": "Ta carte est encore vide",
+    "emptyDescription": "Les villes de tes candidatures envoyées et de tes installations apparaîtront ici.",
+    "mapLabel": "Carte de tes lieux",
+    "legendApplications": "Candidatures",
+    "legendMoves": "Installations",
+    "locating": "Placement des villes sur la carte…",
+    "pendingLater": "Certaines villes seront placées à ta prochaine connexion.",
+    "tilesFailed": "Fond de carte indisponible sans connexion : tes lieux restent listés.",
+    "listLabel": "Liste de tes lieux",
+    "notFound": "Introuvable sur la carte",
+    "seeApplications": "Voir les candidatures",
+    "noneLocated": "Aucune ville n’a encore pu être placée sur la carte.",
+    "summary": {
+      "applied": "{count, plural, =1 {# candidature envoyée} other {# candidatures envoyées}}",
+      "interviews": "{count} en entretien",
+      "offers": "{count, plural, =1 {# offre} other {# offres}}",
+      "moves": "{count, plural, =1 {# installation} other {# installations}}"
+    }
+  }
+}

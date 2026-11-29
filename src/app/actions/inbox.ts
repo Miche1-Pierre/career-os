@@ -2,6 +2,7 @@
 
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import type { ContactInput, OpportunityInput } from "@/lib/schemas";
 import * as inbox from "@/server/services/inbox";
 import { storageConfig } from "@/server/storage";
@@ -16,7 +17,7 @@ export async function captureAction(formData: FormData) {
     let upload: { buffer: Buffer; fileName: string; mimeType: string | null } | null = null;
     if (file && typeof file !== "string" && (file as File).size > 0) {
       const f = file as File;
-      if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", "Fichier trop volumineux");
+      if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
       upload = { buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name, mimeType: f.type || null };
     }
     const result = await inbox.createCapture({ text, url, file: upload }, USER, { analyze });
@@ -42,7 +43,7 @@ export async function applyInboxActionsAction(id: string, actions: unknown[]) {
   return runAction(() => inbox.applyActions(actions, USER, { inboxId: id }));
 }
 
-export async function convertInboxToNoteAction(id: string, target: { opportunityId?: string | null; organizationId?: string | null; contactId?: string | null; title?: string | null }) {
+export async function convertInboxToNoteAction(id: string, target: Parameters<typeof inbox.convertToNote>[1]) {
   return runAction(async () => ({ id: (await inbox.convertToNote(id, target, USER)).id }));
 }
 
@@ -69,4 +70,16 @@ export async function updateInboxAction(id: string, patch: { title?: string | nu
     await inbox.updateInboxItem(id, patch, USER);
     return null;
   });
+}
+
+export async function convertInboxToListingAction(id: string, input: Parameters<typeof inbox.convertToListing>[1]) {
+  return runAction(() => inbox.convertToListing(id, input, USER));
+}
+
+export async function convertInboxToOrganizationAction(id: string, input: Parameters<typeof inbox.convertToOrganization>[1]) {
+  return runAction(() => inbox.convertToOrganization(id, input, USER));
+}
+
+export async function convertInboxToContactsAction(id: string, input: Parameters<typeof inbox.convertToContacts>[1]) {
+  return runAction(() => inbox.convertToContacts(id, input, USER));
 }

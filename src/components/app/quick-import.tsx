@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { FileUp, Globe, Loader2, Sparkles, Type, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Kbd } from "@/components/ui/kbd";
 import { captureAction } from "@/app/actions/inbox";
+import { PipelineInline } from "@/components/inbox/pipeline-steps";
 import { useAppData } from "./app-data";
 
 interface QuickImportContextValue {
@@ -31,6 +33,8 @@ export function useQuickImport() {
 const ACCEPT = ".pdf,.docx,.txt,.md,.html,.htm,.eml";
 
 export function QuickImportProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("app.quickImport");
+  const tc = useTranslations("common");
   const { ai, badges } = useAppData();
   const router = useRouter();
   const [isOpen, setOpen] = useState(false);
@@ -71,12 +75,12 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
     try {
       const result = await captureAction(form);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(result.error, { id: "quick-import-error" });
         return;
       }
       setOpen(false);
-      if (result.data.duplicate) toast.info("Déjà importé : ouverture de l'élément existant.");
-      else toast.success(result.data.status === "QUEUED" ? "Importé : Claude l'analyse…" : "Importé dans « À trier »");
+      if (result.data.duplicate) toast.info(t("duplicate"), { id: "quick-import" });
+      else toast.success(result.data.status === "QUEUED" ? t("queued") : t("imported"), { id: "quick-import" });
       router.push(`/inbox/${result.data.id}`);
     } finally {
       setSubmitting(false);
@@ -109,34 +113,38 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
           }}
         >
           <DialogHeader>
-            <DialogTitle>Import rapide</DialogTitle>
+            <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>
-              Colle n’importe quoi : une offre, une page de formation, un email de recruteur, des notes. Tout arrive dans « À trier » et tu valides avant que quoi que ce soit soit créé.
+              {t("description")}
               {badges.inbox > 0 && (
                 <Link href="/inbox" onClick={() => setOpen(false)} className="ml-1 text-highlight-600 hover:underline">
-                  {badges.inbox} élément{badges.inbox > 1 ? "s" : ""} à trier
+                  {t("toSort", { count: badges.inbox })}
                 </Link>
               )}
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5 rounded-xl bg-muted-background px-3 py-2">
+            <PipelineInline />
+            <p className="copy-xs text-muted-foreground">{ai.available ? t("pipeline") : t("pipelineManual")}</p>
+          </div>
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
             <TabsList>
               <TabsTrigger value="text">
-                <Type /> Texte
+                <Type /> {t("text")}
               </TabsTrigger>
               <TabsTrigger value="url">
-                <Globe /> URL
+                <Globe /> {t("url")}
               </TabsTrigger>
               <TabsTrigger value="file">
-                <FileUp /> Fichier
+                <FileUp /> {t("file")}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="text" className="h-[19.5rem]">
+            <TabsContent value="text" className="h-[19.5rem] flex-none">
               <Textarea
                 ref={textRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Colle ici une offre, une description de formation, un email, un message LinkedIn ou des notes…"
+                placeholder={t("textPlaceholder")}
                 className="h-72 resize-none text-sm leading-relaxed"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -145,24 +153,24 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
                   }
                 }}
               />
-              <p className="mt-1 text-xs text-muted-foreground">{text.length ? `${text.length.toLocaleString("fr-FR")} caractères` : "Astuce : une URL seule collée ici est récupérée automatiquement."}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{text.length ? t("chars", { count: text.length }) : t("tip")}</p>
             </TabsContent>
-            <TabsContent value="url" className="h-[19.5rem] space-y-2">
+            <TabsContent value="url" className="h-[19.5rem] flex-none space-y-2">
               <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" onKeyDown={(e) => e.key === "Enter" && void submit()} autoFocus />
-              <p className="text-xs text-muted-foreground">Career OS récupère la page (et ses données structurées quand elles existent). Les sites avec connexion (LinkedIn…) bloquent la récupération : colle plutôt le texte.</p>
+              <p className="text-xs text-muted-foreground">{t("urlHelp")}</p>
             </TabsContent>
-            <TabsContent value="file" className="h-[19.5rem]">
+            <TabsContent value="file" className="h-[19.5rem] flex-none">
               <label className={`flex h-72 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm ${dragging ? "border-primary bg-primary/5" : "text-muted-foreground"}`}>
                 <FileUp className="size-6" />
                 {file ? (
                   <span className="flex items-center gap-2 text-foreground">
-                    {file.name} <span className="text-muted-foreground">({Math.round(file.size / 1024)} KB)</span>
-                    <button type="button" onClick={(e) => (e.preventDefault(), setFile(null))} aria-label="Retirer le fichier">
+                    {file.name} <span className="text-muted-foreground">{t("fileSize", { size: Math.round(file.size / 1024) })}</span>
+                    <button type="button" onClick={(e) => (e.preventDefault(), setFile(null))} aria-label={t("removeFile")}>
                       <X className="size-4" />
                     </button>
                   </span>
                 ) : (
-                  <span>Dépose un fichier ou clique : PDF, DOCX, TXT, MD, HTML, EML</span>
+                  <span>{t("dropHint")}</span>
                 )}
                 <input type="file" accept={ACCEPT} className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
@@ -173,16 +181,17 @@ export function QuickImportProvider({ children }: { children: React.ReactNode })
               <Switch id="qi-analyze" checked={analyze && ai.available} disabled={!ai.available} onCheckedChange={setAnalyze} />
               <Label htmlFor="qi-analyze" className="text-xs">
                 <Sparkles className="size-3.5 text-highlight-500" />
-                {ai.available ? "Analyser avec l'IA maintenant" : "IA non configurée : demande à Claude de traiter « À trier »"}
+                {ai.available ? t("analyze") : t("noAssistant")}
               </Label>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={() => setOpen(false)}>
-                Annuler
+                {tc("cancel")}
               </Button>
               <Button onClick={submit} disabled={!canSubmit || submitting}>
                 {submitting ? <Loader2 className="animate-spin" /> : null}
-                Importer
+                {t("import")}
+                {/* i18n-ignore: key names, the same in every language */}
                 <Kbd className="ml-1 bg-primary-foreground/15 text-primary-foreground">Ctrl ↵</Kbd>
               </Button>
             </div>

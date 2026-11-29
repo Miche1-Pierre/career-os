@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Download, Eye, FileText, Paperclip, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { useAppData } from "@/components/app/app-data";
 import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
 import { attachDocumentAction, detachDocumentAction } from "@/app/actions/opportunities";
-import { DOCUMENT_KINDS, DOCUMENT_KIND_META, type DocumentKind } from "@/lib/constants";
+import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/constants";
 import { formatISODate } from "@/lib/dates";
 import type { OpportunityDetail } from "@/server/services/opportunities";
 
@@ -28,23 +29,24 @@ export interface VersionOption {
 }
 
 export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; versions: VersionOption[] }) {
+  const t = useTranslations();
   const { dateLocale } = useAppData();
   const { run } = useAction();
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
-  const required = opp.tasks.filter((t) => t.kind === "DOCUMENT" && !t.done);
+  const required = opp.tasks.filter((task) => task.kind === "DOCUMENT" && !task.done);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">Versions exactes utilisées pour cette candidature — conservées même si les fichiers changent ensuite.</p>
+        <p className="text-sm text-muted-foreground">{t("applications.documents.intro")}</p>
         <Button size="sm" onClick={() => setOpen(true)}>
-          <Paperclip /> Joindre
+          <Paperclip /> {t("applications.documents.attach")}
         </Button>
       </div>
       {opp.documents.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun document joint" description="Choisissez le CV et la lettre envoyés : Career OS retient la version exacte.">
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Plus /> Joindre un document
+        <EmptyState icon={FileText} title={t("applications.documents.emptyTitle")} description={t("applications.documents.emptyDescription")}>
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <Plus /> {t("applications.documents.attachOne")}
           </Button>
         </EmptyState>
       ) : (
@@ -54,7 +56,7 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
               <FileText className="size-4 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm">
-                  <span className="text-muted-foreground">{DOCUMENT_KIND_META[link.role].label} → </span>
+                  <span className="text-muted-foreground">{t(`labels.documentKind.${link.role}`)} → </span>
                   <Link href={`/documents/${link.document.id}`} className="font-medium hover:underline">
                     {link.document.name}
                   </Link>{" "}
@@ -62,18 +64,18 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
                   {link.version.label && <span className="ml-1 text-xs text-muted-foreground">— {link.version.label}</span>}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {link.version.displayPath ?? link.version.fileName} · joint le {formatISODate(String(link.attachedAt).slice(0, 10), "medium", dateLocale)}
+                  {t("applications.documents.attachedOn", { file: link.version.displayPath ?? link.version.fileName ?? "", date: formatISODate(String(link.attachedAt).slice(0, 10), "medium", dateLocale) })}
                 </div>
               </div>
               {link.version.storage !== "EXTERNAL" && (
                 <>
                   <Button size="xs" variant="outline" asChild>
                     <a href={`/api/files/versions/${link.version.id}`} target="_blank" rel="noopener noreferrer">
-                      <Eye /> Ouvrir
+                      <Eye /> {t("common.open")}
                     </a>
                   </Button>
                   <Button size="icon-xs" variant="ghost" asChild>
-                    <a href={`/api/files/versions/${link.version.id}?download=1`} aria-label="Télécharger">
+                    <a href={`/api/files/versions/${link.version.id}?download=1`} aria-label={t("applications.documents.download")}>
                       <Download />
                     </a>
                   </Button>
@@ -82,9 +84,9 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Retirer"
+                aria-label={t("common.remove")}
                 onClick={async () => {
-                  if (await confirm({ title: "Retirer ce document ?", description: "Le document lui-même reste dans votre bibliothèque." })) run(() => detachDocumentAction(link.id), { success: "Document retiré" });
+                  if (await confirm({ title: t("applications.documents.removeTitle"), description: t("applications.documents.removeDescription") })) run(() => detachDocumentAction(link.id), { success: t("applications.documents.removed") });
                 }}
               >
                 <X />
@@ -95,10 +97,10 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
       )}
       {required.length > 0 && (
         <div className="rounded-2xl border border-separator bg-muted-background p-3">
-          <p className="mb-1 text-xs font-medium text-muted-foreground">Encore manquants</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">{t("applications.documents.stillMissing")}</p>
           <ul className="list-disc pl-5 text-sm">
-            {required.map((t) => (
-              <li key={t.id}>{t.title}</li>
+            {required.map((task) => (
+              <li key={task.id}>{task.title}</li>
             ))}
           </ul>
         </div>
@@ -109,6 +111,7 @@ export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; ver
 }
 
 function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; versions: VersionOption[]; onClose: () => void }) {
+  const t = useTranslations();
   const { run, pending } = useAction();
   const { dateLocale } = useAppData();
   const byDoc = useMemo(() => {
@@ -116,7 +119,7 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
     for (const v of versions) map.set(v.documentId, [...(map.get(v.documentId) ?? []), v]);
     return map;
   }, [versions]);
-  const missingRoles = opp.tasks.filter((t) => t.autoRule?.startsWith("doc:") && !t.done).map((t) => t.autoRule!.slice(4) as DocumentKind);
+  const missingRoles = opp.tasks.filter((task) => task.autoRule?.startsWith("doc:") && !task.done).map((task) => task.autoRule!.slice(4) as DocumentKind);
   const [role, setRole] = useState<DocumentKind>(missingRoles[0] ?? "CV");
   const candidates = versions.filter((v) => v.kind === role || role === "OTHER");
   const [versionId, setVersionId] = useState<string | null>(candidates[0]?.versionId ?? null);
@@ -124,11 +127,11 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Joindre un document</DialogTitle>
-          <DialogDescription>Choisissez le document — et la version exacte — utilisé pour cette candidature.</DialogDescription>
+          <DialogTitle>{t("applications.documents.attachOne")}</DialogTitle>
+          <DialogDescription>{t("applications.documents.dialogDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <FormField label="Utilisé comme">
+          <FormField label={t("applications.documents.usedAs")}>
             <Select
               value={role}
               onValueChange={(v) => {
@@ -143,17 +146,17 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
               <SelectContent>
                 {DOCUMENT_KINDS.map((k) => (
                   <SelectItem key={k} value={k}>
-                    {DOCUMENT_KIND_META[k].label}
-                    {missingRoles.includes(k) && <span className="text-xs text-info-800"> · manquant</span>}
+                    {t(`labels.documentKind.${k}`)}
+                    {missingRoles.includes(k) && <span className="text-xs text-info-800"> · {t("applications.documents.missingTag")}</span>}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Version du document">
+          <FormField label={t("applications.documents.version")}>
             <Select value={versionId ?? undefined} onValueChange={setVersionId}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder={versions.length ? "Choisir une version" : "Votre bibliothèque est vide"} />
+                <SelectValue placeholder={versions.length ? t("applications.documents.chooseVersion") : t("applications.documents.libraryEmpty")} />
               </SelectTrigger>
               <SelectContent>
                 {[...byDoc.entries()]
@@ -162,7 +165,7 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
                   .map(([docId, vs]) => (
                     <SelectGroup key={docId}>
                       <SelectLabel>
-                        {vs[0].documentName} <span className="font-normal">· {DOCUMENT_KIND_META[vs[0].kind].label}</span>
+                        {vs[0].documentName} <span className="font-normal">· {t(`labels.documentKind.${vs[0].kind}`)}</span>
                       </SelectLabel>
                       {vs.map((v) => (
                         <SelectItem key={v.versionId} value={v.versionId}>
@@ -176,20 +179,23 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
           </FormField>
           {candidates.length === 0 && (
             <p className="text-xs text-muted-foreground">
-              Aucun document « {DOCUMENT_KIND_META[role].label} » dans votre bibliothèque pour l’instant.{" "}
-              <Link href="/documents?new=1" className="text-primary underline underline-offset-2">
-                En ajouter un
-              </Link>
-              .
+              {t.rich("applications.documents.noneOfKind", {
+                kind: t(`labels.documentKind.${role}`),
+                link: (chunks) => (
+                  <Link href="/documents?new=1" className="text-primary underline underline-offset-2">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Annuler
+            {t("common.cancel")}
           </Button>
-          <Button disabled={!versionId || pending} onClick={() => versionId && run(() => attachDocumentAction({ opportunityId: opp.id, documentVersionId: versionId, role }), { success: "Document joint", onSuccess: onClose })}>
-            Joindre
+          <Button disabled={!versionId || pending} onClick={() => versionId && run(() => attachDocumentAction({ opportunityId: opp.id, documentVersionId: versionId, role }), { success: t("applications.documents.attached"), onSuccess: onClose })}>
+            {t("applications.documents.attach")}
           </Button>
         </DialogFooter>
       </DialogContent>

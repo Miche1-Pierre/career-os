@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "title": "Statistics"
+  },
+  "title": "Statistics",
+  "description": "Objective numbers: Career OS never draws conclusions for you.",
+  "all": "All",
+  "empty": {
+    "title": "No statistics yet",
+    "description": "They show up as soon as you follow your first application.",
+    "action": "See my applications"
+  },
+  "emptyFamily": {
+    "title": "Nothing to count here",
+    "job": "No job, internship or VIE followed yet.",
+    "education": "No program followed yet.",
+    "showAll": "Show all"
+  },
+  "months": {
+    "applications": "Applications sent",
+    "added": "Opportunities added"
+  },
+  "funnel": {
+    "applications": "Applications sent",
+    "responses": "Responses",
+    "interviews": "Interviews",
+    "offers": "Offers / admissions",
+    "accepted": "Accepted"
+  },
+  "stats": {
+    "applications": "Applications sent",
+    "trackedHint": "{count} followed in total",
+    "responseRate": "Response rate",
+    "responsesHint": "{count, plural, one {# response} other {# responses}}",
+    "interviewRate": "Interview rate",
+    "interviewsHint": "{count} with an interview",
+    "offers": "Offers / admissions",
+    "offerRateHint": "{rate}% of applications",
+    "avgResponse": "Average response time",
+    "avgToInterview": "Average time to a 1st interview",
+    "followUps": "Follow-ups / application",
+    "followUpsHint": "{count, plural, one {# follow-up sent} other {# follow-ups sent}}",
+    "daysSuffix": "d"
+  },
+  "byMonth": "By month",
+  "last12": "Last 12 months",
+  "funnelTitle": "Funnel",
+  "funnelDescription": "From application to decision",
+  "educationSummary": "{tracked, plural, one {# program} other {# programs}} followed · {applications, plural, one {# application} other {# applications}} · {admissions, plural, one {# admission} other {# admissions}} · {rejections, plural, one {# rejection} other {# rejections}} · {waiting} waiting",
+  "breakdown": {
+    "title": "Breakdown: {segment}",
+    "description": "Volumes and rates per segment (sent applications only)",
+    "none": "No applications sent yet.",
+    "smallSample": "small sample"
+  },
+  "columns": {
+    "applications": "Applications",
+    "responses": "Responses",
+    "interviews": "Interviews",
+    "offers": "Offers",
+    "responseRate": "Response rate",
+    "interviewRate": "Interview rate",
+    "avgResponseDays": "Avg. time"
+  },
+  "percent": "{value}%",
+  "days": "{value} d",
+  "segments": {
+    "source": "Source",
+    "type": "Type",
+    "industry": "Industry",
+    "country": "Location",
+    "remote": "Remote work",
+    "cv": "CV version",
+    "size": "Company size",
+    "tag": "Tag"
+  },
+  "footnote": "A response = any reply (positive or negative), an interview, an offer or a waiting list. Rates based on fewer than ~5 applications aren’t meaningful."
+}

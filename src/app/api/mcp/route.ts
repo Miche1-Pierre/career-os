@@ -1,4 +1,5 @@
 import { handleMcpPayload } from "@/server/mcp/server";
+import { AI, CLAUDE } from "@/server/context";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,7 +16,9 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400 });
   }
-  const result = await handleMcpPayload(payload);
+  // The in-app chat run by another assistant than Claude (Codex) says so, so the timeline shows « IA ».
+  const ctx = request.headers.get("x-career-os-actor") === "AI" ? AI : CLAUDE;
+  const result = await handleMcpPayload(payload, ctx);
   if (result === null) return new Response(null, { status: 202 });
   return Response.json(result, { headers: { "cache-control": "no-store" } });
 }

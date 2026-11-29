@@ -1,17 +1,20 @@
 "use server";
 
+import { headers } from "next/headers";
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import type { DocumentInput } from "@/lib/schemas";
 import type { DocumentKind } from "@/lib/constants";
 import * as docs from "@/server/services/documents";
 import { storageConfig } from "@/server/storage";
+import { openLibraryFolder } from "@/server/open-folder";
 
 async function readUpload(formData: FormData) {
   const file = formData.get("file");
   if (!file || typeof file === "string" || (file as File).size === 0) return null;
   const f = file as File;
-  if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", `Fichier trop volumineux (max. ${Math.round(storageConfig.maxUploadBytes / 1048576)} Mo)`);
+  if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", (await serverT("server.errors"))("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
   return { buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name, originalPath: (formData.get("originalPath") as string) || null };
 }
 
@@ -43,7 +46,7 @@ export async function addVersionAction(documentId: string, formData: FormData) {
     const path = (formData.get("path") as string) || null;
     if (upload) return { id: (await docs.addVersionFromUpload(documentId, { ...upload, label, notes }, USER)).id };
     if (path) return { id: (await docs.addVersionFromPath(documentId, { path, label, notes }, USER)).id };
-    throw new AppError("VALIDATION", "Choisissez un fichier ou indiquez un chemin");
+    throw new AppError("VALIDATION", (await serverT("server.errors"))("chooseFileOrPath"));
   });
 }
 
@@ -96,4 +99,12 @@ export async function scanLibraryAction() {
 
 export async function registerLibraryFilesAction(items: { relativePath: string; name: string; kind: DocumentKind; documentId?: string | null }[]) {
   return runAction(() => docs.registerLibraryFiles(items, USER));
+}
+
+/** Opens the documents library in the file explorer of this computer (local installs only, see open-folder.ts). */
+export async function openLibraryFolderAction() {
+  return runAction(async () => {
+    await openLibraryFolder((await headers()).get("host"));
+    return null;
+  }, { revalidate: false });
 }

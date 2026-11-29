@@ -5,10 +5,13 @@ import { gunzipSync, gzipSync, strFromU8, strToU8, unzipSync, zipSync } from "ff
 import { db } from "@/server/db";
 import * as s from "@/server/db/schema";
 import { APP_NAME, EXPORT_SCHEMA_VERSION, sourceLabel } from "@/lib/constants";
+import { backupKindOf } from "@/lib/backups";
 import { AppError, type Ctx } from "@/server/context";
-import { listSnapshotKeys, snapshotPath, statSafe, storageConfig } from "@/server/storage";
+import { listSnapshotKeys, snapshotPath, statSafe, storageConfig, versionDisplayPath } from "@/server/storage";
+import { serverT } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { invalidateSettingsCache } from "./settings";
+import { forgetTrustedSourcesState } from "./trusted-sources";
 
 /** Insertion order (dependencies first). Deletion uses the reverse order. */
 const TABLES: [string, Table][] = [
@@ -40,14 +43,19 @@ const TABLES: [string, Table][] = [
   ["cvVariants", s.cvVariants],
   ["chatThreads", s.chatThreads],
   ["chatMessages", s.chatMessages],
+  // Other calendars shown on the Calendar page: the sources (address or imported file), not the downloaded copies
+  // (calendar_source_cache), which are downloaded again after a restore.
+  ["calendarSources", s.calendarSources],
+  ["trustedSources", s.trustedSources],
   // share_links are deliberately left out: a link is a secret, a new one is made after a restore.
 ];
 
 /**
- * Tables that exports made before schema v6 never carried although the app already had them (the conversations with
- * the assistant): such a file says nothing about them, so restoring it ("replace") keeps the ones already here.
+ * Tables that older exports never carried: such a file says nothing about them, so restoring it ("replace") keeps the
+ * ones already here. Conversations with the assistant (before schema v6), other calendars (before v7), trusted
+ * sources (before v8).
  */
-const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages"]);
+const KEPT_WHEN_ABSENT = new Set(["chatThreads", "chatMessages", "calendarSources", "trustedSources"]);
 
 export interface ExportFile {
   app: string;
@@ -116,6 +124,17 @@ function upgradeExport(file: ExportFile): ExportFile {
   // v5 → v6: the assistant's conversations (chatThreads, chatMessages) added. Left absent, not emptied: see
   // KEPT_WHEN_ABSENT.
   if (file.schemaVersion === 5) file.schemaVersion = 6;
+  // v6 → v7: other calendars (calendarSources) added. Left absent too: restoring an older file keeps the calendars
+  // added since.
+  if (file.schemaVersion === 6) file.schemaVersion = 7;
+  // v7 → v8: trusted sources per country (trustedSources) added. Left absent, not emptied: see KEPT_WHEN_ABSENT.
+  if (file.schemaVersion === 7) file.schemaVersion = 8;
+  // v8 → v9: procedure steps gained their own status (and processing time, outcome, linked documents, notes, which
+  // simply default to none). A step ticked in an older file is done.
+  if (file.schemaVersion === 8) {
+    for (const step of file.data.procedureSteps ?? []) step.status ??= step.done ? "DONE" : "TODO";
+    file.schemaVersion = 9;
+  }
   return file;
 }
 
@@ -154,6 +173,7 @@ export async function importAll(raw: unknown, mode: "replace" | "merge", ctx: Ct
     }
   });
   invalidateSettingsCache();
+  forgetTrustedSourcesState();
   await logAudit(db, { entityType: "settings", entityId: "00000000-0000-0000-0000-000000000000", action: `IMPORT_${mode.toUpperCase()}`, summary: JSON.stringify(counts) }, ctx);
   return counts;
 }
@@ -213,7 +233,7 @@ export async function csvFiles(file?: ExportFile): Promise<Record<string, string
   const contacts = d.contacts.map((c) => ({ ...c, organization: orgs.get(c.organizationId as string)?.name ?? "" }));
   const versions = d.documentVersions.map((v) => {
     const doc = d.documents.find((x) => x.id === v.documentId);
-    return { document: doc?.name, kind: doc?.kind, version: v.version, label: v.label, path: v.displayPath, checksum: v.checksum, snapshot: v.snapshotKey, createdAt: v.createdAt };
+    return { document: doc?.name, kind: doc?.kind, version: v.version, label: v.label, path: versionDisplayPath({ storage: String(v.storage), relativePath: (v.relativePath as string | null) ?? null, displayPath: (v.displayPath as string | null) ?? null }), checksum: v.checksum, snapshot: v.snapshotKey, createdAt: v.createdAt };
   });
   return {
     "opportunities.csv": toCsv(opportunities),
@@ -232,15 +252,11 @@ export async function csvFiles(file?: ExportFile): Promise<Record<string, string
 
 export async function exportZip(options: { includeFiles?: boolean } = {}): Promise<Uint8Array> {
   const file = await exportAll();
+  const t = await serverT("server.services.dataTransfer");
   const entries: Record<string, Uint8Array> = {
     "career-os-export.json": strToU8(JSON.stringify(file, null, 1)),
     "README.txt": strToU8(
-      `${APP_NAME} export — ${file.exportedAt}\n\n` +
-        "career-os-export.json : full data (schemaVersion " +
-        file.schemaVersion +
-        "), restorable from Settings → Data.\n" +
-        "csv/ : spreadsheets for Excel / LibreOffice.\n" +
-        "snapshots/ : exact copies of every document version (file name = sha256).\n",
+      [t("readmeTitle", { app: APP_NAME, date: file.exportedAt }), "", t("readmeData", { version: file.schemaVersion }), t("readmeCsv"), t("readmeSnapshots"), ""].join("\n"),
     ),
   };
   for (const [name, content] of Object.entries(await csvFiles(file))) entries[`csv/${name}`] = strToU8(content);
@@ -253,6 +269,13 @@ export async function exportZip(options: { includeFiles?: boolean } = {}): Promi
       }
     }
   }
+  return zipSync(entries, { level: 6 });
+}
+
+/** « Exporter pour Excel »: every spreadsheet (applications, contacts, interviews…) in one archive. */
+export async function exportSheetsZip(): Promise<Uint8Array> {
+  const entries: Record<string, Uint8Array> = {};
+  for (const [name, content] of Object.entries(await csvFiles())) entries[name] = strToU8(content);
   return zipSync(entries, { level: 6 });
 }
 
@@ -277,6 +300,53 @@ export async function importZip(buffer: Uint8Array, mode: "replace" | "merge", c
   }
   const counts = await importAll(JSON.parse(strFromU8(json)), mode, ctx);
   return { counts, restoredFiles };
+}
+
+/**
+ * « Importer une sauvegarde »: a complete export (.zip with the documents), a backup (.json.gz) or a data file
+ * (.json). The file is checked before anything changes, then a safety backup of the current data is written.
+ */
+export async function importUpload(buffer: Uint8Array, fileName: string, mode: "replace" | "merge", ctx: Ctx) {
+  const t = await serverT("server.services.dataTransfer");
+  const notABackup = () => new AppError("VALIDATION", t("notABackup"));
+  const name = fileName.toLowerCase();
+  let raw: unknown;
+  let snapshots: [string, Uint8Array][] = [];
+  try {
+    if (name.endsWith(".zip")) {
+      const entries = unzipSync(buffer);
+      if (!entries["career-os-export.json"]) throw notABackup();
+      raw = JSON.parse(strFromU8(entries["career-os-export.json"]));
+      snapshots = Object.entries(entries).filter(([n]) => n.startsWith("snapshots/"));
+    } else if (name.endsWith(".gz")) raw = JSON.parse(strFromU8(gunzipSync(buffer)));
+    else raw = JSON.parse(strFromU8(buffer));
+  } catch {
+    throw notABackup();
+  }
+  let file: ExportFile;
+  try {
+    file = parseExport(raw);
+  } catch (error) {
+    if (error instanceof AppError && /newer Career OS/.test(error.message)) {
+      throw new AppError("VALIDATION", t("newerVersion"));
+    }
+    throw notABackup();
+  }
+  await createBackup("pre-restore");
+  let restoredFiles = 0;
+  for (const [entry, content] of snapshots) {
+    try {
+      const dest = snapshotPath(entry.slice("snapshots/".length));
+      if (!(await statSafe(dest))) {
+        await fs.mkdir(path.dirname(dest), { recursive: true });
+        await fs.writeFile(dest, content);
+        restoredFiles++;
+      }
+    } catch {
+      /* invalid key */
+    }
+  }
+  return { counts: await importAll(file, mode, ctx), restoredFiles };
 }
 
 // ---------------------------------------------------------------------------
@@ -312,7 +382,7 @@ export async function listBackups() {
   for (const name of names) {
     if (!BACKUP_RE.test(name) && !name.endsWith(".dump")) continue;
     const st = await statSafe(path.join(dir, name));
-    if (st) out.push({ name, size: st.size, createdAt: st.mtime, kind: name.endsWith(".dump") ? "pg_dump" : name.split("-")[2] });
+    if (st) out.push({ name, size: st.size, createdAt: st.mtime, kind: name.endsWith(".dump") ? "pg_dump" : (backupKindOf(name) ?? "manual") });
   }
   return out.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

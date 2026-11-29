@@ -1,0 +1,243 @@
+{
+  "metaDescription": "Personal career operating system — applications, programs, follow-ups, interviews and documents.",
+  "header": {
+    "search": "Search or run a command…",
+    "demoData": "Demo data",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "quickImport": "Quick import"
+  },
+  "palette": {
+    "title": "Command palette",
+    "description": "Search or run a command",
+    "placeholder": "Search or type a command…",
+    "searching": "Searching…",
+    "noResults": "No results.",
+    "assistant": "Assistant",
+    "ask": "Ask Career OS: <em>“{query}”</em>",
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Go to",
+      "views": "Saved views",
+      "theme": "Theme"
+    },
+    "hits": {
+      "opportunity": "Opportunities",
+      "organization": "Companies and institutions",
+      "contact": "Contacts",
+      "document": "Documents",
+      "interview": "Interviews",
+      "event": "Notes and messages",
+      "cv": "CVs"
+    },
+    "actions": {
+      "quickImport": "Quick import",
+      "newOpportunity": "New opportunity",
+      "newFormation": "New program / course",
+      "newCompany": "New company",
+      "newInstitution": "New institution",
+      "newContact": "New contact",
+      "newTask": "New task",
+      "addDocument": "Add a document",
+      "createCv": "Create a CV"
+    },
+    "nav": {
+      "today": "Today’s actions",
+      "inbox": "To sort",
+      "dashboard": "Dashboard",
+      "applications": "Applications",
+      "board": "Board",
+      "calendar": "Calendar",
+      "tasks": "Tasks",
+      "companies": "Companies",
+      "institutions": "Institutions",
+      "contacts": "Contacts",
+      "documents": "Documents",
+      "analytics": "Statistics",
+      "settings": "Settings"
+    },
+    "themeLightSearch": "light theme",
+    "themeDarkSearch": "dark theme",
+    "themeSystemSearch": "system theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "badges": {
+    "priority": {
+      "LOW": "Low priority",
+      "NORMAL": "Normal priority",
+      "HIGH": "High priority",
+      "CRITICAL": "Critical priority"
+    },
+    "removeTag": "Remove {name}",
+    "inferredValue": "Inferred value",
+    "extractedValue": "Extracted value",
+    "inferredBy": "Inferred by {who}",
+    "extractedBy": "Extracted by {who}",
+    "withConfidence": "{source} · {level} confidence",
+    "who": {
+      "CLAUDE": "Claude",
+      "AI": "the AI",
+      "DEMO": "the demo",
+      "IMPORT": "the import"
+    },
+    "confidence": {
+      "HIGH": "high",
+      "MEDIUM": "medium",
+      "LOW": "low"
+    },
+    "unverified": "Not found as is in the source — please check.",
+    "inferredHint": "Inferred, not stated explicitly. Edit the value to confirm it.",
+    "unknown": "Unknown"
+  },
+  "usage": {
+    "session": "Session (5 h)",
+    "week": "Week",
+    "plan": "Claude plan",
+    "planNamed": "Claude plan ({plan})",
+    "sessionReset": "Session: {when}",
+    "weekReset": "Week: {when}",
+    "apiKey": "Claude API key",
+    "unavailable": "Claude quota unavailable",
+    "resetAt": "resets at {time}",
+    "resetOn": "resets {day} at {time}",
+    "warnSession": "Claude plan: {percent}% of the 5-hour session used",
+    "warnWeek": "Claude plan: {percent}% of the week used",
+    "limitNear": "Limit almost reached",
+    "limitReached": "Limit reached",
+    "percent": "{percent}%"
+  },
+  "combobox": {
+    "placeholder": "Select…",
+    "create": "Create",
+    "isNew": "(new)",
+    "search": "Search or type a new name…",
+    "typeToCreate": "Type a name to create it.",
+    "noResults": "No results.",
+    "createItem": "{label} “{name}”",
+    "clear": "Clear"
+  },
+  "fields": {
+    "tagPlaceholder": "Add a tag…",
+    "listPlaceholder": "One item per line",
+    "pickDate": "Pick a date",
+    "clearDate": "Clear the date",
+    "today": "Today",
+    "clear": "Clear"
+  },
+  "markdown": {
+    "write": "Write",
+    "preview": "Preview",
+    "supported": "Markdown supported",
+    "nothing": "Nothing to preview."
+  },
+  "multiSelect": {
+    "selected": "{count} selected",
+    "filter": "Filter ({label})…",
+    "noResults": "No results.",
+    "clear": "Clear"
+  },
+  "place": {
+    "attribution": "Data © OpenStreetMap"
+  },
+  "approx": {
+    "title": "Indicative conversion, ECB rate of {date}",
+    "rate": "1 {currency} ≈ {rate} · ECB rate of {date}"
+  },
+  "quickImport": {
+    "title": "Quick import",
+    "description": "Paste anything: a job offer, a course, a housing listing, an email, a contact or notes.",
+    "pipeline": "It lands in “To sort”: the assistant puts it in shape, you check it, then you confirm to file it in the right place.",
+    "pipelineManual": "It lands in “To sort”: you choose where it goes and check the record, then you confirm.",
+    "toSort": "{count, plural, one {# item to sort} other {# items to sort}}",
+    "text": "Text",
+    "url": "URL",
+    "file": "File",
+    "textPlaceholder": "Paste a job offer, a course, a housing listing, an email, a message or notes here…",
+    "chars": "{count, plural, one {# character} other {# characters}}",
+    "tip": "Tip: a URL pasted here on its own is fetched automatically.",
+    "urlHelp": "Career OS fetches the page (and its structured data when there is some). Sites that need a login (LinkedIn…) block fetching: paste the text instead.",
+    "removeFile": "Remove the file",
+    "fileSize": "({size} KB)",
+    "dropHint": "Drop a file or click: PDF, DOCX, TXT, MD, HTML, EML",
+    "duplicate": "Already imported: opening the existing item.",
+    "queued": "Imported: the assistant is putting it in shape…",
+    "imported": "Imported into “To sort”",
+    "analyze": "Analyze with the assistant now",
+    "noAssistant": "No assistant connected: you'll file it yourself from “To sort”",
+    "import": "Import"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "Career OS can be driven from the keyboard. Shortcuts are off while you type in a field.",
+    "items": {
+      "palette": "Command palette / search",
+      "search": "Search",
+      "newOpportunity": "New opportunity",
+      "quickImport": "Quick import",
+      "today": "Today’s actions",
+      "dashboard": "Go to the dashboard",
+      "inbox": "Go to “To sort”",
+      "applications": "Go to applications",
+      "board": "Go to the board",
+      "calendar": "Go to the calendar",
+      "tasks": "Go to tasks",
+      "contacts": "Go to contacts",
+      "documents": "Go to documents",
+      "settings": "Go to settings",
+      "sidebar": "Show / hide the sidebar",
+      "help": "Show shortcuts"
+    }
+  },
+  "trash": {
+    "metaTitle": "Trash",
+    "title": "Trash",
+    "description": "Deleted items stay here until they are deleted for good. Document files on the disk are never deleted.",
+    "emptyTitle": "The trash is empty",
+    "emptyDescription": "What you delete ends up here: you can get it back.",
+    "types": {
+      "opportunity": "Opportunity",
+      "organization": "Organization",
+      "contact": "Contact",
+      "document": "Document"
+    },
+    "deletedAgo": "deleted {when}",
+    "restore": "Restore",
+    "restored": "Restored",
+    "purgeTitle": "Delete “{title}” for good?",
+    "purgeDescription": "This can’t be undone (your exports and backups still contain it).",
+    "purge": "Delete for good",
+    "purged": "Deleted for good",
+    "institution": "Institution",
+    "company": "Company",
+    "versions": "{count, plural, one {# version} other {# versions}}"
+  },
+  "error": {
+    "dbTitle": "Database unavailable",
+    "title": "Something went wrong",
+    "dbText": "Career OS can’t reach PostgreSQL. With Docker, check that the stack is running: docker compose ps (then docker compose up -d).",
+    "text": "The page couldn’t load. Your data is safe — try again.",
+    "ref": "Ref.: {digest}"
+  },
+  "notFound": {
+    "title": "Not found",
+    "text": "This item doesn’t exist or was deleted for good.",
+    "back": "Back to Today"
+  },
+  "unlock": {
+    "metaTitle": "Unlock",
+    "intro": "This instance is protected. Enter your access token (APP_ACCESS_TOKEN).",
+    "placeholder": "Access token",
+    "button": "Unlock"
+  },
+  "ui": {
+    "sidebar": "Sidebar",
+    "sidebarDescription": "Shows the sidebar on mobile.",
+    "toggleSidebar": "Show or hide the sidebar",
+    "commandTitle": "Command palette",
+    "commandDescription": "Search for a command to run…"
+  }
+}

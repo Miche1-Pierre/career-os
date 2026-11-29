@@ -1,0 +1,40 @@
+{
+  "metaTitle": "Shared housing",
+  "unavailableTitle": "Link unavailable",
+  "unavailableText": "This link has expired or was turned off. Ask the person who sent it to you for a new one.",
+  "eyebrow": "Housing · read only",
+  "listings": "{count, plural, one {# open listing} other {# open listings}}",
+  "amounts": "Amounts in {currency}, per month unless stated otherwise.",
+  "none": "No open listings yet.",
+  "footer": "Shared from Career OS on {date}. Landlords’ contact details and personal notes are not shared.",
+  "print": "Print or save as PDF",
+  "furnished": {
+    "YES": "Furnished",
+    "SEMI": "Partly furnished",
+    "NO": "Unfurnished"
+  },
+  "allInclusive": "all included",
+  "breakdown": "{rent} + {charges} in charges",
+  "availableFrom": "from {date}",
+  "favorite": "Favorite",
+  "chosen": "Chosen",
+  "familyApproved": "Approved by family",
+  "total": "Total / month",
+  "savings": "Savings / month",
+  "walk": "{minutes} min walk from work",
+  "facts": {
+    "available": "Available",
+    "minLease": "Minimum lease",
+    "minLeaseValue": "{count, plural, one {# month} other {# months}}",
+    "deposit": "Deposit",
+    "furnished": "Furnished",
+    "room": "Room",
+    "roomValue": "{size} m²",
+    "bathroom": "Bathroom",
+    "private": "Private",
+    "shared": "Shared",
+    "housemates": "Housemates",
+    "chargesInclude": "Charges include"
+  },
+  "fitOk": "Dates, lease and furnishing match"
+}

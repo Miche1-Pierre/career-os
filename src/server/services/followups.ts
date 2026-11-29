@@ -13,6 +13,7 @@ import { addEvent } from "./timeline";
 import { completeAutoRule } from "./tasks";
 import { changeStatus } from "./opportunities";
 import { maybeSuggestGhosted } from "./rules";
+import { serverT } from "@/server/i18n";
 
 export async function applyFollowUpAction(opportunityId: string, raw: FollowUpAction, ctx: Ctx) {
   const action = followUpActionSchema.parse(raw);
@@ -24,7 +25,7 @@ export async function applyFollowUpAction(opportunityId: string, raw: FollowUpAc
     case "snooze":
       return snoozeFollowUp(opportunityId, action.days ?? 3, ctx);
     case "clear":
-      return setFollowUpDate(opportunityId, null, ctx, "Follow-up cleared");
+      return setFollowUpDate(opportunityId, null, ctx, (await serverT("server.services.followUps"))("cleared"));
     case "pause":
     case "resume": {
       const [row] = await db
@@ -48,6 +49,7 @@ export async function markFollowUpDone(
   const settings = await getSettings();
   const today = todayISO(settings.general.timezone);
   const date = input.date ?? today;
+  const t = await serverT("server.services.followUps");
   const result = await db.transaction(async (tx) => {
     const [opp] = await tx.select().from(opportunities).where(eq(opportunities.id, opportunityId));
     if (!opp) throw notFound("Opportunity");
@@ -67,7 +69,7 @@ export async function markFollowUpDone(
         opportunityId,
         contactId: input.contactId ?? null,
         type: "FOLLOW_UP_SENT",
-        title: `Relance n°${count} envoyée`,
+        title: t("sent", { count }),
         body: input.note ?? null,
         channel: input.channel ?? null,
         direction: "OUTBOUND",
@@ -79,7 +81,7 @@ export async function markFollowUpDone(
     await completeAutoRule(tx, opportunityId, "followup");
     await logAudit(
       tx,
-      { entityType: "opportunity", entityId: opportunityId, action: "FOLLOW_UP", changes: [{ field: "nextFollowUpAt", from: opp.nextFollowUpAt, to: next }], summary: `Follow-up #${count}` },
+      { entityType: "opportunity", entityId: opportunityId, action: "FOLLOW_UP", changes: [{ field: "nextFollowUpAt", from: opp.nextFollowUpAt, to: next }], summary: t("sentSummary", { count }) },
       ctx,
     );
     return { opportunity: row, stageId: opp.stageId, type: opp.type };
@@ -103,7 +105,7 @@ export async function scheduleFollowUp(opportunityId: string, input: { date?: IS
     const interval = input.days != null ? { ...resolveFollowUpInterval(opp, settings.followUp), days: input.days } : resolveFollowUpInterval(opp, settings.followUp);
     date = computeNextFollowUp(today, interval, { calendar: businessCalendar(settings) }) ?? addDays(today, input.days ?? 7);
   }
-  return setFollowUpDate(opportunityId, date, ctx, `Follow-up scheduled for ${date}`);
+  return setFollowUpDate(opportunityId, date, ctx, (await serverT("server.services.followUps"))("scheduled", { date }));
 }
 
 export async function snoozeFollowUp(opportunityId: string, days: number, ctx: Ctx) {
@@ -112,7 +114,7 @@ export async function snoozeFollowUp(opportunityId: string, days: number, ctx: C
   const [opp] = await db.select().from(opportunities).where(eq(opportunities.id, opportunityId));
   if (!opp) throw notFound("Opportunity");
   const base = opp.nextFollowUpAt && opp.nextFollowUpAt > today ? opp.nextFollowUpAt : today;
-  return setFollowUpDate(opportunityId, addDays(base, days), ctx, `Follow-up snoozed by ${days} day${days > 1 ? "s" : ""}`);
+  return setFollowUpDate(opportunityId, addDays(base, days), ctx, (await serverT("server.services.followUps"))("snoozed", { days }));
 }
 
 async function setFollowUpDate(opportunityId: string, date: ISODate | null, ctx: Ctx, summary: string) {

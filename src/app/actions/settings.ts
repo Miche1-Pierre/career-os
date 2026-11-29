@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
 import type { SettingsSection } from "@/lib/settings-schema";
 import type { StageCategory, PipelineKey } from "@/lib/constants";
 import type { SavedViewFilters } from "@/server/db/schema";
@@ -16,11 +17,10 @@ import * as demo from "@/server/services/demo";
 import * as notif from "@/server/services/notifications";
 import * as data from "@/server/services/data-transfer";
 import { changeStatus } from "@/server/services/opportunities";
+import { completeOnboarding, defaultsFollowLanguage, type CompleteOnboardingInput } from "@/server/services/onboarding";
 import { evaluatePeriodicRules } from "@/server/services/rules";
-import { aiStatus, invalidateAiStatus } from "@/server/ai";
-import { removeAnthropicKey, saveAnthropicKey } from "@/server/ai/credentials";
-import { CLAUDE_CODE_SETUP_URL, claudeInstallOffered, startClaudeCodeInstall } from "@/server/ai/install-claude";
 import { accessToken, safeEqual, SESSION_COOKIE, sessionValue } from "@/server/security";
+import { DATE_LOCALE, isLocale } from "@/i18n/locales";
 
 export async function updateSettingsAction(section: SettingsSection, value: unknown) {
   return runAction(async () => {
@@ -36,44 +36,26 @@ export async function patchSettingsAction(section: SettingsSection, patch: Recor
   });
 }
 
-export async function completeOnboardingAction(
-  options: {
-    loadDemo?: boolean;
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    phone?: string;
-    location?: string;
-    targetRoles?: string[];
-    targetDomains?: string[];
-    preferredLocations?: string[];
-    followUpDays?: number;
-    businessDays?: boolean;
-  } = {},
-) {
+/**
+ * Interface language: also moves the date format and the assistant's language along with it (both stay editable).
+ * The caller refreshes the page so every text switches at once.
+ */
+export async function setLanguageAction(language: string) {
+  return runAction(async () => {
+    if (!isLocale(language)) throw new AppError("VALIDATION", "Unknown language");
+    await patchSettingsSection("general", { language, dateLocale: DATE_LOCALE[language] }, USER);
+    const current = await getSettings();
+    if (current.ai.outputLanguage !== "auto") await patchSettingsSection("ai", { outputLanguage: language }, USER);
+    // First launch: the statuses, tags and views just created switch to this language too.
+    await defaultsFollowLanguage(language);
+    return null;
+  });
+}
+
+/** End of the welcome (saving is shared with the step-by-step progress: server/services/onboarding.ts). */
+export async function completeOnboardingAction(options: CompleteOnboardingInput = {}) {
   const result = await runAction(async () => {
-    const settings = await getSettings();
-    if (options.firstName !== undefined) await patchSettingsSection("general", { userName: options.firstName }, USER);
-    const fullName = [options.firstName, options.lastName].filter((x) => x && x.trim()).join(" ").trim();
-    const profilePatch: Record<string, unknown> = {};
-    if (fullName) profilePatch.fullName = fullName;
-    for (const key of ["email", "phone", "location"] as const) if (options[key] !== undefined) profilePatch[key] = options[key];
-    for (const key of ["targetRoles", "targetDomains", "preferredLocations"] as const) if (options[key]?.length) profilePatch[key] = options[key];
-    if (Object.keys(profilePatch).length) await patchSettingsSection("profile", profilePatch as never, USER);
-    if (options.followUpDays !== undefined || options.businessDays !== undefined) {
-      const days = options.followUpDays ?? settings.followUp.defaultDays.JOB;
-      await patchSettingsSection(
-        "followUp",
-        {
-          businessDays: options.businessDays ?? settings.followUp.businessDays,
-          defaultDays: { ...settings.followUp.defaultDays, JOB: days, INTERNSHIP: days, ALTERNANCE: days, VIE: days, OTHER: days },
-        },
-        USER,
-      );
-    }
-    if (options.loadDemo && !(await demo.hasDemoData())) await demo.seedDemoData(USER);
-    const onboarding = (await getSettings()).onboarding;
-    await updateSettingsSection("onboarding", { ...onboarding, completedAt: new Date().toISOString() }, USER);
+    await completeOnboarding(options, USER);
     return null;
   });
   if (result.ok) redirect("/");
@@ -88,43 +70,7 @@ export async function deleteDemoAction() {
   return runAction(() => demo.deleteDemoData(USER));
 }
 
-export async function testAiAction() {
-  return runAction(
-    async () => {
-      invalidateAiStatus();
-      return aiStatus({ fresh: true });
-    },
-    { revalidate: false },
-  );
-}
-
-/** Microsoft Store version: opens the window that installs Claude Code (winget asks for consent itself). */
-export async function installClaudeCodeAction() {
-  return runAction(
-    async () => {
-      if (!claudeInstallOffered()) throw new AppError("VALIDATION", "L'installation de Claude Code depuis l'app n'est proposée que dans la version Microsoft Store.");
-      return { started: startClaudeCodeInstall(), url: CLAUDE_CODE_SETUP_URL };
-    },
-    { revalidate: false },
-  );
-}
-
-/** Claude API key pasted in the app: checked with Anthropic, stored on this computer, used right away. */
-export async function saveApiKeyAction(key: string) {
-  return runAction(async () => {
-    await saveAnthropicKey(String(key ?? ""));
-    invalidateAiStatus();
-    return aiStatus({ fresh: true });
-  });
-}
-
-export async function removeApiKeyAction() {
-  return runAction(async () => {
-    removeAnthropicKey();
-    invalidateAiStatus();
-    return aiStatus({ fresh: true });
-  });
-}
+// The assistant (connect, test, install, sign in): src/app/actions/ai.ts
 
 export async function runRulesAction() {
   return runAction(() => evaluatePeriodicRules());
@@ -209,7 +155,7 @@ export async function runNotificationAction(id: string, action: { type: string; 
   return runAction(async () => {
     if (action.type === "SET_STATUS") {
       const { opportunityId, status } = (action.payload ?? {}) as { opportunityId?: string; status?: string };
-      if (!opportunityId || !status) throw new AppError("VALIDATION", "Action invalide");
+      if (!opportunityId || !status) throw new AppError("VALIDATION", "Invalid action");
       await changeStatus(opportunityId, { status }, USER);
     }
     await notif.dismissNotification(id);
@@ -228,16 +174,9 @@ export async function importDataAction(formData: FormData) {
   return runAction(async () => {
     const file = formData.get("file");
     const mode = formData.get("mode") === "merge" ? "merge" : "replace";
-    if (!file || typeof file === "string") throw new AppError("VALIDATION", "Choisissez un fichier");
+    if (!file || typeof file === "string") throw new AppError("VALIDATION", (await serverT("server.errors"))("chooseFile"));
     const f = file as File;
-    const buffer = new Uint8Array(await f.arrayBuffer());
-    await data.createBackup("pre-restore");
-    if (f.name.toLowerCase().endsWith(".zip")) return (await data.importZip(buffer, mode, USER)).counts;
-    if (f.name.toLowerCase().endsWith(".gz")) {
-      const { gunzipSync, strFromU8 } = await import("fflate");
-      return data.importAll(JSON.parse(strFromU8(gunzipSync(buffer))), mode, USER);
-    }
-    return data.importAll(JSON.parse(new TextDecoder().decode(buffer)), mode, USER);
+    return (await data.importUpload(new Uint8Array(await f.arrayBuffer()), f.name, mode, USER)).counts;
   });
 }
 
@@ -249,7 +188,7 @@ export async function unlockAction(_: unknown, formData: FormData) {
   if (!token) redirect("/today");
   if (!safeEqual(given, token)) {
     await new Promise((resolve) => setTimeout(resolve, 750)); // slows down guessing
-    return { error: "Jeton d’accès invalide" };
+    return { error: (await serverT("server.errors"))("invalidAccessToken") };
   }
   const jar = await cookies();
   jar.set(SESSION_COOKIE, sessionValue(token), {

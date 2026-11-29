@@ -13,30 +13,16 @@ export const PROFILE_LIST_FIELDS = ["skills", "languages", "education", "targetR
 export type ProfileTextField = (typeof PROFILE_TEXT_FIELDS)[number];
 export type ProfileListField = (typeof PROFILE_LIST_FIELDS)[number];
 
-export const PROFILE_FIELD_LABELS: Record<keyof Profile, string> = {
-  fullName: "Nom complet",
-  email: "E-mail",
-  phone: "Téléphone",
-  location: "Ville",
-  headline: "Titre",
-  summary: "Résumé",
-  yearsOfExperience: "Années d’expérience",
-  skills: "Compétences et technologies",
-  skillGroups: "Catégories de compétences",
-  languages: "Langues",
-  education: "Formation",
-  targetRoles: "Postes visés",
-  targetDomains: "Domaines visés",
-  preferredLocations: "Lieux souhaités",
-  dealBreakers: "Critères rédhibitoires",
-};
+/** Something to know about the analysis (worded in the dialog: server.lib.cvImport.warnings.<code>). */
+export const CV_WARNINGS = ["truncated"] as const;
+export type CvWarning = (typeof CV_WARNINGS)[number];
 
 export interface CvProposal {
   /** Proposed values; "" / null / [] = not found in the CV. */
   proposed: Pick<Profile, ProfileTextField | ProfileListField> & { yearsOfExperience: number | null };
   /** Values that could not be found in the CV text (to double-check before accepting). */
   unverified: { text: ProfileTextField[]; yearsOfExperience: boolean; items: Partial<Record<ProfileListField, string[]>> };
-  warnings: string[];
+  warnings: CvWarning[];
   meta: { provider: string; model: string | null; promptVersion: string; durationMs: number; characters: number; truncated: boolean; pageCount: number | null };
 }
 

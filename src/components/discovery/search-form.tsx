@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Briefcase, Home, Plus, Radar, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DateInput, FormField, NumberInput, TagInput } from "@/components/app/fields";
 import { PlaceInput } from "@/components/app/place-input";
+import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { createSearchAction, detectCareersBoardAction, runSearchAction } from "@/app/actions/discovery";
-import { HOUSING_TYPES_SEARCH, SCHEDULES, SCHEDULE_LABEL, searchName, type Ats, type CompanyBoard, type DiscoverySource, type Schedule } from "@/lib/discovery";
-import { HOUSING_TYPE_LABEL } from "@/lib/relocation";
+import { HOUSING_TYPES_SEARCH, SCHEDULES, searchName, sourceNote, type Ats, type CompanyBoard, type DiscoverySource, type Schedule } from "@/lib/discovery";
 import { cn } from "@/lib/utils";
 
 export interface SearchMoveOption {
@@ -59,6 +60,7 @@ interface SearchFormProps {
   compact?: boolean;
 }
 
+// i18n-ignore: product names
 const ATS_LABEL: Record<Ats, string> = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby" };
 
 /**
@@ -66,6 +68,11 @@ const ATS_LABEL: Record<Ats, string> = { greenhouse: "Greenhouse", lever: "Lever
  * pre-fills it from the request and the user completes and launches it.
  */
 export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onDone, runAfterSave = false, compact = false }: SearchFormProps) {
+  const t = useTranslations("searches");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
+  const td = useTranslations("server.lib.discovery");
+  const locale = useLocale();
   const initialDomain = initial?.domain ?? "JOBS";
   const ic = (initial?.criteria ?? {}) as Record<string, unknown>;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -74,6 +81,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
   const [domain, setDomain] = useState<"JOBS" | "HOUSING">(initialDomain);
   const [schedule, setSchedule] = useState<Schedule>(initial?.schedule ?? "OFF");
   const [useAgent, setUseAgent] = useState(initial?.useAgent ?? initialDomain === "HOUSING");
+  const { ai } = useAppData();
   // Jobs
   const [keywords, setKeywords] = useState<string[]>(strings(ic.keywords));
   const [exclude, setExclude] = useState<string[]>(strings(ic.excludeKeywords));
@@ -114,7 +122,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
     runDetect(() => detectCareersBoardAction(url), {
       onSuccess: (d) => {
         if (!d.boards.length) {
-          setCareersError("Pas de page Greenhouse, Lever ou Ashby trouvée sur ce lien. Pour cette entreprise, active plutôt « Claude cherche aussi sur le web ».");
+          setCareersError(t("form.careersNotFound"));
           return;
         }
         const fresh = d.boards.filter((b) => !companies.some((c) => c.ats === b.ats && c.slug.toLowerCase() === b.slug.toLowerCase()));
@@ -139,8 +147,8 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
   const boards = companies.map(({ name, ats, slug }) => ({ name, ats, slug }));
   const autoName =
     domain === "JOBS"
-      ? searchName({ domain, criteria: { keywords, locations, remoteOk, companies: boards } })
-      : searchName({ domain, criteria: { city: city.trim(), types: types as (typeof HOUSING_TYPES_SEARCH)[number][], maxTotalMonthly: maxTotal, currency: move?.currency ?? "EUR" } });
+      ? searchName({ domain, criteria: { keywords, locations, remoteOk, companies: boards } }, td, locale)
+      : searchName({ domain, criteria: { city: city.trim(), types: types as (typeof HOUSING_TYPES_SEARCH)[number][], maxTotalMonthly: maxTotal, currency: move?.currency ?? "EUR" } }, td, locale);
   const valid = domain === "JOBS" ? keywords.length > 0 : !!moveId && !!city.trim();
   const submit = () => {
     const payload =
@@ -154,7 +162,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
             criteria: { city: city.trim(), maxTotalMonthly: maxTotal, currency: move?.currency ?? "EUR", furnished, types, from, to, near: near.trim() || null, notes: notes.trim() || null },
           };
     run(() => createSearchAction(payload), {
-      success: runAfterSave ? undefined : "Recherche enregistrée",
+      success: runAfterSave ? undefined : t("form.saved"),
       onSuccess: async (d) => {
         if (!runAfterSave) return onDone?.({ id: d.id, name: autoName, domain, moveId: domain === "HOUSING" ? moveId : null, run: null });
         setRunning(true);
@@ -169,23 +177,23 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
     <div className={cn("space-y-4", compact && "text-sm")}>
       <ToggleGroup type="single" value={domain} onValueChange={(v) => v && (setDomain(v as "JOBS" | "HOUSING"), setUseAgent(v === "HOUSING"))} variant="outline">
         <ToggleGroupItem value="JOBS">
-          <Briefcase /> Offres d’emploi
+          <Briefcase /> {t("form.domain.jobs")}
         </ToggleGroupItem>
         <ToggleGroupItem value="HOUSING" disabled={!moves.length}>
-          <Home /> Logement
+          <Home /> {t("form.domain.housing")}
         </ToggleGroupItem>
       </ToggleGroup>
 
       {domain === "JOBS" ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Mots-clés (dans le titre)" hint="Une offre doit en contenir au moins un">
-              <TagInput value={keywords} onChange={setKeywords} placeholder="AI engineer, full-stack…" />
+            <FormField label={t("form.keywords")} hint={t("form.keywordsHint")}>
+              <TagInput value={keywords} onChange={setKeywords} placeholder={t("form.keywordsPlaceholder")} />
             </FormField>
-            <FormField label="À exclure">
-              <TagInput value={exclude} onChange={setExclude} placeholder="senior, stage…" />
+            <FormField label={t("form.exclude")}>
+              <TagInput value={exclude} onChange={setExclude} placeholder={t("form.excludePlaceholder")} />
             </FormField>
-            <FormField label="Lieux">
+            <FormField label={t("form.locations")}>
               <div className="space-y-1.5">
                 <PlaceInput
                   mode="city"
@@ -199,14 +207,14 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                       addLocation(locationDraft);
                     }
                   }}
-                  placeholder="Bruxelles, Paris…"
+                  placeholder={t("form.locationsPlaceholder")}
                 />
                 {locations.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {locations.map((l) => (
                       <Badge key={l} size="sm" variant="outline" className="gap-1 pr-1">
                         {l}
-                        <button type="button" onClick={() => setLocations(locations.filter((x) => x !== l))} aria-label={`Retirer ${l}`} className="rounded-full hover:bg-hover">
+                        <button type="button" onClick={() => setLocations(locations.filter((x) => x !== l))} aria-label={t("form.remove", { name: l })} className="rounded-full hover:bg-hover">
                           <X className="size-3" />
                         </button>
                       </Badge>
@@ -215,14 +223,15 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                 )}
               </div>
             </FormField>
-            <FormField label="Pays (codes)" hint="Ajoutés avec les lieux ; servent à Adzuna et aux liens">
+            <FormField label={t("form.countries")} hint={t("form.countriesHint")}>
+              {/* i18n-ignore: sample country code */}
               <TagInput value={countries} onChange={(l) => setCountries(l.map((x) => x.toUpperCase().slice(0, 2)))} placeholder="BE" />
             </FormField>
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <Switch checked={remoteOk} onCheckedChange={setRemoteOk} /> Accepter le télétravail hors de ces lieux
+            <Switch checked={remoteOk} onCheckedChange={setRemoteOk} /> {t("form.remoteOk")}
           </label>
-          <FormField label="Entreprises à suivre" hint="Colle le lien de leur page carrières : si elle passe par Greenhouse, Lever ou Ashby, leurs offres seront lues directement.">
+          <FormField label={t("form.companies")} hint={t("form.companiesHint")}>
             <div className="space-y-2">
               <div className="flex gap-2">
                 <Input
@@ -240,7 +249,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                   placeholder="https://mistral.ai/careers"
                 />
                 <Button variant="outline" onClick={detectCareers} disabled={!careersUrl.trim() || detecting}>
-                  {detecting ? <Spinner /> : <Plus />} Ajouter
+                  {detecting ? <Spinner /> : <Plus />} {tc("add")}
                 </Button>
               </div>
               {careersError && <p className="text-xs text-warning-700">{careersError}</p>}
@@ -249,8 +258,8 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                   {companies.map((c) => (
                     <Badge key={`${c.ats}:${c.slug}`} variant="outline" className="gap-1.5 pr-1" title={`${ATS_LABEL[c.ats]} · ${c.slug}`}>
                       {c.name}
-                      <span className="text-muted-foreground">{c.jobs === null ? ATS_LABEL[c.ats] : `${c.jobs} offre${c.jobs > 1 ? "s" : ""}`}</span>
-                      <button type="button" onClick={() => setCompanies(companies.filter((x) => x !== c))} aria-label={`Retirer ${c.name}`} className="rounded-full hover:bg-hover">
+                      <span className="text-muted-foreground">{c.jobs === null ? ATS_LABEL[c.ats] : t("form.jobs", { count: c.jobs })}</span>
+                      <button type="button" onClick={() => setCompanies(companies.filter((x) => x !== c))} aria-label={t("form.remove", { name: c.name })} className="rounded-full hover:bg-hover">
                         <X className="size-3" />
                       </button>
                     </Badge>
@@ -259,12 +268,12 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
               )}
             </div>
           </FormField>
-          <FormField label="Sources">
+          <FormField label={t("form.sources")}>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {apiSources.map((s) => {
                 const disabled = s.key === "adzuna" && !adzunaReady;
                 return (
-                  <label key={s.key} className={cn("flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm", disabled && "opacity-60")} title={s.note}>
+                  <label key={s.key} className={cn("flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm", disabled && "opacity-60")} title={sourceNote(s, td)}>
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -274,7 +283,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                     />
                     <span>
                       {s.name}
-                      {disabled && <span className="block text-xs text-muted-foreground">Clé gratuite à ajouter (ADZUNA_APP_ID, ADZUNA_APP_KEY)</span>}
+                      {disabled && <span className="block text-xs text-muted-foreground">{t("form.adzunaKey")}</span>}
                     </span>
                   </label>
                 );
@@ -285,7 +294,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Installation">
+            <FormField label={t("form.move")}>
               <Select value={moveId} onValueChange={pickMove}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -299,7 +308,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                 </SelectContent>
               </Select>
             </FormField>
-            <FormField label="Ville">
+            <FormField label={t("form.city")}>
               <PlaceInput
                 mode="city"
                 value={city}
@@ -308,45 +317,45 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
                   setCity(p.city ?? p.title);
                   setCityCoords({ lat: p.lat, lng: p.lng });
                 }}
-                placeholder="Bruxelles"
+                placeholder={t("form.cityPlaceholder")}
               />
             </FormField>
-            <FormField label={`Budget total / mois (${move?.currency ?? "EUR"})`}>
+            <FormField label={t("form.budget", { currency: move?.currency ?? "EUR" })}>
               <NumberInput value={maxTotal} onChange={setMaxTotal} />
             </FormField>
-            <FormField label="Meublé">
+            <FormField label={t("form.furnished.label")}>
               <Select value={furnished} onValueChange={(v) => setFurnished(v as typeof furnished)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="REQUIRED">Obligatoire</SelectItem>
-                  <SelectItem value="PREFERRED">De préférence</SelectItem>
-                  <SelectItem value="ANY">Peu importe</SelectItem>
+                  <SelectItem value="REQUIRED">{t("form.furnished.REQUIRED")}</SelectItem>
+                  <SelectItem value="PREFERRED">{t("form.furnished.PREFERRED")}</SelectItem>
+                  <SelectItem value="ANY">{t("form.furnished.ANY")}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
-            <FormField label="Du">
+            <FormField label={t("form.from")}>
               <DateInput value={from} onChange={setFrom} />
             </FormField>
-            <FormField label="Au">
+            <FormField label={t("form.to")}>
               <DateInput value={to} onChange={setTo} />
             </FormField>
           </div>
-          <FormField label="Types">
+          <FormField label={t("form.types")}>
             <ToggleGroup type="multiple" value={types} onValueChange={setTypes} variant="outline" className="flex-wrap">
-              {HOUSING_TYPES_SEARCH.map((t) => (
-                <ToggleGroupItem key={t} value={t}>
-                  {HOUSING_TYPE_LABEL[t]}
+              {HOUSING_TYPES_SEARCH.map((type) => (
+                <ToggleGroupItem key={type} value={type}>
+                  {tl(`housingType.${type}`)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
           </FormField>
-          <FormField label="Près de">
-            <PlaceInput value={near} onChange={setNear} near={cityCoords} placeholder="Adresse du bureau, une gare…" />
+          <FormField label={t("form.near")}>
+            <PlaceInput value={near} onChange={setNear} near={cityCoords} placeholder={t("form.nearPlaceholder")} />
           </FormField>
-          <FormField label="Précisions">
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Colocataires respectueux, à pied du bureau…" />
+          <FormField label={t("form.notes")}>
+            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder={t("form.notesPlaceholder")} />
           </FormField>
         </>
       )}
@@ -355,11 +364,17 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
         <label className="flex items-start gap-2 text-sm">
           <Switch checked={useAgent} onCheckedChange={setUseAgent} className="mt-0.5" />
           <span>
-            Claude cherche aussi sur le web
-            <span className="block text-xs text-muted-foreground">{domain === "HOUSING" ? "Indispensable pour le logement (pas d’API publique). " : ""}Consomme ton forfait Claude.</span>
+            {t("form.agent.label")}
+            <span className="block text-xs text-muted-foreground">
+              {ai.webSearch
+                ? domain === "HOUSING"
+                  ? t("form.agent.housing")
+                  : t("form.agent.jobs")
+                : t("form.agent.unavailable")}
+            </span>
           </span>
         </label>
-        <FormField label="Fréquence">
+        <FormField label={t("form.schedule")}>
           <Select value={schedule} onValueChange={(v) => setSchedule(v as Schedule)}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -367,7 +382,7 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
             <SelectContent>
               {SCHEDULES.map((x) => (
                 <SelectItem key={x} value={x}>
-                  {SCHEDULE_LABEL[x]}
+                  {tl(`schedule.${x}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -375,23 +390,23 @@ export function SearchForm({ initial, moves, sources, adzunaReady, onCancel, onD
         </FormField>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator pt-3">
-        {valid ? <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground">Enregistrée sous « {autoName} »</p> : null}
+        {valid ? <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground">{t("form.savedAs", { name: autoName })}</p> : null}
         {onCancel && (
           <Button variant="ghost" onClick={onCancel} disabled={pending || running}>
-            Annuler
+            {tc("cancel")}
           </Button>
         )}
         <Button variant="highlight" onClick={submit} disabled={!valid || pending || running}>
           {running ? (
             <>
-              <Spinner /> Recherche en cours…
+              <Spinner /> {t("form.running")}
             </>
           ) : runAfterSave ? (
             <>
-              <Radar /> Lancer la recherche
+              <Radar /> {t("form.launch")}
             </>
           ) : (
-            "Enregistrer"
+            tc("save")
           )}
         </Button>
       </div>

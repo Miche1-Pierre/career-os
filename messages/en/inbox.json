@@ -1,0 +1,295 @@
+{
+  "meta": {
+    "list": "To sort",
+    "review": "Check and file"
+  },
+  "status": {
+    "NEW": "Not analyzed",
+    "QUEUED": "Waiting in line",
+    "PROCESSING": "Analyzing…",
+    "READY": "Ready to check",
+    "CONVERTED": "Filed",
+    "ARCHIVED": "Archived",
+    "FAILED": "Analysis didn't work"
+  },
+  "untitled": "Untitled import",
+  "analyze": "Analyze",
+  "analysisStarted": "Analysis started",
+  "archive": "Archive",
+  "archived": "Archived",
+  "delete": "Delete",
+  "deleted": "Deleted",
+  "ai": "the assistant",
+  "pipeline": {
+    "label": "Where this import stands",
+    "steps": {
+      "imported": "Imported",
+      "analyzed": "Analyzed",
+      "review": "To check",
+      "filed": "Filed"
+    },
+    "states": {
+      "done": "done",
+      "current": "current step",
+      "running": "in progress",
+      "skipped": "without assistant",
+      "failed": "didn't work",
+      "todo": "coming up"
+    },
+    "explain": {
+      "imported": "You paste a text, a link or a file into Quick import.",
+      "analyzed": "The assistant puts it in shape and adds tips and things to watch.",
+      "review": "You check the record and choose where it goes.",
+      "filed": "You confirm: it's filed in the right place in the app."
+    },
+    "hint": {
+      "running": "The assistant is preparing the record. It usually takes less than a minute.",
+      "ready": "The record is ready: check it, choose where it goes, then confirm.",
+      "notAnalyzed": "Start the analysis so the assistant prepares the record, or file it yourself below.",
+      "manual": "Choose where this goes, complete the record, then confirm.",
+      "failed": "The analysis didn't work: you can try again, or file it yourself below.",
+      "filed": "It's filed. Nothing else to do here."
+    }
+  },
+  "destinations": {
+    "title": "Where does this go?",
+    "suggested": "Suggested",
+    "pick": "Choose where this goes: the record to check shows up right below.",
+    "validate": "Confirm and file",
+    "validateHint": "Nothing is saved until you confirm.",
+    "application": {
+      "title": "New application",
+      "description": "A job, internship, work-study or course to track in your applications."
+    },
+    "timeline": {
+      "title": "Existing application",
+      "description": "An email, a message or a note to add to the history of an application you already track.",
+      "application": "Application",
+      "pickApplication": "Choose the application",
+      "as": "Add as",
+      "types": {
+        "NOTE": "Note",
+        "EMAIL": "Email",
+        "MESSAGE": "Message"
+      },
+      "titleLabel": "Title",
+      "done": "Added to the application's history"
+    },
+    "housing": {
+      "title": "Housing",
+      "description": "A housing listing, filed into the move to the city you're going to.",
+      "move": "Move",
+      "pickMove": "Choose the move",
+      "newMove": "New move",
+      "newMoveTitle": "Move to {city}",
+      "noMoveYet": "You don't have a move yet: one is created to file this housing.",
+      "moveMatched": "Picked from the listing's city. Change it if needed.",
+      "validate": "Confirm and file the housing",
+      "done": "Housing filed in “{move}”",
+      "updated": "Listing already tracked: it was updated"
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "One or more people to keep in your address book. The ones you already know are completed, not duplicated.",
+      "person": "Person {index}",
+      "remove": "Remove this person",
+      "noRelationship": "Not specified",
+      "add": "Add a person",
+      "linkTo": "Link to an application",
+      "linkToHint": "Optional",
+      "pickApplication": "Choose the application",
+      "validate": "Confirm and file the contact",
+      "validateMany": "Confirm and file the {count} contacts",
+      "done": "{count, plural, one {Contact filed} other {# contacts filed}}"
+    },
+    "organization": {
+      "title": "Company or school",
+      "description": "A company or a school to keep in your network, even with no application yet.",
+      "kind": "Type",
+      "completed": "Already known: its record was completed",
+      "validateCompany": "Confirm and file the company",
+      "validateSchool": "Confirm and file the school"
+    },
+    "procedure": {
+      "title": "Paperwork",
+      "description": "An e-mail, a letter or a document received for a procedure of your move: the step moves on and the document is filed.",
+      "none": "No procedure with steps under way. Add them in the Paperwork tab of your move.",
+      "openMove": "Open the paperwork of “{move}”",
+      "validate": "Confirm and file",
+      "validateStep": "Complete step {position}: {title}",
+      "question": "Is this for one of your procedures?",
+      "found": "This is probably about your procedure “{procedure}”",
+      "move": "Move: {move}",
+      "byAssistant": "found by the assistant",
+      "reason": {
+        "SAME_SITE": "same official site",
+        "KEYWORDS": "words in common: {words}",
+        "WAITING_STEP": "this step is waiting for a reply",
+        "CURRENT_STEP": "it's the current step"
+      },
+      "effect": {
+        "COMPLETES": "This message seems to complete the step.",
+        "WAITING": "This message confirms your request is being processed.",
+        "REQUEST": "This message asks you for something more: read it carefully before completing the step."
+      },
+      "step": "Step concerned",
+      "pick": "Choose the step",
+      "stepOption": "Step {position}: {title}",
+      "whatToDo": "What it changes for the step",
+      "markWaiting": "Note that it's being processed",
+      "keep": "Leave the step as it is",
+      "saveDocument": "Put this document in your documents and link it to the step",
+      "documentName": "Document name",
+      "addNote": "Keep a note of it on the step",
+      "noteEmail": "E-mail received on {date}: {subject}",
+      "noteFile": "Document received on {date}: {name}",
+      "noteOther": "Received on {date}: {title}",
+      "applied": "It's filed in your procedure",
+      "appliedNext": "Filed. Next step: {title}",
+      "appliedDone": "Filed. The procedure “{procedure}” is done",
+      "askAssistant": "Ask the assistant",
+      "asking": "The assistant is looking for the step…",
+      "assistantNone": "The assistant found no matching step.",
+      "noCandidate": "No step stands out. If this message is about a procedure, choose the step."
+    }
+  },
+  "list": {
+    "title": "To sort",
+    "description": "Everything you import lands here. The assistant puts it in shape, you check it, then you confirm to file it in the right place.",
+    "quickImport": "Quick import",
+    "tabs": {
+      "active": "To sort",
+      "converted": "Filed",
+      "archived": "Archived"
+    },
+    "assistant": {
+      "title": "Let the assistant prepare the records",
+      "description": "Connect an assistant (Claude, ChatGPT, Ollama…): it reads each import and prepares the record, which you check here. Without one, you file things yourself in a few clicks.",
+      "action": "Connect an assistant"
+    },
+    "empty": {
+      "title": "Nothing to sort",
+      "description": "Paste a job posting, a housing listing, an email or notes into Quick import. Here's what happens next:"
+    },
+    "emptyConverted": {
+      "title": "Nothing filed yet",
+      "description": "What you confirm from To sort shows up here, with a link to where it was filed."
+    },
+    "emptyArchived": {
+      "title": "Nothing archived",
+      "description": "What you set aside from To sort shows up here."
+    },
+    "backToInbox": "Back to To sort",
+    "demo": "demo",
+    "analyzedBy": "analyzed by {by}",
+    "claude": "Claude",
+    "review": "Check",
+    "sort": "Sort",
+    "open": "View",
+    "deleteConfirm": {
+      "title": "Delete this import for good?",
+      "description": "The original text will be lost. What was filed from it is kept."
+    }
+  },
+  "review": {
+    "institution": "School",
+    "back": "To sort",
+    "captured": "Imported {when} via {source}",
+    "source": {
+      "PASTE": "paste",
+      "URL": "link",
+      "FILE": "file",
+      "MCP": "Claude",
+      "EXTENSION": "the browser",
+      "EMAIL": "email",
+      "API": "another app"
+    },
+    "reanalyze": "Analyze again",
+    "deleteConfirm": {
+      "title": "Delete this import?",
+      "description": "The original text is deleted for good."
+    },
+    "busy": {
+      "title": "The assistant is analyzing this…",
+      "description": "Usually 15 to 60 seconds. You can leave the page: it will show as “Ready to check” in To sort."
+    },
+    "failed": "The analysis didn't work",
+    "failedHint": "Try the analysis again in a moment, or file this yourself below.",
+    "failedDetail": "Details",
+    "converted": {
+      "title": "It's filed",
+      "open": {
+        "opportunity": "View the application",
+        "listing": "View the housing",
+        "contact": "View the contact",
+        "organization": "View the record",
+        "other": "See where it was filed",
+        "procedure_step": "View the procedure"
+      },
+      "done": "This was filed."
+    }
+  },
+  "summary": {
+    "detected": "Detected: {kind}",
+    "confidenceLabel": "({level} confidence)",
+    "confidence": {
+      "HIGH": "high",
+      "MEDIUM": "medium",
+      "LOW": "low"
+    },
+    "byClaude": "Prepared by Claude",
+    "byAssistant": "Prepared by the assistant",
+    "seconds": "{count, plural, one {# second} other {# seconds}}",
+    "tips": "Good to know",
+    "warnings": "Things to watch",
+    "fields": "{count, plural, one {# field linked to the source} other {# fields linked to the source}}",
+    "unverified": "{count, plural, one {# can't be checked (marked as inferred)} other {# can't be checked (marked as inferred)}}",
+    "allVerified": "all quotes checked",
+    "nothingCreated": "Nothing is saved until you confirm."
+  },
+  "raw": {
+    "title": "Original content",
+    "characters": "{count} characters",
+    "jsonLd": "The page contains structured information: it's used as reliable facts."
+  },
+  "actions": {
+    "defaultMessageTitle": "Message",
+    "applied": "{done}/{count, plural, one {# action applied} other {# actions applied}}",
+    "title": "Suggested actions",
+    "createOpportunity": "It's a new opportunity: create it",
+    "target": "Related application",
+    "targetMatched": "Matched automatically. Change it if needed.",
+    "targetNone": "No match. Pick one, or only apply the contact and history.",
+    "pickApplication": "Choose the application",
+    "logEmail": "Add the email to the history",
+    "logMessage": "Add the message to the history",
+    "saveSender": "Save the sender as a contact",
+    "contactName": "Name",
+    "contactEmail": "Email",
+    "contactRole": "Role",
+    "changeStatus": "Change the status",
+    "newStatus": "New status",
+    "createInterview": "Create the interview",
+    "meetingUrl": "Meeting link",
+    "location": "Place",
+    "timezone": "Time given in {from}. It will be converted to {to}.",
+    "createTask": "Create a task",
+    "nextAction": "Next step",
+    "later": "Later",
+    "applySelected": "Confirm the ticked actions"
+  },
+  "note": {
+    "defaultTitle": "Note",
+    "title": "Organize this note",
+    "pickApplicationOptional": "Choose the application (optional)",
+    "logNote": "Add the note to the history",
+    "saveContact": "Save the contact: {name}",
+    "scheduleFollowUp": "Schedule the next follow-up",
+    "apply": "Confirm and file"
+  },
+  "manual": {
+    "notAnalyzed": "Not analyzed yet",
+    "aiOn": "The assistant can prepare the record for you in under a minute.",
+    "analyzeWithAi": "Analyze with the assistant"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "Tâches"
+  },
+  "title": "Tâches",
+  "description": "Les tâches datées de toutes tes candidatures. Les étapes de checklist sans date restent sur chaque candidature.",
+  "groups": {
+    "done": "Terminées",
+    "overdue": "En retard",
+    "today": "Aujourd’hui",
+    "week": "7 prochains jours",
+    "later": "Plus tard",
+    "nodate": "Sans date"
+  },
+  "added": "Tâche ajoutée",
+  "newPlaceholder": "Nouvelle tâche…",
+  "linkPlaceholder": "Lier à une candidature",
+  "quick": {
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "in3": "Dans 3 jours",
+    "nextWeek": "Semaine prochaine"
+  },
+  "tabs": {
+    "open": "À faire",
+    "done": "Terminées"
+  },
+  "includeChecklists": "Inclure les étapes de checklist sans date",
+  "includeClosed": "Inclure les candidatures clôturées",
+  "emptyDoneTitle": "Aucune tâche terminée pour l’instant",
+  "emptyDoneDescription": "Les tâches que tu coches apparaissent ici.",
+  "seeOpen": "Voir les tâches à faire",
+  "emptyOpenTitle": "Aucune tâche à faire",
+  "emptyOpenDescription": "Career OS en ajoute pour toi, comme préparer un entretien. Tu peux aussi écrire la tienne.",
+  "addTask": "Ajouter une tâche",
+  "auto": "auto",
+  "deleteAria": "Supprimer la tâche",
+  "deleted": "Tâche supprimée"
+}

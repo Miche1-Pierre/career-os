@@ -3,15 +3,15 @@ import { escapeLike, normalizeText } from "@/lib/text";
 
 // Character-for-character accent folding done in SQL (no extension required).
 const ACCENT_PAIRS: [string, string][] = [
-  ["àáâãäåā", "a"],
-  ["çćč", "c"],
-  ["èéêëēėę", "e"],
-  ["ìíîïīį", "i"],
-  ["ñń", "n"],
-  ["òóôõöøō", "o"],
-  ["ùúûüū", "u"],
-  ["ýÿ", "y"],
-  ["žźż", "z"],
+  ["àáâãäåā", "a"], // i18n-ignore: accented letters, not text
+  ["çćč", "c"], // i18n-ignore: accented letters, not text
+  ["èéêëēėę", "e"], // i18n-ignore: accented letters, not text
+  ["ìíîïīį", "i"], // i18n-ignore: accented letters, not text
+  ["ñń", "n"], // i18n-ignore: accented letters, not text
+  ["òóôõöøō", "o"], // i18n-ignore: accented letters, not text
+  ["ùúûüū", "u"], // i18n-ignore: accented letters, not text
+  ["ýÿ", "y"], // i18n-ignore: accented letters, not text
+  ["žźż", "z"], // i18n-ignore: accented letters, not text
   ["šś", "s"],
   ["ł", "l"],
 ];

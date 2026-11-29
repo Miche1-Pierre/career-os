@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Bot, CheckCircle2, CircleHelp, Loader2, RefreshCw, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,39 +19,42 @@ const LEVEL_CLASS = {
   LOW: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
   UNKNOWN: "bg-muted text-muted-foreground",
 } as const;
-const LEVEL_LABEL: Record<string, string> = { HIGH: "élevé", MEDIUM: "moyen", LOW: "faible", UNKNOWN: "inconnu" };
 
 export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: OpportunityDetail; skillMatch: SkillMatch; profileHasSkills: boolean }) {
+  const t = useTranslations("applications.analysis");
+  const locale = useLocale();
   const { ai } = useAppData();
   const { run, pending } = useAction();
   const analysis = opp.analysis;
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-separator bg-muted-background px-3 py-2 text-xs text-muted-foreground">
-        Analyse purement descriptive — elle met en évidence correspondances et écarts, sans jamais décider s’il faut postuler.
+        {t("disclaimer")}
       </div>
 
       <section className="space-y-3 surface p-4">
         <div className="flex items-center justify-between">
-          <h3 className="heading-sm text-foreground">Compétences en commun (instantané, sans IA)</h3>
+          <h3 className="heading-sm text-foreground">{t("skillsTitle")}</h3>
           {skillMatch.coverage != null && <span className="text-sm font-semibold tabular-nums">{skillMatch.coverage} %</span>}
         </div>
         {!profileHasSkills ? (
           <p className="text-sm text-muted-foreground">
-            Ajoutez vos compétences dans{" "}
-            <Link href="/settings/profile" className="text-primary underline underline-offset-2">
-              Paramètres → Profil
-            </Link>{" "}
-            pour les comparer à chaque offre.
+            {t.rich("addSkills", {
+              link: (chunks) => (
+                <Link href="/settings/profile" className="text-primary underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         ) : skillMatch.coverage == null ? (
-          <p className="text-sm text-muted-foreground">Aucune compétence ni technologie indiquée sur cette opportunité pour l’instant.</p>
+          <p className="text-sm text-muted-foreground">{t("noSkills")}</p>
         ) : (
           <>
             <Progress value={skillMatch.coverage} className="h-1.5" />
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-xs font-medium text-muted-foreground">En commun ({skillMatch.matched.length})</p>
+                <p className="mb-1 text-xs font-medium text-muted-foreground">{t("matched", { count: skillMatch.matched.length })}</p>
                 <div className="flex flex-wrap gap-1">
                   {skillMatch.matched.map((s) => (
                     <span key={s} className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -60,7 +64,7 @@ export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: Opp
                 </div>
               </div>
               <div>
-                <p className="mb-1 text-xs font-medium text-muted-foreground">Absentes de votre profil ({skillMatch.missing.length})</p>
+                <p className="mb-1 text-xs font-medium text-muted-foreground">{t("missing", { count: skillMatch.missing.length })}</p>
                 <div className="flex flex-wrap gap-1">
                   {skillMatch.missing.map((s) => (
                     <span key={s} className="rounded-lg border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
@@ -77,18 +81,18 @@ export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: Opp
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 heading-sm text-foreground">
-            <Sparkles className="size-4 text-highlight-500" /> Analyse détaillée
+            <Sparkles className="size-4 text-highlight-500" /> {t("detailed")}
           </h3>
           <div className="flex gap-2">
             {analysis && (
-              <Button size="sm" variant="ghost" onClick={() => run(() => clearAnalysisAction(opp.id), { success: "Analyse supprimée" })}>
-                <Trash2 /> Effacer
+              <Button size="sm" variant="ghost" onClick={() => run(() => clearAnalysisAction(opp.id), { success: t("cleared") })}>
+                <Trash2 /> {t("clear")}
               </Button>
             )}
             {ai.available && (
-              <Button size="sm" onClick={() => run(() => analyzeOpportunityAction(opp.id), { success: "Analyse prête" })} disabled={pending}>
+              <Button size="sm" onClick={() => run(() => analyzeOpportunityAction(opp.id), { success: t("ready") })} disabled={pending}>
                 {pending ? <Loader2 className="animate-spin" /> : analysis ? <RefreshCw /> : <Sparkles />}
-                {pending ? "Analyse… (jusqu’à une minute)" : analysis ? "Réanalyser" : "Analyser avec l’IA"}
+                {pending ? t("running") : analysis ? t("rerun") : t("run")}
               </Button>
             )}
           </div>
@@ -96,11 +100,11 @@ export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: Opp
         {!analysis ? (
           <div className="rounded-2xl border border-separator bg-muted-background p-6 text-sm text-muted-foreground">
             {ai.available ? (
-              "Lancez une analyse pour comparer cette opportunité à votre profil, critère par critère."
+              t("prompt")
             ) : (
               <>
-                L’IA intégrée n’est pas configurée. Depuis Claude Code (dans C:\Candidature), demandez :
-                <code className="mt-2 block rounded bg-muted px-2 py-1 text-xs">Analyse l&apos;opportunité {opp.organization?.name ?? opp.title} par rapport à mon profil et enregistre l&apos;analyse</code>
+                {t("notConfigured")}
+                <code className="mt-2 block rounded bg-muted px-2 py-1 text-xs">{t("claudeCodeAsk", { name: opp.organization?.name ?? opp.title })}</code>
               </>
             )}
           </div>
@@ -114,7 +118,7 @@ export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: Opp
                     <span className="text-sm font-medium">{d.label}</span>
                     <span className="flex items-center gap-2">
                       {d.score != null && <span className="text-sm font-semibold tabular-nums">{d.score} %</span>}
-                      <span className={cn("rounded-lg px-1.5 text-xs font-medium font-medium", LEVEL_CLASS[d.level])}>{LEVEL_LABEL[d.level] ?? d.level.toLowerCase()}</span>
+                      <span className={cn("rounded-lg px-1.5 text-xs font-medium font-medium", LEVEL_CLASS[d.level])}>{d.level in LEVEL_CLASS ? t(`level.${d.level}`) : String(d.level).toLowerCase()}</span>
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">{d.rationale}</p>
@@ -134,15 +138,15 @@ export function DetailAnalysis({ opp, skillMatch, profileHasSkills }: { opp: Opp
               ))}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <ListCard title="Écarts potentiels" items={analysis.potentialGaps} icon={<TriangleAlert className="size-3.5 text-amber-500" />} />
-              <ListCard title="Questions à clarifier" items={analysis.questionsToClarify} icon={<CircleHelp className="size-3.5 text-sky-500" />} />
-              <ListCard title="Points à mettre en avant" items={analysis.talkingPoints} icon={<CheckCircle2 className="size-3.5 text-emerald-500" />} />
-              <ListCard title="Documents suggérés" items={analysis.suggestedDocuments} />
+              <ListCard title={t("gaps")} items={analysis.potentialGaps} icon={<TriangleAlert className="size-3.5 text-amber-500" />} />
+              <ListCard title={t("questions")} items={analysis.questionsToClarify} icon={<CircleHelp className="size-3.5 text-sky-500" />} />
+              <ListCard title={t("talkingPoints")} items={analysis.talkingPoints} icon={<CheckCircle2 className="size-3.5 text-emerald-500" />} />
+              <ListCard title={t("documents")} items={analysis.suggestedDocuments} />
             </div>
-            {analysis.caveats.length > 0 && <p className="text-xs text-muted-foreground">Limites : {analysis.caveats.join(" ")}</p>}
+            {analysis.caveats.length > 0 && <p className="text-xs text-muted-foreground">{t("caveats", { text: analysis.caveats.join(" ") })}</p>}
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Bot className="size-3" /> {analysis.by === "CLAUDE" ? "Claude (MCP)" : analysis.by === "DEMO" ? "Démo" : "IA intégrée"}
-              {analysis.model ? ` · ${analysis.model}` : ""} · {analysis.promptVersion} · {formatRelativeInstant(analysis.generatedAt)}
+              <Bot className="size-3" /> {analysis.by === "CLAUDE" ? t("by.CLAUDE") : analysis.by === "DEMO" ? t("by.DEMO") : t("by.AI")}
+              {analysis.model ? ` · ${analysis.model}` : ""} · {analysis.promptVersion} · {formatRelativeInstant(analysis.generatedAt, new Date(), locale)}
             </p>
           </div>
         )}

@@ -1,7 +1,11 @@
 "use server";
 
-import { USER } from "@/server/context";
+import { AppError, USER } from "@/server/context";
 import { runAction } from "@/server/action-utils";
+import { serverT } from "@/server/i18n";
+import { storageConfig } from "@/server/storage";
+import * as docs from "@/server/services/documents";
+import * as procInbox from "@/server/services/procedure-inbox";
 import type { BudgetPlan, ListingInput, ListingPatch, ListingStatus, MoveInput, PlaceInput } from "@/lib/relocation";
 import * as shares from "@/server/services/shares";
 import type { ShareInput } from "@/server/services/shares";
@@ -109,6 +113,48 @@ export async function updateStepAction(stepId: string, patch: Record<string, unk
 
 export async function deleteStepAction(stepId: string) {
   return runAction(async () => proc.deleteStep(stepId));
+}
+
+export async function moveStepAction(stepId: string, direction: -1 | 1) {
+  return runAction(async () => proc.moveStep(stepId, direction === -1 ? -1 : 1));
+}
+
+/**
+ * A file chosen on a step: added to the documents (name and kind guessed, the same file twice is found again), then
+ * linked to the step, as a required document (`label`) or as a document received at this step.
+ */
+export async function attachStepFileAction(stepId: string, formData: FormData) {
+  return runAction(async () => {
+    const file = formData.get("file");
+    const t = await serverT("server.errors");
+    if (!file || typeof file === "string" || (file as File).size === 0) throw new AppError("VALIDATION", t("chooseFile"));
+    const f = file as File;
+    if (f.size > storageConfig.maxUploadBytes) throw new AppError("VALIDATION", t("fileTooLarge", { max: Math.round(storageConfig.maxUploadBytes / 1048576) }));
+    const result = await docs.importDocumentFile({ buffer: Buffer.from(await f.arrayBuffer()), fileName: f.name }, USER);
+    if (result.status === "unsupported" || result.status === "failed") throw new AppError("VALIDATION", result.reason);
+    const label = String(formData.get("label") ?? "").trim();
+    if (formData.get("role") === "required" && label) {
+      const { step } = await proc.getStepContext(stepId);
+      await proc.updateStep(stepId, { documentLinks: [...step.documentLinks.filter((l) => l.label !== label), { label, documentId: result.documentId }] });
+    } else {
+      await proc.addReceivedDocument(stepId, result.documentId);
+    }
+    return { documentId: result.documentId, name: result.name, duplicate: result.status === "duplicate" };
+  });
+}
+
+// Inbox → procedure step (the review of an imported e-mail or document)
+
+export async function inboxProcedureProposalAction(inboxId: string) {
+  return runAction(() => procInbox.inboxProcedureProposal(inboxId), { revalidate: false });
+}
+
+export async function matchInboxProcedureAction(inboxId: string) {
+  return runAction(() => procInbox.matchInboxWithAssistant(inboxId), { revalidate: false });
+}
+
+export async function applyInboxToStepAction(inboxId: string, input: procInbox.ApplyInboxStepInput) {
+  return runAction(() => procInbox.applyInboxToStep(inboxId, input, USER));
 }
 
 export async function addPlaceAction(moveId: string, input: PlaceInput) {

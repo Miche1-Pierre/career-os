@@ -4,7 +4,8 @@ import { Approx, useRateLabel } from "@/components/app/approx";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Sparkles, Stamp, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,7 +17,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { useAppData } from "@/components/app/app-data";
 import { useAction } from "@/hooks/use-action";
 import { archiveMoveAction, deleteMoveAction, updateMoveAction } from "@/app/actions/moves";
-import { MOVE_STATUSES, MOVE_STATUS_LABEL, type MoveStatus } from "@/lib/relocation";
+import { MOVE_STATUSES, type MoveStatus } from "@/lib/relocation";
 import { addDays, formatISODate } from "@/lib/dates";
 import type { ListingView, MoveView } from "@/server/services/moves";
 import { cn } from "@/lib/utils";
@@ -25,13 +26,34 @@ import { HousingView } from "./housing-view";
 import { BudgetView } from "./budget-view";
 import { ProceduresView, type ProcedureTemplatesInfo } from "./procedures-view";
 import type { ProcedureView } from "@/server/services/procedures";
-import { OPEN_PROCEDURE_STATUSES } from "@/lib/procedures";
+import { moveProceduresOverview, OPEN_PROCEDURE_STATUSES } from "@/lib/procedures";
+import type { LibraryDocument } from "./procedure-stepper";
 import { ListingSheet } from "./listing-sheet";
 import { ListingFormDialog } from "./listing-form";
 import { MoveFormDialog } from "./move-form";
-import { money, savingsTone, signedMoney } from "./format";
+import { savingsTone } from "./format";
+import { useMoney } from "./use-money";
 
-export function MoveDetail({ move, procedures, templates, initialTab, initialListing }: { move: MoveView; procedures: ProcedureView[]; templates: ProcedureTemplatesInfo; initialTab: string; initialListing: string | null }) {
+export function MoveDetail({
+  move,
+  procedures,
+  templates,
+  documents,
+  initialTab,
+  initialListing,
+  initialStep,
+}: {
+  move: MoveView;
+  procedures: ProcedureView[];
+  templates: ProcedureTemplatesInfo;
+  documents: LibraryDocument[];
+  initialTab: string;
+  initialListing: string | null;
+  initialStep?: string | null;
+}) {
+  const t = useTranslations("moves");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
   const router = useRouter();
   const pathname = usePathname();
   const confirm = useConfirm();
@@ -46,15 +68,15 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
   const listing = move.listings.find((l) => l.id === listingId) ?? null;
   const cur = move.currency;
 
-  const syncUrl = (t: string, l: string | null) => {
+  const syncUrl = (nextTab: string, l: string | null) => {
     const p = new URLSearchParams();
-    if (t !== "overview") p.set("tab", t);
+    if (nextTab !== "overview") p.set("tab", nextTab);
     if (l) p.set("listing", l);
     router.replace(`${pathname}${p.size ? `?${p}` : ""}`, { scroll: false });
   };
-  const changeTab = (t: string) => {
-    setTab(t);
-    syncUrl(t, null);
+  const changeTab = (nextTab: string) => {
+    setTab(nextTab);
+    syncUrl(nextTab, null);
     setListingId(null);
   };
   const openListing = (id: string | null) => {
@@ -70,12 +92,13 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
     move.arrivalDate || move.departureDate
       ? [move.arrivalDate ? formatISODate(move.arrivalDate, "medium", dateLocale) : "?", move.departureDate ? formatISODate(move.departureDate, "medium", dateLocale) : null].filter(Boolean).join(" → ")
       : null;
+  const openProcedures = procedures.filter((p) => OPEN_PROCEDURE_STATUSES.includes(p.status)).length;
 
   return (
     <PageContainer wide className="space-y-6">
       <nav className="flex items-center gap-1 text-sm text-muted-foreground">
         <Link href="/moves" className="hover:text-foreground">
-          Installations
+          {t("list.title")}
         </Link>
         <ChevronRight className="size-3.5 text-faint" />
         <span className="truncate">{move.title}</span>
@@ -85,9 +108,9 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge size="sm" variant="info">
-              {MOVE_STATUS_LABEL[move.status]}
+              {tl(`moveStatus.${move.status}`)}
             </Badge>
-            {move.archivedAt && <Badge size="sm">Archivé</Badge>}
+            {move.archivedAt && <Badge size="sm">{t("detail.archived")}</Badge>}
           </div>
           <h1 className="heading-2xl text-foreground">{move.title}</h1>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 copy-sm text-muted-foreground">
@@ -101,7 +124,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
               <span className="inline-flex items-center gap-1">
                 <CalendarDays className="size-3.5" />
                 {dates}
-                {move.stayMonths ? ` · ${move.stayMonths} mois` : ""}
+                {move.stayMonths ? ` · ${t("detail.stay", { count: move.stayMonths })}` : ""}
               </span>
             )}
             {move.opportunityId && (
@@ -113,43 +136,43 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={move.status} onValueChange={(v) => run(() => updateMoveAction(move.id, { status: v as MoveStatus }), { success: "Statut mis à jour" })}>
+          <Select value={move.status} onValueChange={(v) => run(() => updateMoveAction(move.id, { status: v as MoveStatus }), { success: t("detail.statusUpdated") })}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {MOVE_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {MOVE_STATUS_LABEL[s]}
+                  {tl(`moveStatus.${s}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => chat.mention({ type: "move", id: move.id, label: move.title, href: `/moves/${move.id}` })}>
-            <Sparkles /> Demander à Claude
+            <Sparkles /> {t("askClaude")}
           </Button>
           <Button variant="outline" onClick={() => setMoveFormOpen(true)}>
-            <Pencil /> Modifier
+            <Pencil /> {tc("edit")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost-secondary" size="icon" aria-label="Plus d'actions">
+              <Button variant="ghost-secondary" size="icon" aria-label={t("detail.moreActions")}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => run(() => archiveMoveAction(move.id, !move.archivedAt), { success: move.archivedAt ? "Désarchivé" : "Archivé" })}>
-                {move.archivedAt ? <ArchiveRestore /> : <Archive />} {move.archivedAt ? "Désarchiver" : "Archiver"}
+              <DropdownMenuItem onClick={() => run(() => archiveMoveAction(move.id, !move.archivedAt), { success: move.archivedAt ? t("detail.unarchived") : t("detail.archived") })}>
+                {move.archivedAt ? <ArchiveRestore /> : <Archive />} {move.archivedAt ? t("detail.unarchive") : t("detail.archive")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={async () => {
-                  if (await confirm({ title: "Supprimer cette installation ?", description: "Ses annonces et son budget sont supprimés avec elle.", destructive: true, confirmLabel: "Supprimer" }))
-                    run(() => deleteMoveAction(move.id), { success: "Installation supprimée", onSuccess: () => router.push("/moves") });
+                  if (await confirm({ title: t("detail.deleteTitle"), description: t("detail.deleteDescription"), destructive: true, confirmLabel: tc("delete") }))
+                    run(() => deleteMoveAction(move.id), { success: t("detail.deleted"), onSuccess: () => router.push("/moves") });
                 }}
               >
-                <Trash2 /> Supprimer
+                <Trash2 /> {tc("delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -157,18 +180,19 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
       </div>
 
       <Tabs value={tab} onValueChange={changeTab}>
-        <TabsList variant="line">
-          <TabsTrigger value="overview">Aperçu</TabsTrigger>
+        {/* Scrolls sideways on a phone instead of widening the page. */}
+        <TabsList variant="line" className="max-w-full overflow-x-auto overflow-y-hidden">
+          <TabsTrigger value="overview">{t("detail.tabs.overview")}</TabsTrigger>
           <TabsTrigger value="housing">
-            Logement {move.summary.open > 0 && <span className="text-xs text-muted-foreground tabular-nums">{move.summary.open}</span>}
+            {t("detail.tabs.housing")} {move.summary.open > 0 && <span className="text-xs text-muted-foreground tabular-nums">{move.summary.open}</span>}
           </TabsTrigger>
-          <TabsTrigger value="budget">Budget</TabsTrigger>
+          <TabsTrigger value="budget">{t("detail.tabs.budget")}</TabsTrigger>
           <TabsTrigger value="procedures">
-            Démarches {procedures.some((p) => OPEN_PROCEDURE_STATUSES.includes(p.status)) && <span className="text-xs text-muted-foreground tabular-nums">{procedures.filter((p) => OPEN_PROCEDURE_STATUSES.includes(p.status)).length}</span>}
+            {t("detail.tabs.procedures")} {openProcedures > 0 && <span className="text-xs text-muted-foreground tabular-nums">{openProcedures}</span>}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="pt-5">
-          <Overview move={move} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
+          <Overview move={move} procedures={procedures} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
         </TabsContent>
         <TabsContent value="housing" className="pt-5">
           <HousingView move={move} onOpenListing={openListing} onAdd={addListing} />
@@ -177,7 +201,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
           <BudgetView move={move} />
         </TabsContent>
         <TabsContent value="procedures" className="pt-5">
-          <ProceduresView moveId={move.id} country={move.country} procedures={procedures} templates={templates} />
+          <ProceduresView moveId={move.id} country={move.country} procedures={procedures} templates={templates} documents={documents} initialStepId={initialStep} />
         </TabsContent>
       </Tabs>
 
@@ -187,6 +211,7 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
         onOpenChange={(o) => !o && openListing(null)}
         currency={cur}
         workAddress={move.workAddress}
+        issueContext={{ arrivalDate: move.arrivalDate, departureDate: move.departureDate, housingTarget: move.budgetPlan.housingTarget ?? null }}
         onEdit={(l) => {
           setEditing(l);
           setFormOpen(true);
@@ -206,33 +231,49 @@ export function MoveDetail({ move, procedures, templates, initialTab, initialLis
   );
 }
 
-function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTab: (t: string) => void; onOpenListing: (id: string) => void; onEdit: () => void }) {
+function Overview({ move, procedures, onTab, onOpenListing, onEdit }: { move: MoveView; procedures: ProcedureView[]; onTab: (tab: string) => void; onOpenListing: (id: string) => void; onEdit: () => void }) {
+  const t = useTranslations("moves.overview");
   const { today, dateLocale } = useAppData();
+  const { money, signedMoney } = useMoney();
   const s = move.summary;
   const cur = move.currency;
   const chosen = s.chosen ? move.listings.find((l) => l.id === s.chosen!.id) : null;
   const rate = useRateLabel(cur);
 
   const actions: { key: string; icon: typeof Home; tone?: "warning" | "highlight" | "info"; title: string; sub?: string; onClick: () => void }[] = [];
-  if (!move.workAddress) actions.push({ key: "work", icon: TriangleAlert, tone: "warning", title: "Ajouter l'adresse du lieu de travail", sub: "Nécessaire pour les temps de marche et les frais de transport", onClick: onEdit });
-  if (!move.budgetPlan.income) actions.push({ key: "income", icon: PiggyBank, tone: "warning", title: "Renseigner ton revenu net", sub: "L'épargne de chaque logement en dépend", onClick: () => onTab("budget") });
+  if (!move.workAddress) actions.push({ key: "work", icon: TriangleAlert, tone: "warning", title: t("workTitle"), sub: t("workSub"), onClick: onEdit });
+  if (!move.budgetPlan.income) actions.push({ key: "income", icon: PiggyBank, tone: "warning", title: t("incomeTitle"), sub: t("incomeSub"), onClick: () => onTab("budget") });
   for (const l of move.listings) {
-    if (l.status === "VISIT_PLANNED" && l.visitDate && l.visitDate >= today)
-      actions.push({ key: `v${l.id}`, icon: CalendarDays, tone: "info", title: `Visite · ${l.title}`, sub: `${formatISODate(l.visitDate, "medium", dateLocale)}${l.visitTime ? ` à ${l.visitTime}` : ""}`, onClick: () => onOpenListing(l.id) });
+    if (l.status === "VISIT_PLANNED" && l.visitDate && l.visitDate >= today) {
+      const date = formatISODate(l.visitDate, "medium", dateLocale);
+      actions.push({ key: `v${l.id}`, icon: CalendarDays, tone: "info", title: t("visitTitle", { title: l.title }), sub: l.visitTime ? t("visitAt", { date, time: l.visitTime }) : date, onClick: () => onOpenListing(l.id) });
+    }
   }
   for (const l of move.listings) {
-    if (l.status === "SHORTLISTED") actions.push({ key: `c${l.id}`, icon: Home, tone: "highlight", title: `Contacter · ${l.title}`, sub: [l.contacts?.app ? "site / app" : null, l.contacts?.email ? "email" : null, l.contacts?.phone || l.contacts?.whatsapp ? "téléphone" : null].filter(Boolean).join(" · ") || "pas encore de contact", onClick: () => onOpenListing(l.id) });
+    if (l.status === "SHORTLISTED")
+      actions.push({
+        key: `c${l.id}`,
+        icon: Home,
+        tone: "highlight",
+        title: t("contactTitle", { title: l.title }),
+        sub: [l.contacts?.app ? t("channelApp") : null, l.contacts?.email ? t("channelEmail") : null, l.contacts?.phone || l.contacts?.whatsapp ? t("channelPhone") : null].filter(Boolean).join(" · ") || t("noContact"),
+        onClick: () => onOpenListing(l.id),
+      });
     if (l.status === "CONTACTED" && l.contactedAt && l.contactedAt <= addDays(today, -3))
-      actions.push({ key: `f${l.id}`, icon: Home, title: `Relancer · ${l.title}`, sub: `Contacté le ${formatISODate(l.contactedAt, "dayMonth", dateLocale)}, pas de réponse notée`, onClick: () => onOpenListing(l.id) });
+      actions.push({ key: `f${l.id}`, icon: Home, title: t("followUpTitle", { title: l.title }), sub: t("followUpSub", { date: formatISODate(l.contactedAt, "dayMonth", dateLocale) }), onClick: () => onOpenListing(l.id) });
   }
+  // Paperwork: the next step to do, and the steps waiting longer than expected for a reply.
+  const paperwork = moveProceduresOverview(procedures, today);
+  if (paperwork.waitingTooLong) actions.push({ key: "proc-late", icon: Stamp, tone: "warning", title: t("procedureLate", { count: paperwork.waitingTooLong }), sub: t("procedureLateSub"), onClick: () => onTab("procedures") });
+  if (paperwork.next) actions.push({ key: "proc-next", icon: Stamp, tone: "info", title: t("procedureNext", { title: paperwork.next.step.title }), sub: paperwork.next.procedure.title, onClick: () => onTab("procedures") });
   const fresh = move.listings.filter((l) => l.status === "NEW");
   if (fresh.length)
     actions.push({
       key: "review",
       icon: Home,
       tone: "highlight",
-      title: `Trier ${fresh.length} nouvelle${fresh.length > 1 ? "s" : ""} annonce${fresh.length > 1 ? "s" : ""}`,
-      sub: "Mets une étoile à tes préférées, puis passe celles à contacter en « À contacter »",
+      title: t("reviewTitle", { count: fresh.length }),
+      sub: t("reviewSub"),
       onClick: () => onTab("housing"),
     });
 
@@ -240,13 +281,13 @@ function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTa
     <div className="space-y-8">
       <div className="grid gap-3 sm:grid-cols-3">
         <ValueCard
-          title="Arrivée"
+          title={t("arrival")}
           icon={CalendarDays}
-          value={s.daysUntilArrival === null ? "–" : s.daysUntilArrival > 0 ? `${s.daysUntilArrival} jours` : s.daysUntilArrival === 0 ? "Aujourd'hui" : "Arrivé"}
-          subtitle={move.arrivalDate ? formatISODate(move.arrivalDate, "long", dateLocale) : "Date non définie"}
+          value={s.daysUntilArrival === null ? "–" : s.daysUntilArrival > 0 ? t("days", { count: s.daysUntilArrival }) : s.daysUntilArrival === 0 ? t("today") : t("arrived")}
+          subtitle={move.arrivalDate ? formatISODate(move.arrivalDate, "long", dateLocale) : t("noDate")}
         />
         <ValueCard
-          title="Logement"
+          title={t("housing")}
           icon={Home}
           variant={chosen ? "default" : s.open ? "highlight" : "default"}
           value={
@@ -258,10 +299,10 @@ function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTa
               `${s.open}`
             )
           }
-          subtitle={chosen ? chosen.title : `annonces actives · ${s.toContact} à contacter · ${s.visitsPlanned} visites`}
+          subtitle={chosen ? chosen.title : t("housingSub", { toContact: s.toContact, visits: s.visitsPlanned })}
         />
         <ValueCard
-          title={chosen ? "Épargne / mois" : "Meilleure épargne / mois"}
+          title={chosen ? t("savings") : t("bestSavings")}
           icon={PiggyBank}
           value={
             <span>
@@ -269,12 +310,12 @@ function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTa
               <Approx amount={chosen?.budget?.savings ?? s.bestSavings?.savings} currency={cur} signed />
             </span>
           }
-          subtitle={chosen ? "avec le logement choisi" : s.bestSavings ? s.bestSavings.title : "Ajoute des annonces avec un prix"}
+          subtitle={chosen ? t("withChosen") : s.bestSavings ? s.bestSavings.title : t("addPriced")}
         />
       </div>
 
       <section className="space-y-3">
-        <SectionHeader title="Prochaines étapes" count={actions.length} />
+        <SectionHeader title={t("nextSteps")} count={actions.length} />
         {actions.length ? (
           <List>
             {actions.slice(0, 12).map((a) => (
@@ -289,20 +330,20 @@ function Overview({ move, onTab, onOpenListing, onEdit }: { move: MoveView; onTa
             ))}
           </List>
         ) : (
-          <p className="copy-sm text-muted-foreground">Rien en attente. Ajoute des annonces dans Logement, ou demande à Claude de chercher pour toi dans le chat.</p>
+          <p className="copy-sm text-muted-foreground">{t("nothing")}</p>
         )}
       </section>
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="space-y-2">
-          <SectionHeader title="Lieu de travail" />
-          <p className="copy-sm">{move.workAddress ?? <span className="text-muted-foreground">Non renseigné</span>}</p>
-          {move.workAddress && move.workLat === null && <p className="text-xs text-warning-700">Adresse non localisée : les temps de marche utilisent les distances saisies sur chaque annonce.</p>}
-          {rate && <p className="text-xs text-muted-foreground">Montants en {cur} · {rate} (conversion indicative)</p>}
+          <SectionHeader title={t("workplace")} />
+          <p className="copy-sm">{move.workAddress ?? <span className="text-muted-foreground">{t("notSet")}</span>}</p>
+          {move.workAddress && move.workLat === null && <p className="text-xs text-warning-700">{t("notLocated")}</p>}
+          {rate && <p className="text-xs text-muted-foreground">{t("amountsIn", { currency: cur, rate })}</p>}
         </div>
         {move.notes && (
           <div className="space-y-2">
-            <SectionHeader title="Notes" />
+            <SectionHeader title={t("notes")} />
             <p className="copy-sm whitespace-pre-line text-muted-foreground">{move.notes}</p>
           </div>
         )}

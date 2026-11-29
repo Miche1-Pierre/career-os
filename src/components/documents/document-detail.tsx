@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, Copy, Download, Eye, FileClock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Archive, ArchiveRestore, ArrowLeft, Copy, Download, Eye, FileClock, MoreHorizontal, PenLine, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,22 +20,26 @@ import { useAppData } from "@/components/app/app-data";
 import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
 import { archiveDocumentAction, deleteDocumentAction, deleteVersionAction, updateDocumentAction, updateVersionAction } from "@/app/actions/documents";
-import { DOCUMENT_KINDS, DOCUMENT_KIND_META, type DocumentKind } from "@/lib/constants";
+import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/constants";
 import { formatInstant, formatISODate } from "@/lib/dates";
 import type { getDocument } from "@/server/services/documents";
-import { FILE_STATUS } from "./documents-library";
+import { FILE_STATUS_CLASS } from "./documents-library";
 import { NewVersionDialog } from "./document-dialogs";
+import { DocumentPreview } from "./document-preview";
+import { cvEditorHref } from "@/lib/documents-catalog";
 import { cn } from "@/lib/utils";
 
 type DocDetail = Awaited<ReturnType<typeof getDocument>>;
 
-function size(bytes: number | null) {
-  if (!bytes) return "";
-  return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo` : `${Math.round(bytes / 1024)} Ko`;
-}
-
-export function DocumentDetailView({ data }: { data: DocDetail }) {
+export function DocumentDetailView({ data, cvId, thumbs }: { data: DocDetail; cvId: string | null; thumbs: string[] }) {
   const router = useRouter();
+  const t = useTranslations("documents");
+  const tl = useTranslations("labels");
+  const format = useFormatter();
+  const size = (bytes: number | null) => {
+    if (!bytes) return "";
+    return bytes > 1024 * 1024 ? t("size.mb", { value: format.number(bytes / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : t("size.kb", { value: Math.round(bytes / 1024) });
+  };
   const confirm = useConfirm();
   const { run } = useAction();
   const { timezone, dateLocale } = useAppData();
@@ -42,78 +47,94 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
   const [editing, setEditing] = useState(false);
   const [newVersion, setNewVersion] = useState(false);
   const latest = data.versions[0];
-  const inline = latest?.fileName?.toLowerCase().endsWith(".pdf") && latest.storage !== "EXTERNAL";
+  const [shownId, setShownId] = useState<string | null>(latest?.id ?? null);
+  const shown = data.versions.find((v) => v.id === shownId) ?? latest ?? null;
 
   return (
     <PageContainer wide className="space-y-5">
-      <Link href="/documents" className="text-xs text-muted-foreground hover:text-foreground">
-        ← Documents
+      <Link href="/documents" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" /> {t("detail.back")}
       </Link>
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">{DOCUMENT_KIND_META[doc.kind].label}</p>
-          <h1 className="heading-2xl text-foreground">{doc.name}</h1>
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs text-muted-foreground">{tl(`documentKind.${doc.kind}`)}</p>
+          <h1 className="heading-2xl break-words text-foreground">{doc.name}</h1>
           {doc.description && <p className="text-sm text-muted-foreground">{doc.description}</p>}
           <TagList tags={doc.tags} max={10} />
           <p className="text-sm">
             {data.usages.length ? (
-              <span>
-                Document utilisé par <span className="font-semibold">{new Set(data.usages.map((u) => u.opportunityId)).size}</span> candidature
-                {new Set(data.usages.map((u) => u.opportunityId)).size > 1 ? "s" : ""}.
-              </span>
+              <span>{t.rich("detail.usedBy", { count: new Set(data.usages.map((u) => u.opportunityId)).size, b: (c) => <span className="font-semibold">{c}</span> })}</span>
             ) : (
-              <span className="text-muted-foreground">Utilisé par aucune candidature pour l’instant.</span>
+              <span className="text-muted-foreground">{t("detail.unused")}</span>
             )}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setNewVersion(true)}>
-            <Plus /> Nouvelle version
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {cvId && (
+            <Button variant="highlight" asChild>
+              <Link href={cvEditorHref(cvId)}>
+                <PenLine /> {t("detail.editCv")}
+              </Link>
+            </Button>
+          )}
+          <Button variant={cvId ? "outline" : "highlight"} onClick={() => setNewVersion(true)}>
+            <Plus /> {t("detail.newVersion")}
           </Button>
           <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil /> Modifier
+            <Pencil /> {t("detail.edit")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Plus d’actions">
+              <Button variant="ghost" size="icon" aria-label={t("detail.moreActions")}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => run(() => archiveDocumentAction(doc.id, !doc.archivedAt), { success: doc.archivedAt ? "Désarchivé" : "Archivé" })}>
-                {doc.archivedAt ? <ArchiveRestore /> : <Archive />} {doc.archivedAt ? "Désarchiver" : "Archiver"}
+              <DropdownMenuItem onClick={() => run(() => archiveDocumentAction(doc.id, !doc.archivedAt), { success: doc.archivedAt ? t("detail.unarchived") : t("detail.archived") })}>
+                {doc.archivedAt ? <ArchiveRestore /> : <Archive />} {doc.archivedAt ? t("detail.unarchive") : t("detail.archive")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={async () => {
-                  if (await confirm({ title: "Mettre ce document à la corbeille ?", description: "Les versions utilisées par des candidatures sont toujours conservées. Vos fichiers sur le disque ne sont jamais supprimés.", destructive: true, confirmLabel: "Mettre à la corbeille" }))
-                    run(() => deleteDocumentAction(doc.id), { success: "Mis à la corbeille", onSuccess: () => router.push("/documents") });
+                  if (await confirm({ title: t("detail.trash.title"), description: t("detail.trash.description"), destructive: true, confirmLabel: t("detail.trash.confirm") }))
+                    run(() => deleteDocumentAction(doc.id), { success: t("detail.trash.done"), onSuccess: () => router.push("/documents") });
                 }}
               >
-                <Trash2 /> Supprimer
+                <Trash2 /> {t("detail.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className="min-w-0 space-y-2">
+          <DocumentPreview version={shown} name={doc.name} hasThumb={!!shown && thumbs.includes(shown.id)} />
+          {shown && latest && shown.id !== latest.id && (
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {t("viewer.olderVersion", { version: shown.version })}
+              <button type="button" className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => setShownId(latest.id)}>
+                {t("viewer.backToLatest")}
+              </button>
+            </p>
+          )}
+        </div>
+        <div className="min-w-0 space-y-5 lg:sticky lg:top-4 lg:self-start">
           <section className="space-y-2">
-            <h2 className="heading-sm text-foreground">Versions</h2>
+            <h2 className="heading-sm text-foreground">{t("detail.versions")}</h2>
             <ul className="surface-list">
               {data.versions.map((v) => (
-                <li key={v.id} className="space-y-1 px-3 py-2.5">
+                <li key={v.id} className={cn("space-y-1 px-3 py-2.5", shown?.id === v.id && data.versions.length > 1 && "bg-selected/60")}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded bg-muted px-1.5 text-xs font-semibold tabular-nums">v{v.version}</span>
-                    <span className="text-sm">{v.label ?? <span className="text-muted-foreground">Sans libellé</span>}</span>
+                    <span className="text-sm">{v.label ?? <span className="text-muted-foreground">{t("detail.noLabel")}</span>}</span>
                     <span className="text-xs text-muted-foreground">{formatInstant(v.createdAt, { timeZone: timezone, locale: dateLocale, withTime: false })}</span>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className={cn("ml-auto text-xs", FILE_STATUS[v.fileStatus].className)}>{FILE_STATUS[v.fileStatus].label}</span>
+                        <span className={cn("ml-auto text-xs", FILE_STATUS_CLASS[v.fileStatus])}>{t(`fileStatus.${v.fileStatus}.label`)}</span>
                       </TooltipTrigger>
-                      <TooltipContent className="max-w-64">{FILE_STATUS[v.fileStatus].hint}</TooltipContent>
+                      <TooltipContent className="max-w-64">{t(`fileStatus.${v.fileStatus}.hint`)}</TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -121,38 +142,44 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
                       {v.displayPath ?? v.fileName}
                     </span>
                     {v.displayPath && (
-                      <button type="button" onClick={() => (navigator.clipboard.writeText(v.displayPath!), toast.success("Chemin copié"))} aria-label="Copier le chemin">
+                      <button type="button" onClick={() => (navigator.clipboard.writeText(v.displayPath!), toast.success(t("detail.pathCopied")))} aria-label={t("detail.copyPath")}>
                         <Copy className="size-3" />
                       </button>
                     )}
                     <span>{size(v.sizeBytes)}</span>
+                    {/* i18n-ignore: name of the checksum algorithm */}
                     {v.checksum && <span className="font-mono">sha256:{v.checksum.slice(0, 10)}</span>}
-                    <span>{v.usageCount ? `utilisée ${v.usageCount} fois` : "inutilisée"}</span>
+                    <span>{v.usageCount ? t("detail.versionUsed", { count: v.usageCount }) : t("detail.versionUnused")}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
+                    {data.versions.length > 1 && shown?.id !== v.id && (
+                      <Button size="xs" variant="outline" onClick={() => setShownId(v.id)}>
+                        <Eye /> {t("detail.show")}
+                      </Button>
+                    )}
                     {v.snapshotKey && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button size="xs" variant="outline" asChild>
                             <a href={`/api/files/versions/${v.id}?source=snapshot`} target="_blank" rel="noopener noreferrer">
-                              <FileClock /> Telle qu’envoyée
+                              <FileClock /> {t("detail.asSent")}
                             </a>
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>La copie figée prise à l’enregistrement de cette version</TooltipContent>
+                        <TooltipContent>{t("detail.asSentHint")}</TooltipContent>
                       </Tooltip>
                     )}
                     {v.storage !== "EXTERNAL" && (
                       <Button size="xs" variant="ghost" asChild>
                         <a href={`/api/files/versions/${v.id}?source=current`} target="_blank" rel="noopener noreferrer">
-                          <Eye /> Fichier actuel
+                          <Eye /> {t("detail.currentFile")}
                         </a>
                       </Button>
                     )}
                     {v.storage !== "EXTERNAL" && (
                       <Button size="xs" variant="ghost" asChild>
                         <a href={`/api/files/versions/${v.id}?download=1`}>
-                          <Download /> Télécharger
+                          <Download /> {t("detail.download")}
                         </a>
                       </Button>
                     )}
@@ -163,11 +190,11 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
                         variant="ghost"
                         className="text-destructive"
                         onClick={async () => {
-                          if (await confirm({ title: `Supprimer la v${v.version} ?`, description: "Seul l’enregistrement de cette version inutilisée est supprimé ; le fichier sur le disque est conservé.", destructive: true, confirmLabel: "Supprimer" }))
-                            run(() => deleteVersionAction(v.id), { success: "Version supprimée" });
+                          if (await confirm({ title: t("detail.deleteVersion.title", { version: v.version }), description: t("detail.deleteVersion.description"), destructive: true, confirmLabel: t("detail.delete") }))
+                            run(() => deleteVersionAction(v.id), { success: t("detail.deleteVersion.done") });
                         }}
                       >
-                        <Trash2 /> Supprimer
+                        <Trash2 /> {t("detail.delete")}
                       </Button>
                     )}
                   </div>
@@ -176,9 +203,9 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
             </ul>
           </section>
           <section className="space-y-2">
-            <h2 className="heading-sm text-foreground">Utilisé dans</h2>
+            <h2 className="heading-sm text-foreground">{t("detail.usedIn")}</h2>
             {data.usages.length === 0 ? (
-              <p className="text-sm text-muted-foreground">À joindre depuis une candidature → onglet Documents.</p>
+              <p className="text-sm text-muted-foreground">{t("detail.usedInEmpty")}</p>
             ) : (
               <ul className="surface-list">
                 {data.usages.map((u) => {
@@ -192,7 +219,7 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
                         </span>
                         <span className="rounded bg-muted px-1 text-xs tabular-nums">v{version?.version}</span>
                         <StageBadge label={u.stageLabel} category={u.stageCategory} />
-                        {u.appliedAt && <span className="text-xs text-muted-foreground">postulé le {formatISODate(u.appliedAt, "dayMonth", dateLocale)}</span>}
+                        {u.appliedAt && <span className="text-xs text-muted-foreground">{t("detail.appliedOn", { date: formatISODate(u.appliedAt, "dayMonth", dateLocale) })}</span>}
                       </Link>
                     </li>
                   );
@@ -200,15 +227,6 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
               </ul>
             )}
           </section>
-        </div>
-        <div className="min-h-96 overflow-hidden surface">
-          {inline ? (
-            <iframe title={`Aperçu de ${doc.name}`} src={`/api/files/versions/${latest!.id}?source=current`} className="h-[75vh] w-full" />
-          ) : (
-            <div className="flex h-full min-h-96 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-              {latest ? (latest.storage === "EXTERNAL" ? "Cette version est une référence vers un chemin hors de votre dossier de documents — pas d’aperçu." : "Aperçu disponible pour les fichiers PDF. Utilisez Télécharger pour les autres formats.") : "Aucune version pour l’instant."}
-            </div>
-          )}
         </div>
       </div>
       {newVersion && <NewVersionDialog documentId={doc.id} defaultPath={latest?.storage === "LIBRARY" ? latest.relativePath : null} open={newVersion} onOpenChange={setNewVersion} />}
@@ -218,6 +236,8 @@ export function DocumentDetailView({ data }: { data: DocDetail }) {
 }
 
 function VersionLabelButton({ id, label, notes }: { id: string; label: string | null; notes: string | null }) {
+  const t = useTranslations("documents");
+  const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [open, setOpen] = useState(false);
   const [l, setL] = useState(label ?? "");
@@ -225,18 +245,18 @@ function VersionLabelButton({ id, label, notes }: { id: string; label: string | 
   return (
     <>
       <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>
-        <Pencil /> Libellé
+        <Pencil /> {t("versionLabel.button")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Libellé de la version</DialogTitle>
+            <DialogTitle>{t("versionLabel.title")}</DialogTitle>
           </DialogHeader>
-          <Input value={l} onChange={(e) => setL(e.target.value)} placeholder="Qu’est-ce qui change dans cette version ?" />
-          <Textarea value={n} onChange={(e) => setN(e.target.value)} rows={3} placeholder="Notes" />
+          <Input value={l} onChange={(e) => setL(e.target.value)} placeholder={t("versionLabel.placeholder")} />
+          <Textarea value={n} onChange={(e) => setN(e.target.value)} rows={3} placeholder={t("versionLabel.notes")} />
           <DialogFooter>
-            <Button disabled={pending} onClick={() => run(() => updateVersionAction(id, { label: l || null, notes: n || null }), { success: "Enregistré", onSuccess: () => setOpen(false) })}>
-              Enregistrer
+            <Button disabled={pending} onClick={() => run(() => updateVersionAction(id, { label: l || null, notes: n || null }), { success: tc("saved"), onSuccess: () => setOpen(false) })}>
+              {tc("save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -246,6 +266,9 @@ function VersionLabelButton({ id, label, notes }: { id: string; label: string | 
 }
 
 function EditDocumentDialog({ doc, onClose }: { doc: DocDetail["document"]; onClose: () => void }) {
+  const t = useTranslations("documents");
+  const tc = useTranslations("common");
+  const tl = useTranslations("labels");
   const { run, pending } = useAction();
   const [name, setName] = useState(doc.name);
   const [kind, setKind] = useState<DocumentKind>(doc.kind);
@@ -255,12 +278,12 @@ function EditDocumentDialog({ doc, onClose }: { doc: DocDetail["document"]; onCl
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Modifier le document</DialogTitle>
+          <DialogTitle>{t("editDialog.title")}</DialogTitle>
         </DialogHeader>
-        <FormField label="Nom">
+        <FormField label={t("editDialog.name")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </FormField>
-        <FormField label="Type">
+        <FormField label={t("editDialog.type")}>
           <Select value={kind} onValueChange={(v) => setKind(v as DocumentKind)}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -268,21 +291,21 @@ function EditDocumentDialog({ doc, onClose }: { doc: DocDetail["document"]; onCl
             <SelectContent>
               {DOCUMENT_KINDS.map((k) => (
                 <SelectItem key={k} value={k}>
-                  {DOCUMENT_KIND_META[k].label}
+                  {tl(`documentKind.${k}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Description">
+        <FormField label={t("editDialog.description")}>
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
         </FormField>
-        <FormField label="Tags">
+        <FormField label={t("editDialog.tags")}>
           <TagInput value={tags} onChange={setTags} />
         </FormField>
         <DialogFooter>
-          <Button disabled={pending || !name.trim()} onClick={() => run(() => updateDocumentAction(doc.id, { name: name.trim(), kind, description: description || null, tags }), { success: "Enregistré", onSuccess: onClose })}>
-            Enregistrer
+          <Button disabled={pending || !name.trim()} onClick={() => run(() => updateDocumentAction(doc.id, { name: name.trim(), kind, description: description || null, tags }), { success: tc("saved"), onSuccess: onClose })}>
+            {tc("save")}
           </Button>
         </DialogFooter>
       </DialogContent>

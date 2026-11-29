@@ -89,7 +89,9 @@
           "title": "Stage Erasmus+ : passer par IRARA Citizen Services",
           "detail": "Pour un stage dans le cadre d'études supérieures ou en tant que jeune diplômé avec Erasmus+, le certificat de parrainage GAE doit être obtenu auprès d'IRARA Citizen Services avant la demande.",
           "officialUrl": "https://www.gov.uk/guidance/erasmus-applicants-coming-to-the-uk",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le certificat de parrainage GAE, obtenu auprès d'IRARA Citizen Services avant la demande.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Vérifier la rémunération",
@@ -101,7 +103,9 @@
           "title": "Recevoir le certificat à temps",
           "detail": "Un certificat de parrainage est valable 3 mois à partir de son attribution ; un numéro de référence de parrainage, 90 jours à partir de sa délivrance au sponsor.",
           "officialUrl": "https://www.gov.uk/government-authorised-exchange/eligibility",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un certificat de parrainage valable 3 mois à partir de son attribution.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "S'en tenir au poste prévu",
@@ -148,7 +152,9 @@
           "title": "Recevoir le certificat de parrainage (CoS)",
           "detail": "C'est un document électronique avec un numéro de référence à indiquer dans la demande. Déposez la demande de visa dans les 3 mois suivant sa réception.",
           "officialUrl": "https://www.gov.uk/skilled-worker-visa/your-job",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un certificat de parrainage électronique, avec un numéro de référence à indiquer dans la demande de visa.",
+          "outcomeKinds": ["DOCUMENT", "NUMBER"]
         }
       ]
     },
@@ -209,13 +215,17 @@
           "title": "Prouver votre identité",
           "detail": "Selon votre passeport, vous scannez votre pièce avec l'application « UK Immigration: ID Check », qui crée aussi votre compte UKVI, ou vous donnez empreintes et photo dans un centre de demande de visa.",
           "officialUrl": "https://www.gov.uk/skilled-worker-visa/apply-from-outside-the-uk",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Avec l'application UK Immigration: ID Check, le compte UKVI est créé en même temps."
         },
         {
           "title": "Attendre la décision",
           "detail": "Depuis l'étranger, la décision arrive en général sous 3 semaines. Le délai peut s'allonger si des documents doivent être vérifiés ou si un entretien est nécessaire.",
           "officialUrl": "https://www.gov.uk/skilled-worker-visa/apply-from-outside-the-uk",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 21,
+          "outcome": "La décision arrive en général sous 3 semaines depuis l'étranger, plus si des documents sont à vérifier ou un entretien nécessaire.",
+          "outcomeKinds": ["DECISION"]
         }
       ]
     },
@@ -232,7 +242,9 @@
           "title": "Créer le compte UKVI et y relier l'eVisa",
           "detail": "Il faut un téléphone et une adresse e-mail, un passeport valide et le numéro de votre demande de visa (GWF ou UAN). La confirmation d'identité se fait en général avec une application sur smartphone ; l'accès peut prendre jusqu'à 24 heures.",
           "officialUrl": "https://www.gov.uk/get-access-evisa",
-          "requiredDocuments": ["Passeport valide", "Numéro de demande de visa (GWF ou UAN)"]
+          "requiredDocuments": ["Passeport valide", "Numéro de demande de visa (GWF ou UAN)"],
+          "expectedDays": 1,
+          "outcome": "Le compte UKVI, relié à l'eVisa : l'accès peut prendre jusqu'à 24 heures."
         },
         {
           "title": "Ajouter le passeport du voyage",
@@ -244,7 +256,9 @@
           "title": "Donner un code de partage à l'employeur",
           "detail": "Générez un code de partage (share code), valable 90 jours, et transmettez-le avec votre date de naissance à l'employeur ou au propriétaire pour prouver votre statut.",
           "officialUrl": "https://www.gov.uk/view-prove-immigration-status",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un code de partage (share code) valable 90 jours, à transmettre avec la date de naissance.",
+          "outcomeKinds": ["NUMBER"]
         },
         {
           "title": "Mettre le compte à jour en cas de nouveau passeport",
@@ -267,7 +281,9 @@
           "title": "Commander la carte sur votre compte ameli",
           "detail": "Ameli conseille de la demander au moins 15 jours avant le départ (France Diplomatie indique 20 jours). Elle vaut 2 ans au maximum, sans dépasser la durée de vos droits ; si vous partez dans moins de 15 jours, un certificat provisoire valable 3 mois est délivré.",
           "officialUrl": "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-etranger/vacances-etranger",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Une CEAM valable 2 ans au maximum, ou un certificat provisoire valable 3 mois si le départ a lieu dans moins de 15 jours.",
+          "outcomeKinds": ["CARD", "DOCUMENT"]
         },
         {
           "title": "Savoir ce qu'elle couvre",
@@ -320,7 +336,9 @@
           "title": "Détachement : obtenir le document A1",
           "detail": "L'employeur demande le document A1 à l'Urssaf avant le départ et vous en remet une copie à garder pendant toute la mission. Pour une mobilité commencée depuis 2021, le détachement est limité à 24 mois, sans prolongation possible.",
           "officialUrl": "https://www.cleiss.fr/employeurs/empl_france_envoie_uk.html",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "L'employeur remet une copie du document A1, à garder pendant toute la mission.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Stagiaire étudiant : vérifier votre couverture",
@@ -361,7 +379,9 @@
           "title": "En cas de refus",
           "detail": "Un cabinet peut refuser (patientèle complète, adresse hors secteur) mais doit vous écrire dans les 14 jours pour expliquer pourquoi.",
           "officialUrl": "https://www.nhs.uk/nhs-services/gps/how-to-register-with-a-gp-surgery/",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "En cas de refus, le cabinet doit écrire dans les 14 jours pour en expliquer la raison.",
+          "outcomeKinds": ["DECISION"]
         },
         {
           "title": "Prévoir certains frais",
@@ -373,7 +393,8 @@
           "title": "Détaché avec un S1 : l'enregistrer",
           "detail": "Si votre caisse française vous a remis un formulaire S1, envoyez-le directement à l'Overseas Healthcare Team pour l'enregistrer au Royaume-Uni.",
           "officialUrl": "https://www.nhs.uk/nhs-services/visiting-or-moving-to-england/moving-to-england-from-eu-countries-or-norway-iceland-liectenstein-or-switzerland/",
-          "requiredDocuments": ["Formulaire S1"]
+          "requiredDocuments": ["Formulaire S1"],
+          "outcome": "L'Overseas Healthcare Team enregistre le S1 au Royaume-Uni."
         }
       ]
     },
@@ -396,7 +417,9 @@
           "title": "Faire la demande en ligne",
           "detail": "Vous devez vivre au Royaume-Uni et y avoir le droit de travailler. Vous téléversez une photo de vous tenant votre passeport et des photos de vos pièces ; un rendez-vous ou un envoi de copies peut être demandé.",
           "officialUrl": "https://www.gov.uk/apply-national-insurance-number/how-to-apply",
-          "requiredDocuments": ["Passeport ou carte d'identité d'un pays de l'UE"]
+          "requiredDocuments": ["Passeport ou carte d'identité d'un pays de l'UE"],
+          "outcome": "Un e-mail de confirmation avec une référence, puis le numéro de National Insurance.",
+          "outcomeKinds": ["EMAIL", "NUMBER"]
         },
         {
           "title": "Commencer à travailler sans attendre",
@@ -408,7 +431,10 @@
           "title": "Suivre le délai",
           "detail": "Le numéro peut mettre jusqu'à 4 semaines à arriver après la preuve d'identité. Au-delà, appelez la ligne d'assistance avec la référence figurant dans l'e-mail de confirmation.",
           "officialUrl": "https://www.gov.uk/apply-national-insurance-number",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 28,
+          "outcome": "Le numéro de National Insurance arrive jusqu'à 4 semaines après la preuve d'identité.",
+          "outcomeKinds": ["NUMBER"]
         }
       ]
     },
@@ -472,7 +498,8 @@
           "title": "Demander la réduction de 25 %",
           "detail": "Si vous vivez seul, ou seulement avec des personnes non comptées (étudiants à temps plein, moins de 18 ans, certains apprentis), la facture baisse d'un quart. La réduction se demande au council.",
           "officialUrl": "https://www.gov.uk/council-tax/who-has-to-pay",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "La facture de council tax baisse d'un quart."
         }
       ]
     },
@@ -489,7 +516,8 @@
           "title": "Demander un compte de base si besoin",
           "detail": "Barclays UK, The Co-operative Bank, HSBC UK, Lloyds Banking Group, Nationwide, NatWest Group, Santander UK, TSB et Virgin Money UK doivent le proposer. Il offre les services d'un compte courant, sans découvert.",
           "officialUrl": "https://www.gov.uk/government/publications/basic-bank-accounts-july-2023-to-june-2024/basic-bank-accounts-july-2023-to-june-2024",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Un compte de base qui offre les services d'un compte courant, sans découvert."
         },
         {
           "title": "Vérifier la garantie des dépôts",
@@ -588,7 +616,8 @@
           "title": "Prévenir le HMRC (formulaire P85)",
           "detail": "Si vous ne faites pas de déclaration Self Assessment, remplissez le P85 en joignant les parties 2 et 3 de votre P45. Le HMRC calcule un éventuel remboursement pour l'année du départ ; la plupart se versent sur un compte bancaire britannique.",
           "officialUrl": "https://www.gov.uk/tax-right-retire-abroad-return-to-uk",
-          "requiredDocuments": ["Parties 2 et 3 du P45, si vous l'avez"]
+          "requiredDocuments": ["Parties 2 et 3 du P45, si vous l'avez"],
+          "outcome": "Le HMRC calcule un éventuel remboursement pour l'année du départ, le plus souvent versé sur un compte bancaire britannique."
         },
         {
           "title": "Donner congé au propriétaire",
@@ -600,13 +629,16 @@
           "title": "Récupérer le dépôt de garantie",
           "detail": "Le propriétaire doit vous le rendre dans les 10 jours suivant votre accord sur le montant.",
           "officialUrl": "https://www.gov.uk/tenancy-deposit-protection",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "expectedDays": 10,
+          "outcome": "Le dépôt de garantie est rendu dans les 10 jours suivant l'accord sur le montant."
         },
         {
           "title": "Prévenir le council",
           "detail": "Signalez votre départ et votre nouvelle adresse pour recevoir la facture finale et clôturer le compte de council tax. Certains councils, comme Southwark, demandent de le faire dans les 21 jours.",
           "officialUrl": "https://www.southwark.gov.uk/council-tax/tell-us-about-change/moving-home",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "La facture finale est reçue et le compte de council tax clôturé."
         },
         {
           "title": "Garder une trace de vos cotisations",
@@ -618,7 +650,9 @@
           "title": "Préparer vos droits au chômage",
           "detail": "Le document U1, délivré par le HMRC, permet de faire valoir vos périodes d'emploi britanniques : si vous rentrez chercher un emploi en France, demandez à France Travail s'il vous le faut.",
           "officialUrl": "https://www.cleiss.fr/particuliers/partir/travailler/expatriation/royaume_uni.html",
-          "requiredDocuments": null
+          "requiredDocuments": null,
+          "outcome": "Le document U1, délivré par le HMRC, qui permet de faire valoir les périodes d'emploi britanniques.",
+          "outcomeKinds": ["DOCUMENT"]
         },
         {
           "title": "Rouvrir vos droits à l'Assurance Maladie",

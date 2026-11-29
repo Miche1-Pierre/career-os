@@ -1,37 +1,48 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/server/services/settings";
-import { hasDemoData } from "@/server/services/demo";
-import { ensureLibraryFolders, libraryStatus } from "@/server/storage";
-import { aiStatus } from "@/server/ai";
+import { firstSteps } from "@/server/services/onboarding";
+import { ensureLibraryFolders, storageConfig } from "@/server/storage";
+import { aiOverview } from "@/server/ai/overview";
+import { accessToken } from "@/server/security";
 import { DOCUMENT_KIND_META } from "@/lib/constants";
+import { nameFields, resumeStepIndex } from "@/lib/onboarding";
 import { WelcomeWizard } from "@/components/app/welcome-wizard";
 
-export const metadata: Metadata = { title: "Bienvenue" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("welcome");
+  return { title: t("metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ again?: string }> }) {
   const sp = await searchParams;
   const settings = await getSettings();
-  if (settings.onboarding.completedAt && !sp.again) redirect("/");
+  const completed = Boolean(settings.onboarding.completedAt);
+  if (completed && !sp.again) redirect("/");
   // The documents folder (and its usual sub-folders) is created when missing: nothing for the user to do.
   const kinds = Object.values(DOCUMENT_KIND_META);
   await ensureLibraryFolders([...new Set(kinds.map((k) => k.folder))]);
-  const [library, ai, demo] = await Promise.all([libraryStatus(), aiStatus({ fresh: true }), hasDemoData()]);
-  const labels = [...new Map(kinds.map((k) => [k.folder, k.plural])).values()];
-  const [first, ...rest] = (settings.profile.fullName || "").split(/\s+/).filter(Boolean);
+  const [ai, steps] = await Promise.all([aiOverview(), firstSteps()]);
+  const { profile } = settings;
   return (
     <WelcomeWizard
-      firstName={settings.general.userName || first || ""}
-      lastName={rest.join(" ")}
-      email={settings.profile.email}
-      phone={settings.profile.phone}
-      location={settings.profile.location}
+      // Closed midway: reopens at the step reached, with what was already typed (saved as the person goes).
+      initialStep={resumeStepIndex(settings.onboarding.step, completed)}
+      {...nameFields(settings.general.userName, profile.fullName)}
+      email={profile.email}
+      phone={profile.phone}
+      location={profile.location}
+      targetRoles={profile.targetRoles}
+      targetDomains={profile.targetDomains}
+      preferredLocations={profile.preferredLocations}
       followUpDays={settings.followUp.defaultDays.JOB}
-      businessDays={settings.followUp.businessDays}
-      library={{ hostRoot: library.hostRoot, exists: library.exists, writable: library.writable, folders: labels }}
-      ai={{ available: ai.available, apiKey: ai.apiKey ?? null, detail: ai.detail, install: ai.install ?? null }}
-      hasDemo={demo}
+      documentCount={steps.documents}
+      // Hosted on a server (access token): the files are not « on this computer ».
+      remote={Boolean(accessToken())}
+      maxUploadMb={Math.round(storageConfig.maxUploadBytes / 1048576)}
+      ai={JSON.parse(JSON.stringify(ai))}
     />
   );
 }
