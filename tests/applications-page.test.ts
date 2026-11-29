@@ -7,7 +7,7 @@ import {
   isViewDirty,
   nextActionOf,
   parseLayout,
-  relativeDayFr,
+  relativeDay,
   resolveFilters,
   sameFilters,
 } from "@/components/opportunities/applications-params";
@@ -95,7 +95,18 @@ describe("Candidatures page — next action chip", () => {
     expect(nextActionOf(row({ nextFollowUpAt: "2026-12-15" }), TODAY, "fr-FR")?.text).toMatch(/^Relance le 15 déc/);
   });
 
+  it("words the chips in English when the interface is in English", () => {
+    expect(nextActionOf(row({ stage: { category: "TO_APPLY" }, deadline: "2026-11-23" }), TODAY, "en-GB", "en")?.text).toBe("Deadline tomorrow");
+    expect(nextActionOf(row({ stage: { category: "PREPARING" }, deadline: "2026-11-19" }), TODAY, "en-GB", "en")?.text).toBe("Deadline passed 3 days ago");
+    expect(nextActionOf(row({ nextFollowUpAt: "2026-11-25" }), TODAY, "en-GB", "en")?.text).toBe("Follow up in 3 days");
+    expect(nextActionOf(row({ nextFollowUpAt: "2026-11-21" }), TODAY, "en-GB", "en")?.text).toBe("Follow-up 1 day overdue");
+    expect(nextActionOf(row({ nextFollowUpAt: "2026-12-15" }), TODAY, "en-GB", "en")?.text).toBe("Follow up on 15 Dec");
+    expect(nextActionOf(row({ expectedResponseAt: "2026-11-22" }), TODAY, "en-GB", "en")?.text).toBe("Answer expected today");
+    expect(nextActionOf(row({ expectedResponseAt: "2026-11-12" }), TODAY, "en-GB", "en")?.text).toBe("Answer expected 10 days ago");
+  });
+
   it("relative days", () => {
-    expect([0, 1, -1, 4, -6].map(relativeDayFr)).toEqual(["Aujourd’hui", "Demain", "Hier", "Dans 4 jours", "Il y a 6 jours"]);
+    expect([0, 1, -1, 4, -6].map((d) => relativeDay(d))).toEqual(["Aujourd’hui", "Demain", "Hier", "Dans 4 jours", "Il y a 6 jours"]);
+    expect([0, 1, -1, 4, -6].map((d) => relativeDay(d, "en"))).toEqual(["Today", "Tomorrow", "Yesterday", "In 4 days", "6 days ago"]);
   });
 });

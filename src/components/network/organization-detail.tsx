@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Building2, CalendarClock, ExternalLink, GraduationCap, Link2, MapPin, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
@@ -16,7 +17,7 @@ import { useAppData } from "@/components/app/app-data";
 import { useConfirm } from "@/components/app/confirm";
 import { useAction } from "@/hooks/use-action";
 import { archiveOrganizationAction, deleteOrganizationAction, updateOrganizationAction } from "@/app/actions/network";
-import { RELATIONSHIP_LABEL, interviewKindTitle } from "@/lib/constants";
+import { INTERVIEW_KINDS, type InterviewKind } from "@/lib/constants";
 import { formatInstant, formatISODate } from "@/lib/dates";
 import { initials } from "@/lib/text";
 import type { BrandSibling, getOrganization } from "@/server/services/organizations";
@@ -28,6 +29,10 @@ type OrgDetail = Awaited<ReturnType<typeof getOrganization>>;
 export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand?: { brand: string; siblings: BrandSibling[] } }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const t = useTranslations("network.orgDetail");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("common");
+  const ti = useTranslations("applications.interviews");
   const { run, pending } = useAction();
   const { timezone, dateLocale } = useAppData();
   const org = data.organization;
@@ -43,7 +48,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
   return (
     <PageContainer wide className="space-y-5">
       <Link href={listHref} className="text-xs text-muted-foreground hover:text-foreground">
-        ← {institution ? "Établissements" : "Entreprises"}
+        {institution ? t("backInstitutions") : t("backCompanies")}
       </Link>
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex min-w-0 items-start gap-3">
@@ -53,7 +58,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
               {org.name}
             </h1>
             <p className="truncate text-sm text-muted-foreground" title={facts || undefined}>
-              {facts || "Aucun détail pour l’instant"}
+              {facts || t("noDetails")}
             </p>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               {org.website && (
@@ -74,21 +79,21 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button asChild className="whitespace-nowrap">
             <Link href={`/applications/new?type=${institution ? "FORMATION" : "JOB"}&org=${org.id}`}>
-              <Plus /> {institution ? "Nouvelle formation" : "Nouvelle candidature"}
+              <Plus /> {institution ? t("newFormation") : t("newApplication")}
             </Link>
           </Button>
           <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil /> Modifier
+            <Pencil /> {tc("edit")}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Plus d’actions">
+              <Button variant="ghost" size="icon" aria-label={t("moreActions")}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => run(() => archiveOrganizationAction(org.id, !org.archivedAt), { success: org.archivedAt ? "Désarchivé" : "Archivé" })}>
-                {org.archivedAt ? <ArchiveRestore /> : <Archive />} {org.archivedAt ? "Désarchiver" : "Archiver"}
+              <DropdownMenuItem onClick={() => run(() => archiveOrganizationAction(org.id, !org.archivedAt), { success: org.archivedAt ? t("unarchived") : t("archived") })}>
+                {org.archivedAt ? <ArchiveRestore /> : <Archive />} {org.archivedAt ? t("unarchive") : t("archive")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -96,18 +101,16 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: `Mettre ${org.name} à la corbeille ?`,
-                      description: institution
-                        ? "Ses formations et ses contacts sont conservés (ils seront détachés si vous le supprimez définitivement)."
-                        : "Ses candidatures et ses contacts sont conservés (ils seront détachés si vous la supprimez définitivement).",
+                      title: t("trashTitle", { name: org.name }),
+                      description: institution ? t("trashInstitution") : t("trashCompany"),
                       destructive: true,
-                      confirmLabel: "Mettre à la corbeille",
+                      confirmLabel: t("trashConfirm"),
                     })
                   )
-                    run(() => deleteOrganizationAction(org.id), { success: "Mis à la corbeille", onSuccess: () => router.push(listHref) });
+                    run(() => deleteOrganizationAction(org.id), { success: t("trashed"), onSuccess: () => router.push(listHref) });
                 }}
               >
-                <Trash2 /> Supprimer
+                <Trash2 /> {tc("delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -119,7 +122,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-separator bg-muted-background px-3 py-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
             <MapPin className="size-3.5" />
-            {institution ? "Autres campus" : "Autres sites"} {brand?.brand ? `de ${brand.brand}` : ""}
+            {brand?.brand ? (institution ? t("otherCampusesOf", { brand: brand.brand }) : t("otherSitesOf", { brand: brand.brand })) : institution ? t("otherCampuses") : t("otherSites")}
           </span>
           {siblings.map((s) => (
             <Link
@@ -139,17 +142,17 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         <div className="overflow-x-auto">
           <TabsList variant="line">
             <TabsTrigger value="opportunities">
-              {institution ? "Formations" : "Candidatures"} ({data.opportunities.length})
+              {institution ? t("tabs.formations", { count: data.opportunities.length }) : t("tabs.applications", { count: data.opportunities.length })}
             </TabsTrigger>
-            <TabsTrigger value="contacts">Contacts ({data.contacts.length})</TabsTrigger>
-            <TabsTrigger value="interviews">Entretiens ({data.interviews.length})</TabsTrigger>
-            <TabsTrigger value="timeline">Historique</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
+            <TabsTrigger value="contacts">{t("tabs.contacts", { count: data.contacts.length })}</TabsTrigger>
+            <TabsTrigger value="interviews">{t("tabs.interviews", { count: data.interviews.length })}</TabsTrigger>
+            <TabsTrigger value="timeline">{t("tabs.timeline")}</TabsTrigger>
+            <TabsTrigger value="notes">{t("tabs.notes")}</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="opportunities" className="pt-4">
           {data.opportunities.length === 0 ? (
-            <EmptyState icon={Icon} title="Rien pour l’instant" description={institution ? `Aucune formation chez ${org.name}.` : `Aucune candidature chez ${org.name}.`} />
+            <EmptyState icon={Icon} title={t("emptyTitle")} description={institution ? t("noFormations", { name: org.name }) : t("noApplications", { name: org.name })} />
           ) : (
             <ul className="surface-list">
               {data.opportunities.map(({ opportunity: o, stage }) => (
@@ -160,7 +163,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
                     </span>
                     <StageBadge label={stage.label} category={stage.category} className="shrink-0" />
                     <span className="hidden shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:inline">
-                      {o.appliedAt ? `postulé le ${formatISODate(o.appliedAt, "dayMonth", dateLocale)}` : "pas encore postulé"}
+                      {o.appliedAt ? t("appliedOn", { date: formatISODate(o.appliedAt, "dayMonth", dateLocale) }) : t("notApplied")}
                     </span>
                   </Link>
                 </li>
@@ -171,11 +174,11 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         <TabsContent value="contacts" className="space-y-3 pt-4">
           <div className="flex justify-end">
             <Button size="sm" variant="outline" onClick={() => setAddContact(true)}>
-              <Plus /> Ajouter un contact
+              <Plus /> {t("addContact")}
             </Button>
           </div>
           {data.contacts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun contact pour l’instant.</p>
+            <p className="text-sm text-muted-foreground">{t("noContacts")}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.contacts.map((c) => (
@@ -183,7 +186,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{initials(c.fullName)}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{c.fullName}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{c.role ?? (c.relationship ? RELATIONSHIP_LABEL[c.relationship] : c.email)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{c.role ?? (c.relationship ? tl(`relationship.${c.relationship}`) : c.email)}</span>
                   </span>
                 </Link>
               ))}
@@ -192,7 +195,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         </TabsContent>
         <TabsContent value="interviews" className="pt-4">
           {data.interviews.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun entretien pour l’instant.</p>
+            <p className="text-sm text-muted-foreground">{t("noInterviews")}</p>
           ) : (
             <ul className="surface-list">
               {data.interviews.map(({ interview: i, opportunityTitle }) => (
@@ -200,9 +203,9 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
                   <Link href={`/applications/${i.opportunityId}?tab=interviews`} className="flex min-w-0 items-center gap-3 px-3 py-2.5 hover:bg-muted-background">
                     <CalendarClock className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-sm">
-                      {interviewKindTitle(i.kind)} <span className="text-muted-foreground">— {opportunityTitle}</span>
+                      {ti(`kindTitle.${(INTERVIEW_KINDS as readonly string[]).includes(i.kind) ? (i.kind as InterviewKind) : "OTHER"}`)} <span className="text-muted-foreground">— {opportunityTitle}</span>
                     </span>
-                    <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{i.scheduledAt ? formatInstant(i.scheduledAt, { timeZone: timezone, locale: dateLocale }) : "à planifier"}</span>
+                    <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{i.scheduledAt ? formatInstant(i.scheduledAt, { timeZone: timezone, locale: dateLocale }) : t("toSchedule")}</span>
                   </Link>
                 </li>
               ))}
@@ -211,7 +214,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         </TabsContent>
         <TabsContent value="timeline" className="pt-4">
           <ol className="space-y-2">
-            {data.events.length === 0 && <li className="text-sm text-muted-foreground">Aucune activité.</li>}
+            {data.events.length === 0 && <li className="text-sm text-muted-foreground">{t("noActivity")}</li>}
             {data.events.map(({ event, opportunityTitle }) => (
               <li key={event.id} className="flex flex-wrap items-baseline gap-x-2 rounded-xl border border-separator bg-background px-3 py-2 text-sm">
                 <span className="min-w-0 font-medium break-words">{event.title}</span>
@@ -222,10 +225,10 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
           </ol>
         </TabsContent>
         <TabsContent value="notes" className="space-y-2 pt-4">
-          <MarkdownEditor value={notes} onChange={setNotes} minRows={14} placeholder={`Ce que vous savez de ${org.name} : culture, personnes rencontrées, questions…`} />
+          <MarkdownEditor value={notes} onChange={setNotes} minRows={14} placeholder={t("notesPlaceholder", { name: org.name })} />
           <div className="flex justify-end">
-            <Button size="sm" disabled={notes === (org.notes ?? "") || pending} onClick={() => run(() => updateOrganizationAction(org.id, { notes: notes || null }), { success: "Notes enregistrées" })}>
-              Enregistrer les notes
+            <Button size="sm" disabled={notes === (org.notes ?? "") || pending} onClick={() => run(() => updateOrganizationAction(org.id, { notes: notes || null }), { success: t("notesSaved") })}>
+              {t("saveNotes")}
             </Button>
           </div>
         </TabsContent>

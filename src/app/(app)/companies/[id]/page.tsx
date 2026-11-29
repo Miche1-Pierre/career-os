@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { getBrandSiblings, getOrganization } from "@/server/services/organizations";
 import { AppError } from "@/server/context";
 import { OrganizationDetailView } from "@/components/network/organization-detail";
 
-export const metadata: Metadata = { title: "Entreprise" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("network.meta");
+  return { title: t("company") };
+}
 
 export default async function OrganizationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

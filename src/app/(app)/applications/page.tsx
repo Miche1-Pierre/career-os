@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { listOpportunities } from "@/server/services/opportunities";
 import { listViews } from "@/server/services/views";
 import { ApplicationsList } from "@/components/opportunities/applications-list";
 import { defaultSort, parseLayout, resolveFilters, type SavedViewRef, type SearchParamsRecord } from "@/components/opportunities/applications-params";
 
-export const metadata: Metadata = { title: "Candidatures" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("applications.meta");
+  return { title: t("list") };
+}
 
 /** Candidatures: one page, two layouts (`?layout=board` for the Kanban), same filters, saved views (`?view=<id>`). */
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParamsRecord> }) {
