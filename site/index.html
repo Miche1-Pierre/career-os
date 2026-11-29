@@ -3,14 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Career OS · Toute ta recherche au même endroit, avec Claude</title>
-    <meta name="description" content="Offres, candidatures, relances, CV, entretiens et installation dans une nouvelle ville : tout au même endroit, sur ton ordinateur. Tu demandes, Claude prépare, tu décides." />
-    <meta property="og:title" content="Career OS · Toute ta recherche au même endroit, avec Claude" />
-    <meta property="og:description" content="Offres, candidatures, CV, entretiens et installation : Claude prépare, tu décides. Gratuit, tes données restent chez toi." />
+    <title>Career OS · Toute ta recherche au même endroit</title>
+    <meta name="description" content="Offres, candidatures, relances, CV, entretiens et installation dans une nouvelle ville : tout au même endroit, sur ton ordinateur. Avec l'assistant IA de ton choix, ou sans. Gratuit." />
+    <meta property="og:title" content="Career OS · Toute ta recherche au même endroit" />
+    <meta property="og:description" content="Offres, candidatures, CV, entretiens et installation : l'assistant prépare, tu décides. Gratuit, tes données restent chez toi." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://get-career-os.vercel.app/" />
     <meta property="og:image" content="https://get-career-os.vercel.app/og.png" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_GB" />
     <link rel="canonical" href="https://get-career-os.vercel.app/" />
+    <link rel="alternate" hreflang="fr" href="https://get-career-os.vercel.app/" />
+    <link rel="alternate" hreflang="en" href="https://get-career-os.vercel.app/en" />
+    <link rel="alternate" hreflang="x-default" href="https://get-career-os.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#1d43c4" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -110,6 +115,12 @@
       .top-cta .gha svg { width: 18px; height: 18px; }
       .top-cta .pill { height: 38px; padding: 0 16px; font-size: 14px; }
       header.top.solid .pill-white { background: var(--accent); color: #fff; box-shadow: none; }
+      /* Language switch (FR / EN) */
+      .lang { display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 550; }
+      .lang a { text-decoration: none; padding: 6px 7px; border-radius: 8px; opacity: .62; }
+      .lang a:hover { opacity: 1; background: rgb(127 127 127 / .14); }
+      .lang a[aria-current] { opacity: 1; }
+      .lang span { opacity: .4; }
 
       /* Hero */
       .hero { position: relative; background: radial-gradient(1200px 500px at 50% -10%, #5d8dff 0%, transparent 60%), linear-gradient(180deg, #1636a8 0%, #2457e6 48%, #3d77fa 100%); color: #fff; text-align: center; padding: 150px 0 0; overflow: hidden; }
@@ -253,6 +264,14 @@
       .bot .acts span:first-child { background: var(--green); border-color: var(--green); color: #fff; }
       .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
       .chips-row span { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--bg-soft); border: 1px solid var(--border); color: var(--fg-muted); }
+      .dots { display: flex; gap: 8px; }
+      .dots i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .35); }
+      .dots i:first-child { outline: 2px solid var(--fg); outline-offset: 2px; }
+      .fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+      .fonts span { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--fg-muted); background: var(--bg); }
+      .fonts b { display: block; font-size: 19px; color: var(--fg); font-weight: 600; letter-spacing: 0; }
+      .fonts span:nth-child(2) b { font-family: Verdana, "Segoe UI", sans-serif; }
+      .fonts span:nth-child(3) b { font-family: "Comic Sans MS", "Segoe Print", sans-serif; letter-spacing: .04em; }
 
       /* Feature card (blue) */
       .fx { margin-top: 48px; border-radius: 28px; background: radial-gradient(800px 380px at 10% 0%, #4c80ff 0%, transparent 60%), linear-gradient(160deg, #1b3fc0, #2a5df0); color: #fff; padding: 36px 36px 0; position: relative; overflow: hidden; }
@@ -375,6 +394,13 @@
       .storewin .name { font-size: 13.5px; font-weight: 600; }
       .storewin .free { font-size: 11.5px; color: var(--fg-muted); }
       .storewin .get { margin: 8px 12px 40px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 4px var(--blue-bg); }
+      .storewin .pick { display: flex; align-items: center; gap: 9px; margin: 0 10px 6px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; }
+      .storewin .pick:first-of-type { margin-top: 12px; border-color: var(--accent); box-shadow: 0 0 0 3px var(--blue-bg); }
+      .storewin .pick:last-child { margin-bottom: 34px; }
+      .storewin .pick i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--fg-faint); flex: none; }
+      .storewin .pick:first-of-type i { border: 4px solid var(--accent); }
+      .storewin .pick b { font-weight: 600; }
+      .storewin .pick small { color: var(--fg-muted); margin-left: auto; font-size: 11px; }
       .start .top-viz .shot { width: 88%; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); transform: translateY(30px); }
       .say { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); position: relative; width: 100%; box-shadow: var(--shadow); }
       .say::before { content: ""; position: absolute; inset: -1px; border-radius: 15px; padding: 1px; background: var(--halo); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
@@ -426,6 +452,7 @@
       .foot-bottom { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 0 24px 26px; margin-top: -50px; font-size: 13px; color: rgb(255 255 255 / .75); }
       .foot-bottom a { display: inline-flex; color: #fff; }
       .foot-bottom svg { width: 20px; height: 20px; }
+      .foot-end { display: flex; align-items: center; gap: 14px; }
 
       /* Reveal */
       .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
@@ -468,6 +495,9 @@
         .hero-shot { margin-top: -110px; }
         .frame-bar { height: 24px; }
         .top-cta .gha span { display: none; }
+        .top .wrap { gap: 10px; }
+        .top-cta { gap: 2px; }
+        .top-cta .gha { padding: 8px; }
         .grid-sites { grid-template-columns: repeat(2, 1fr); }
         .grid-sites span:nth-child(n) { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 14px; height: 64px; }
         .grid-sites span:nth-child(2n) { border-right: 0; }
@@ -515,6 +545,8 @@
       <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
       <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-shieldok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
     </svg>
 
     <header class="top" id="top">
@@ -523,11 +555,12 @@
         <nav class="nav" aria-label="Sections">
           <a href="#fonctionnalites">Fonctionnalités</a>
           <a href="#exemples">Exemples</a>
-          <a href="#claude">Avec Claude</a>
+          <a href="#assistant">Assistant</a>
           <a href="#installer">Installer</a>
           <a href="#faq">Questions</a>
         </nav>
         <div class="top-cta">
+          <nav class="lang" aria-label="Langue · Language"><a href="/" lang="fr" hreflang="fr" aria-current="page">FR</a><span aria-hidden="true">/</span><a href="/en" lang="en" hreflang="en">EN</a></nav>
           <a class="gha" href="https://github.com/Miche1-Pierre/career-os" rel="noopener"><svg class="gh" aria-hidden="true"><use href="#i-gh" /></svg><span>GitHub</span></a>
           <a class="pill pill-white" href="#installer">Installer</a>
         </div>
@@ -539,12 +572,12 @@
       <div class="hero">
         <div class="wrap">
           <h1>Toute ta recherche,<br />au même endroit.</h1>
-          <p>Offres, candidatures, relances, CV, entretiens, et même ton installation dans une nouvelle ville. Tu demandes, Claude prépare. Toi, tu décides.</p>
+          <p>Offres, candidatures, relances, CV, entretiens, et même ton installation dans une nouvelle ville. Tu demandes, l'assistant prépare. Toi, tu décides.</p>
           <div class="cta">
             <a class="pill pill-white" href="#installer">Installer Career OS</a>
             <a class="pill pill-ghost" href="https://github.com/Miche1-Pierre/career-os" rel="noopener"><svg class="gh" aria-hidden="true"><use href="#i-gh" /></svg>Voir le code sur GitHub</a>
           </div>
-          <p class="fine">Gratuit · Windows (Microsoft Store), Mac et Linux · tes données restent sur ton ordinateur</p>
+          <p class="fine">Gratuit · Windows (Microsoft Store), Mac et Linux · en français et en anglais · tes données restent sur ton ordinateur</p>
         </div>
         <svg class="waves" viewBox="0 0 1440 230" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 120 C 240 60 480 70 720 110 S 1200 170 1440 96 V230 H0Z" fill="rgb(255 255 255 / .12)" />
@@ -596,7 +629,7 @@
               <div class="vs-title"><span class="mark"><svg style="width:22px;height:9px"><use href="#logo" /></svg></span>Avec Career OS</div>
               <ul class="wins">
                 <li><div><h4>Tout au même endroit</h4><p>Offres, CV, entretiens, logement et démarches.</p></div><span class="chips"><i style="background:#418b5c">✓</i><i style="background:#ffaa0d">✓</i><i style="background:#2f6bf6">✓</i></span></li>
-                <li><div><h4>Claude qui prépare</h4><p>Recherches, relances, analyses et entretiens.</p></div><span class="chips"><i style="background:#e14322">✎</i><i style="background:#f99bc3">✎</i></span></li>
+                <li><div><h4>Un assistant qui prépare</h4><p>Claude, ChatGPT ou Ollama : recherches, relances, analyses.</p></div><span class="chips"><i style="background:#e14322">✎</i><i style="background:#f99bc3">✎</i></span></li>
                 <li><div><h4>Toi qui décides</h4><p>Rien ne part sans ta validation.</p></div><span class="chips"><i style="background:#1c1917">✓</i></span></li>
               </ul>
               <div class="big">1 endroit</div>
@@ -649,7 +682,7 @@
       <!-- Product -->
       <section>
         <div class="wrap">
-          <h2 class="rv">Career OS rassemble tes offres, tes documents et Claude <em>pour que tu avances chaque jour.</em></h2>
+          <h2 class="rv">Career OS rassemble tes offres, tes documents et ton assistant <em>pour que tu avances chaque jour.</em></h2>
           <div class="panel rv">
             <div class="frame">
               <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span><b>Career OS</b></div>
@@ -664,7 +697,7 @@
         <div class="wrap">
           <div class="rv">
             <h2>Commence par une recherche.</h2>
-            <p class="lead">Dis ce que tu cherches. Career OS trouve, trie et range, puis te suit jusqu'à la réponse.</p>
+            <p class="lead">Dis ce que tu cherches, ou colle une annonce. Tout passe par « À trier » : tu vérifies, tu ranges, puis Career OS te suit jusqu'à la réponse.</p>
           </div>
           <div class="flow rv">
             <ul>
@@ -700,8 +733,8 @@
           <div class="bento rv">
             <div class="cell wide">
               <div class="k"><svg><use href="#i-cv" /></svg>CV</div>
-              <h3>Ton CV façon Canva, ou par Claude</h3>
-              <p>Déplace et aligne directement sur la page. Ou demande, en une phrase.</p>
+              <h3>Ton CV façon Canva, ou par l'assistant</h3>
+              <p>Ouvre-le depuis Documents. Déplace et aligne directement sur la page, ou demande en une phrase.</p>
               <div class="viz">
                 <div class="prompt"><span>Raccourcis le profil à trois lignes et garde une seule page</span><i>↑</i></div>
                 <div class="cvimg"><img src="/screens/cv-crop.webp" width="1400" height="728" loading="lazy" alt="Un CV dans l'éditeur de Career OS." /></div>
@@ -710,7 +743,7 @@
             <div class="cell">
               <div class="k"><svg><use href="#i-shield" /></svg>Fiabilité</div>
               <h3>Rien d'inventé</h3>
-              <p>Claude ne remplit un champ que s'il le trouve dans l'annonce, et montre la phrase.</p>
+              <p>L'assistant ne remplit un champ que s'il le trouve dans l'annonce, et montre la phrase.</p>
               <div class="viz rows">
                 <div><span>Salaire : 55 000 – 68 000 €</span><span class="tag t-ok">Cité</span></div>
                 <div><span>Télétravail : 2 jours</span><span class="tag t-ok">Cité</span></div>
@@ -720,20 +753,20 @@
             <div class="cell">
               <div class="k"><svg><use href="#i-plug" /></svg>Tes outils</div>
               <h3>Branché sur ton quotidien</h3>
-              <p>Ton agenda, tes fichiers, tes tableaux : Career OS s'y raccorde.</p>
+              <p>Tes entretiens dans Google Agenda, Outlook ou Apple Calendrier, sans compte. Tes autres rendez-vous à côté.</p>
               <div class="viz tools">
                 <span><svg><use href="#i-cal" /></svg>Agenda</span>
                 <span><svg><use href="#i-folder" /></svg>Documents</span>
                 <span><svg><use href="#i-table" /></svg>Excel</span>
                 <span><svg><use href="#i-file" /></svg>PDF</span>
                 <span><svg><use href="#i-map" /></svg>Carte</span>
-                <span><svg><use href="#i-spark" /></svg>Claude</span>
+                <span><svg><use href="#i-spark" /></svg>Assistant IA</span>
               </div>
             </div>
             <div class="cell">
               <div class="k"><svg><use href="#i-key" /></svg>Contrôle</div>
               <h3>Tu gardes la main</h3>
-              <p>Claude sait ce qu'il peut faire seul, et ce qu'il doit te demander.</p>
+              <p>L'assistant sait ce qu'il peut faire seul, et ce qu'il doit te demander.</p>
               <div class="viz rows plain">
                 <div><span>Lire tes candidatures</span><span class="tag t-ok">Oui</span></div>
                 <div><span>Préparer un brouillon</span><span class="tag t-ok">Oui</span></div>
@@ -742,19 +775,18 @@
               </div>
             </div>
             <div class="cell">
-              <div class="k"><svg><use href="#i-chart" /></svg>Bilan</div>
-              <h3>Tes chiffres, sans jugement</h3>
-              <p>Réponses, délais, entretiens : pour voir où tu en es.</p>
+              <div class="k"><svg><use href="#i-eye" /></svg>Lisibilité</div>
+              <h3>Lisible pour chacun</h3>
+              <p>Ta couleur, une police plus lisible ou adaptée à la dyslexie, un texte plus grand, un contraste élevé.</p>
               <div class="viz">
-                <div class="stat">60 %<small>de réponses (exemple)</small></div>
-                <svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 58 L40 54 L80 56 L120 44 L160 46 L200 30 L240 34 L300 12 V70 H0Z" fill="var(--accent)" opacity=".1" /><path d="M0 58 L40 54 L80 56 L120 44 L160 46 L200 30 L240 34 L300 12" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>
-                <div class="stat-foot"><span>Délai moyen 7 j</span><span>Entretiens 40 %</span></div>
+                <div class="dots" aria-hidden="true"><i style="background:#2f6bf6"></i><i style="background:#8b5cf6"></i><i style="background:#2f8a57"></i><i style="background:#ec4899"></i><i style="background:#f97316"></i><i style="background:#9f1239"></i><i style="background:#64748b"></i></div>
+                <div class="fonts"><span><b>Aa</b>Standard</span><span><b>Aa</b>Lecture facilitée</span><span><b>Aa</b>Dyslexie</span></div>
               </div>
             </div>
             <div class="cell wide">
-              <div class="k"><svg><use href="#i-chat" /></svg>Claude</div>
-              <h3>Claude sur chaque page</h3>
-              <p>Demande, il prépare. Tu relis, tu copies, tu envoies quand tu veux.</p>
+              <div class="k"><svg><use href="#i-chat" /></svg>Assistant</div>
+              <h3>Ton assistant sur chaque page</h3>
+              <p>Claude, ChatGPT, Ollama (gratuit, sur ton ordinateur) ou un autre service : tu le choisis en un ou deux clics. Il prépare, tu relis, tu envoies quand tu veux.</p>
               <div class="viz">
                 <div class="chat">
                   <div class="me">Rédige la relance pour Roche</div>
@@ -767,6 +799,7 @@
                     </div>
                   </div>
                 </div>
+                <div class="chips-row"><span>Claude</span><span>ChatGPT</span><span>Ollama</span><span>Mistral, LM Studio…</span></div>
               </div>
             </div>
             <div class="cell">
@@ -793,50 +826,52 @@
               <div class="fx-text" aria-live="polite">
                 <div class="fx-copy" data-for="phrase"><span class="g">Rechercher</span><h3>Une phrase suffit</h3><p>Dis ce que tu cherches dans la barre de discussion. Career OS ouvre le bon formulaire, déjà rempli : postes, villes, télétravail, entreprises à suivre.</p></div>
                 <div class="fx-copy" data-for="veille" hidden><span class="g">Rechercher</span><h3>Recherches automatiques</h3><p>Tes recherches tournent chaque jour ou chaque semaine. Les offres arrivent dans « À trier », les logements dans ton projet d'installation.</p></div>
-                <div class="fx-copy" data-for="import" hidden><span class="g">Rechercher</span><h3>Import rapide</h3><p>Colle une annonce, un lien ou l'e-mail d'un recruteur. Claude remplit la fiche, montre d'où vient chaque information et signale ce qu'il reste à vérifier.</p></div>
-                <div class="fx-copy" data-for="cv" hidden><span class="g">Préparer</span><h3>CV façon Canva</h3><p>Déplace, aligne et écris directement sur la page. Ou demande à Claude : « raccourcis le profil », « traduis en anglais », « tiens sur une page ».</p></div>
-                <div class="fx-copy" data-for="documents" hidden><span class="g">Préparer</span><h3>Documents</h3><p>CV, lettres et diplômes rangés dans ton dossier, avec leurs versions. Tu sais quelle version exacte tu as envoyée, et à qui.</p></div>
+                <div class="fx-copy" data-for="sources" hidden><span class="g">Rechercher</span><h3>Sources fiables</h3><p>Pays par pays, les sites officiels à lire en premier : emploi, stages, études, visas, logement. Tes recherches, tes démarches et l'assistant passent d'abord par eux.</p></div>
+                <div class="fx-copy" data-for="import" hidden><span class="g">Rechercher</span><h3>À trier</h3><p>Colle une annonce, un lien ou un e-mail. L'assistant met la fiche en forme et montre d'où vient chaque information. Tu vérifies, puis tu ranges : candidature, logement, démarche, contact ou entreprise.</p></div>
+                <div class="fx-copy" data-for="cv" hidden><span class="g">Préparer</span><h3>CV façon Canva</h3><p>Ouvre ton CV depuis Documents : déplace, aligne et écris directement sur la page. Ou demande à l'assistant : « raccourcis le profil », « traduis en anglais », « tiens sur une page ».</p></div>
+                <div class="fx-copy" data-for="documents" hidden><span class="g">Préparer</span><h3>Documents</h3><p>CV, lettres, diplômes et contrats en aperçu, avec leurs versions. Tu sais quelle version exacte tu as envoyée, et à qui.</p></div>
                 <div class="fx-copy" data-for="journee" hidden><span class="g">Candidater</span><h3>Ta journée</h3><p>Chaque matin, l'essentiel : relances en retard, entretiens, dates limites, documents manquants et étapes de ton installation.</p></div>
                 <div class="fx-copy" data-for="tableau" hidden><span class="g">Candidater</span><h3>Tableau des candidatures</h3><p>Chaque candidature à son étape. Un glisser-déposer pour avancer, et les relances en retard sautent aux yeux.</p></div>
-                <div class="fx-copy" data-for="relances" hidden><span class="g">Candidater</span><h3>Relances au bon moment</h3><p>Quand tu postules, la relance se planifie ; après un entretien, elle se décale. Claude rédige le message, tu l'envoies quand tu veux.</p></div>
-                <div class="fx-copy" data-for="entretiens" hidden><span class="g">Candidater</span><h3>Entretiens</h3><p>Date, lien de visio, interlocuteurs, questions préparées avec Claude, puis tes notes après l'échange.</p></div>
+                <div class="fx-copy" data-for="relances" hidden><span class="g">Candidater</span><h3>Relances au bon moment</h3><p>Quand tu postules, la relance se planifie ; après un entretien, elle se décale. L'assistant rédige le message, tu l'envoies quand tu veux.</p></div>
+                <div class="fx-copy" data-for="entretiens" hidden><span class="g">Candidater</span><h3>Entretiens</h3><p>Date, lien de visio, interlocuteurs, questions préparées avec l'assistant, puis tes notes après l'échange.</p></div>
                 <div class="fx-copy" data-for="analyse" hidden><span class="g">Candidater</span><h3>Analyse d'offre</h3><p>Ce qui correspond à ton profil, ce qui manque, les questions à poser. Une analyse qui décrit sans juger : la décision reste la tienne.</p></div>
-                <div class="fx-copy" data-for="offre" hidden><span class="g">Candidater</span><h3>Offre et contrat</h3><p>Salaire, date de début, télétravail, période d'essai au même endroit. Claude relit ton contrat et cite chaque clause qu'il commente.</p></div>
-                <div class="fx-copy" data-for="calendrier" hidden><span class="g">Candidater</span><h3>Calendrier</h3><p>Entretiens, dates limites, relances, visites : un seul calendrier, à ajouter à ton agenda habituel.</p></div>
+                <div class="fx-copy" data-for="offre" hidden><span class="g">Candidater</span><h3>Offre et contrat</h3><p>Salaire, date de début, télétravail, période d'essai au même endroit. L'assistant relit ton contrat et cite chaque clause qu'il commente.</p></div>
+                <div class="fx-copy" data-for="calendrier" hidden><span class="g">Candidater</span><h3>Calendrier</h3><p>Entretiens, dates limites, relances, visites : un seul calendrier. Ajoute-les à Google Agenda, Outlook ou Apple Calendrier, et vois tes autres rendez-vous à côté. Sans compte.</p></div>
                 <div class="fx-copy" data-for="carte" hidden><span class="g">S'installer</span><h3>Logements sur la carte</h3><p>Les annonces autour de ton futur lieu de travail, avec le temps de trajet, et tes lieux importants.</p></div>
                 <div class="fx-copy" data-for="comparatif" hidden><span class="g">S'installer</span><h3>Comparatif des logements</h3><p>Loyer, charges, trajet et épargne restante pour chaque annonce. Celles hors budget ou disponibles trop tard sont signalées.</p></div>
                 <div class="fx-copy" data-for="budget" hidden><span class="g">S'installer</span><h3>Budget</h3><p>Ton salaire, tes dépenses, le logement choisi : ce qu'il te reste chaque mois, et ce qu'il faut prévoir avant d'emménager.</p></div>
-                <div class="fx-copy" data-for="demarches" hidden><span class="g">S'installer</span><h3>Démarches</h3><p>Pour partir en Belgique, en Suisse, au Luxembourg, aux Pays-Bas, en Allemagne, au Royaume-Uni, au Canada ou aux États-Unis, avec les liens officiels.</p></div>
+                <div class="fx-copy" data-for="demarches" hidden><span class="g">S'installer</span><h3>Démarches</h3><p>Étape par étape : où tu en es, ce que tu attends, la suite. Pour partir en Belgique, en Suisse, au Luxembourg, aux Pays-Bas, en Allemagne, au Royaume-Uni, au Canada ou aux États-Unis, avec les liens officiels.</p></div>
                 <div class="fx-copy" data-for="reseau" hidden><span class="g">Bilan</span><h3>Contacts et entreprises</h3><p>Recruteurs, managers, professeurs : qui tu as contacté, quand, et pour quelle candidature.</p></div>
                 <div class="fx-copy" data-for="stats" hidden><span class="g">Bilan</span><h3>Statistiques</h3><p>Taux de réponse, délais, entretiens, offres : des chiffres simples, sans conclusions à ta place.</p></div>
 
                 <div class="fx-pills" data-group="rechercher">
-                  <button class="fx-pill on" data-f="phrase" data-img="/screens/home-form.webp" data-focus="487,339,708,671" data-alt="Le formulaire de recherche d'offres ouvert dans la discussion.">Une phrase suffit</button>
-                  <button class="fx-pill" data-f="veille" data-img="/screens/searches.webp" data-focus="280,496,1121,200;280,344,1121,140" data-alt="Les recherches enregistrées, avec leur fréquence et les sites consultés.">Recherches automatiques</button>
-                  <button class="fx-pill" data-f="import" data-img="/screens/inbox-item.webp" data-focus="280,334,677,128;981,192,420,641" data-alt="Une annonce collée et analysée, avec les points à vérifier et le texte d'origine.">Import rapide</button>
+                  <button class="fx-pill on" data-f="phrase" data-img="/screens/home-form.webp" data-focus="459,204,768,684" data-alt="Le formulaire de recherche d'offres ouvert dans la discussion.">Une phrase suffit</button>
+                  <button class="fx-pill" data-f="veille" data-img="/screens/searches.webp" data-focus="280,192,1126,234;280,438,1126,234" data-alt="Les recherches enregistrées, avec leur fréquence et les sites consultés.">Recherches automatiques</button>
+                  <button class="fx-pill" data-f="sources" data-img="/screens/sources.webp" data-focus="280,216,1126,92;280,430,1126,470" data-alt="Les sources fiables, pays par pays : les sites officiels à lire en premier.">Sources fiables</button>
+                  <button class="fx-pill" data-f="import" data-img="/screens/inbox-item.webp" data-focus="280,258,682,134;280,412,682,128" data-alt="Une annonce collée et mise en forme, à vérifier puis à ranger : nouvelle candidature, logement, démarche, contact ou entreprise.">À trier</button>
                 </div>
                 <div class="fx-pills" data-group="preparer" hidden>
-                  <button class="fx-pill" data-f="cv" data-img="/screens/cv-editor.webp" data-focus="475,154,714,1010;497,798,672,86" data-alt="L'éditeur de CV avec la page A4 et la barre Claude.">CV façon Canva</button>
-                  <button class="fx-pill" data-f="documents" data-img="/screens/documents.webp" data-focus="281,436,1119,61" data-alt="Les documents rangés avec leurs versions.">Documents</button>
+                  <button class="fx-pill" data-f="cv" data-img="/screens/cv-editor.webp" data-focus="540,134,714,766;561,802,672,86" data-alt="L'éditeur de CV avec la page A4 et la barre de l'assistant.">CV façon Canva</button>
+                  <button class="fx-pill" data-f="documents" data-img="/screens/documents.webp" data-focus="280,268,1126,400" data-alt="Les documents en aperçu : CV, lettres, relevés de notes.">Documents</button>
                 </div>
                 <div class="fx-pills" data-group="candidater" hidden>
-                  <button class="fx-pill" data-f="journee" data-img="/screens/today.webp" data-focus="280,402,741,208;281,687,739,62" data-alt="La page Aujourd'hui.">Ta journée</button>
+                  <button class="fx-pill" data-f="journee" data-img="/screens/today.webp" data-focus="280,412,746,208;280,696,746,64" data-alt="La page Aujourd'hui.">Ta journée</button>
                   <button class="fx-pill" data-f="tableau" data-img="/screens/board.webp" data-focus="1189,289,270,166" data-alt="Le tableau des candidatures par étape.">Tableau</button>
-                  <button class="fx-pill" data-f="relances" data-img="/screens/application.webp" data-focus="563,236,271,162" data-alt="La fiche d'une candidature avec sa prochaine relance.">Relances</button>
-                  <button class="fx-pill" data-f="entretiens" data-img="/screens/interviews.webp" data-focus="280,536,777,98" data-alt="Les entretiens d'une candidature.">Entretiens</button>
-                  <button class="fx-pill" data-f="analyse" data-img="/screens/analysis.webp" data-focus="280,231,777,141;280,474,777,100" data-alt="L'analyse d'une offre.">Analyse d'offre</button>
-                  <button class="fx-pill" data-f="offre" data-img="/screens/offer.webp" data-focus="297,545,743,714" data-alt="Les conditions d'une offre reçue.">Offre et contrat</button>
-                  <button class="fx-pill" data-f="calendrier" data-img="/screens/calendar.webp" data-focus="281,694,1119,113" data-alt="Le calendrier du mois.">Calendrier</button>
+                  <button class="fx-pill" data-f="relances" data-img="/screens/application.webp" data-focus="565,236,273,162" data-alt="La fiche d'une candidature avec sa prochaine relance.">Relances</button>
+                  <button class="fx-pill" data-f="entretiens" data-img="/screens/interviews.webp" data-focus="280,536,782,98" data-alt="Les entretiens d'une candidature.">Entretiens</button>
+                  <button class="fx-pill" data-f="analyse" data-img="/screens/analysis.webp" data-focus="280,287,782,226;280,530,782,236" data-alt="L'analyse d'une offre.">Analyse d'offre</button>
+                  <button class="fx-pill" data-f="offre" data-img="/screens/offer.webp" data-focus="280,528,782,372" data-alt="Les conditions d'une offre reçue.">Offre et contrat</button>
+                  <button class="fx-pill" data-f="calendrier" data-img="/screens/calendar.webp" data-focus="280,356,1126,91" data-alt="Le calendrier : entretiens, visites, dates limites et relances des prochains jours.">Calendrier</button>
                 </div>
                 <div class="fx-pills" data-group="installer" hidden>
-                  <button class="fx-pill" data-f="carte" data-img="/screens/move-map.webp" data-focus="280,462,1121,520" data-alt="Les logements sur une carte de Paris.">Carte</button>
-                  <button class="fx-pill" data-f="comparatif" data-img="/screens/move-housing.webp" data-focus="281,365,1119,369;531,706,108,16" data-alt="Le comparatif des logements.">Comparatif</button>
-                  <button class="fx-pill" data-f="budget" data-img="/screens/move-budget.webp" data-focus="1021,316,380,530" data-alt="Le budget d'une installation.">Budget</button>
-                  <button class="fx-pill" data-f="demarches" data-img="/screens/move-procedures.webp" data-focus="281,405,1119,278" data-alt="Les démarches pour s'installer en Suisse.">Démarches</button>
+                  <button class="fx-pill" data-f="carte" data-img="/screens/move-map.webp" data-focus="280,298,1126,520" data-alt="Les logements sur une carte de Paris.">Carte</button>
+                  <button class="fx-pill" data-f="comparatif" data-img="/screens/move-housing.webp" data-focus="280,364,1126,420;525,753,120,20" data-alt="Le comparatif des logements.">Comparatif</button>
+                  <button class="fx-pill" data-f="budget" data-img="/screens/move-budget.webp" data-focus="1026,316,380,546" data-alt="Le budget d'une installation.">Budget</button>
+                  <button class="fx-pill" data-f="demarches" data-img="/screens/move-procedures.webp" data-focus="280,316,1126,162;280,594,1126,306" data-alt="Les démarches d'un master en Suisse, étape par étape.">Démarches</button>
                 </div>
                 <div class="fx-pills" data-group="bilan" hidden>
-                  <button class="fx-pill" data-f="reseau" data-img="/screens/contacts.webp" data-focus="280,264,1121,256" data-alt="La liste des contacts.">Contacts</button>
-                  <button class="fx-pill" data-f="stats" data-img="/screens/analytics.webp" data-focus="1038,456,363,396" data-alt="Les statistiques.">Statistiques</button>
+                  <button class="fx-pill" data-f="reseau" data-img="/screens/contacts.webp" data-focus="280,220,1126,300" data-alt="La liste des contacts.">Contacts</button>
+                  <button class="fx-pill" data-f="stats" data-img="/screens/analytics.webp" data-focus="1041,456,365,396" data-alt="Les statistiques.">Statistiques</button>
                 </div>
               </div>
               <div class="fx-view">
@@ -872,7 +907,7 @@
           </div>
           <div class="cases">
             <article class="case rv">
-              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-brief" /></svg></span>Recherche d'emploi</div><small>Product manager, santé numérique</small></header>
+              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-brief" /></svg></span>Recherche d'emploi</div><small>Ingénieure logicielle, santé numérique</small></header>
               <dl>
                 <div><dt>5</dt><dd>candidatures envoyées</dd></div>
                 <div><dt>60 %</dt><dd>de réponses reçues</dd></div>
@@ -883,7 +918,7 @@
             <article class="case rv">
               <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-home" /></svg></span>Installation à Paris</div><small>Après l'offre, trouver où vivre</small></header>
               <dl>
-                <div><dt>+1 752 €</dt><dd>d'épargne par mois avec le logement le moins cher</dd></div>
+                <div><dt>+2 609 €</dt><dd>d'épargne par mois avec le logement le moins cher</dd></div>
                 <div><dt>5</dt><dd>logements comparés</dd></div>
                 <div><dt>42 jours</dt><dd>avant l'arrivée</dd></div>
               </dl>
@@ -892,7 +927,7 @@
             <article class="case rv">
               <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-cap" /></svg></span>Master à Lausanne</div><small>Partir étudier en Suisse</small></header>
               <dl>
-                <div><dt>24</dt><dd>démarches listées, avec leurs liens officiels</dd></div>
+                <div><dt>26</dt><dd>démarches listées, étape par étape, avec leurs liens officiels</dd></div>
                 <div><dt>8</dt><dd>pays couverts par les listes de démarches</dd></div>
                 <div><dt>CHF → €</dt><dd>montants convertis à titre indicatif</dd></div>
               </dl>
@@ -908,7 +943,7 @@
         <div class="wrap">
           <div class="hub rv">
             <h2>Un seul centre pour toute ta recherche.<br /><em>Sur ton ordinateur.</em></h2>
-            <p class="lead">Career OS s'installe chez toi. Tes documents restent dans ton dossier, une sauvegarde est faite chaque jour, et Claude ne lit que ce qu'il faut pour te répondre.</p>
+            <p class="lead">Career OS s'installe chez toi. Tes documents restent dans ton dossier, une sauvegarde est faite chaque jour, et l'assistant ne lit que ce qu'il faut pour te répondre.</p>
             <a class="link" href="#installer">Voir comment l'installer</a>
             <div class="hub-map" aria-hidden="true">
               <svg class="lines" viewBox="0 0 760 220" preserveAspectRatio="none">
@@ -929,6 +964,7 @@
               <span><svg><use href="#i-check" /></svg>Export en un clic</span>
               <span><svg><use href="#i-check" /></svg>Rien ne part sans toi</span>
               <span><svg><use href="#i-check" /></svg>Windows, Mac et Linux</span>
+              <span><svg><use href="#i-check" /></svg>Français et anglais</span>
             </div>
             <svg class="waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0 60 C 300 20 560 40 820 56 S 1260 84 1440 40 V120 H0Z" fill="rgb(91 140 255 / .18)" />
@@ -939,19 +975,19 @@
       </section>
 
       <!-- Levels -->
-      <section id="claude" style="padding-top: 0">
+      <section id="assistant" style="padding-top: 0">
         <div class="wrap">
-          <h2 class="rv">Va aussi loin que tu veux avec Claude, <em>de la saisie à la veille automatique.</em></h2>
+          <h2 class="rv">Va aussi loin que tu veux avec l'assistant, <em>de la saisie à la veille automatique.</em></h2>
           <div class="levels rv">
             <div class="stairs">
               <div><div class="step-card"><small>Niveau 1</small><b>À la main</b></div><p>Tu remplis. Career OS range, rappelle et compte.</p></div>
-              <div><div class="step-card"><small>Niveau 2</small><b>Import</b></div><p>Tu colles une annonce. Claude remplit la fiche.</p></div>
-              <div><div class="step-card"><small>Niveau 3</small><b>Assisté</b></div><p>Claude prépare relances, analyses et entretiens. Tu valides.</p></div>
+              <div><div class="step-card"><small>Niveau 2</small><b>Import</b></div><p>Tu colles une annonce. L'assistant remplit la fiche.</p></div>
+              <div><div class="step-card"><small>Niveau 3</small><b>Assisté</b></div><p>L'assistant prépare relances, analyses et entretiens. Tu valides.</p></div>
               <div><div class="step-card"><small>Niveau 4</small><b>En veille</b></div><p>Tes recherches tournent seules. Tu tries ce qui arrive.</p></div>
             </div>
-            <div class="brackets"><span>Sans Claude</span><span>Avec Claude : ton abonnement, ou une clé collée dans l'app</span></div>
+            <div class="brackets"><span>Sans assistant</span><span>Avec l'assistant : Claude, ChatGPT, Ollama (gratuit) ou un autre service</span></div>
           </div>
-          <p class="after-levels rv"><a class="link" href="#faq">Abonnement ou clé ? Les réponses</a></p>
+          <p class="after-levels rv"><a class="link" href="#faq">Quel assistant choisir ? Les réponses</a></p>
         </div>
       </section>
 
@@ -986,12 +1022,12 @@
               </div>
             </article>
             <article class="start rv">
-              <div class="top-viz"><img class="shot" src="/screens/welcome-key.webp" width="543" height="170" loading="lazy" alt="La dernière étape du premier lancement : « Active l'assistant Claude », avec un champ pour coller sa clé." style="transform:none" /></div>
+              <div class="top-viz"><div class="storewin" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div><div class="pick"><i></i><b>Claude</b><small>Anthropic</small></div><div class="pick"><i></i><b>ChatGPT</b><small>OpenAI</small></div><div class="pick"><i></i><b>Ollama</b><small>gratuit</small></div></div></div>
               <div class="body">
                 <small>Étape 3</small>
-                <h3>Active l'assistant</h3>
-                <p>Au premier lancement, présente-toi en quatre écrans. Pour l'assistant, installe Claude Code en un clic depuis l'app, puis colle ta clé Claude. Pas de clé ? L'app fonctionne quand même.</p>
-                <a class="link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Créer une clé Claude</a>
+                <h3>Choisis ton assistant</h3>
+                <p>Au premier lancement, présente-toi en quatre écrans. Pour l'assistant, choisis Claude, ChatGPT ou Ollama en un ou deux clics. Pas d'assistant ? L'app fonctionne quand même.</p>
+                <a class="link" href="#faq">Quel assistant choisir ?</a>
               </div>
             </article>
           </div>
@@ -1016,13 +1052,15 @@
           <h2 class="rv">Bon à savoir.</h2>
           <div class="faq">
             <div>
-              <details><summary>C'est vraiment gratuit ?</summary><p>Oui. Career OS ne coûte rien. L'assistant utilise ton abonnement Claude, ou une clé Claude que tu colles dans l'app : dans ce cas, c'est le compte de la clé qui paie ce que Claude consomme.</p></details>
-              <details><summary>Faut-il un abonnement Claude ?</summary><p>Pour l'assistant, il faut Claude : un abonnement Pro ou Max, ou simplement une clé Claude. Colle-la au premier lancement, ou plus tard dans Paramètres → Assistant IA : l'assistant est prêt aussitôt, sans rien régler d'autre. Sans Claude, l'application fonctionne quand même : tu remplis les fiches toi-même.</p></details>
-              <details><summary>Où sont mes données ?</summary><p>Sur ton ordinateur, dans ton dossier personnel (C:\Users\ton nom). Tes documents, tes réglages et une sauvegarde par jour sont dans le dossier CareerOS. Tes candidatures sont dans une base gardée juste à côté, dans le dossier .careeros. Rien n'est dans Documents, que OneDrive synchronise souvent : si une ancienne version avait rangé tes fichiers là, Career OS les déplace tout seul et laisse un mot dans l'ancien dossier. Rien n'est envoyé ailleurs, sauf ce que tu demandes à Claude de lire pour te répondre.</p></details>
-              <details><summary>Claude peut-il postuler ou envoyer des e-mails à ma place ?</summary><p>Non. Il prépare les brouillons, les recherches et les analyses. C'est toi qui envoies, et il te demande avant toute décision importante.</p></details>
+              <details><summary>C'est vraiment gratuit ?</summary><p>Oui. Career OS ne coûte rien, et l'assistant est facultatif. Ollama est gratuit et tourne sur ton ordinateur. Claude ou ChatGPT passent par ton abonnement, ou par une clé : dans ce cas, c'est le compte de la clé qui paie ce que l'assistant consomme.</p></details>
+              <details><summary>Quel assistant choisir ?</summary><p>Celui que tu as déjà. Claude (abonnement Pro ou Max, ou une clé), ChatGPT (ton abonnement ou une clé), Ollama (gratuit, rien ne quitte ton ordinateur, mais plus lent) ou un autre service compatible, comme Mistral ou LM Studio. Tu le choisis en un ou deux clics dans Paramètres → Assistant IA, et tu peux changer quand tu veux. Sans assistant, l'application fonctionne quand même : tu remplis les fiches toi-même.</p></details>
+              <details><summary>Où sont mes données ?</summary><p>Sur ton ordinateur, dans ton dossier personnel (C:\Users\ton nom). Tes documents, tes réglages et une sauvegarde par jour sont dans le dossier CareerOS. Tes candidatures sont dans une base gardée juste à côté, dans le dossier .careeros. Rien n'est dans Documents, que OneDrive synchronise souvent : si une ancienne version avait rangé tes fichiers là, Career OS les déplace tout seul et laisse un mot dans l'ancien dossier. Rien n'est envoyé ailleurs, sauf ce que tu demandes à l'assistant de lire pour te répondre.</p></details>
+              <details><summary>L'assistant peut-il postuler ou envoyer des e-mails à ma place ?</summary><p>Non. Il prépare les brouillons, les recherches et les analyses. C'est toi qui envoies, et il te demande avant toute décision importante.</p></details>
+              <details><summary>C'est aussi en anglais ?</summary><p>Oui. Career OS parle français et anglais : choisis au premier écran, ou plus tard dans Paramètres → Général. Les exemples, les modèles d'e-mails et les listes de démarches suivent ta langue. <a href="/en" lang="en" hreflang="en">The site in English</a>.</p></details>
             </div>
             <div>
-              <details><summary>Et si Claude se trompe ?</summary><p>Il ne remplit un champ que s'il trouve l'information dans l'annonce, et il montre la phrase d'où elle vient. Ce qui manque reste vide, et tu vérifies avant d'enregistrer.</p></details>
+              <details><summary>Et si l'assistant se trompe ?</summary><p>Il ne remplit un champ que s'il trouve l'information dans l'annonce, et il montre la phrase d'où elle vient. Ce qui manque reste vide, et tu vérifies dans « À trier » avant de ranger.</p></details>
+              <details><summary>Et si j'ai du mal à lire l'écran ?</summary><p>Dans Paramètres → Apparence : une police plus lisible ou adaptée à la dyslexie, un texte plus grand, un contraste élevé, moins d'animations, et la couleur d'accent de ton choix.</p></details>
               <details><summary>Ça marche sur Mac ?</summary><p>Oui, sur Windows, Mac et Linux. Sur Windows, installe-le depuis le <a href="https://apps.microsoft.com/detail/9NCQ7PFQVM2Q?mode=direct" target="_blank" rel="noopener">Microsoft Store</a> (ou avec une commande). Sur Mac et Linux, l'installation passe par Claude Code, qui t'indique ensuite comment ouvrir l'application.</p></details>
               <details><summary>Et la commande, elle est sûre ?</summary><p>Elle télécharge Career OS depuis GitHub et Node.js depuis son site officiel, vérifie l'empreinte de chaque fichier, et installe tout dans ton dossier utilisateur, sans droits administrateur ni modification de Windows. Tu peux <a href="/install.ps1" target="_blank" rel="noopener">la lire</a> avant de la lancer.</p></details>
               <details><summary>Comment mettre à jour ?</summary><p>Installé depuis le Microsoft Store, Career OS se met à jour tout seul. Installé avec la commande, relance-la (ou demande à Claude « mets à jour Career OS » si tu l'as installé avec lui). Tes candidatures et tes documents ne bougent pas.</p></details>
@@ -1036,7 +1074,7 @@
       <section style="padding-top: 0; padding-bottom: 0">
         <div class="wrap">
           <div class="final rv">
-            <h2>Range ta recherche avec Claude.</h2>
+            <h2>Range ta recherche, enfin.</h2>
             <p>Quelques minutes pour l'installer, et tout est au même endroit.</p>
             <div class="cta">
               <a class="pill pill-white" href="#installer">Installer Career OS</a>
@@ -1064,14 +1102,14 @@
             </div>
           </div>
           <div class="promo">
-            <b>Nouveau : l'éditeur de CV</b>
-            <p>Déplace, aligne, et demande à Claude d'adapter ton CV à une offre.</p>
-            <button class="pill pill-ghost" data-goto="cv">Voir l'éditeur →</button>
+            <b>Nouveau : « À trier »</b>
+            <p>Tout ce que tu importes passe par là : tu vérifies, puis tu ranges en candidature, logement, démarche, contact ou entreprise.</p>
+            <button class="pill pill-ghost" data-goto="import">Voir « À trier » →</button>
           </div>
         </div>
         <div class="foot-cols">
-          <div><h4>Produit</h4><ul><li><a href="#fonctionnalites">Fonctionnalités</a></li><li><a href="#exemples">Exemples</a></li><li><a href="#claude">Avec Claude</a></li><li><a href="#installer">Installer</a></li></ul></div>
-          <div><h4>Chercher</h4><ul><li><button data-goto="veille">Recherches automatiques</button></li><li><button data-goto="import">Import rapide</button></li><li><button data-goto="tableau">Candidatures</button></li><li><button data-goto="analyse">Analyse d'offre</button></li></ul></div>
+          <div><h4>Produit</h4><ul><li><a href="#fonctionnalites">Fonctionnalités</a></li><li><a href="#exemples">Exemples</a></li><li><a href="#assistant">Assistant</a></li><li><a href="#installer">Installer</a></li></ul></div>
+          <div><h4>Chercher</h4><ul><li><button data-goto="veille">Recherches automatiques</button></li><li><button data-goto="sources">Sources fiables</button></li><li><button data-goto="import">À trier</button></li><li><button data-goto="tableau">Candidatures</button></li><li><button data-goto="analyse">Analyse d'offre</button></li></ul></div>
           <div><h4>S'installer</h4><ul><li><button data-goto="carte">Logements</button></li><li><button data-goto="budget">Budget</button></li><li><button data-goto="demarches">Démarches</button></li><li><button data-goto="offre">Offre et contrat</button></li></ul></div>
           <div><h4>Aide</h4><ul><li><a href="#faq">Questions</a></li><li><a href="https://github.com/Miche1-Pierre/career-os" rel="noopener">Code sur GitHub</a></li><li><a href="https://github.com/Miche1-Pierre/career-os/archive/refs/heads/main.zip">Télécharger le dossier</a></li><li><a href="/confidentialite">Confidentialité</a></li></ul></div>
         </div>
@@ -1082,7 +1120,10 @@
       </svg>
       <div class="foot-bottom">
         <span>© 2026 Career OS · non affilié aux sites cités</span>
-        <a href="https://github.com/Miche1-Pierre/career-os" rel="noopener" aria-label="Career OS sur GitHub"><svg class="gh"><use href="#i-gh" /></svg></a>
+        <span class="foot-end">
+          <nav class="lang" aria-label="Langue · Language"><a href="/" lang="fr" hreflang="fr" aria-current="page">FR</a><span aria-hidden="true">/</span><a href="/en" lang="en" hreflang="en">EN</a></nav>
+          <a href="https://github.com/Miche1-Pierre/career-os" rel="noopener" aria-label="Career OS sur GitHub"><svg class="gh"><use href="#i-gh" /></svg></a>
+        </span>
       </div>
     </footer>
 
@@ -1118,12 +1159,13 @@
               ta.remove();
             }
             const label = b.querySelector(".lbl");
+            b._idle ??= label.textContent;
             b.classList.add("done");
-            label.textContent = "Copié";
+            label.textContent = document.documentElement.lang === "fr" ? "Copié" : "Copied";
             clearTimeout(b._t);
             b._t = setTimeout(() => {
               b.classList.remove("done");
-              label.textContent = "Copier";
+              label.textContent = b._idle;
             }, 1600);
           }),
         );
@@ -1221,7 +1263,7 @@
             const i = pills.findIndex((p) => p.dataset.f === b.dataset.goto);
             if (i < 0) return;
             pick(i);
-            document.getElementById("fonctionnalites").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+            fx.closest("section").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
           }),
         );
         new IntersectionObserver(([e]) => {

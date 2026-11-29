@@ -6,6 +6,9 @@
     <title>Confidentialité · Career OS</title>
     <meta name="description" content="Ce que Career OS garde sur ton ordinateur, et ce qui part sur Internet seulement quand tu utilises une fonction." />
     <link rel="canonical" href="https://get-career-os.vercel.app/confidentialite" />
+    <link rel="alternate" hreflang="fr" href="https://get-career-os.vercel.app/confidentialite" />
+    <link rel="alternate" hreflang="en" href="https://get-career-os.vercel.app/en/privacy" />
+    <link rel="alternate" hreflang="x-default" href="https://get-career-os.vercel.app/confidentialite" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,7 +36,13 @@
       body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 Geist, system-ui, sans-serif; }
       main { max-width: 720px; margin: 0 auto; padding: 48px 16px 72px; }
       a { color: var(--accent); }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
       .back { font-size: 14px; text-decoration: none; }
+      .lang { display: inline-flex; gap: 2px; font-size: 13.5px; font-weight: 550; }
+      .lang a { color: var(--fg); text-decoration: none; padding: 4px 7px; border-radius: 8px; opacity: .6; }
+      .lang a:hover { opacity: 1; background: var(--line); }
+      .lang a[aria-current] { opacity: 1; }
+      .lang span { color: var(--muted); opacity: .6; padding: 4px 0; }
       h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 20px 0 8px; font-weight: 600; letter-spacing: -0.02em; }
       h2 { font-size: 20px; margin: 36px 0 8px; font-weight: 600; }
       p, li { color: var(--muted); }
@@ -45,7 +54,10 @@
   </head>
   <body>
     <main>
-      <a class="back" href="/">← Career OS</a>
+      <div class="top">
+        <a class="back" href="/">← Career OS</a>
+        <nav class="lang" aria-label="Langue · Language"><a href="/confidentialite" lang="fr" hreflang="fr" aria-current="page">FR</a><span aria-hidden="true">/</span><a href="/en/privacy" lang="en" hreflang="en">EN</a></nav>
+      </div>
       <h1>Confidentialité</h1>
       <p class="date">Mise à jour le 29 novembre 2026</p>
 
@@ -58,8 +70,9 @@
 
       <h2>Ce qui part sur Internet, seulement quand tu utilises la fonction</h2>
       <ul>
-        <li><strong>L'assistant Claude</strong> (facultatif, si tu l'actives) : tes messages et les informations utiles pour y répondre sont envoyés à Anthropic, l'entreprise qui fait fonctionner Claude. La <a href="https://www.anthropic.com/legal/privacy" rel="noopener">politique de confidentialité d'Anthropic</a> s'applique. Ta clé Claude reste enregistrée sur ton ordinateur.</li>
+        <li><strong>L'assistant</strong> (facultatif, si tu l'actives) : tes messages et les informations utiles pour y répondre sont envoyés au service que tu as choisi. Pour Claude, c'est Anthropic (<a href="https://www.anthropic.com/legal/privacy" rel="noopener">sa politique de confidentialité</a>) ; pour ChatGPT, c'est OpenAI (<a href="https://openai.com/policies/privacy-policy/" rel="noopener">sa politique de confidentialité</a>) ; pour un autre service, celui dont tu as donné l'adresse. Avec Ollama ou LM Studio, l'assistant tourne sur ton ordinateur : rien ne part. Si tu colles une clé, elle reste enregistrée sur ton ordinateur.</li>
         <li><strong>Les recherches d'offres et de logements</strong> : Career OS consulte les sites que tu choisis, comme le ferait ton navigateur.</li>
+        <li><strong>Les agendas</strong> : un agenda que tu ajoutes par son adresse (Google, Outlook, Apple…) est lu à cette adresse pour l'afficher à côté de tes candidatures, sans rien y écrire. Quand tu ajoutes un événement à ton agenda, ses détails s'ouvrent dans l'agenda que tu as choisi, ou dans un fichier que tu télécharges.</li>
         <li><strong>Les cartes</strong> : les fonds de carte viennent d'OpenStreetMap. Les adresses que tu tapes sont envoyées à des services de recherche d'adresses (Photon de komoot, Nominatim d'OpenStreetMap) pour les placer sur la carte.</li>
         <li><strong>Les logos d'entreprises</strong> : le nom du site de l'entreprise est demandé à des services d'icônes publics (Google, DuckDuckGo, svgl) pour afficher son logo.</li>
         <li><strong>Les taux de change</strong> : téléchargés depuis la Banque centrale européenne, sans rien envoyer de toi.</li>
