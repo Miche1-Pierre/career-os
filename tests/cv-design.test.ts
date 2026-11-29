@@ -4,16 +4,21 @@ import { USER } from "@/server/context";
 import {
   PAGE_H,
   PAGE_W,
+  accentOf,
+  applyAccent,
+  applyFont,
   applyOps,
   contentBottom,
   cvDesignSchema,
   estimateMeasure,
   layoutFromVariant,
   layoutToFit,
+  mainFont,
   paragraphs,
   parseRuns,
   plainText,
   pushBelow,
+  scaleText,
   snapBox,
   snapTargets,
   snapValue,
@@ -195,4 +200,53 @@ describe("CV editor data (database)", () => {
     const cards = await listCvCards();
     expect(cards.find((c) => c.id === v.id)?.versions).toHaveLength(1);
   }, 60_000);
+});
+
+describe("design of the whole CV (Design panel)", () => {
+  const base = text("x", 0, 0, 0).style;
+  const titled = (): CvDesign => ({
+    version: 1,
+    pages: [
+      {
+        id: "p",
+        elements: [
+          { ...text("name", 44, 20, 20, "Camille MARTIN"), role: "name" },
+          { ...text("h1", 44, 60, 14, "| PROFIL"), role: "heading" },
+          { type: "line", id: "rule", x: 44, y: 76, w: 500, h: 0.6, color: "#9a9a9a" },
+          { ...text("body", 44, 80, 30, "Développeur orienté produit"), style: { ...base, font: "helvetica", size: 9.2 } },
+          { ...text("dates", 400, 80, 12, "2024"), style: { ...base, size: 4 } },
+        ],
+      },
+    ],
+  });
+
+  it("puts one font on every text and tells which font the CV mostly uses", () => {
+    const d = titled();
+    expect(mainFont(d)).toBe("gelasio");
+    const all = applyFont(d, "helvetica");
+    expect(all.pages[0].elements.every((el) => el.type !== "text" || el.style.font === "helvetica")).toBe(true);
+    expect(mainFont(all)).toBe("helvetica");
+    expect(mainFont({ version: 1, pages: [{ id: "p", elements: [] }] })).toBeNull();
+  });
+
+  it("colours the name, titles and rules with the accent; rules stay grey with a black accent", () => {
+    const blue = applyAccent(titled(), "#1A4FD6");
+    const els = blue.pages[0].elements;
+    expect(els.find((e) => e.id === "name")).toMatchObject({ style: { color: "#1a4fd6" } });
+    expect(els.find((e) => e.id === "h1")).toMatchObject({ style: { color: "#1a4fd6" } });
+    expect(els.find((e) => e.id === "rule")).toMatchObject({ color: "#1a4fd6" });
+    expect(els.find((e) => e.id === "body")).toMatchObject({ style: { color: "#111111" } });
+    expect(accentOf(blue)).toBe("#1a4fd6");
+    const ink = applyAccent(blue, "#111111");
+    expect(ink.pages[0].elements.find((e) => e.id === "rule")).toMatchObject({ color: "#9a9a9a" });
+    expect(accentOf(ink)).toBe("#111111");
+    expect(applyAccent(blue, "red")).toBe(blue);
+  });
+
+  it("makes every text a bit bigger or smaller, within the allowed sizes", () => {
+    const smaller = scaleText(titled(), 1 / 1.05);
+    const sizes = Object.fromEntries(smaller.pages[0].elements.flatMap((e) => (e.type === "text" ? [[e.id, e.style.size]] : [])));
+    expect(sizes).toMatchObject({ body: 8.8, dates: 4 });
+    expect(cvDesignSchema.safeParse(scaleText(titled(), 50)).success).toBe(true);
+  });
 });
