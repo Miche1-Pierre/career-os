@@ -246,7 +246,8 @@ plus), limite technique de 30.
 
 ### CV structurés et kit de candidature
 
-- **CV** (`src/lib/cv.ts`, `src/server/services/cv.ts`, page `/cv`) : entrées réutilisables par langue (`cv_entries`)
+- **CV** (`src/lib/cv.ts`, `src/server/services/cv.ts`, dans Documents : `/documents?kind=cv`, éditeur
+  `/documents/cv/[id]`, les anciennes adresses `/cv` redirigent) : entrées réutilisables par langue (`cv_entries`)
   et variantes (`cv_variants` : en-tête, sections ordonnées, entrées choisies, compétences, style). Le PDF vient d'un
   gabarit fixe (`src/server/cv/template.tsx`, @react-pdf/renderer, police Gelasio, équivalent libre de Georgia), sans
   IA : même contenu, même PDF ; ligatures désactivées pour que les ATS lisent le texte. Chaque export est une nouvelle
@@ -289,6 +290,14 @@ Solution : **un dossier bibliothèque monté dans le conteneur** (`DOCUMENTS_DIR
   type et nom devinés d'après le nom et les dossiers (`src/lib/document-guess.ts`), rangement dans le sous-dossier du
   type, même contenu déjà présent → « déjà présent », fichier identique déjà dans le dossier → simplement enregistré.
 - Chemins externes (hors bibliothèque) acceptés comme simple référence (bouton « copier le chemin »).
+- **Catalogue** (`/documents`, `src/lib/documents-catalog.ts`) : tous les documents au même endroit, CV de l'éditeur
+  compris (une carte par CV, fusionnée avec le document qui garde ses PDF exportés), groupés par type, en vignettes
+  ou en liste (choix gardé dans le navigateur). Vignettes : le navigateur dessine une fois la première page d'un PDF
+  (PDF.js, la copie embarquée par `unpdf`) ou réduit l'image, puis l'envoie au serveur (`PUT /api/files/versions/:id/thumb`,
+  JPEG/PNG/WebP vérifiés, 600 Ko max) qui la garde dans `data/thumbs`, clé = SHA-256 de la version + largeur + révision
+  du dessin. Pas de rendu côté serveur : aucune bibliothèque d'image native à embarquer dans les trois distributions.
+  Cache seulement : jamais exporté ni sauvegardé. Le visionneur de document dessine aussi les PDF avec PDF.js (les
+  téléphones n'affichent pas un PDF dans une page).
 
 ## 6. Sécurité
 

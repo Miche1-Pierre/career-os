@@ -21,7 +21,6 @@ import {
   UserRound,
   Users,
   Radar,
-  FileUser,
 } from "lucide-react";
 import {
   Sidebar,
@@ -154,7 +153,6 @@ export function AppSidebar() {
           label={t("groups.prepare")}
           items={[
             { href: "/settings/profile", label: t("profile"), icon: UserRound },
-            { href: "/cv", label: t("cv"), icon: FileUser },
             { href: "/documents", label: t("documents"), icon: FileText },
             { href: "/sources", label: t("sources"), icon: ShieldCheck },
           ]}

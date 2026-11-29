@@ -31,16 +31,16 @@
   },
   "library": {
     "title": "Documents",
-    "description": "Vos CV, lettres et certificats — versionnés, avec la version exacte utilisée pour chaque candidature.",
+    "description": "Tous tes documents au même endroit : CV, lettres, diplômes, certificats. Chaque version envoyée reste retrouvable.",
     "scan": "Analyser le dossier",
     "add": "Ajouter un document",
     "readOnly": "Career OS peut lire tes documents mais pas en ajouter : vérifie que le dossier Documents n'est pas en lecture seule.",
     "folderMissing": "Career OS ne trouve pas ton dossier de documents. Relance l'application.",
-    "filter": "Filtrer les documents…",
+    "filter": "Rechercher un document…",
     "showArchived": "Afficher les archivés",
     "empty": {
-      "title": "Aucun document pour l’instant",
-      "description": "Ajoute tes CV, lettres et diplômes pour les joindre à tes candidatures."
+      "title": "Aucun autre document pour l'instant",
+      "description": "Ajoute tes lettres, diplômes et certificats pour les joindre à tes candidatures."
     },
     "emptyArchived": {
       "title": "Aucun document archivé",
@@ -58,7 +58,8 @@
       "academic": "Parcours académique",
       "certificates": "Certificats",
       "portfolio": "Portfolio et présentations",
-      "other": "Autres"
+      "other": "Autres",
+      "admin": "Contrats et papiers"
     },
     "archived": "archivé",
     "demo": "démo",
@@ -66,10 +67,27 @@
     "usedBy": "Utilisé par {count, plural, one {# candidature} other {# candidatures}}",
     "unused": "Inutilisé",
     "newVersion": "Nouvelle version",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "createCv": "Créer un CV",
+    "more": "Plus d'actions",
+    "all": "Tout",
+    "kindFilter": "Filtrer par type de document",
+    "view": {
+      "label": "Affichage",
+      "grid": "Vignettes",
+      "list": "Liste"
+    },
+    "newCvTile": {
+      "title": "Créer un CV",
+      "description": "Mis en page comme sur Canva, prêt à exporter en PDF"
+    },
+    "emptyGroup": {
+      "title": "Rien dans cette catégorie",
+      "description": "Ajoute un document : Career OS le range tout seul au bon endroit."
+    }
   },
   "detail": {
-    "back": "← Documents",
+    "back": "Documents",
     "usedBy": "Document utilisé par {count, plural, one {<b>#</b> candidature} other {<b>#</b> candidatures}}.",
     "unused": "Utilisé par aucune candidature pour l’instant.",
     "newVersion": "Nouvelle version",
@@ -104,12 +122,8 @@
     "usedIn": "Utilisé dans",
     "usedInEmpty": "À joindre depuis une candidature → onglet Documents.",
     "appliedOn": "postulé le {date}",
-    "previewTitle": "Aperçu de {name}",
-    "preview": {
-      "external": "Cette version est une référence vers un chemin hors de votre dossier de documents — pas d’aperçu.",
-      "pdfOnly": "Aperçu disponible pour les fichiers PDF. Utilisez Télécharger pour les autres formats.",
-      "noVersion": "Aucune version pour l’instant."
-    }
+    "editCv": "Modifier le CV",
+    "show": "Voir"
   },
   "versionLabel": {
     "button": "Libellé",
@@ -208,5 +222,33 @@
       "sendFailed": "Le fichier n'a pas pu être envoyé. Réessaie.",
       "offline": "Le fichier n'a pas pu être envoyé. Vérifie que Career OS est bien ouvert, puis réessaie."
     }
+  },
+  "card": {
+    "editable": "Modifiable",
+    "edit": "Modifier",
+    "meta": "{kind} · v{version} · {date}",
+    "metaNoVersion": "{kind} · aucune version",
+    "versions": "Voir les versions",
+    "details": "Ouvrir",
+    "openAria": "Ouvrir {name}"
+  },
+  "viewer": {
+    "fileVersion": "{fileName} · v{version}",
+    "loading": "Ouverture du document…",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "pageAlt": "Page {number} de {name}",
+    "imageAlt": "Aperçu de {name}",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "zoomValue": "{value} %",
+    "fit": "Ajuster à la largeur",
+    "openTab": "Ouvrir dans un nouvel onglet",
+    "download": "Télécharger",
+    "failed": "Impossible d'afficher ce document ici. Tu peux l'ouvrir dans un nouvel onglet ou le télécharger.",
+    "noPreview": "Pas d'aperçu pour ce type de fichier. Télécharge-le pour l'ouvrir avec ton application habituelle.",
+    "external": "Ce document est rangé hors de ton dossier : Career OS n'en garde que l'emplacement, il n'y a donc pas d'aperçu.",
+    "noVersion": "Aucune version pour l'instant. Ajoute une version pour la voir ici.",
+    "olderVersion": "Tu regardes la v{version}.",
+    "backToLatest": "Revenir à la dernière version"
   }
 }
