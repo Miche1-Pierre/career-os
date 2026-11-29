@@ -6,10 +6,10 @@
  *   node scripts/i18n-scan.mjs src/components/calendar src/app/(app)/calendar
  *   node scripts/i18n-scan.mjs --count         totals per folder only
  *   node scripts/i18n-scan.mjs --literals      also any French-looking string literal (in variables, ternaries,
- *                                              helpers…); add --ts to scan .ts files too (server, lib)
+ *                                              helpersâ€¦); add --ts to scan .ts files too (server, lib)
  *
  * Heuristic, on the TypeScript syntax tree: JSX text, user-facing JSX attributes (placeholder, title, aria-label,
- * label, description, tooltip, alt, hint…), toast messages and `success`/`error` options. Technical strings (class
+ * label, description, tooltip, alt, hintâ€¦), toast messages and `success`/`error` options. Technical strings (class
  * names, URLs, keys) are ignored. A line can be silenced with an `// i18n-ignore` comment on it or just above it, and a
  * block (a French data table kept as the fallback or as one language's content) between `// i18n-ignore-start: <why>`
  * and `// i18n-ignore-end`.
@@ -23,7 +23,7 @@ const countOnly = args.includes("--count");
 const literals = args.includes("--literals");
 const withTs = args.includes("--ts");
 // French-looking: an accented letter, or a common French word on its own.
-const FRENCH = /[À-ÿ]|(^|\s)(de|du|des|une|un|le|la|les|et|pour|avec|sans|dans|sur|ton|ta|tes|ce|cette|ici|pas|plus|aucun|aucune|choisir|ajouter|retirer|modifier|enregistrer|inconnu|inconnue)(\s|$)/i;
+const FRENCH = /[Ã€-Ã¿]|(^|\s)(de|du|des|une|un|le|la|les|et|pour|avec|sans|dans|sur|ton|ta|tes|ce|cette|ici|pas|plus|aucun|aucune|choisir|ajouter|retirer|modifier|enregistrer|inconnu|inconnue)(\s|$)/i;
 const isLiteral = (n) => ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
 const isModulePath = (n) => n.parent && (ts.isImportDeclaration(n.parent) || ts.isExportDeclaration(n.parent) || ts.isExternalModuleReference(n.parent) || (ts.isCallExpression(n.parent) && /^(import|require)$/.test(n.parent.expression.getText())));
 const roots = args.filter((a) => !a.startsWith("--"));
@@ -31,7 +31,7 @@ const targets = roots.length ? roots : ["src"];
 
 const USER_ATTRS = new Set(["placeholder", "title", "aria-label", "label", "description", "tooltip", "alt", "hint", "emptyText", "confirmLabel", "cancelLabel", "eyebrow", "subtitle", "message", "text"]);
 const USER_PROPS = new Set(["label", "description", "title", "placeholder", "hint", "success", "error", "tooltip", "subtitle", "emptyText", "confirmLabel", "message"]);
-const looksLikeText = (s) => /[A-Za-zÀ-ÿ]{2,}/.test(s) && /[a-zà-ÿ]/.test(s) && !/^[\w-]+(\/[\w-]+)*$/.test(s.trim()) && !/^(https?:|mailto:|\/|#|\.)/.test(s.trim());
+const looksLikeText = (s) => /[A-Za-zÃ€-Ã¿]{2,}/.test(s) && /[a-zÃ -Ã¿]/.test(s) && !/^[\w-]+(\/[\w-]+)*$/.test(s.trim()) && !/^(https?:|mailto:|\/|#|\.)/.test(s.trim());
 
 function walkDir(p, out) {
   const st = fs.statSync(p);
@@ -52,7 +52,7 @@ for (const file of files) {
     if (/i18n-ignore-end/.test(lines[i])) on = false;
   }
   const ignored = (line) => inBlock[line] || /i18n-ignore/.test(lines[line] ?? "") || /i18n-ignore/.test(lines[line - 1] ?? "");
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const report = (node, value) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
     if (!ignored(line)) findings.push({ file, line: line + 1, value: value.replace(/\s+/g, " ").trim().slice(0, 90) });
@@ -67,7 +67,7 @@ for (const file of files) {
     } else if (ts.isPropertyAssignment(node) && (ts.isStringLiteral(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer))) {
       const name = node.name.getText(sf).replace(/["']/g, "");
       if (USER_PROPS.has(name) && looksLikeText(node.initializer.text)) report(node, `${name}: "${node.initializer.text}"`);
-    } else if (literals && isLiteral(node) && !isModulePath(node) && looksLikeText(node.text) && FRENCH.test(node.text) && /[a-zà-ÿ]{3}/i.test(node.text)) {
+    } else if (literals && isLiteral(node) && !isModulePath(node) && looksLikeText(node.text) && FRENCH.test(node.text) && /[a-zÃ -Ã¿]{3}/i.test(node.text)) {
       report(node, `"${node.text}"`);
     } else if (ts.isCallExpression(node) && /^toast(\.\w+)?$/.test(node.expression.getText(sf))) {
       const first = node.arguments[0];
