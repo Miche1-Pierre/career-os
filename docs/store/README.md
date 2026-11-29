@@ -11,7 +11,7 @@ sont dans ce dossier. Il reste les étapes que seul le titulaire du compte peut 
 | [`certification.md`](certification.md) | Notes pour les testeurs de Microsoft, justification `runFullTrust`, questionnaire d'âge, déclaration IA |
 | [`images/`](images) | 10 captures en anglais (1920 × 1200, données d'exemple), les mêmes pour les deux fiches, et le logo 300 × 300 |
 | [`images/`](images) (logos de la fiche) | Box art 1:1 `box-art-2160.png`, Poster art 2:3 `poster-art-1440x2160.png` (et `poster-art-en-1440x2160.png` pour la fiche anglaise), Super hero art 16:9 `hero-art-3840x2160.png` (sans le nom de l'app : obligatoire pour afficher la bande-annonce en haut de la fiche). Refaits par `node scripts/store-art.mjs` à partir de [`art/`](art) |
-| [`trailer/`](trailer) | Miniature de la bande-annonce (1920 × 1080) et sous-titres `.vtt`. La vidéo (`career-os-trailer-1080p.mp4`, 42 s, 23 Mo) reste hors du dépôt : elle est envoyée directement dans Partner Center |
+| [`trailer/`](trailer) | Bande-annonce en anglais : miniature (1920 × 1080) et sous-titres `career-os-trailer.en.vtt`, les mêmes pour les deux fiches. La vidéo (`career-os-trailer-1080p.mp4`, 44 s, 13 Mo, sans voix, musique douce) reste hors du dépôt : elle est envoyée directement dans Partner Center |
 | Page de confidentialité | https://get-career-os.vercel.app/confidentialite |
 
 Les captures du Store et du site (en anglais) se refont d'une commande, dans `C:\Candidature`, avec Edge ou Chrome déjà
@@ -106,8 +106,8 @@ Store la propose aussi aux personnes dont Windows est en anglais.
      la fiche française : elles sont en anglais) ;
    - **Store logos** : `logo-300.png`, `box-art-2160.png`, `poster-art-en-1440x2160.png` (slogan en anglais) et
      `hero-art-3840x2160.png` (sans texte, le même qu'en français), tous dans [`images/`](images) ;
-   - **Trailer** : la nouvelle bande-annonce en anglais quand elle sera prête (faite à part) ; sinon laisse vide.
-4. **Fiche du Store (Français)** : remplace aussi les 10 captures par celles de [`images/`](images) (les anciennes
+   - **Trailer** : `trailer/career-os-trailer-1080p.mp4`, miniature `trailer/career-os-trailer-thumbnail-1920x1080.png`, titre « Career OS ».
+4. **Fiche du Store (Français)** : remplace aussi la bande-annonce (la même vidéo anglaise, sans voix) et les 10 captures par celles de [`images/`](images) (les anciennes
    montraient l'interface d'avant), ainsi que le Poster art et le Super hero art, refaits à partir de ces captures.
 5. **Tarification et disponibilité** : vérifie que tous les marchés sont cochés.
 6. Soumets. Les deux fiches passent la certification ensemble.
