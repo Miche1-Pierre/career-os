@@ -104,6 +104,8 @@
     "resetOn": "réinitialisation {day} à {time}",
     "warnSession": "Forfait Claude : {percent} % de la session de 5 h utilisés",
     "warnWeek": "Forfait Claude : {percent} % de la semaine utilisés",
+    "limitNear": "Limite presque atteinte",
+    "limitReached": "Limite atteinte",
     "percent": "{percent} %"
   },
   "combobox": {
@@ -145,12 +147,14 @@
   },
   "quickImport": {
     "title": "Import rapide",
-    "description": "Colle n’importe quoi : une offre, une page de formation, un email de recruteur, des notes. Tout arrive dans « À trier » et tu valides avant que quoi que ce soit soit créé.",
+    "description": "Colle n’importe quoi : une offre, une formation, une annonce de logement, un e-mail, un contact ou des notes.",
+    "pipeline": "Ça arrive dans « À trier » : l’assistant le met en forme, tu vérifies, puis tu valides pour le ranger au bon endroit.",
+    "pipelineManual": "Ça arrive dans « À trier » : tu choisis où le ranger et tu vérifies la fiche, puis tu valides.",
     "toSort": "{count, plural, one {# élément à trier} other {# éléments à trier}}",
     "text": "Texte",
     "url": "URL",
     "file": "Fichier",
-    "textPlaceholder": "Colle ici une offre, une description de formation, un email, un message LinkedIn ou des notes…",
+    "textPlaceholder": "Colle ici une offre, une formation, une annonce de logement, un e-mail, un message ou des notes…",
     "chars": "{count, plural, one {# caractère} other {# caractères}}",
     "tip": "Astuce : une URL seule collée ici est récupérée automatiquement.",
     "urlHelp": "Career OS récupère la page (et ses données structurées quand elles existent). Les sites avec connexion (LinkedIn…) bloquent la récupération : colle plutôt le texte.",
@@ -158,10 +162,10 @@
     "fileSize": "({size} Ko)",
     "dropHint": "Dépose un fichier ou clique : PDF, DOCX, TXT, MD, HTML, EML",
     "duplicate": "Déjà importé : ouverture de l'élément existant.",
-    "queued": "Importé : Claude l'analyse…",
+    "queued": "Importé : l’assistant le met en forme…",
     "imported": "Importé dans « À trier »",
     "analyze": "Analyser avec l'assistant maintenant",
-    "noAssistant": "Aucun assistant connecté : la capture attend dans « À trier »",
+    "noAssistant": "Aucun assistant connecté : tu rangeras toi-même depuis « À trier »",
     "import": "Importer"
   },
   "shortcuts": {
