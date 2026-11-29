@@ -13,12 +13,17 @@ import {
   EDUCATION_FORMATS,
   INTERVIEW_KINDS,
   OPPORTUNITY_TYPES,
+  ORG_KINDS,
   RELATIONSHIPS,
   REMOTE_POLICIES,
   SALARY_PERIODS,
 } from "./constants";
+import { FURNISHED, HOUSING_TYPES } from "./relocation";
 
-export const CAPTURE_KINDS = ["JOB_POSTING", "PROGRAM", "EMAIL", "MESSAGE", "NOTE", "OTHER"] as const;
+export const CAPTURE_KINDS = ["JOB_POSTING", "PROGRAM", "HOUSING", "EMAIL", "MESSAGE", "NOTE", "CONTACT", "ORGANIZATION", "OTHER"] as const;
+export type CaptureKind = (typeof CAPTURE_KINDS)[number];
+/** Parts of the analysis added in capture_analysis_v2: optional when an older client submits an analysis. */
+export const CAPTURE_V2_FIELDS = ["housing", "organization", "tips"] as const;
 export const COMMUNICATION_INTENTS = [
   "INTERVIEW_INVITATION",
   "INTERVIEW_CONFIRMATION",
@@ -149,6 +154,52 @@ function build(lenient: boolean) {
     followUpDate: str(),
   });
 
+  /** A rental listing (room, flatshare, coliving, studio, apartment), filed into an installation project. */
+  const housing = obj({
+    title: str(),
+    url: str(),
+    type: oneOf(HOUSING_TYPES),
+    address: str(),
+    district: str(),
+    city: str(),
+    country: str(),
+    currency: str(),
+    rent: num(),
+    charges: num(),
+    chargesInclude: list(),
+    allInclusive: bool(),
+    deposit: num(),
+    depositText: str(),
+    availableFrom: str(),
+    availableText: str(),
+    minLeaseMonths: num(),
+    leaseText: str(),
+    furnished: oneOf(FURNISHED),
+    roomSizeM2: num(),
+    privateBathroom: bool(),
+    housemates: num(),
+    housemateProfile: str(),
+    manager: str(),
+    contactEmail: str(),
+    contactPhone: str(),
+    contactWhatsapp: str(),
+    contactWebsite: str(),
+    matchedMoveId: str(),
+  });
+
+  /** A company or a school presented for itself (not one specific posting or program). */
+  const organization = obj({
+    kind: oneOf(ORG_KINDS),
+    name: str(),
+    website: str(),
+    linkedinUrl: str(),
+    industry: str(),
+    size: str(),
+    city: str(),
+    country: str(),
+    description: str(),
+  });
+
   const contact = z.object({
     fullName: lenient ? z.string().catch("") : z.string(),
     role: str(),
@@ -169,18 +220,25 @@ function build(lenient: boolean) {
     fieldSources: arrayOf(fieldSource),
     communication,
     note,
+    housing,
+    organization,
     contacts: arrayOf(contact),
+    tips: list(),
     warnings: list(),
   });
 }
 
 export const captureAnalysisStrictSchema = build(false);
 export const captureAnalysisLenientSchema = build(true);
+/** What an outside client (Claude via MCP, the REST API) may submit: the v2 parts can be left out. */
+export const captureAnalysisSubmitSchema = captureAnalysisStrictSchema.partial({ housing: true, organization: true, tips: true });
 export type CaptureAnalysis = z.infer<typeof captureAnalysisStrictSchema>;
 export type ExtractedOpportunity = NonNullable<CaptureAnalysis["opportunity"]>;
 export type ExtractedCommunication = NonNullable<CaptureAnalysis["communication"]>;
 export type ExtractedNote = NonNullable<CaptureAnalysis["note"]>;
 export type ExtractedContact = CaptureAnalysis["contacts"][number];
+export type ExtractedHousing = NonNullable<CaptureAnalysis["housing"]>;
+export type ExtractedOrganization = NonNullable<CaptureAnalysis["organization"]>;
 
 /** Stored result = analysis + verification flags added by the server. */
 export interface VerifiedFieldSource {
@@ -192,10 +250,21 @@ export interface VerifiedFieldSource {
   note?: string | null;
 }
 
-export type StoredCaptureResult = Omit<CaptureAnalysis, "fieldSources"> & {
+/**
+ * Analyses stored before capture_analysis_v2 have no `housing`, `organization` or `tips`: readers treat them as
+ * null / empty.
+ */
+export type StoredCaptureResult = Omit<CaptureAnalysis, "fieldSources" | "housing" | "organization" | "tips"> & {
+  housing?: ExtractedHousing | null;
+  organization?: ExtractedOrganization | null;
+  tips?: string[];
   fieldSources: VerifiedFieldSource[];
   version: string;
 };
+
+/** Field sources are keyed by property name; the housing and organization parts use a prefix ("housing.rent"). */
+export const FIELD_PREFIXES = ["housing.", "organization."] as const;
+export const isOpportunityField = (field: string) => !FIELD_PREFIXES.some((p) => field.startsWith(p));
 
 /** Fields of ExtractedOpportunity that go into `details`. */
 export const DETAIL_FIELDS = [

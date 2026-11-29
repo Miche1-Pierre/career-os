@@ -16,6 +16,7 @@ import * as demo from "@/server/services/demo";
 import * as notif from "@/server/services/notifications";
 import * as data from "@/server/services/data-transfer";
 import { changeStatus } from "@/server/services/opportunities";
+import { completeOnboarding, type CompleteOnboardingInput } from "@/server/services/onboarding";
 import { evaluatePeriodicRules } from "@/server/services/rules";
 import { accessToken, safeEqual, SESSION_COOKIE, sessionValue } from "@/server/security";
 import { DATE_LOCALE, isLocale } from "@/i18n/locales";
@@ -48,44 +49,10 @@ export async function setLanguageAction(language: string) {
   });
 }
 
-export async function completeOnboardingAction(
-  options: {
-    loadDemo?: boolean;
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    phone?: string;
-    location?: string;
-    targetRoles?: string[];
-    targetDomains?: string[];
-    preferredLocations?: string[];
-    followUpDays?: number;
-    businessDays?: boolean;
-  } = {},
-) {
+/** End of the welcome (saving is shared with the step-by-step progress: server/services/onboarding.ts). */
+export async function completeOnboardingAction(options: CompleteOnboardingInput = {}) {
   const result = await runAction(async () => {
-    const settings = await getSettings();
-    if (options.firstName !== undefined) await patchSettingsSection("general", { userName: options.firstName }, USER);
-    const fullName = [options.firstName, options.lastName].filter((x) => x && x.trim()).join(" ").trim();
-    const profilePatch: Record<string, unknown> = {};
-    if (fullName) profilePatch.fullName = fullName;
-    for (const key of ["email", "phone", "location"] as const) if (options[key] !== undefined) profilePatch[key] = options[key];
-    for (const key of ["targetRoles", "targetDomains", "preferredLocations"] as const) if (options[key]?.length) profilePatch[key] = options[key];
-    if (Object.keys(profilePatch).length) await patchSettingsSection("profile", profilePatch as never, USER);
-    if (options.followUpDays !== undefined || options.businessDays !== undefined) {
-      const days = options.followUpDays ?? settings.followUp.defaultDays.JOB;
-      await patchSettingsSection(
-        "followUp",
-        {
-          businessDays: options.businessDays ?? settings.followUp.businessDays,
-          defaultDays: { ...settings.followUp.defaultDays, JOB: days, INTERNSHIP: days, ALTERNANCE: days, VIE: days, OTHER: days },
-        },
-        USER,
-      );
-    }
-    if (options.loadDemo && !(await demo.hasDemoData())) await demo.seedDemoData(USER);
-    const onboarding = (await getSettings()).onboarding;
-    await updateSettingsSection("onboarding", { ...onboarding, completedAt: new Date().toISOString() }, USER);
+    await completeOnboarding(options, USER);
     return null;
   });
   if (result.ok) redirect("/");

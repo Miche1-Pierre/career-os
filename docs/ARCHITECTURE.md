@@ -282,7 +282,12 @@ Solution : **un dossier bibliothèque monté dans le conteneur** (`DOCUMENTS_DIR
 - Scan du dossier → proposition d'enregistrement (type deviné d'après le sous-dossier : `CV/`, `Cover Letters/`, `Academic/`…).
 - Chaque version enregistre chemin hôte, chemin relatif, SHA-256, taille, date ; **le contenu est copié dans un
   snapshot adressé par empreinte** (`data/snapshots`) : modifier ou supprimer le fichier plus tard ne détruit jamais
-  ce qui a été réellement envoyé.
+  ce qui a été réellement envoyé. Le chemin affiché d'un fichier de la bibliothèque est recalculé à la lecture depuis
+  son chemin relatif (`versionDisplayPath`) : il suit la bibliothèque quand elle change de place (sortie de
+  `Documents\CareerOS` vers `%USERPROFILE%\CareerOS`, restauration sur un autre ordinateur), sans réécrire la base.
+- Installations locales (Store, commande) : documents, réglages et sauvegardes dans `%USERPROFILE%\CareerOS`, base dans
+  `%USERPROFILE%\.careeros\db`, jamais dans Documents (OneDrive). Les anciennes installations (`Documents\CareerOS`)
+  sont déplacées une fois au démarrage, verrou tenu, chaque fichier vérifié (`moveHome`, `scripts/app-home.mjs`).
 - Détection des fichiers modifiés depuis la dernière version → « créer v4 ».
 - Upload (glisser-déposer) possible, écrit dans la bibliothèque sans jamais écraser un fichier existant ; le fichier écrit
   est relu et comparé (taille + SHA-256) avant d'être enregistré.

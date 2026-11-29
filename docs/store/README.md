@@ -75,24 +75,35 @@ comme le Store l'exige). Pour publier une mise à jour :
 ## Comment marche la version Store
 
 - **Lanceur** `CareerOS.exe` (`packaging/windows/CareerOS.cs`) : démarre l'app sans fenêtre noire, ouvre le navigateur,
-  affiche un message clair si le démarrage échoue (journal : `Documents\CareerOS\data\app\career-os.log`).
+  affiche un message clair si le démarrage échoue (journal : `%USERPROFILE%\CareerOS\data\app\career-os.log`).
 - **L'app voyage en archive** (`app.zip` dans le paquet) : le Store refuse les noms de fichiers avec crochets, que les
   pages de l'app utilisent (`[id]`). Au premier lancement de chaque version, une petite fenêtre « Préparation de
   Career OS… » s'affiche quelques secondes pendant que `unpack.mjs` (Node.js, chemins longs gérés) la décompresse dans
   l'espace privé de l'app (`%LOCALAPPDATA%\CareerOS-Store`, supprimé par Windows avec l'app) ; les anciennes versions
   sont effacées.
 - **Données hors du dossier de l'app** (`scripts/app-home.mjs`), conservées à la désinstallation : réglages, documents
-  et sauvegardes dans `Documents\CareerOS` ; la base dans `%USERPROFILE%\.careeros\db`, sur l'ordinateur seulement.
-  Documents est souvent synchronisé par OneDrive (réglage par défaut de nombreux PC Windows 11), ce qui peut abîmer une
-  base ouverte ; et `%LOCALAPPDATA%` ne convient pas : pour une app du Store, Windows y redirige les écritures vers
-  l'espace privé du paquet, supprimé à la désinstallation (vérifié sur la 0.1.7). Les versions jusqu'à 0.1.7 gardaient
-  la base dans `Documents\CareerOS\data\db` : elle est déplacée une fois au lancement (copie, vérification de chaque
-  fichier, puis suppression de l'ancienne ; en cas d'échec rien n'est supprimé et l'app réessaie au lancement suivant).
+  et sauvegardes dans `%USERPROFILE%\CareerOS` ; la base dans `%USERPROFILE%\.careeros\db`. Les deux sur l'ordinateur,
+  hors de Documents : il est souvent synchronisé par OneDrive (réglage par défaut de nombreux PC Windows 11), qui met
+  les fichiers « en ligne seulement » et peut abîmer une base ouverte. `%LOCALAPPDATA%` ne convient pas non plus : pour
+  une app du Store, Windows y redirige les écritures vers l'espace privé du paquet, supprimé à la désinstallation
+  (vérifié sur la 0.1.7). `CAREER_OS_HOME` choisit un autre dossier (tests).
+- **Déplacement des anciennes installations**, une fois, au premier lancement d'une nouvelle version, avant d'ouvrir la
+  base et verrou tenu. D'abord la base (jusqu'à 0.1.7 dans `Documents\CareerOS\data\db`), puis les fichiers : le
+  lanceur demande à Windows où est vraiment Documents (dossier connu, `OneDrive\Documents` compris) et passe
+  `Documents\CareerOS` à `start-local.mjs` (`CAREER_OS_PREVIOUS_HOME`). Chaque fichier est copié à côté de sa place,
+  vérifié (taille et SHA-256), puis mis en place ; un fichier « en ligne seulement » est téléchargé par cette lecture.
+  Les anciens fichiers ne sont retirés que quand tout est vérifié, puis un `LISEZ-MOI.txt` (français, une ligne en
+  anglais) dit dans l'ancien dossier où ils sont. Si un fichier du même nom existe déjà dans le nouveau dossier avec un
+  autre contenu, rien n'est copié ni supprimé, l'ancien dossier reste utilisé et une note dans le nouveau liste ces
+  fichiers ; si un fichier ne peut pas être lu (OneDrive fermé, pas d'internet), rien n'est supprimé et le lancement
+  suivant reprend là où il s'était arrêté. L'état est noté dans `%USERPROFILE%\.careeros\dossier-careeros.txt` : une
+  copie remise plus tard dans Documents n'est plus touchée.
 - **Arrêt automatique** : sans fenêtre propre, l'app s'arrête 10 minutes après la fermeture du dernier onglet Career OS
   (chaque page se signale toutes les minutes ; base fermée proprement).
 - **Double-clic pendant le démarrage** : un verrou (`career-os.lock`, à côté de la base, donc jamais synchronisé vers un
-  autre PC) empêche d'ouvrir la base deux fois ; le second lancement attend et affiche l'app. L'installation par
-  commande utilise le même dossier et le même verrou : les deux ne peuvent pas ouvrir la base en même temps.
+  autre PC) empêche d'ouvrir la base deux fois ; le second lancement attend et affiche l'app (aussi longtemps que dure
+  un déplacement de fichiers). L'installation par commande utilise les mêmes dossiers et le même verrou : les deux ne
+  peuvent pas ouvrir la base en même temps.
 - **Claude Code n'est pas inclus** (logiciel d'Anthropic, non redistribuable). Si l'assistant est voulu, un bouton
   « Installer Claude Code » ouvre l'installateur de Windows (`winget`), qui affiche les conditions d'Anthropic et demande
   l'accord. Tout le reste de l'app marche sans (règle 10.8.3 : un compte particulier ne peut pas exiger de clé

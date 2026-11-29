@@ -5,9 +5,12 @@
 // Package layout: CareerOS.exe, node\node.exe, app.zip (the prebuilt app), app.version.
 // The app ships as an archive because MSIX refuses file names with brackets, which the app's pages use ([id]…).
 // Each new version is unpacked once into %LOCALAPPDATA%\CareerOS-Store\<version> (the package's private storage:
-// Windows removes it with the app). The user's documents, settings and backups live in Documents\CareerOS
-// (CAREER_OS_HOME); the live database in %USERPROFILE%\.careeros, out of reach of OneDrive (scripts/app-home.mjs).
-// start-local.mjs stops the app once no Career OS page has been open for a while (--idle-exit).
+// Windows removes it with the app). The user's documents, settings and backups live in %USERPROFILE%\CareerOS
+// (CAREER_OS_HOME), the live database in %USERPROFILE%\.careeros: both on this computer, out of Documents, which
+// OneDrive often syncs (scripts/app-home.mjs). Versions up to 0.1 kept the files in Documents\CareerOS: the launcher
+// passes that folder, wherever Windows really keeps Documents (OneDrive included), as CAREER_OS_PREVIOUS_HOME, and
+// start-local.mjs moves them once, every file checked. start-local.mjs also stops the app once no Career OS page has
+// been open for a while (--idle-exit).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -30,7 +33,18 @@ static class Launcher
         string node = Path.Combine(root, "node", "node.exe");
         string archive = Path.Combine(root, "app.zip");
         string home = Environment.GetEnvironmentVariable("CAREER_OS_HOME"); // tests only
-        if (string.IsNullOrEmpty(home)) home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CareerOS");
+        string previous = Environment.GetEnvironmentVariable("CAREER_OS_PREVIOUS_HOME"); // tests only
+        if (string.IsNullOrEmpty(home))
+        {
+            home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "CareerOS");
+            // Where versions up to 0.1 kept the files: the real Documents folder, as Windows knows it (redirected to
+            // OneDrive\Documents when OneDrive backs it up).
+            if (string.IsNullOrEmpty(previous))
+            {
+                string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (!string.IsNullOrEmpty(documents)) previous = Path.Combine(documents, "CareerOS");
+            }
+        }
         string runtime = Environment.GetEnvironmentVariable("CAREER_OS_RUNTIME_DIR"); // tests only
         if (string.IsNullOrEmpty(runtime)) runtime = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CareerOS-Store");
         string logPath = Path.Combine(home, "data", "app", "career-os.log");
@@ -62,6 +76,7 @@ static class Launcher
             StandardErrorEncoding = Encoding.UTF8,
         };
         start.EnvironmentVariables["CAREER_OS_HOME"] = home;
+        if (!string.IsNullOrEmpty(previous)) start.EnvironmentVariables["CAREER_OS_PREVIOUS_HOME"] = previous;
 
         Process child;
         try
@@ -208,7 +223,7 @@ static class Launcher
         }
         catch (Exception)
         {
-            // Another launch is writing the log, or Documents is unavailable: run without a log.
+            // Another launch is writing the log, or the folder is unavailable: run without a log.
         }
     }
 

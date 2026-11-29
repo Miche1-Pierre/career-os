@@ -44,6 +44,7 @@ import { computeNextFollowUp, resolveFollowUpInterval } from "@/lib/followups";
 import { todayISO, type ISODate } from "@/lib/dates";
 import { normalizedContains, normalizedEquals } from "@/server/db/sql-helpers";
 import { AppError, notFound, type Ctx } from "@/server/context";
+import { versionDisplayPath } from "@/server/storage";
 import { diffFields, logAudit } from "./audit";
 import { businessCalendar, getSettings } from "./settings";
 import { getStage, mapStageToPipeline, resolveStage } from "./stages";
@@ -325,7 +326,7 @@ export async function getOpportunity(id: string) {
   return {
     ...opp,
     contacts: contactRows.map((r) => ({ ...r.contact, opportunityRole: r.role })),
-    documents: documentRows.map((r) => ({ ...r.link, version: r.version, document: r.document })),
+    documents: documentRows.map((r) => ({ ...r.link, version: { ...r.version, displayPath: versionDisplayPath(r.version) }, document: r.document })),
     interviews: interviewRows,
     tasks: taskRows,
     events: eventRows,

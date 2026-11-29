@@ -18,7 +18,7 @@ Suis tes candidatures
 • Emplois, stages, VIE, masters, formations et doctorats, chacun avec ses propres étapes.
 
 Garde tout en ordre
-• Tes CV, lettres, diplômes et contrats rangés dans ton dossier Documents\CareerOS.
+• Tes CV, lettres, diplômes et contrats rangés dans ton dossier CareerOS, sur ton ordinateur.
 • Un éditeur de CV pour composer plusieurs versions et les exporter en PDF.
 • Les contacts, les entretiens et un calendrier qui regroupe tout.
 
@@ -33,7 +33,7 @@ Avec l'assistant (facultatif)
 
 Tes données restent chez toi
 • Pas de compte à créer, pas de publicité, pas de mesure d'audience.
-• Tout est enregistré sur ton ordinateur : tes documents et une sauvegarde automatique par jour dans Documents\CareerOS, ta base à l'abri de OneDrive. Désinstaller l'app ne supprime rien.
+• Tout est enregistré sur ton ordinateur, dans ton dossier personnel et à l'abri de OneDrive : tes documents, une sauvegarde automatique par jour et ta base. Désinstaller l'app ne supprime rien.
 • Gratuit et open source (licence MIT).
 
 Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques minutes après la fermeture de son dernier onglet.
@@ -44,11 +44,11 @@ Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques m
 À coller à chaque mise à jour (Partner Center → Fiche du Store → Français → « Nouveautés de cette version »).
 
 ```text
-• Tri des tableaux : clique sur le titre d'une colonne pour trier tes candidatures, tes logements, tes contacts ou tes statistiques.
-• Ta base est maintenant rangée à l'abri de OneDrive, qui pouvait l'abîmer en la synchronisant. Le déplacement se fait tout seul au premier lancement de cette version.
-• Les sauvegardes contiennent aussi tes conversations avec l'assistant.
+• Tes documents, tes sauvegardes et tes réglages ont un nouveau dossier : CareerOS, dans ton dossier personnel (C:\Users\ton nom\CareerOS), sur ton ordinateur et hors de OneDrive. Career OS les y déplace tout seul au premier lancement de cette version, en vérifiant chaque fichier. Un fichier LISEZ-MOI dans l'ancien dossier indique où ils sont.
 • Petites corrections.
 ```
+
+Version précédente : « Tri des tableaux : clique sur le titre d'une colonne pour trier tes candidatures, tes logements, tes contacts ou tes statistiques. Ta base est maintenant rangée à l'abri de OneDrive, qui pouvait l'abîmer en la synchronisant. Le déplacement se fait tout seul au premier lancement de cette version. Les sauvegardes contiennent aussi tes conversations avec l'assistant. Petites corrections. »
 
 Version 0.1.7.0 (première version) : « Première version sur le Microsoft Store. »
 
@@ -59,7 +59,7 @@ Suivi des candidatures par étape, avec relances calculées
 Page « Aujourd'hui » : quoi faire et quelles dates approchent
 Emplois, stages, VIE, masters, formations et doctorats
 Éditeur de CV et export en PDF
-Documents rangés dans ton dossier Documents\CareerOS
+Documents rangés dans ton dossier CareerOS, sur ton ordinateur
 Entretiens, contacts et calendrier
 Comparatif de logements avec budget et trajets
 Carte du lieu de travail et des logements

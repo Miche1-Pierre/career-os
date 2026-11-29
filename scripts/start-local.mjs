@@ -12,11 +12,18 @@
  * The Windows install (install.ps1) ships a prebuilt, self-contained server (server.js at the root): it is used
  * when present, with no build step and no node_modules to install.
  *
- * CAREER_OS_HOME (Microsoft Store install, whose app folder is read-only): the settings live in
- * <home>\data\app\settings.env, written at the first launch, instead of a `.env` next to the app. Its database lives
- * on this computer, in %USERPROFILE%\.careeros\db (CAREER_OS_LOCAL_DIR), not in Documents (see app-home.mjs).
+ * CAREER_OS_HOME (Microsoft Store install, whose app folder is read-only): the user's files, %USERPROFILE%\CareerOS
+ * by default. The settings live in <home>\data\app\settings.env, written at the first launch, instead of a `.env` next
+ * to the app. Its database lives on this computer, in %USERPROFILE%\.careeros\db (CAREER_OS_LOCAL_DIR), see app-home.mjs.
  *
- * CAREER_OS_DB_PREVIOUS_DIR (install command; <home>\data\db for the Store): where the database lived before. It is
+ * CAREER_OS_DATA_DIR (install command, in its `.env`): the folder of the user's files, which DOCUMENTS_ROOT,
+ * APP_DATA_DIR and BACKUPS_DIR are in.
+ *
+ * CAREER_OS_PREVIOUS_HOME (given by the Store launcher; written by the install command): where the user's files lived
+ * before (Documents\CareerOS, OneDrive included). They are moved once to the home, Career OS closed and the lock held
+ * (moveHome); until that went through, the old folder stays in use.
+ *
+ * CAREER_OS_DB_PREVIOUS_DIR (install command; <old home>\data\db for the Store): where the database lived before. It is
  * moved once to CAREER_OS_DB_DIR, Career OS closed, before the database opens.
  */
 import fs from "node:fs";
@@ -25,20 +32,11 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startLocalDb } from "./local-db.mjs";
-import { ensureFreePorts, localDir, lockFile, moveDatabase, parseEnv, prepareHome, readLock, settingsFile } from "./app-home.mjs";
+import { acquireLock, ensureFreePorts, localDir, lockFile, moveDatabase, moveHome, moveStateFile, parseEnv, prepareHome, processAlive, readLock, settingsFile, writeLock } from "./app-home.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
 const home = process.env.CAREER_OS_HOME?.trim() ? path.resolve(process.env.CAREER_OS_HOME) : null;
-// Store install: the address of a running Career OS, as its settings say (only the instance holding the lock writes
-// them, see below).
-const homeUrl = () => {
-  try {
-    return parseEnv(fs.readFileSync(settingsFile(home), "utf8")).APP_URL || null;
-  } catch {
-    return null;
-  }
-};
 if (!home) {
   try {
     process.loadEnvFile(path.join(root, ".env"));
@@ -46,6 +44,24 @@ if (!home) {
     // No .env: defaults below.
   }
 }
+const envDir = (name) => (process.env[name]?.trim() ? path.resolve(process.env[name]) : null);
+// The folder of the user's files, and the one they lived in before (moved once, below).
+const filesHome = home ?? envDir("CAREER_OS_DATA_DIR");
+const previousHome = filesHome ? envDir("CAREER_OS_PREVIOUS_HOME") : null;
+// Store install: the address of a running Career OS, as its settings say (only the instance holding the lock writes
+// them, see below), in the new folder or, before the move, in the old one.
+const homeUrl = () => {
+  for (const dir of [home, previousHome]) {
+    if (!dir) continue;
+    try {
+      const url = parseEnv(fs.readFileSync(settingsFile(dir), "utf8")).APP_URL;
+      if (url) return url;
+    } catch {
+      // no settings there
+    }
+  }
+  return null;
+};
 
 const dev = process.argv.includes("--dev");
 const open = process.argv.includes("--open");
@@ -90,81 +106,106 @@ if (open && (!home || homeUrl()) && (await healthy())) {
 
 // Where the local database lives, and where it lived before (moved once, below).
 const local = home ? localDir() : null;
-const envDir = (name) => (process.env[name]?.trim() ? path.resolve(process.env[name]) : null);
 let dbDir = home ? path.join(local, "db") : envDir("CAREER_OS_DB_DIR");
-const previousDbDir = home ? path.join(home, "data", "db") : envDir("CAREER_OS_DB_PREVIOUS_DIR");
+const previousDbDir = home ? path.join(previousHome ?? home, "data", "db") : envDir("CAREER_OS_DB_PREVIOUS_DIR");
 
 // One process owns the database folder, whichever install starts it (the Store app and the install command use the
 // same one). A second launch while the first one is still starting waits for it and shows it. Only the lock holder
-// writes the settings, checks the ports and moves the database, so two launches never race.
+// moves the database and the user's files, writes the settings and checks the ports, so two launches never race.
 let lockPath = null;
 process.on("exit", () => {
   if (lockPath) fs.rmSync(lockPath, { force: true });
 });
-const alive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error?.code === "EPERM";
-  }
-};
 /** Another launch owns the database: show it once it answers (at the address its lock gives), then leave. */
 async function showRunning(lock) {
   log("Career OS démarre déjà : ouverture dès qu'il répond");
-  for (let i = 0; i < 180; i++) {
-    url = (lock && readLock(lock)?.url) || (home && homeUrl()) || url; // the holder may have moved to another port
+  // Three minutes, not counting the time the other launch spends moving the user's files (a big library, OneDrive
+  // downloading files kept online only), up to an hour.
+  for (let waited = 0, total = 0; waited < 180 && total < 3600; total++) {
+    const owner = lock ? readLock(lock) : null;
+    url = owner?.url || (home && homeUrl()) || url; // the holder may have moved to another port
     if (await healthy()) {
       if (open) openBrowser();
       process.exit(0);
     }
     await new Promise((r) => setTimeout(r, 1000));
+    if (!(owner?.moving && processAlive(owner.pid))) waited++;
   }
   console.error("[career-os] une autre ouverture de Career OS ne répond pas : ferme-la ou redémarre l'ordinateur.");
   process.exit(1);
 }
 if (dbDir) {
   if (home) {
-    // Store versions up to 0.1.7 kept their lock in <home>\data\app: one of them may still run on the old database.
-    const legacy = path.join(home, "data", "app", "career-os.lock");
-    const owner = readLock(legacy);
-    const running = Boolean(owner?.pid && owner.pid !== process.pid && alive(owner.pid));
-    if (running && fs.existsSync(previousDbDir)) await showRunning(null);
-    if (owner && !running) fs.rmSync(legacy, { force: true });
-  }
-  const lock = lockFile(dbDir);
-  fs.mkdirSync(path.dirname(lock), { recursive: true });
-  for (let attempt = 0; ; attempt++) {
-    try {
-      fs.writeFileSync(lock, `${process.pid}\n`, { flag: "wx" });
-      lockPath = lock;
-      break;
-    } catch (error) {
-      if (error?.code !== "EEXIST" || attempt > 2) throw error;
-      const owner = readLock(lock);
-      if (owner?.pid && owner.pid !== process.pid && alive(owner.pid)) await showRunning(lock);
-      fs.rmSync(lock, { force: true }); // left by a run that did not stop cleanly
+    // Store versions up to 0.1.7 kept their lock in <home>\data\app (Documents): one may still run on the old database.
+    for (const dir of new Set([previousHome, home].filter(Boolean))) {
+      const legacy = path.join(dir, "data", "app", "career-os.lock");
+      const owner = readLock(legacy);
+      const running = Boolean(owner?.pid && owner.pid !== process.pid && processAlive(owner.pid));
+      if (running && fs.existsSync(previousDbDir)) await showRunning(null);
+      if (owner && !running) fs.rmSync(legacy, { force: true });
     }
   }
+  const lock = lockFile(dbDir);
+  const taken = acquireLock(lock);
+  if (!taken.held) await showRunning(lock);
+  lockPath = lock;
 }
-if (home) {
-  const values = await ensureFreePorts(home, (await prepareHome(home, local)).values, local);
-  Object.assign(process.env, values);
-  port = values.APP_PORT;
-  host = values.APP_BIND;
-  url = values.APP_URL;
-}
-if (lockPath) fs.writeFileSync(lockPath, `${process.pid}\n${url}\n`);
 
 // Older installs kept the database in Documents, which OneDrive & co. sync: move it, once, to this computer.
+if (lockPath && (previousDbDir || previousHome)) writeLock(lockPath, { pid: process.pid, moving: true });
+let dbStillInOldHome = false;
 if (dbDir && previousDbDir) {
   const moved = moveDatabase({ from: previousDbDir, to: dbDir });
   if (moved.status === "moved") log(`base déplacée sur cet ordinateur : ${previousDbDir} → ${moved.dir}${moved.detail ? ` (${moved.detail})` : ""}`);
   else if (moved.status === "kept-both") log(moved.detail);
   else if (moved.status === "failed") log(`la base n'a pas pu être déplacée (${moved.detail}) : elle reste dans ${moved.dir} cette fois, nouvel essai au prochain lancement`);
+  dbStillInOldHome = moved.status === "failed";
   dbDir = moved.dir;
   process.env.CAREER_OS_DB_DIR = dbDir;
 }
+
+// Then the user's files: versions up to 0.1 kept them in Documents\CareerOS, which OneDrive often syncs. Moved once to
+// the home (%USERPROFILE%\CareerOS); until that went through, the old folder stays in use.
+let activeHome = filesHome;
+if (filesHome && previousHome) {
+  if (!lockPath) log(`tes fichiers sont encore dans ${previousHome} : sans base locale, Career OS ne les déplace pas lui-même`);
+  else if (dbStillInOldHome) {
+    activeHome = previousHome; // the database first: the files follow at the launch that moves it
+    log(`tes fichiers restent dans ${previousHome} cette fois : la base doit d'abord en sortir`);
+  } else {
+    let moved;
+    try {
+      moved = moveHome({ from: previousHome, to: filesHome, state: moveStateFile(path.dirname(lockPath)) });
+    } catch (error) {
+      moved = { home: previousHome, status: "failed", detail: error instanceof Error ? error.message : String(error) };
+    }
+    const left = moved.left?.length ? ` ; ${moved.left.length} ancien(s) fichier(s) pas encore retiré(s) de ${previousHome}` : "";
+    if (moved.status === "moved") {
+      const cloud = moved.cloudOnly ? `, dont ${moved.cloudOnly} téléchargé(s) depuis OneDrive` : "";
+      log(`tes fichiers sont maintenant dans ${moved.home} : ${moved.files} fichier(s) copié(s) et vérifié(s)${cloud}, ancien dossier ${previousHome}${left}${moved.detail ? ` (${moved.detail})` : ""}`);
+    } else if (moved.status === "conflict") {
+      log(`tes fichiers restent dans ${previousHome} : ${moved.detail}. Rien n'a été supprimé ni remplacé ; voir « Career OS - déplacement en attente.txt » dans ${filesHome}`);
+    } else if (moved.status === "failed") {
+      log(`tes fichiers n'ont pas pu être déplacés (${moved.detail}) : ils restent dans ${previousHome} cette fois, nouvel essai au prochain lancement`);
+    } else if (left) log(left.slice(3));
+    activeHome = moved.home;
+  }
+}
+if (home) {
+  const values = await ensureFreePorts(activeHome, (await prepareHome(activeHome, local)).values, local);
+  Object.assign(process.env, values);
+  port = values.APP_PORT;
+  host = values.APP_BIND;
+  url = values.APP_URL;
+} else if (activeHome && filesHome && activeHome !== filesHome) {
+  // Install command, files not moved yet: its settings already name the new folders, this run uses the old ones.
+  for (const name of ["DOCUMENTS_ROOT", "DOCUMENTS_DIR", "APP_DATA_DIR", "BACKUPS_DIR"]) {
+    const value = envDir(name);
+    const rel = value ? path.relative(filesHome, value) : null;
+    if (value && rel !== null && !rel.startsWith("..") && !path.isAbsolute(rel)) process.env[name] = path.join(activeHome, rel).replace(/\\/g, "/");
+  }
+}
+if (lockPath) writeLock(lockPath, { pid: process.pid, url });
 
 let db = null;
 if (dbDir) {

@@ -32,6 +32,7 @@ import {
   storageConfig,
   toLibraryRelative,
   uploadPath,
+  versionDisplayPath,
 } from "@/server/storage";
 import { diffFields, logAudit } from "./audit";
 import { canonicalizeTags } from "./tags";
@@ -53,6 +54,11 @@ export interface DocumentListItem extends DocumentRow {
   versions: VersionWithStatus[];
   latest: VersionWithStatus | null;
   usageCount: number;
+}
+
+/** A version as shown: its path worked out from where the library is now (see versionDisplayPath). */
+export function withCurrentPath<T extends DocumentVersion>(version: T): T {
+  return { ...version, displayPath: versionDisplayPath(version) };
 }
 
 async function fileStatusOf(version: DocumentVersion): Promise<FileStatus> {
@@ -111,7 +117,7 @@ export async function listDocuments(filters: { kind?: DocumentKind; q?: string; 
   const withStatus = filters.withStatus !== false;
   const enriched: VersionWithStatus[] = await Promise.all(
     versions.map(async (v, index) => ({
-      ...v,
+      ...withCurrentPath(v),
       // Only the latest version of each document needs a filesystem check.
       fileStatus: withStatus && versions.findIndex((x) => x.documentId === v.documentId) === index ? await fileStatusOf(v) : v.snapshotKey ? "ok" : "external",
       usageCount: counts.get(v.id) ?? 0,
@@ -149,7 +155,7 @@ export async function getDocument(id: string) {
         .where(and(inArray(opportunityDocuments.documentVersionId, versions.map((v) => v.id)), isNull(opportunities.deletedAt)))
         .orderBy(desc(opportunityDocuments.attachedAt))
     : [];
-  const withStatus = await Promise.all(versions.map(async (v) => ({ ...v, fileStatus: await fileStatusOf(v), usageCount: counts.get(v.id) ?? 0 })));
+  const withStatus = await Promise.all(versions.map(async (v) => ({ ...withCurrentPath(v), fileStatus: await fileStatusOf(v), usageCount: counts.get(v.id) ?? 0 })));
   return { document: doc, versions: withStatus, usages };
 }
 

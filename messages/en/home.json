@@ -15,6 +15,30 @@
     "today": "What should I do today?",
     "interview": "Prepare my interview at "
   },
+  "start": {
+    "title": "Where to start?",
+    "hide": "Hide",
+    "import": {
+      "title": "Add an offer you like",
+      "text": "Paste its link or its text: Career OS fills in the details for you.",
+      "action": "Import an offer"
+    },
+    "documents": {
+      "title": "Add your CV",
+      "text": "It will be ready to attach to each of your applications.",
+      "action": "Open Documents"
+    },
+    "today": {
+      "title": "Check Today every day",
+      "text": "The day’s follow-ups, interviews and deadlines, in one place.",
+      "action": "See Today"
+    },
+    "demo": {
+      "title": "Look at the examples",
+      "text": "Made-up applications to see how everything works. Delete them whenever you like in Settings → Data and backups.",
+      "action": "See the applications"
+    }
+  },
   "searches": {
     "title": "My searches",
     "all": "All",
