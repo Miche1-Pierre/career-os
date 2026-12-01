@@ -199,4 +199,15 @@ describe("thumbnail cache (server)", () => {
     await expect(thumbs.readThumbnail("not-a-uuid")).rejects.toThrow();
     await expect(thumbs.saveThumbnail("3f0e6a52-1111-4222-8333-944455556666", jpeg)).rejects.toThrow();
   });
+
+  it("marks the current version of each document, the only one offered when applying", async () => {
+    const d = await documents.createDocument({ name: "CV versions", kind: "CV" }, USER);
+    const v1 = await documents.addVersionFromUpload(d.id, { buffer: pdf("v1"), fileName: "cv-v1.pdf" }, USER);
+    const v2 = await documents.addVersionFromUpload(d.id, { buffer: pdf("v2"), fileName: "cv-v2.pdf" }, USER);
+    const mine = (await documents.listVersionOptions()).filter((o) => o.documentId === d.id);
+    expect(mine.map((o) => [o.versionId, o.latest])).toEqual([
+      [v2.id, true],
+      [v1.id, false],
+    ]);
+  });
 });

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Download, Eye, FileText, Paperclip, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/app/fields";
 import { EmptyState } from "@/components/app/empty-state";
 import { useAppData } from "@/components/app/app-data";
@@ -26,6 +26,8 @@ export interface VersionOption {
   label: string | null;
   fileName: string | null;
   createdAt: string;
+  /** Current (newest) version of its document: the only one offered when applying; older ones stay on the document's page. */
+  latest: boolean;
 }
 
 export function DetailDocuments({ opp, versions }: { opp: OpportunityDetail; versions: VersionOption[] }) {
@@ -114,14 +116,11 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
   const t = useTranslations();
   const { run, pending } = useAction();
   const { dateLocale } = useAppData();
-  const byDoc = useMemo(() => {
-    const map = new Map<string, VersionOption[]>();
-    for (const v of versions) map.set(v.documentId, [...(map.get(v.documentId) ?? []), v]);
-    return map;
-  }, [versions]);
+  // The current version of each document (older ones are on the document's own page), of the kind chosen below.
+  const current = useMemo(() => versions.filter((v) => v.latest), [versions]);
   const missingRoles = opp.tasks.filter((task) => task.autoRule?.startsWith("doc:") && !task.done).map((task) => task.autoRule!.slice(4) as DocumentKind);
   const [role, setRole] = useState<DocumentKind>(missingRoles[0] ?? "CV");
-  const candidates = versions.filter((v) => v.kind === role || role === "OTHER");
+  const candidates = current.filter((v) => v.kind === role || role === "OTHER");
   const [versionId, setVersionId] = useState<string | null>(candidates[0]?.versionId ?? null);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -136,7 +135,7 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
               value={role}
               onValueChange={(v) => {
                 setRole(v as DocumentKind);
-                const first = versions.find((x) => x.kind === v);
+                const first = current.find((x) => x.kind === v || v === "OTHER");
                 setVersionId(first?.versionId ?? null);
               }}
             >
@@ -156,24 +155,16 @@ function AttachDialog({ opp, versions, onClose }: { opp: OpportunityDetail; vers
           <FormField label={t("applications.documents.version")}>
             <Select value={versionId ?? undefined} onValueChange={setVersionId}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder={versions.length ? t("applications.documents.chooseVersion") : t("applications.documents.libraryEmpty")} />
+                <SelectValue placeholder={current.length ? t("applications.documents.chooseVersion") : t("applications.documents.libraryEmpty")} />
               </SelectTrigger>
               <SelectContent>
-                {[...byDoc.entries()]
-                  .filter(([, vs]) => role === "OTHER" || vs[0].kind === role || true)
-                  .sort(([, a], [, b]) => Number(b[0].kind === role) - Number(a[0].kind === role))
-                  .map(([docId, vs]) => (
-                    <SelectGroup key={docId}>
-                      <SelectLabel>
-                        {vs[0].documentName} <span className="font-normal">· {t(`labels.documentKind.${vs[0].kind}`)}</span>
-                      </SelectLabel>
-                      {vs.map((v) => (
-                        <SelectItem key={v.versionId} value={v.versionId}>
-                          v{v.version} {v.label ? `— ${v.label}` : ""} <span className="text-xs text-muted-foreground">({formatISODate(String(v.createdAt).slice(0, 10), "dayMonth", dateLocale)})</span>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
+                {candidates.map((v) => (
+                  <SelectItem key={v.versionId} value={v.versionId}>
+                    {v.documentName}
+                    {role === "OTHER" && <span className="text-xs text-muted-foreground"> · {t(`labels.documentKind.${v.kind}`)}</span>}{" "}
+                    <span className="text-xs text-muted-foreground">({formatISODate(String(v.createdAt).slice(0, 10), "dayMonth", dateLocale)})</span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FormField>

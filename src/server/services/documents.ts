@@ -167,16 +167,23 @@ export async function listVersionOptions() {
     .innerJoin(documents, eq(documents.id, documentVersions.documentId))
     .where(and(isNull(documents.deletedAt), isNull(documents.archivedAt)))
     .orderBy(asc(documents.kind), asc(documents.name), desc(documentVersions.version));
-  return rows.map((r) => ({
-    versionId: r.version.id,
-    documentId: r.document.id,
-    documentName: r.document.name,
-    kind: r.document.kind,
-    version: r.version.version,
-    label: r.version.label,
-    fileName: r.version.fileName,
-    createdAt: r.version.createdAt,
-  }));
+  const seen = new Set<string>();
+  return rows.map((r) => {
+    // Newest first per document: the first one met is the current version (the only one offered when applying).
+    const latest = !seen.has(r.document.id);
+    seen.add(r.document.id);
+    return {
+      versionId: r.version.id,
+      documentId: r.document.id,
+      documentName: r.document.name,
+      kind: r.document.kind,
+      version: r.version.version,
+      label: r.version.label,
+      fileName: r.version.fileName,
+      createdAt: r.version.createdAt,
+      latest,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------

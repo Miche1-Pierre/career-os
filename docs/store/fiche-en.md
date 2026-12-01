@@ -52,20 +52,21 @@ Career OS opens in your usual browser and stops by itself a few minutes after it
 première fois que la fiche anglaise est publiée, tu peux aussi le laisser vide : Microsoft le conseille pour une
 première version, mais l'app existe déjà en français.
 
-Pour la 0.1.15 (remplace la 0.1.14, qui n'avait pas la première ligne ; la 0.1.12 n'avait pas les deux premières) :
+Pour la 0.1.16 (remplace les 0.1.14 et 0.1.15, jamais publiées ; la liste reprend aussi la 0.1.12) :
 
 ```text
 • Updates from the app: when a new version is out, Career OS tells you. Click "Install": it updates and reopens by itself.
-• Fix: "Sign in" to Claude now works from the app, and Ollama stays detected (it kept appearing and disappearing every few seconds).
+• When you apply, only the latest version of each CV and letter is offered; older ones stay on the document's page.
+• Fixes: "Sign in" to Claude works from the app, Ollama stays detected, and "I’ve applied" shows the right message.
 • Career OS now speaks English: pick your language on the first screen, or in Settings → General.
-• "To sort": whatever you import (job ad, link, email) lands here, put in shape. Check it, then file it as an application, a home, paperwork, a contact or a company.
+• "To sort": whatever you import (job ad, link, email) lands here, put in shape, ready to file in one click.
 • Documents: all your documents with a preview. Your CV opens and is edited from Documents.
-• Paperwork: a tab for each move, with every step shown: where you are, what you're waiting for, what's next.
-• Calendar: add your interviews to Google Calendar, Outlook or Apple Calendar, and see your other calendars alongside. No account needed.
+• Paperwork: a tab for each move, with every step: where you are, what you're waiting for, what's next.
+• Calendar: add your interviews to Google Calendar, Outlook or Apple Calendar, and see your other calendars alongside.
 • Trusted sources: for each country, the official sites to read first.
-• Your choice of assistant: Claude, ChatGPT, Ollama (free, on your computer) or another service, in a click or two.
-• Easier to read: accent colour, a clearer font or one made for dyslexia, bigger text, high contrast.
-• Your files have a new home: the CareerOS folder in your user folder, away from OneDrive. Career OS moves them there by itself, checking each file.
+• Your choice of assistant: Claude, ChatGPT, Ollama (free, on your computer) or another service.
+• Easier to read: accent colour, a font made for dyslexia, bigger text, high contrast.
+• Your files have a new home, the CareerOS folder in your user folder, away from OneDrive: Career OS moves them there by itself.
 ```
 
 ## Product features (one per line, 20 at most)
