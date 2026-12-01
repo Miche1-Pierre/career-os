@@ -66,6 +66,10 @@ const homeUrl = () => {
 const dev = process.argv.includes("--dev");
 const open = process.argv.includes("--open");
 const idleExit = process.argv.includes("--idle-exit");
+// Started again by Windows after a Microsoft Store update (packaging/windows/StoreUpdate.cs): the page that asked for
+// the update reloads by itself, so the browser opens only if no Career OS page comes back.
+const afterUpdate = process.argv.includes("--after-update");
+const startedAt = Date.now();
 let port = process.env.APP_PORT || "3000";
 let host = process.env.APP_BIND || "127.0.0.1";
 let url = (home ? homeUrl() : process.env.APP_URL) || `http://localhost:${port}`;
@@ -262,10 +266,26 @@ const next = prebuilt
   : spawn(process.execPath, [path.join(root, "node_modules", "next", "dist", "bin", "next"), dev ? "dev" : "start", "-p", port, "-H", host], { stdio: "inherit", env: process.env, windowsHide: true });
 log(`Career OS démarre sur ${url}`);
 
+/** A Career OS page checked in (/api/health?beat=1) since this launch, within `ms`. */
+async function pageCameBack(ms) {
+  for (const until = Date.now() + ms; Date.now() < until; ) {
+    try {
+      if (beatFile && fs.statSync(beatFile).mtimeMs > startedAt) return true;
+    } catch {
+      // no page yet
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return false;
+}
+
 if (open) {
   void (async () => {
     for (let i = 0; i < 120; i++) {
-      if (await healthy()) return openBrowser();
+      if (await healthy()) {
+        if (afterUpdate && beatFile && (await pageCameBack(20_000))) return log("mise à jour terminée : la page ouverte s'est rechargée");
+        return openBrowser();
+      }
       await new Promise((r) => setTimeout(r, 1000));
     }
     log(`Career OS ne répond pas encore : ouvre ${url} dans ton navigateur.`);

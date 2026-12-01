@@ -14,6 +14,8 @@ import { accessToken } from "@/server/security";
 import { getFxRates } from "@/server/services/fx";
 import { getLocale } from "next-intl/server";
 import { dateLocaleFor, isLocale } from "@/i18n/locales";
+import { storeLauncher } from "@/server/services/app-update";
+import { AppUpdate } from "@/components/app/app-update";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell data={data} defaultOpen={jar.get("sidebar_state")?.value !== "false"}>
       {children}
+      {storeLauncher() && <AppUpdate />}
     </AppShell>
   );
 }

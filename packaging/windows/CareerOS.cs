@@ -1,6 +1,14 @@
 // Career OS launcher (Microsoft Store package): starts the app without a console window and opens it in the browser.
-// Compiled by scripts/package-msix.mjs with the C# compiler that ships with Windows (.NET Framework 4):
-//   csc /target:winexe /win32icon:career-os.ico /out:CareerOS.exe CareerOS.cs
+// Compiled by scripts/package-msix.mjs with the C# compiler that ships with Windows (.NET Framework 4), with the
+// Windows Runtime metadata for the Store updates (StoreUpdate.cs):
+//   csc /target:winexe /win32icon:career-os.ico /out:CareerOS.exe CareerOS.cs StoreUpdate.cs /reference:…winmd
+//
+// Modes:
+//   CareerOS.exe                  starts the app (a second launch just shows it)
+//   CareerOS.exe --after-update   the same, started again by Windows after an update: opens the browser only if no
+//                                 Career OS page comes back by itself (the page that asked for the update reloads)
+//   CareerOS.exe --check-update   asks the Microsoft Store whether a newer version is published (one JSON line)
+//   CareerOS.exe --update         update window: downloads and installs the new version, then Windows restarts the app
 //
 // Package layout: CareerOS.exe, node\node.exe, app.zip (the prebuilt app), app.version.
 // The app ships as an archive because MSIX refuses file names with brackets, which the app's pages use ([id]…).
@@ -26,9 +34,20 @@ static class Launcher
     static readonly Queue<string> Tail = new Queue<string>();
     static StreamWriter log;
 
+    // Restart only after an update (not after a crash, a hang or a reboot).
+    internal const int RestartAfterUpdateOnlyFlags = 1 | 2 | 8; // RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    internal static extern int RegisterApplicationRestart(string commandLine, int flags);
+
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
+        List<string> options = new List<string>(args);
+        if (options.Contains("--check-update")) return StoreUpdate.Check();
+        if (options.Contains("--update")) return StoreUpdate.Run(options.Contains("--lang=en") ? "en" : "fr");
+        bool afterUpdate = options.Contains("--after-update");
+
         string root = AppDomain.CurrentDomain.BaseDirectory;
         string node = Path.Combine(root, "node", "node.exe");
         string archive = Path.Combine(root, "app.zip");
@@ -65,7 +84,7 @@ static class Launcher
             return 1;
         }
 
-        ProcessStartInfo start = new ProcessStartInfo(node, "\"" + Path.Combine(app, "scripts", "start-local.mjs") + "\" --open --idle-exit")
+        ProcessStartInfo start = new ProcessStartInfo(node, "\"" + Path.Combine(app, "scripts", "start-local.mjs") + "\" --open --idle-exit" + (afterUpdate ? " --after-update" : ""))
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -88,6 +107,10 @@ static class Launcher
             Fail("Career OS n'a pas pu démarrer : " + e.Message);
             return 1;
         }
+
+        // The Store may install an update while Career OS runs (in the background, or from the app): Windows closes the
+        // app, then starts it again with this command line.
+        try { RegisterApplicationRestart("--after-update", RestartAfterUpdateOnlyFlags); } catch (Exception) { }
 
         DataReceivedEventHandler write = (sender, e) => { if (e.Data != null) Log(e.Data); };
         child.OutputDataReceived += write;

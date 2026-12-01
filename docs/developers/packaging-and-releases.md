@@ -68,7 +68,7 @@ Windows runners), produces `release/career-os-<version>-x64.msix`:
 
 | Part | Role |
 |---|---|
-| `CareerOS.exe` | The launcher (`packaging/windows/CareerOS.cs`): no console window; starts `start-local.mjs --open --idle-exit` with `CAREER_OS_HOME`; shows a clear message, with the log path, if the start fails |
+| `CareerOS.exe` | The launcher (`packaging/windows/CareerOS.cs` + `StoreUpdate.cs`): no console window; starts `start-local.mjs --open --idle-exit` with `CAREER_OS_HOME`; shows a clear message, with the log path, if the start fails; checks and installs Store updates (below) |
 | `node\node.exe` | Node.js, bundled in the package |
 | `app.zip`, `app.version` | The prebuilt app, as an archive: MSIX refuses file names with brackets, which the app's routes use (`[id]`). `packaging/windows/unpack.mjs` unpacks it once per version into `%LOCALAPPDATA%\CareerOS-Store` (removed by Windows with the app) and deletes older versions |
 | `AppxManifest.xml` | From `packaging/windows/AppxManifest.xml`: languages `fr-FR` then `en-US`, Windows 10 2004 (`10.0.19041.0`) minimum, and the restricted `runFullTrust` capability that a desktop program needs |
@@ -82,6 +82,27 @@ At run time, the Store version keeps the user's data in `%USERPROFILE%\CareerOS`
 (`scripts/app-home.mjs`), not in the package, so uninstalling keeps it. It picks free ports in 3300–3399 and
 5500–5599, writes its settings to `%USERPROFILE%\CareerOS\data\app\settings.env`, and stops 10 minutes after the
 last Career OS tab closes (each page checks in every minute through `/api/health?beat=1`).
+
+### Updates from inside the app
+
+Only a process inside the package has the package identity that the Store's API needs (`Windows.Services.Store`), so
+the server asks the launcher (`src/server/services/app-update.ts`, `packaging/windows/StoreUpdate.cs`):
+
+1. `CareerOS.exe --check-update` prints one JSON line (`{"ok":true,"updates":1,…}`). The server asks at most every
+   6 hours (an hour after a failure), keeps the answer in `<APP_DATA_DIR>/store-update.json` per installed version, and
+   the page (`src/components/app/app-update.tsx`) offers **Install** / **Later** in a notification.
+2. **Install** starts `CareerOS.exe --update` and the server exits: `start-local.mjs` closes the database cleanly.
+3. The update window waits for the app's processes to stop, downloads with progress (silently when the Store's
+   « Update apps automatically » setting allows it, otherwise through the Store's own dialog), then installs. Windows
+   closes the window and starts Career OS again (`RegisterApplicationRestart`, after a minute of running, as Windows
+   requires). Nothing to install, a cancel or a failure: the window starts Career OS again itself.
+4. Started again with `--after-update`, `start-local.mjs` opens the browser only if no page checks in: the page that
+   asked for the update waits on `/api/health` and reloads.
+
+The launcher also registers `--after-update` at every launch, so a background Store update that closes a running Career
+OS starts it again. Child processes keep the package identity only when their program is inside the package: a copy of
+`CareerOS.exe` elsewhere cannot check (`0x803F6101`). `Invoke-CommandInDesktopPackage` runs a program with the
+identity of the installed package, which is how these modes were tried.
 
 ## Building locally
 
