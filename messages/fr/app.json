@@ -239,5 +239,17 @@
     "toggleSidebar": "Afficher ou masquer la barre latérale",
     "commandTitle": "Palette de commandes",
     "commandDescription": "Rechercher une commande à lancer…"
+  },
+  "update": {
+    "title": "Une nouvelle version de Career OS est prête",
+    "description": "Installe-la maintenant : Career OS se ferme, se met à jour et se rouvre tout seul, en une minute ou deux.",
+    "install": "Installer",
+    "later": "Plus tard",
+    "starting": "Ouverture de la fenêtre de mise à jour…",
+    "failed": "La mise à jour n'a pas pu démarrer : {error}",
+    "overlayTitle": "Mise à jour de Career OS",
+    "overlayBody": "Une fenêtre Career OS télécharge et installe la nouvelle version. Career OS se rouvre tout seul ensuite : cette page se rechargera.",
+    "overlayWaiting": "En attente du redémarrage…",
+    "overlaySlow": "Career OS ne s'est pas rouvert ? Ouvre-le depuis le menu Démarrer ou l'icône du Bureau : tes données sont intactes."
   }
 }

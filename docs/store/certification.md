@@ -17,6 +17,8 @@ Test path:
 3. Browse "Today", "Applications", "To sort", "Documents", "Moves".
 
 Optional AI assistant (disclosed in the description): Claude, ChatGPT, Ollama or another OpenAI-compatible service, chosen in Settings > AI assistant. Nothing is bundled. With a subscription, an "Install Claude Code" or "Install Codex" button opens Windows Package Manager (winget) in a visible console, where the user accepts the publisher's terms; with an API key, nothing is installed. Every other feature works without it; testing it is not required. Each answer has a "Report" link.
+
+Updates: when the Store publishes a newer version, the app offers to install it through the Store's own API (Windows.Services.Store); nothing is downloaded from anywhere else. Career OS then restarts itself.
 ```
 
 ## Justification de `runFullTrust`

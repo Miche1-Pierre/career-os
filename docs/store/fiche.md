@@ -48,10 +48,11 @@ Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques m
 
 À coller à chaque mise à jour (Partner Center → Fiche du Store → Français → « Nouveautés de cette version »).
 
-Pour la 0.1.14, correctif de la 0.1.12 (sortie le même jour : sa liste reste en dessous ; moins de 1 500 caractères,
-la limite de Microsoft) :
+Pour la 0.1.15 (remplace la 0.1.14 ; la liste de la 0.1.12, sortie le même jour, reste en dessous ; moins de 1 500
+caractères, la limite de Microsoft) :
 
 ```text
+• Mises à jour depuis l'app : quand une nouvelle version sort, Career OS te le dit. « Installer » : il se met à jour et se rouvre tout seul.
 • Correctif : « Se connecter » à Claude fonctionne depuis l'app, et Ollama reste bien détecté (il apparaissait et disparaissait toutes les quelques secondes).
 • Career OS parle aussi anglais : choisis ta langue au premier écran, ou dans Paramètres → Général.
 • « À trier » : ce que tu importes (annonce, lien, e-mail) arrive ici, mis en forme. Tu vérifies, puis tu ranges en candidature, logement, démarche, contact ou entreprise.
@@ -64,7 +65,9 @@ la limite de Microsoft) :
 • Tes fichiers ont un nouveau dossier : CareerOS, dans ton dossier personnel, hors de OneDrive. Career OS les y déplace tout seul, en vérifiant chaque fichier, et laisse un mot dans l'ancien dossier.
 ```
 
-Version 0.1.12 : la même liste, sans la ligne « Correctif ».
+Version 0.1.14 (soumise puis remplacée par la 0.1.15) : la même liste, sans la ligne « Mises à jour depuis l'app ».
+
+Version 0.1.12 : la même liste, sans les deux premières lignes.
 
 Version 0.1.10 : « Tri des tableaux : clique sur le titre d'une colonne pour trier tes candidatures, tes logements, tes contacts ou tes statistiques. Ta base est maintenant rangée à l'abri de OneDrive, qui pouvait l'abîmer en la synchronisant. Le déplacement se fait tout seul au premier lancement de cette version. Les sauvegardes contiennent aussi tes conversations avec l'assistant. Petites corrections. »
 

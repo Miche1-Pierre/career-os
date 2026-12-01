@@ -239,5 +239,17 @@
     "toggleSidebar": "Show or hide the sidebar",
     "commandTitle": "Command palette",
     "commandDescription": "Search for a command to run…"
+  },
+  "update": {
+    "title": "A new version of Career OS is ready",
+    "description": "Install it now: Career OS closes, updates and reopens by itself, in a minute or two.",
+    "install": "Install",
+    "later": "Later",
+    "starting": "Opening the update window…",
+    "failed": "The update could not start: {error}",
+    "overlayTitle": "Updating Career OS",
+    "overlayBody": "A Career OS window is downloading and installing the new version. Career OS then reopens by itself: this page will reload.",
+    "overlayWaiting": "Waiting for the restart…",
+    "overlaySlow": "Career OS didn't reopen? Open it from the Start menu or the desktop icon: your data is safe."
   }
 }
