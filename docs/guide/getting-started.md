@@ -85,7 +85,9 @@ The Microsoft Store version has no window of its own: it lives in your browser t
 - **To open it**, use the Start menu. If Career OS is already running, this just opens a new tab.
 - **To close it**, close its tabs. It stops by itself 10 minutes after the last Career OS tab is closed, and closes
   its database cleanly.
-- **Updates** come from the Microsoft Store on their own (or right away: Microsoft Store → Library → Get updates).
+- **Updates**: when a new version is published, Career OS tells you (« A new version of Career OS is ready »). Click
+  **Install**: a small Career OS window downloads it, Career OS closes, updates and reopens by itself, and your page
+  reloads. **Later** asks again the next day. The Microsoft Store also updates it on its own when Career OS is closed.
 
 If Career OS cannot start, it says so in a message that also gives the path of its log file:
 `%USERPROFILE%\CareerOS\data\app\career-os.log`. See [Questions and troubleshooting](faq.md).

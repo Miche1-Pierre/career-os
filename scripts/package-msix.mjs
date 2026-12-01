@@ -67,12 +67,41 @@ const nodeLicense = path.join(path.dirname(nodeExe), "LICENSE");
 if (fs.existsSync(nodeLicense)) fs.copyFileSync(nodeLicense, path.join(layout, "node", "LICENSE"));
 log(`Node.js ${process.version}`);
 
-// Launcher without a console window, compiled with the C# compiler that ships with Windows.
-const csc = path.join(process.env.SystemRoot ?? "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe");
+// Launcher without a console window, compiled with the C# compiler that ships with Windows. Its Store updates
+// (StoreUpdate.cs) use the Windows Runtime: its metadata comes with Windows (System32\WinMetadata), or the SDK's.
+const framework = path.join(process.env.SystemRoot ?? "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319");
+const csc = path.join(framework, "csc.exe");
 if (!fs.existsSync(csc)) fail(`compilateur C# introuvable (${csc})`);
+const winmd = (() => {
+  const system = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WinMetadata");
+  const parts = ["Windows.Foundation.winmd", "Windows.Services.winmd", "Windows.ApplicationModel.winmd"].map((f) => path.join(system, f));
+  if (parts.every((f) => fs.existsSync(f))) return parts;
+  const union = path.join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Windows Kits", "10", "UnionMetadata");
+  const sdkVersion = fs.existsSync(union)
+    ? fs
+        .readdirSync(union)
+        .filter((v) => fs.existsSync(path.join(union, v, "Windows.winmd")))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .at(-1)
+    : null;
+  return sdkVersion ? [path.join(union, sdkVersion, "Windows.winmd")] : null;
+})();
+if (!winmd) fail("métadonnées Windows Runtime introuvables (System32\\WinMetadata ou Windows SDK)");
 const built = spawnSync(
   csc,
-  ["/nologo", "/target:winexe", "/optimize+", `/win32icon:${path.join(root, "scripts", "career-os.ico")}`, "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll", `/out:${path.join(layout, "CareerOS.exe")}`, path.join(root, "packaging", "windows", "CareerOS.cs")],
+  [
+    "/nologo",
+    "/target:winexe",
+    "/optimize+",
+    `/win32icon:${path.join(root, "scripts", "career-os.ico")}`,
+    "/reference:System.Windows.Forms.dll",
+    "/reference:System.Drawing.dll",
+    `/reference:${path.join(framework, "System.Runtime.dll")}`,
+    ...winmd.map((f) => `/reference:${f}`),
+    `/out:${path.join(layout, "CareerOS.exe")}`,
+    path.join(root, "packaging", "windows", "CareerOS.cs"),
+    path.join(root, "packaging", "windows", "StoreUpdate.cs"),
+  ],
   { stdio: "inherit" },
 );
 if (built.status !== 0) fail("le lanceur CareerOS.exe n'a pas compilé");
