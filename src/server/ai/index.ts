@@ -75,26 +75,37 @@ async function structuredModel(id: ProviderId, suggested: string | null | undefi
   return null;
 }
 
-const ollamaCache = globalThis as unknown as { __careerOsOllama?: { at: number; baseUrl: string; version: string | null; models: OllamaModel[]; error: string | null } };
+type OllamaState = { at: number; baseUrl: string; version: string | null; models: OllamaModel[]; error: string | null };
+const ollamaCache = globalThis as unknown as { __careerOsOllama?: OllamaState; __careerOsOllamaPending?: { baseUrl: string; promise: Promise<OllamaState> } };
 
-/** Ollama's state (version, installed models), cached a few seconds. */
-export async function ollamaState(options: { fresh?: boolean } = {}) {
+/** Ollama's state (version, installed models), cached a few seconds. Checks asked at the same time share one request. */
+export async function ollamaState(options: { fresh?: boolean } = {}): Promise<OllamaState> {
   const baseUrl = ollamaBaseUrl(inDocker());
   const hit = ollamaCache.__careerOsOllama;
   if (!options.fresh && hit && hit.baseUrl === baseUrl && Date.now() - hit.at < 15_000) return hit;
-  const version = await ollamaVersion(baseUrl);
-  let models: OllamaModel[] = [];
-  let error: string | null = null;
-  if (version !== null) {
-    try {
-      models = await listOllamaModels(baseUrl);
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+  const pending = ollamaCache.__careerOsOllamaPending;
+  if (pending && pending.baseUrl === baseUrl) return pending.promise;
+  const promise = (async () => {
+    const version = await ollamaVersion(baseUrl);
+    let models: OllamaModel[] = [];
+    let error: string | null = null;
+    if (version !== null) {
+      try {
+        models = await listOllamaModels(baseUrl);
+      } catch (e) {
+        error = e instanceof Error ? e.message : String(e);
+      }
     }
+    const value = { at: Date.now(), baseUrl, version, models, error };
+    ollamaCache.__careerOsOllama = value;
+    return value;
+  })();
+  ollamaCache.__careerOsOllamaPending = { baseUrl, promise };
+  try {
+    return await promise;
+  } finally {
+    if (ollamaCache.__careerOsOllamaPending?.promise === promise) delete ollamaCache.__careerOsOllamaPending;
   }
-  const value = { at: Date.now(), baseUrl, version, models, error };
-  ollamaCache.__careerOsOllama = value;
-  return value;
 }
 
 async function ollamaPick() {
