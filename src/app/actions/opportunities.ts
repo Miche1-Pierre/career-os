@@ -213,6 +213,7 @@ export async function applyWithKitAction(opportunityId: string) {
   return runAction(async () => {
     const { applyWithKit } = await import("@/server/services/kit");
     const r = await applyWithKit(opportunityId, USER);
-    return { changed: r.changed, from: r.from, to: r.to };
+    // Stage labels: the page shows « À postuler → Postulé » (the stages themselves read « [object Object] »).
+    return { changed: r.changed, from: r.from.label, to: r.to.label };
   });
 }
