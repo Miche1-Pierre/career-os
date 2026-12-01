@@ -52,7 +52,10 @@ Career OS opens in your usual browser and stops by itself a few minutes after it
 première fois que la fiche anglaise est publiée, tu peux aussi le laisser vide : Microsoft le conseille pour une
 première version, mais l'app existe déjà en français.
 
+Pour la 0.1.14 (correctif de la 0.1.12 ; la 0.1.12 avait la même liste, sans la première ligne) :
+
 ```text
+• Fix: "Sign in" to Claude now works from the app, and Ollama stays detected (it kept appearing and disappearing every few seconds).
 • Career OS now speaks English: pick your language on the first screen, or in Settings → General.
 • "To sort": whatever you import (job ad, link, email) lands here, put in shape. Check it, then file it as an application, a home, paperwork, a contact or a company.
 • Documents: all your documents with a preview. Your CV opens and is edited from Documents.
