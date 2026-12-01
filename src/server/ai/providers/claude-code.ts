@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { claudeVersion, resolveClaudeBin, runClaude } from "../../../../bridge/claude-runner.mjs";
+import { resolveClaudeBin, runClaude } from "../../../../bridge/claude-runner.mjs";
 import { AppError } from "@/server/context";
 import { explainClaudeError } from "../credentials";
 import { cliInstallOffered } from "../install-claude";
@@ -33,15 +33,26 @@ const cache = globalThis as unknown as {
   __careerOsClaudeAuth?: { value: ClaudeAuth | null; at: number };
 };
 
+/**
+ * Forgets the sign-in state (checked again at the next status). A version already found is kept for its 5 minutes:
+ * each check starts Claude Code, which takes seconds on Windows, and « Vérifier » / the sign-in wait ask every 4 s.
+ */
 export function invalidateClaudeCache() {
-  delete cache.__careerOsClaudeVersion;
+  if (!cache.__careerOsClaudeVersion?.value) delete cache.__careerOsClaudeVersion;
   delete cache.__careerOsClaudeAuth;
+}
+
+/** `claude --version` → « 2.1.312 » (null: not installed or it would not start). */
+export function parseClaudeVersion(code: number | null, stdout: string): string | null {
+  if (code !== 0) return null;
+  return stdout.trim().replace(/\s*\(Claude Code\)\s*$/i, "") || null;
 }
 
 async function cachedVersion() {
   const c = cache.__careerOsClaudeVersion;
   if (c && Date.now() - c.at < 5 * 60_000) return c.value;
-  const value = (await claudeVersion(resolveClaudeBin()))?.replace(/\s*\(Claude Code\)\s*$/i, "") ?? null;
+  const result = await runCommand(resolveClaudeBin(), ["--version"], { timeoutMs: 15_000 });
+  const value = parseClaudeVersion(result.code, result.stdout);
   cache.__careerOsClaudeVersion = { value, at: Date.now() };
   return value;
 }

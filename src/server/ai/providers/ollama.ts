@@ -37,14 +37,23 @@ export function ollamaContext(model?: Pick<OllamaModel, "contextLength"> | null)
   return model?.contextLength ? Math.min(wanted, model.contextLength) : wanted;
 }
 
+/**
+ * Ollama's version, or null when it does not answer. A timeout is tried once more, longer: Ollama answers in a few
+ * milliseconds, so a timeout usually means this app was busy, not that Ollama is gone (the status used to flip between
+ * « running » and « not installed » every few seconds).
+ */
 export async function ollamaVersion(baseUrl: string, doFetch: FetchLike = fetch): Promise<string | null> {
-  try {
-    const res = await doFetch(`${baseUrl}/api/version`, { signal: AbortSignal.timeout(2500) });
-    if (!res.ok) return null;
-    return ((await res.json()) as { version?: string }).version ?? "";
-  } catch {
-    return null;
+  for (const timeoutMs of [2500, 6000]) {
+    try {
+      const res = await doFetch(`${baseUrl}/api/version`, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) return null;
+      return ((await res.json()) as { version?: string }).version ?? "";
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      if (!timedOut) return null;
+    }
   }
+  return null;
 }
 
 const showCache = globalThis as unknown as { __careerOsOllamaShow?: Map<string, { at: number; value: Partial<OllamaModel> }> };
