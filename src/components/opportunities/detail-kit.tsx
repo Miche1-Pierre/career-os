@@ -26,11 +26,12 @@ export function DetailKit({ opp, versions }: { opp: OpportunityDetail; versions:
   const kit = parseKit(opp.details) ?? {};
   const [url, setUrl] = useState(kit.applyUrl ?? opp.url ?? "");
   const [emailOpen, setEmailOpen] = useState(false);
-  const cvs = versions.filter((v) => v.kind === "CV");
-  const letters = versions.filter((v) => v.kind === "COVER_LETTER");
+  // The current version of each CV and letter; an older one already chosen stays listed (with its number).
+  const cvs = versions.filter((v) => v.kind === "CV" && (v.latest || v.versionId === kit.cvVersionId));
+  const letters = versions.filter((v) => v.kind === "COVER_LETTER" && (v.latest || v.versionId === kit.letterVersionId));
   const missing = kitMissing({ ...kit, applyUrl: kit.applyUrl ?? (opp.url || null) });
   const save = (patch: Record<string, unknown>) => run(() => updateKitAction(opp.id, patch));
-  const label = (v: VersionOption) => `${v.documentName} · v${v.version}${v.label ? ` · ${v.label}` : ""}`;
+  const label = (v: VersionOption) => (v.latest ? v.documentName : `${v.documentName} · v${v.version}`);
 
   return (
     <section className="space-y-3">
