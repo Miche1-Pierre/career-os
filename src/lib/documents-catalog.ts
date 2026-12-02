@@ -142,7 +142,8 @@ export function extensionLabel(fileName: string | null | undefined): string {
 /** Width (px) of the stored thumbnails: sharp on high-density screens for a ~240 px wide card. */
 export const THUMB_WIDTH = 480;
 /** Bumped when the way thumbnails are drawn changes: older cached pictures are then ignored. */
-export const THUMB_REVISION = 1;
+// 2: PDF.js with the decoders of scanned pages (revision 1 drew scans as an almost blank page).
+export const THUMB_REVISION = 2;
 /** Largest thumbnail accepted from the browser. */
 export const MAX_THUMB_BYTES = 600 * 1024;
 /** Files above this size are not opened in the browser just to draw a thumbnail. */

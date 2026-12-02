@@ -48,8 +48,25 @@ Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques m
 
 À coller à chaque mise à jour (Partner Center → Fiche du Store → Français → « Nouveautés de cette version »).
 
-Pour la 0.1.16 (remplace les 0.1.14 et 0.1.15, jamais publiées : la liste reprend aussi la 0.1.12, sortie peu avant ;
-moins de 1 500 caractères, la limite de Microsoft) :
+Pour la 0.1.17 (la nouveauté en tête, puis la liste de la 0.1.16 pour qui n'avait pas fait la mise à jour ; la
+dernière ligne de la 0.1.16 est retirée pour rester sous les 1 500 caractères, la limite de Microsoft) :
+
+```text
+• Documents scannés : les courriers et formulaires passés au scanner (administration, école, entreprise) s'affichent maintenant en entier dans Career OS, texte compris.
+• Mises à jour depuis l'app : quand une nouvelle version sort, Career OS te le dit. « Installer » : il se met à jour et se rouvre tout seul.
+• Pour postuler, seule la version à jour de chaque CV et lettre t'est proposée ; les anciennes restent sur la page du document.
+• Correctifs : « Se connecter » à Claude fonctionne depuis l'app, Ollama reste bien détecté, et « J’ai postulé » affiche le bon message.
+• Career OS parle aussi anglais : choisis ta langue au premier écran, ou dans Paramètres → Général.
+• « À trier » : ce que tu importes (annonce, lien, e-mail) arrive ici, mis en forme, et tu le ranges en un clic.
+• Documents : tous tes documents en aperçu. Ton CV s'ouvre et se modifie depuis Documents.
+• Démarches : un onglet par installation, avec chaque étape : où tu en es, ce que tu attends, la suite.
+• Calendrier : ajoute tes entretiens à Google Agenda, Outlook ou Apple Calendrier, et vois tes autres agendas à côté.
+• Sources fiables : pour chaque pays, les sites officiels à lire en premier.
+• L'assistant de ton choix : Claude, ChatGPT, Ollama (gratuit, sur ton ordinateur) ou un autre service.
+• Plus lisible : couleur d'accent, police adaptée à la dyslexie, texte plus grand, contraste élevé.
+```
+
+Version 0.1.16 (publiée le 1er décembre 2026) :
 
 ```text
 • Mises à jour depuis l'app : quand une nouvelle version sort, Career OS te le dit. « Installer » : il se met à jour et se rouvre tout seul.

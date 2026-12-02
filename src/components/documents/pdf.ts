@@ -1,25 +1,49 @@
 "use client";
 
 /**
- * Drawing PDFs in the browser with PDF.js (the copy bundled with `unpdf`, already used on the server to read PDFs).
- * Why in the browser: the server has no canvas library (a native one would have to ship in the Store, Windows and
- * Docker builds), and phones cannot show a PDF inside a page, so the viewer draws the pages itself.
+ * Drawing PDFs in the browser with PDF.js. Why in the browser: the server has no canvas library (a native one would
+ * have to ship in the Store, Windows and Docker builds), and phones cannot show a PDF inside a page, so the viewer
+ * draws the pages itself.
  *
- * The bundled PDF.js runs its worker on the page's thread: documents are opened one at a time (see `queue`), and only
- * the pages on screen are drawn.
+ * The official build is loaded at run time from the app (/pdfjs/<version>/, see lib/pdfjs-assets.ts), not bundled:
+ * it reads the files in its own worker thread and has the decoders of scanned pages (the light copy bundled with
+ * `unpdf`, still used on the server to read text, has none, so scans showed only their pale background). Documents
+ * are opened one at a time for thumbnails (see `queue`), and only the pages on screen are drawn.
  */
-import type { PDFDocumentProxy, PDFPageProxy } from "unpdf/pdfjs";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { MAX_THUMB_SOURCE_BYTES, THUMB_WIDTH, previewKindOf, thumbnailUrl } from "@/lib/documents-catalog";
+import { PDFJS_BASE } from "@/lib/pdfjs-assets";
 
 export type { PDFDocumentProxy, PDFPageProxy };
 
-let pdfjs: Promise<typeof import("unpdf/pdfjs")> | null = null;
-const loadPdfJs = () => (pdfjs ??= import("unpdf/pdfjs"));
+type PdfJs = typeof import("pdfjs-dist");
 
-/** Opens a PDF from its bytes (no network access: fonts and images come from the file). */
+let pdfjs: Promise<PdfJs> | null = null;
+function loadPdfJs(): Promise<PdfJs> {
+  pdfjs ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${PDFJS_BASE}build/pdf.min.mjs`) as Promise<PdfJs>).then((lib) => {
+    lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}build/pdf.worker.min.mjs`;
+    return lib;
+  });
+  // A failed load (app restarting during an update…) is tried again at the next document.
+  pdfjs.catch(() => (pdfjs = null));
+  return pdfjs;
+}
+
+/** Opens a PDF from its bytes. Only the app's own PDF.js files are fetched (decoders, fonts), never the internet. */
 export async function openPdf(data: ArrayBuffer): Promise<PDFDocumentProxy> {
   const { getDocument } = await loadPdfJs();
-  return getDocument({ data: new Uint8Array(data), useSystemFonts: true, disableAutoFetch: true, disableStream: true, stopAtErrors: false }).promise;
+  return getDocument({
+    data: new Uint8Array(data),
+    useSystemFonts: true,
+    disableAutoFetch: true,
+    disableStream: true,
+    stopAtErrors: false,
+    wasmUrl: `${PDFJS_BASE}wasm/`,
+    standardFontDataUrl: `${PDFJS_BASE}standard_fonts/`,
+    cMapUrl: `${PDFJS_BASE}cmaps/`,
+    cMapPacked: true,
+    iccUrl: `${PDFJS_BASE}iccs/`,
+  }).promise;
 }
 
 /** Draws a page on a canvas at a given CSS width (sharp on high-density screens). White behind transparent pages. */

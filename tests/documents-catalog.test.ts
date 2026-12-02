@@ -103,8 +103,9 @@ describe("previews", () => {
   });
 
   it("keys a thumbnail on the version's content, its width and how it was drawn", () => {
-    expect(thumbnailKey({ checksum: SHA })).toBe(`${SHA}-w480-r1`);
-    expect(thumbnailKey({ checksum: SHA.toUpperCase() })).toBe(`${SHA}-w480-r1`);
+    // Revision 2: scans drawn with the decoders of the official PDF.js (older pictures of scans were almost blank).
+    expect(thumbnailKey({ checksum: SHA })).toBe(`${SHA}-w480-r2`);
+    expect(thumbnailKey({ checksum: SHA.toUpperCase() })).toBe(`${SHA}-w480-r2`);
     expect(thumbnailKey({ checksum: SHA }, 2)).not.toBe(thumbnailKey({ checksum: SHA }, 1));
     expect(thumbnailKey({ checksum: SHA }, 1, 240)).toBe(`${SHA}-w240-r1`);
     expect(thumbnailKey({ checksum: null })).toBeNull();
@@ -112,7 +113,7 @@ describe("previews", () => {
     expect(isThumbnailKey(`${SHA}-w480-r1`)).toBe(true);
     expect(isThumbnailKey(`${SHA}-w480-r1/../x`)).toBe(false);
     expect(isThumbnailKey("abc")).toBe(false);
-    expect(thumbnailUrl("v1")).toBe("/api/files/versions/v1/thumb?r=1");
+    expect(thumbnailUrl("v1")).toBe("/api/files/versions/v1/thumb?r=2");
   });
 
   it("recognises JPEG, PNG and WebP pictures, nothing else", () => {
