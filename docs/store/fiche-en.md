@@ -52,7 +52,24 @@ Career OS opens in your usual browser and stops by itself a few minutes after it
 première fois que la fiche anglaise est publiée, tu peux aussi le laisser vide : Microsoft le conseille pour une
 première version, mais l'app existe déjà en français.
 
-Pour la 0.1.16 (remplace les 0.1.14 et 0.1.15, jamais publiées ; la liste reprend aussi la 0.1.12) :
+Pour la 0.1.17 (la nouveauté en tête, puis la liste de la 0.1.16 sans sa dernière ligne, sous les 1 500 caractères) :
+
+```text
+• Scanned documents: letters and forms that went through a scanner (government offices, schools, employers) now show in full in Career OS, text included.
+• Updates from the app: when a new version is out, Career OS tells you. Click "Install": it updates and reopens by itself.
+• When you apply, only the latest version of each CV and letter is offered; older ones stay on the document's page.
+• Fixes: "Sign in" to Claude works from the app, Ollama stays detected, and "I’ve applied" shows the right message.
+• Career OS now speaks English: pick your language on the first screen, or in Settings → General.
+• "To sort": whatever you import (job ad, link, email) lands here, put in shape, ready to file in one click.
+• Documents: all your documents with a preview. Your CV opens and is edited from Documents.
+• Paperwork: a tab for each move, with every step: where you are, what you're waiting for, what's next.
+• Calendar: add your interviews to Google Calendar, Outlook or Apple Calendar, and see your other calendars alongside.
+• Trusted sources: for each country, the official sites to read first.
+• Your choice of assistant: Claude, ChatGPT, Ollama (free, on your computer) or another service.
+• Easier to read: accent colour, a font made for dyslexia, bigger text, high contrast.
+```
+
+Version 0.1.16 (published on 1 December 2026):
 
 ```text
 • Updates from the app: when a new version is out, Career OS tells you. Click "Install": it updates and reopens by itself.

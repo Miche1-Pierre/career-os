@@ -374,11 +374,17 @@ the computer that the server reads (`DOCUMENTS_ROOT`; in Docker, `DOCUMENTS_DIR`
 - Paths outside the library are accepted as plain references.
 - **Catalog** (`/documents`, `src/lib/documents-catalog.ts`): every document in one place, the editor's CVs included
   (one card per CV, merged with the document that keeps its exported PDFs), grouped by type, as thumbnails or a list.
-  Thumbnails: the browser draws the first page of a PDF once (PDF.js, the copy embedded by `unpdf`) or shrinks the
+  Thumbnails: the browser draws the first page of a PDF once (PDF.js) or shrinks the
   image, then sends it to the server (`PUT /api/files/versions/:id/thumb`, JPEG/PNG/WebP checked, 600 KB max), which
   keeps it in `<APP_DATA_DIR>/thumbs`, keyed by the version's SHA-256, the width and the drawing's revision. No
   server-side rendering: no native image library to ship in every distribution. A cache only: never exported or backed
   up. The document viewer also draws PDFs with PDF.js (phones do not show a PDF inside a page).
+- **PDF.js in the browser** (`src/components/documents/pdf.ts`, `src/lib/pdfjs-assets.ts`): the official build
+  (`pdfjs-dist`, pinned), loaded at run time from `/pdfjs/<version>/…` (route `src/app/pdfjs/[...path]`, a closed list
+  of the package's files, public, cached for good), never bundled. It brings its own worker thread and the WebAssembly
+  decoders of scanned pages (JBIG2 / CCITT text layers, JPEG 2000, ICC colors; CSP `'wasm-unsafe-eval'`). The copy
+  embedded by `unpdf` has none of them (scans showed only their pale background) and only reads text on the server.
+  Only the served files are traced into the self-contained build (`next.config.ts`).
 
 ## 9. Security
 
