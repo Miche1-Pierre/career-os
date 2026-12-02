@@ -39,6 +39,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   (c) 12/2012 - 2019. Full text in the package's `LICENSE` file.
 - **simple-icons** (technology icons on the profile page): CC0 1.0. Brand icons remain trademarks of their owners.
 - **@react-pdf/renderer** (CV PDF rendering): MIT.
+- **PDF.js** (`pdfjs-dist`, document viewer, served unmodified by `/pdfjs/<version>/…`): Apache License 2.0, Mozilla
+  and individual contributors. Its decoders of scanned pages keep their own licenses, shipped next to them in the
+  package's `wasm/` folder: JBIG2 / CCITT (from PDFium, BSD 3-clause, copyright The PDFium Authors), OpenJPEG
+  (BSD 2-clause), QCMS (MIT, Mozilla Corporation and Marti Maria). Text-reading on the server uses the copy bundled
+  in **unpdf** (MIT).
 - **ical.js** (reading other calendars on the Calendar page, Mozilla): Mozilla Public License 2.0, used unmodified;
   source at https://github.com/kewisch/ical.js.
 - **country-flag-icons** (country flags on the Sources fiables page, served by `/api/flags/:code`): MIT, copyright

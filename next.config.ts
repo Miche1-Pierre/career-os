@@ -20,7 +20,8 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+      // 'wasm-unsafe-eval': lets PDF.js start its WebAssembly decoders of scanned pages (no JavaScript eval).
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       // OpenStreetMap tiles for the housing map.
       "img-src 'self' data: blob: https://tile.openstreetmap.org",
@@ -58,6 +59,17 @@ const nextConfig: NextConfig = {
           ]),
       "./node_modules/onnxruntime-common/**/*",
     ],
+    // The document viewer's PDF.js (read from the package at run time, see src/app/pdfjs): only the files it serves,
+    // never the package's optional native canvas.
+    "/pdfjs/\\[\\.\\.\\.path\\]": [
+      "./node_modules/pdfjs-dist/build/pdf.min.mjs",
+      "./node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
+      "./node_modules/pdfjs-dist/wasm/*",
+      "./node_modules/pdfjs-dist/standard_fonts/*",
+      "./node_modules/pdfjs-dist/cmaps/*",
+      "./node_modules/pdfjs-dist/iccs/*",
+      "./node_modules/pdfjs-dist/LICENSE",
+    ],
   },
   // CPU only: the CUDA / TensorRT providers (≈ 260 MB) and other platforms' builds stay out.
   outputFileTracingExcludes: {
@@ -71,6 +83,17 @@ const nextConfig: NextConfig = {
             "./node_modules/onnxruntime-node/bin/napi-v6/linux/*/libonnxruntime_providers_tensorrt.so",
           ]),
       "./node_modules/onnxruntime-web/**/*",
+    ],
+    // The PDF.js route reads from the package folder, so the whole package gets traced: keep only what it serves.
+    "/pdfjs/\\[\\.\\.\\.path\\]": [
+      "./node_modules/pdfjs-dist/legacy/**/*",
+      "./node_modules/pdfjs-dist/web/**/*",
+      "./node_modules/pdfjs-dist/image_decoders/**/*",
+      "./node_modules/pdfjs-dist/types/**/*",
+      "./node_modules/pdfjs-dist/build/pdf.mjs",
+      "./node_modules/pdfjs-dist/build/pdf.worker.mjs",
+      "./node_modules/pdfjs-dist/build/pdf.sandbox*",
+      "./node_modules/pdfjs-dist/build/*.map",
     ],
   },
   experimental: {
