@@ -463,6 +463,7 @@ export const APP_NAME = "Career OS";
 /**
  * v6: the assistant's conversations (chatThreads, chatMessages) are exported too. v7: other calendars
  * (calendarSources). v8: trusted sources per country (trustedSources). v9: procedure steps carry their own status
- * (waiting for an answer…), processing time, outcome, documents and notes.
+ * (waiting for an answer…), processing time, outcome, documents and notes. v10: housing listings carry their booking
+ * steps (`booking`).
  */
-export const EXPORT_SCHEMA_VERSION = 9;
+export const EXPORT_SCHEMA_VERSION = 10;

@@ -11,6 +11,8 @@ import * as shares from "@/server/services/shares";
 import type { ShareInput } from "@/server/services/shares";
 import * as mv from "@/server/services/moves";
 import * as proc from "@/server/services/procedures";
+import * as booking from "@/server/services/listing-booking";
+import type { BookingInput, BookingStepInput, BookingStepPatch } from "@/lib/booking";
 
 export async function createMoveAction(input: MoveInput) {
   return runAction(async () => ({ id: (await mv.createMove(input, USER)).id }));
@@ -73,6 +75,48 @@ export async function draftListingMessageAction(id: string, language: "fr" | "en
 }
 
 // Administrative procedures (P3)
+
+// Booking a home, step by step (« Réservation » in the listing sheet).
+
+export async function addBookingStepAction(listingId: string, input: BookingStepInput, afterStepId?: string | null) {
+  return runAction(async () => ({ id: (await booking.addBookingStep(listingId, input, USER, { afterStepId })).step.id }));
+}
+
+export async function updateBookingStepAction(listingId: string, stepId: string, patch: BookingStepPatch) {
+  return runAction(async () => {
+    const r = await booking.updateBookingStep(listingId, stepId, patch, USER);
+    const next = r.progress?.current ?? null;
+    return { status: r.step.status, next: next ? next.title : null, listingStatus: r.listing.status };
+  });
+}
+
+export async function removeBookingStepAction(listingId: string, stepId: string) {
+  return runAction(async () => {
+    await booking.removeBookingStep(listingId, stepId, USER);
+    return null;
+  });
+}
+
+export async function moveBookingStepAction(listingId: string, stepId: string, direction: -1 | 1) {
+  return runAction(async () => {
+    await booking.moveBookingStep(listingId, stepId, direction === -1 ? -1 : 1, USER);
+    return null;
+  });
+}
+
+export async function updateBookingInfoAction(listingId: string, patch: Partial<Pick<BookingInput, "channel" | "url" | "summary" | "cancellation" | "freeCancellationUntil">>) {
+  return runAction(async () => {
+    await booking.updateBookingInfo(listingId, patch, USER);
+    return null;
+  });
+}
+
+export async function clearListingBookingAction(listingId: string) {
+  return runAction(async () => {
+    await booking.clearListingBooking(listingId, USER);
+    return null;
+  });
+}
 
 export async function addTemplateProceduresAction(moveId: string, templateKeys?: string[]) {
   return runAction(async () => proc.addProceduresFromTemplates(moveId, templateKeys ?? null, USER));

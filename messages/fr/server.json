@@ -236,7 +236,9 @@
       "procedures_list": "Lecture des démarches",
       "add_procedures": "Ajout de démarches",
       "procedure_update": "Mise à jour d'une démarche",
-      "add_move_place": "Ajout d'un lieu"
+      "add_move_place": "Ajout d'un lieu",
+      "set_listing_booking": "Préparation des étapes de réservation",
+      "booking_step_update": "Suivi de la réservation"
     },
     "toolWithDetail": "{label} · {detail}",
     "emptyAnswer": "(réponse vide)",
@@ -373,7 +375,8 @@
       "appliedYesterday": "{name} — postulé hier",
       "appliedAgo": "{name} — postulé il y a {days} jours",
       "nextFollowUp": "prochaine relance le {date}",
-      "appliedTodayShort": "postulé aujourd’hui"
+      "appliedTodayShort": "postulé aujourd’hui",
+      "bookingStep": "Réservation · {title}"
     },
     "rules": {
       "decideAdmission": "Prendre une décision sur l’admission",
@@ -414,7 +417,8 @@
       "departure": "Fin du séjour · {name}",
       "visit": "Visite · {name}",
       "icsLink": "Lien : {url}",
-      "icsInApp": "Dans Career OS : {url}"
+      "icsInApp": "Dans Career OS : {url}",
+      "booking": "{title} · {name}"
     },
     "calendarSources": {
       "gone": "Cet agenda n’est plus dans Career OS.",
@@ -555,6 +559,20 @@
         "semi": "Semi",
         "fileName": "{name} - logements.csv",
         "fileFallback": "logements"
+      },
+      "bookingPrepared": "Étapes de réservation préparées ({count, plural, one {# étape} other {# étapes}})",
+      "bookingPreparedBy": "Étapes de réservation préparées par {who} ({count, plural, one {# étape} other {# étapes}})",
+      "bookingUpdated": "Étapes de réservation mises à jour ({count, plural, one {# étape} other {# étapes}})",
+      "bookingStepStatus": "Réservation · {title} : {status}",
+      "bookingStepAdded": "Réservation · étape ajoutée : {title}",
+      "bookingStepRemoved": "Réservation · étape retirée : {title}",
+      "bookingCleared": "Étapes de réservation effacées",
+      "bookingStatus": {
+        "TODO": "à faire",
+        "IN_PROGRESS": "en cours",
+        "WAITING": "en attente de réponse",
+        "DONE": "fait",
+        "NOT_NEEDED": "pas nécessaire"
       }
     },
     "cv": {

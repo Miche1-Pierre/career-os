@@ -18,6 +18,7 @@ import { listNotifications } from "./notifications";
 import { listMoves } from "./moves";
 import { activeProcedures, dueProcedures } from "./procedures";
 import { moveProceduresOverview, procedureTodayEntries } from "@/lib/procedures";
+import { datedBookingSteps, normalizeBooking } from "@/lib/booking";
 import { parseOffer, reviewProgress } from "@/lib/offer";
 
 export type TodayItemKind = "FOLLOW_UP" | "TASK" | "INTERVIEW" | "DEADLINE" | "OPENS" | "DECISION" | "WAITING" | "DOCUMENTS" | "OUTCOME" | "OFFER" | "VISIT" | "HOUSING" | "PROCEDURE";
@@ -322,6 +323,15 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
       if (l.status !== "VISIT_PLANNED" || !l.visitDate || l.visitDate < addDays(today, -1) || l.visitDate > horizon) continue;
       items.push({ key: `visit:${l.id}`, kind: "VISIT", date: l.visitDate, time: l.visitTime, title: t("visit", { title: l.title }), subtitle: [l.address ?? l.district, m.title].filter(Boolean).join(" · "), due: dueStatus(l.visitDate, today), href: `/moves/${m.id}?tab=housing&listing=${l.id}` });
       housing++;
+    }
+    // Booking steps with a date (a payment, a signature…) of the homes still considered, overdue ones included.
+    for (const l of m.listings) {
+      if (!l.open) continue;
+      for (const step of datedBookingSteps(normalizeBooking(l.booking))) {
+        if (step.dueDate! > horizon) continue;
+        items.push({ key: `booking:${l.id}:${step.id}`, kind: "HOUSING", date: step.dueDate!, title: t("bookingStep", { title: step.title }), subtitle: [l.title, m.title].join(" · "), due: dueStatus(step.dueDate!, today), href: `/moves/${m.id}?tab=housing&listing=${l.id}` });
+        housing++;
+      }
     }
     if (m.summary.toContact > 0 && !m.summary.chosen) {
       const n = m.summary.toContact;

@@ -50,6 +50,13 @@ import { getSettings } from "./settings";
 import { geocode } from "./geocode";
 import { readRoutes, routingEnabled } from "./commutes";
 import { countryInfo } from "@/lib/countries";
+import { normalizeBooking } from "@/lib/booking";
+import { isResolved } from "@/lib/procedures";
+
+function bookingCount(raw: unknown) {
+  const b = normalizeBooking(raw);
+  return b ? { done: b.steps.filter((s) => isResolved(s.status)).length, total: b.steps.length } : null;
+}
 
 // ---------------------------------------------------------------------------
 // Views
@@ -228,6 +235,8 @@ export interface ListingLine {
   issues: string[];
   /** Minutes to work on foot, by bike, by public transport (routes when computed, else estimates; transport: null until computed). */
   commuteMinutes: { walk: number | null; bike: number | null; transit: number | null };
+  /** Booking steps prepared for this listing: how many are done (null: none yet, see get_listing). */
+  booking: { done: number; total: number } | null;
 }
 
 /**
@@ -263,6 +272,7 @@ export async function listListingLines(moveId: string, options: { status?: "open
         pick: l.pick,
         issues: l.issues.map((i) => fitIssueText(i, issuesT)),
         commuteMinutes: { walk: commuteMinutes(l.commutes, "WALK"), bike: commuteMinutes(l.commutes, "BIKE"), transit: commuteMinutes(l.commutes, "TRANSIT") },
+        booking: bookingCount(l.booking),
       }),
     ),
   };
