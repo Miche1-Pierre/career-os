@@ -76,7 +76,7 @@ export function DetailChecklist({ opp }: { opp: OpportunityDetail }) {
           );
         })}
         <li className="flex flex-wrap items-center gap-2 px-3 py-2">
-          <Plus className="size-4 text-muted-foreground" />
+          <Plus className="size-4 text-highlight-600" aria-hidden />
           <Input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder={t("applications.checklist.addPlaceholder")} className="h-7 min-w-40 flex-1 border-0 px-1 shadow-none focus-visible:ring-0" />
           <DateInput value={due} onChange={setDue} className="h-7 w-36" />
           <Button size="xs" onClick={add} disabled={!title.trim()}>

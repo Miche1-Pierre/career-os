@@ -110,7 +110,7 @@ minutes after the last check-in, closing the database cleanly.
 
 ## 4. Data model
 
-32 tables, a clear logical split, no over-normalization (`src/server/db/schema.ts`).
+33 tables, a clear logical split, no over-normalization (`src/server/db/schema.ts`).
 
 ```
 organizations (kind: COMPANY | INSTITUTION)          ← a company and a school are the same entity
@@ -142,11 +142,19 @@ trusted_sources (per country: sites, purposes, nature, order, origin)
 cv_entries · cv_variants (→ the CV document of the library)
 chat_threads 1─n chat_messages (conversations with the assistant)
 calendar_sources 1─n calendar_source_cache (other calendars and their last downloaded copy)
+commute_cache (routes from a listing to the workplace, by mode and both ends; a cache, never exported)
 ```
 
 The relocation logic (total cost, commute, fit, savings, first-message draft) is pure and tested, in
 `src/lib/relocation.ts`. Geocoding uses OpenStreetMap Nominatim (best effort, one request per second, cached, off with
-`GEOCODING=off`). The dashboard map "Your places" (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) groups
+`GEOCODING=off`). Commutes to work (`src/server/services/commutes.ts`) are real routes: on foot and by bike with OSRM on
+the FOSSGIS servers (routing.openstreetmap.de), by public transport with Transitous (MOTIS, arriving around 9 am on a
+weekday). Only the two points' coordinates are sent, one request per second per service, with an identifying
+User-Agent; results go to `commute_cache` (not exported), and the move page asks for the missing ones in the
+background (`POST /api/commutes`, a route handler so it never holds back the page's Server Actions). When a service
+is down or has no route, the screens keep the straight-line estimate; public transport is never estimated, and its
+cost is the budget's monthly pass, never a made-up fare. Off with `ROUTING=off`; the addresses of the services can be
+changed (`ROUTING_OSRM_URL`, `ROUTING_TRANSIT_URL`). The dashboard map "Your places" (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) groups
 by city the applications sent and further along, and the moves; the map looks up city coordinates in the background, a
 few at a time, and keeps them in `settings` (key `geoCities`, like the exchange rates in `fxRates`), so a page never
 waits for geocoding.
@@ -222,6 +230,64 @@ shows the publisher's terms and asks for consent). Elsewhere, a link to the publ
 - For any change the user did not explicitly ask for, the assistant describes it and waits for agreement; it never
   sends a message itself. Each answer has a **Report** link (a pre-filled public GitHub issue, without the
   conversation).
+
+### Connections (the user's other accounts)
+
+Paramètres → Connexions lets the user connect accounts the assistant can look in when asked, whichever assistant is in
+use: their tools join the shared registry (`src/server/mcp/registry.ts` → `src/server/connections/tools.ts`), so
+`/api/mcp` (Claude Code, Codex) and the agent loop (keys, Ollama, compatible) see the same list. The screen follows
+Claude Desktop's connectors: « Connectés » (logo, account, state; a side panel with what Career OS reads there and one
+switch per feature) and « Parcourir » (search, categories, one card per service with « Connecter »).
+
+```
+src/lib/connections.ts               catalog, mail services, which tools are allowed, tool names
+src/server/connections/store.ts      connections.json (what is connected) + connections-secrets.json (encrypted)
+src/server/connections/dpapi.ts      Windows DPAPI (current user) through a PowerShell child process, data on stdin
+src/server/connections/oauth.ts      sign-in with the official MCP SDK (auth(): discovery, registration, PKCE, refresh)
+src/server/connections/remote.ts     MCP client over HTTP: list and call tools, bounded in time
+src/server/connections/imap.ts       mailbox (imapflow), read-only: search, read one message
+src/server/connections/tools.ts      the connections' tools for the registry (cached lists, switches, problems recorded)
+src/server/services/connections.ts   connect / sign-in start and return / check / switches / disconnect
+src/components/connections/*         directory cards, side panel, mailbox form, chat card, logos
+/api/connections/callback            where the service sends the browser back (code + state)
+```
+
+- **Catalog = one click only**: a service is listed when its server for assistants lets an app register itself (OAuth
+  dynamic client registration) and is useful for a job search, studies or a move, checked live
+  ([connectors-setup.md](developers/connectors-setup.md)): Notion, Todoist, ClickUp, Airtable, Linear, Canva, Granola,
+  Fireflies, Otter, Product Hunt. Nobody creates an app or pastes a key. « Connecter » opens the service's sign-in in
+  a window (PKCE, a random state bound to the sign-in, used once, valid 15 minutes); the window reports back through a
+  BroadcastChannel and the page also refreshes when the window closes, so the card turns connected without a reload.
+  Gmail's own server stays out of the catalog unless the installation provides a Google access
+  (`CAREER_OS_GOOGLE_CLIENT_ID` / `CAREER_OS_GOOGLE_CLIENT_SECRET`, for people who host Career OS themselves): Google
+  lets no app register itself. A service added by its address sits under an advanced entry.
+- **Mailbox** (Gmail, iCloud, Yahoo, Fastmail, Orange, Free, other): address + a password for apps, guided step by
+  step with each service's official page, checked by signing in once. Outlook.com, Hotmail and Live are refused in
+  plain words (Microsoft no longer accepts passwords from other apps). Tools `mail_search` (received and sent:
+  Gmail's « All mail », else the inbox and the sent folder) and `mail_read` (headers + plain text, 20,000 characters at
+  most). Folders are opened read-only (EXAMINE). The form keeps the other way in visible: paste an e-mail (or drop an
+  `.eml`) into Import rapide, it lands in À trier.
+- **Only reading**: the tools of a service are kept when it marks them read-only (or names them like a read when it
+  says nothing), plus draft creation; a name that sends, deletes, archives, labels, moves or pays is refused whatever
+  the service declares. Exposed as `<service>__<tool>`, the description starting with the service's name; what they
+  return is marked as outside data for the model. The user can switch each feature off (`disabledTools` in
+  `connections.json`): it leaves the registry and is refused if called.
+- **Resilience**: tool lists kept 10 minutes (memory and `connections.json`); a slow service keeps its last list and
+  never holds `tools/list` more than 4 seconds; tokens are refreshed before they expire; a refused sign-in or password
+  turns the connection « à reconnecter » and removes its tools until the user signs in again.
+- **In the chat**: `connections_list` and `connection_request`; the latter shows a « Connecter … » card in the same
+  style (sign-in window, or the mailbox form) and « Continuer » once connected.
+- **Secrets**: passwords, tokens, the app's registrations with each service and sign-ins in progress live in
+  `<APP_DATA_DIR>/connections-secrets.json`, never in the database, exports, backups or the browser. On Windows the
+  file is encrypted with DPAPI for the current user (AES-256 under the user's DPAPI master key, an app-specific
+  entropy): a Windows PowerShell child process calls `ProtectedData` through the worker-thread runner
+  (`runCommand`), the data on stdin. It is decrypted once and kept in memory, encrypted again on each change (in the
+  background, changes in a row written once); a plain file of an earlier version is encrypted on first read. Elsewhere
+  (macOS, Linux, Docker), or when DPAPI fails, the plain file stays, owner-only, with a warning in the log. A file
+  that cannot be decrypted (profile copied to another computer) is kept aside and the connections that needed it
+  turn « à reconnecter »; when PowerShell does not answer, nothing is changed and the read is tried again 30 seconds
+  later. `CAREER_OS_SECRETS_PROTECTION=none|dpapi` forces the mode (the tests use `none`). Disconnecting deletes the
+  secrets and asks the service to revoke the tokens when it offers it.
 
 ### Claude Code as an operator
 
@@ -395,7 +461,12 @@ protected against SSRF (private addresses blocked, redirects checked again, size
 server (environment or the local secrets file), never sent to the browser · Claude CLI started without a shell, with
 no tools for extraction (web tools for research tasks only, Career OS's MCP tools for the chat) · HTTPS in production
 through Caddy · read-only share links (`/share/<token>`) without contacts, notes or income, with an expiry and
-revocable.
+revocable · connected accounts read-only (tools that send, delete, archive, label or move are never offered), their
+passwords and tokens in a file outside the database, encrypted with Windows DPAPI for the current user (owner-only
+elsewhere), sign-ins with PKCE and a single-use state, and what they return marked as data, never instructions, for
+the model · outbound connections use a hybrid post-quantum key exchange (X25519MLKEM768) when the server supports it
+(Node.js 24, OpenSSL 3.5; the TLS groups are left at their defaults), the browser and the app talk over localhost
+only, and DPAPI encrypts with AES-256.
 
 ## 10. Deployment and backups
 
@@ -418,10 +489,14 @@ search and command palette, tags, Markdown notes, duplicates, audit, trash, expo
 file), To sort, AI extraction with verified provenance, review before creation, emails to proposed actions, descriptive
 matching, MCP server and Claude Code skills, built-in rules and in-app notifications; moves with housing, map, budget
 and paperwork; offers and contract review; discovery engine and trusted sources; structured CVs; in-app chat with six
-kinds of assistants; local dictation; French and English; Microsoft Store distribution.
+kinds of assistants; connections (a read-only mailbox and one-click services: Notion, Todoist, Airtable, Canva,
+Granola and others) used by every assistant; local dictation; French and English; Microsoft Store distribution.
 
-Not built: mail-box integration (Gmail, Outlook), a browser extension (`POST /api/v1/capture` is ready for it, with
-`source: "extension"`), notifications outside the app, two-way calendar sync, a command-line tool on the REST API.
+Not built: Outlook.com mailboxes (Microsoft no longer accepts passwords for apps there, and its mail servers for
+assistants are for companies only), Google and Microsoft accounts in one click (they need an app registered by the
+publisher, see [connectors-setup.md](developers/connectors-setup.md)), importing e-mails into To sort automatically, a browser extension
+(`POST /api/v1/capture` is ready for it, with `source: "extension"`), notifications outside the app, two-way calendar
+sync, a command-line tool on the REST API.
 
 ## 12. Technical risks
 

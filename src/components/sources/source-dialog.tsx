@@ -167,7 +167,7 @@ function CountryPicker({ countries, value, onChange }: { countries: CountryOptio
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+        <Button type="button" variant="field" role="combobox" aria-expanded={open} className="w-full justify-between">
           <span className="flex min-w-0 items-center gap-2">
             <Flag code={value} />
             <span className="truncate">{current?.label ?? value}</span>

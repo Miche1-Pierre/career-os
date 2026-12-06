@@ -44,7 +44,7 @@ export function EntityCombobox({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open} className={cn("w-full justify-between font-normal", !label && "text-muted-foreground", className)}>
+        <Button variant="field" role="combobox" aria-expanded={open} className={cn("w-full justify-between", !label && "text-muted-foreground", className)}>
           <span className="truncate">
             {label ?? placeholder ?? t("placeholder")}
             {!value.id && value.name && <span className="ml-1.5 text-xs text-muted-foreground">{t("isNew")}</span>}

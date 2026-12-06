@@ -102,6 +102,7 @@ Career OS has no account, no ads and no tracking. It connects to the internet on
 |---|---|
 | The assistant | The service you chose (Anthropic, OpenAI, a compatible service), or nothing with Ollama |
 | Maps and addresses | OpenStreetMap (map tiles, finding addresses) and Photon by Komoot (place suggestions as you type) |
+| Commutes of a move | The FOSSGIS routing servers (on foot, by bike) and Transitous (public transport): only the positions of the home and the workplace |
 | Company logos | Only the company's website domain: DuckDuckGo's icon service, then the site itself |
 | Amounts in another currency | The European Central Bank's reference rates |
 | Searches | The job sources of your searches (Greenhouse, Lever, Ashby, Remotive, Arbeitnow, Adzuna) and, if you allow it, the assistant's web search |
@@ -109,6 +110,6 @@ Career OS has no account, no ads and no tracking. It connects to the internet on
 | Dictation, the first time | Hugging Face, to download the speech model once |
 
 > [!NOTE]
-> For advanced users: logos, address lookups and dictation can be turned off with `LOGOS=off`, `GEOCODING=off` and
-> `TRANSCRIBE=off`. In the Microsoft Store version, add these lines to `%USERPROFILE%\CareerOS\data\app\settings.env`
+> For advanced users: logos, address lookups, commute routes and dictation can be turned off with `LOGOS=off`,
+> `GEOCODING=off`, `ROUTING=off` and `TRANSCRIBE=off`. In the Microsoft Store version, add these lines to `%USERPROFILE%\CareerOS\data\app\settings.env`
 > (Career OS keeps the lines it does not own), then reopen Career OS.

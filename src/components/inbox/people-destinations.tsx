@@ -54,7 +54,7 @@ export function ContactsDestination({ item, result, opportunities }: Destination
   return (
     <div className="space-y-4 surface p-4">
       {people.map((p, i) => (
-        <div key={i} className={cn("space-y-3 rounded-xl border border-separator p-3", !p.include && "opacity-60")}>
+        <div key={i} className={cn("space-y-3 rounded-xl border border-border bg-background p-3", !p.include && "opacity-60")}>
           <div className="flex items-center justify-between gap-2">
             <label className="flex cursor-pointer items-center gap-2 label-sm text-foreground">
               <Checkbox checked={p.include} onCheckedChange={(v) => update(i, { include: !!v })} />
@@ -103,7 +103,7 @@ export function ContactsDestination({ item, result, opportunities }: Destination
           </div>
         </div>
       ))}
-      <Button variant="outline" size="sm" onClick={() => setPeople((ps) => [...ps, { ...emptyContact, include: true }])}>
+      <Button variant="add" size="sm" onClick={() => setPeople((ps) => [...ps, { ...emptyContact, include: true }])}>
         <Plus /> {t("add")}
       </Button>
       <FormField label={t("linkTo")} hint={t("linkToHint")}>

@@ -2,15 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Home, LayoutGrid, List as ListIcon, Map as MapIcon, Plus, Share2, Star } from "lucide-react";
+import { Download, Home, LayoutGrid, List as ListIcon, LoaderCircle, Map as MapIcon, Plus, Share2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState } from "@/components/app/empty-state";
 import { BoardColumn, BoardScroller } from "@/components/app/board";
 import { Counter } from "@/components/app/sparkle";
-import { BOARD_STATUSES, LISTING_STATUSES, LISTING_STATUS_META, type FitIssue, type ListingStatus } from "@/lib/relocation";
+import { BOARD_STATUSES, COMMUTE_MODES, commuteMinutes, LISTING_STATUSES, LISTING_STATUS_META, type CommuteMode, type FitIssue, type ListingStatus } from "@/lib/relocation";
 import type { ListingView, MoveView } from "@/server/services/moves";
 import { normalizeText } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -20,36 +21,69 @@ import { useIssueText } from "./issue-text";
 import { HousingMap } from "./housing-map";
 import { PlacesPanel } from "./places-panel";
 import { ShareDialog } from "./share-dialog";
+import { COMMUTE_ICON, CommuteStrip } from "./commute";
 import { Approx } from "@/components/app/approx";
 import { SortButton, useTableSort, type SortColumn } from "@/components/app/sortable-table";
 import { ariaSort } from "@/lib/table-sort";
 
 type Scope = "open" | "all" | "closed";
 type IssueLabel = (issue: FitIssue, l: ListingView) => string;
+/** Longest trips offered by the « at most » filter, in minutes. */
+const MAX_MINUTES = [10, 15, 20, 30, 45, 60] as const;
+const inScope = (l: ListingView, scope: Scope) => (scope === "all" ? true : scope === "open" ? l.open : !l.open);
 
-export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; onOpenListing: (id: string) => void; onAdd: () => void }) {
+export function HousingView({
+  move,
+  onOpenListing,
+  onAdd,
+  routing,
+  commuteMode,
+  onCommuteMode,
+}: {
+  move: MoveView;
+  onOpenListing: (id: string) => void;
+  onAdd: () => void;
+  /** Routes to work are being computed in the background. */
+  routing: boolean;
+  /** The way to work the list shows first, sorts and filters by. */
+  commuteMode: CommuteMode;
+  onCommuteMode: (mode: CommuteMode) => void;
+}) {
   const t = useTranslations("moves.housing");
+  const tm = useTranslations("moves.commute");
   const tc = useTranslations("common");
   const [view, setView] = useState<"list" | "board" | "map">("list");
   const [scope, setScope] = useState<Scope>("open");
   const [q, setQ] = useState("");
+  const [maxMinutes, setMaxMinutes] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const cur = move.currency;
   const { label: issueLabel } = useIssueText({ arrivalDate: move.arrivalDate, departureDate: move.departureDate, housingTarget: move.budgetPlan.housingTarget ?? null });
 
-  const rows = useMemo(() => {
+  // Text and commute filters apply to every view; the open / closed scope to the list and the map (the board has its
+  // own « closed » column).
+  const { filtered, withoutTime } = useMemo(() => {
     const needle = normalizeText(q);
-    return move.listings
-      .filter((l) => (scope === "all" ? true : scope === "open" ? l.open : !l.open))
-      .filter((l) => !needle || normalizeText([l.title, l.address, l.district, l.contacts?.manager].filter(Boolean).join(" ")).includes(needle))
-      .sort(
-        (a, b) =>
-          Number(b.status === "CHOSEN") - Number(a.status === "CHOSEN") ||
-          Number(b.pick === "YES") - Number(a.pick === "YES") ||
-          FIT_ORDER[a.fit] - FIT_ORDER[b.fit] ||
-          (b.budget?.savings ?? -1e9) - (a.budget?.savings ?? -1e9),
-      );
-  }, [move.listings, scope, q]);
+    const byText = move.listings.filter((l) => !needle || normalizeText([l.title, l.address, l.district, l.contacts?.manager].filter(Boolean).join(" ")).includes(needle));
+    if (maxMinutes === null) return { filtered: byText, withoutTime: 0 };
+    const minutes = (l: ListingView) => commuteMinutes(l.commutes, commuteMode);
+    // Listings without a time for this way to work can't be judged: hidden, and counted (in the scope shown).
+    return { filtered: byText.filter((l) => minutes(l) !== null && minutes(l)! <= maxMinutes), withoutTime: byText.filter((l) => inScope(l, scope) && minutes(l) === null).length };
+  }, [move.listings, q, maxMinutes, commuteMode, scope]);
+
+  const rows = useMemo(
+    () =>
+      filtered
+        .filter((l) => inScope(l, scope))
+        .sort(
+          (a, b) =>
+            Number(b.status === "CHOSEN") - Number(a.status === "CHOSEN") ||
+            Number(b.pick === "YES") - Number(a.pick === "YES") ||
+            FIT_ORDER[a.fit] - FIT_ORDER[b.fit] ||
+            (b.budget?.savings ?? -1e9) - (a.budget?.savings ?? -1e9),
+        ),
+    [filtered, scope],
+  );
 
   const closedCount = move.listings.filter((l) => !l.open).length;
 
@@ -98,15 +132,48 @@ export function HousingView({ move, onOpenListing, onAdd }: { move: MoveView; on
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="label-sm text-muted-foreground">{tm("toWork")}</span>
+        <ToggleGroup type="single" value={commuteMode} onValueChange={(v) => v && onCommuteMode(v as CommuteMode)} variant="outline" size="sm" aria-label={tm("modeLabel")}>
+          {COMMUTE_MODES.map((m) => {
+            const Icon = COMMUTE_ICON[m];
+            return (
+              <ToggleGroupItem key={m} value={m} aria-label={tm(`mode.${m}`)}>
+                <Icon /> <span className="hidden sm:inline">{tm(`mode.${m}`)}</span>
+              </ToggleGroupItem>
+            );
+          })}
+        </ToggleGroup>
+        <Select value={maxMinutes === null ? "any" : String(maxMinutes)} onValueChange={(v) => setMaxMinutes(v === "any" ? null : Number(v))}>
+          <SelectTrigger size="sm" className="w-auto" aria-label={tm("maxLabel")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="any">{tm("maxAny")}</SelectItem>
+            {MAX_MINUTES.map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {tm("max", { count: n })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {routing && (
+          <span className="inline-flex items-center gap-1.5 copy-xs text-muted-foreground" role="status">
+            <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> {tm("computingAll")}
+          </span>
+        )}
+        {withoutTime > 0 && <span className="copy-xs text-muted-foreground">{tm("hiddenWithoutTime", { count: withoutTime })}</span>}
+      </div>
+
       {view === "list" ? (
-        <ListingTable rows={rows} currency={cur} onOpen={onOpenListing} issueLabel={issueLabel} />
+        <ListingTable rows={rows} currency={cur} onOpen={onOpenListing} issueLabel={issueLabel} commuteMode={commuteMode} routing={routing} />
       ) : view === "map" ? (
         <div className="space-y-3">
           <PlacesPanel move={move} />
-          <HousingMap move={move} listings={rows} onOpen={onOpenListing} />
+          <HousingMap move={move} listings={rows} onOpen={onOpenListing} commuteMode={commuteMode} />
         </div>
       ) : (
-        <Board listings={move.listings} currency={cur} onOpen={onOpenListing} showClosed={scope !== "open"} issueLabel={issueLabel} />
+        <Board listings={filtered} currency={cur} onOpen={onOpenListing} showClosed={scope !== "open"} issueLabel={issueLabel} commuteMode={commuteMode} routing={routing} />
       )}
       <ShareDialog moveId={move.id} open={sharing} onOpenChange={setSharing} />
     </div>
@@ -133,20 +200,37 @@ function IssueChips({ l, max = 2, issueLabel }: { l: ListingView; max?: number; 
 const STATUS_RANK = Object.fromEntries(LISTING_STATUSES.map((s, i) => [s, i])) as Record<ListingStatus, number>;
 
 type ListingColumn = "title" | "total" | "savings" | "commute" | "lease" | "status";
-const LISTING_COLUMNS: Record<ListingColumn, SortColumn<ListingView>> = {
+const LISTING_COLUMNS: Record<Exclude<ListingColumn, "commute">, SortColumn<ListingView>> = {
   title: { value: (l) => l.title },
   total: { value: (l) => l.total },
   savings: { value: (l) => l.budget?.savings, firstDir: "desc" },
-  commute: { value: (l) => l.walkMin },
   lease: { value: (l) => l.availableFrom },
   status: { value: (l) => STATUS_RANK[l.status] },
 };
+/** The commute column sorts by the chosen way to work (unknown times last). */
+const COLUMNS_BY_MODE = Object.fromEntries(
+  COMMUTE_MODES.map((m) => [m, { ...LISTING_COLUMNS, commute: { value: (l: ListingView) => commuteMinutes(l.commutes, m) } }]),
+) as Record<CommuteMode, Record<ListingColumn, SortColumn<ListingView>>>;
 
-function ListingTable({ rows: input, currency, onOpen, issueLabel }: { rows: ListingView[]; currency: string; onOpen: (id: string) => void; issueLabel: IssueLabel }) {
+function ListingTable({
+  rows: input,
+  currency,
+  onOpen,
+  issueLabel,
+  commuteMode,
+  routing,
+}: {
+  rows: ListingView[];
+  currency: string;
+  onOpen: (id: string) => void;
+  issueLabel: IssueLabel;
+  commuteMode: CommuteMode;
+  routing: boolean;
+}) {
   const t = useTranslations("moves.housing");
   const tl = useTranslations("labels");
   const { money, signedMoney } = useMoney();
-  const { rows, sort, onSort } = useTableSort(input, LISTING_COLUMNS);
+  const { rows, sort, onSort } = useTableSort(input, COLUMNS_BY_MODE[commuteMode]);
   if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">{t("nothingHere")}</p>;
   const head = (column: ListingColumn, label: string, right = false) => (
     <th className={cn("px-3 py-2 font-medium", right && "text-right")} aria-sort={ariaSort(sort, column)}>
@@ -157,7 +241,7 @@ function ListingTable({ rows: input, currency, onOpen, issueLabel }: { rows: Lis
   );
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-background">
-      <table className="w-full min-w-[820px] text-sm">
+      <table className="w-full min-w-[880px] text-sm">
         <thead>
           <tr className="border-b border-separator text-left text-xs text-muted-foreground">
             {head("title", t("colListing"))}
@@ -192,7 +276,7 @@ function ListingTable({ rows: input, currency, onOpen, issueLabel }: { rows: Lis
               <td className="px-3 py-2.5 text-right tabular-nums">
                 {l.commuteKm !== null ? (
                   <>
-                    <div>{t("minutes", { count: l.walkMin ?? 0 })}</div>
+                    <CommuteStrip commutes={l.commutes} mode={commuteMode} routing={routing} className="justify-end" />
                     {l.trips.length > 0 && <div className="text-xs text-violet-700 dark:text-violet-300">{l.trips.map((trip) => t("trip", { label: trip.label, minutes: trip.walkMin })).join(" · ")}</div>}
                     <div className="text-xs text-muted-foreground">
                       {l.distanceEstimated && l.lat === null ? "≈" : ""}
@@ -221,7 +305,23 @@ function ListingTable({ rows: input, currency, onOpen, issueLabel }: { rows: Lis
   );
 }
 
-function Board({ listings, currency, onOpen, showClosed, issueLabel }: { listings: ListingView[]; currency: string; onOpen: (id: string) => void; showClosed: boolean; issueLabel: IssueLabel }) {
+function Board({
+  listings,
+  currency,
+  onOpen,
+  showClosed,
+  issueLabel,
+  commuteMode,
+  routing,
+}: {
+  listings: ListingView[];
+  currency: string;
+  onOpen: (id: string) => void;
+  showClosed: boolean;
+  issueLabel: IssueLabel;
+  commuteMode: CommuteMode;
+  routing: boolean;
+}) {
   const t = useTranslations("moves.housing");
   const tl = useTranslations("labels");
   const { money, signedMoney } = useMoney();
@@ -252,7 +352,7 @@ function Board({ listings, currency, onOpen, showClosed, issueLabel }: { listing
                   <span className="tabular-nums">{money(l.total, currency)}</span>
                   <span className={cn("tabular-nums", savingsTone(l.budget?.savings))}>{l.budget ? signedMoney(l.budget.savings, currency) : ""}</span>
                 </div>
-                {l.walkMin !== null && <div className="text-xs text-muted-foreground">{t("walk", { minutes: l.walkMin })}</div>}
+                {l.commutes && <CommuteStrip commutes={l.commutes} mode={commuteMode} routing={routing} className="mt-1 text-xs" />}
                 <IssueChips l={l} max={1} issueLabel={issueLabel} />
               </button>
             ))}

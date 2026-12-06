@@ -1,0 +1,245 @@
+{
+  "settings": {
+    "title": "Connexions",
+    "description": "Relie tes comptes pour que l'assistant puisse y chercher quand tu le lui demandes, quel que soit l'assistant choisi. Il ne peut rien envoyer, supprimer ni déplacer.",
+    "privacy": "Tes mots de passe et autorisations restent sur cet ordinateur, protégés pour ton seul compte : jamais dans la base, tes sauvegardes ou tes exports.",
+    "status": {
+      "connected": "Connecté",
+      "needs_reconnect": "À reconnecter",
+      "off": "Non connecté"
+    },
+    "connected": {
+      "title": "Connectés",
+      "description": "Ce que l'assistant peut lire quand tu le lui demandes.",
+      "empty": "Rien de connecté pour l'instant. Choisis un service ci-dessous.",
+      "open": "Voir {name}"
+    },
+    "browse": {
+      "title": "Parcourir",
+      "description": "Clique sur « Connecter » : la page de connexion du service s'ouvre si besoin, tu autorises l'accès, et c'est fait.",
+      "search": "Rechercher un service",
+      "all": "Tous",
+      "noResult": "Aucun service ne correspond à « {query} ».",
+      "details": "En savoir plus sur {name}"
+    },
+    "categories": {
+      "mail": "E-mail et agenda",
+      "documents": "Documents",
+      "notes": "Notes et tâches",
+      "meetings": "Réunions",
+      "other": "Autres"
+    },
+    "advanced": {
+      "title": "Ajouter un service avec son adresse",
+      "intro": "Si un service te donne une adresse de connexion pour les assistants, colle-la ici. Seules ses fonctions de lecture seront utilisées.",
+      "placeholder": "https://…",
+      "label": "Adresse du service"
+    },
+    "detail": {
+      "canDo": "Ce que Career OS peut faire",
+      "never": "Career OS n'envoie, ne supprime et ne déplace jamais rien.",
+      "drafts": "Il peut préparer des brouillons : tu les relis et tu les envoies toi-même.",
+      "wider": "La page de connexion de {name} peut parler d'un accès plus large : Career OS n'utilise que la lecture.",
+      "signIn": "Une fenêtre s'ouvre pour autoriser l'accès avec ton compte, puis elle se ferme toute seule.",
+      "tools": "Fonctions pour l'assistant",
+      "toolsHint": "Désactive ce que l'assistant ne doit pas utiliser. Ça vaut pour tous les assistants.",
+      "noTools": "La liste des fonctions arrive à la prochaine vérification.",
+      "toolSwitch": "Activer « {name} »",
+      "draft": "Brouillon",
+      "since": "Connecté le {date}"
+    },
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "check": "Vérifier",
+    "checked": "Vérification faite",
+    "account": "Compte : {account}",
+    "accountUnknown": "Compte connecté",
+    "connectedToast": "{name} est connecté",
+    "disconnectedToast": "{name} est déconnecté",
+    "confirmDisconnect": {
+      "title": "Déconnecter {name} ?",
+      "description": "L'assistant ne pourra plus y chercher. Tu pourras le reconnecter quand tu veux.",
+      "confirm": "Déconnecter"
+    },
+    "waiting": "Termine dans la fenêtre qui vient de s'ouvrir…",
+    "popupBlocked": "La fenêtre n'a pas pu s'ouvrir. Autorise les fenêtres pour cette page, puis réessaie.",
+    "tools": "{count, plural, one {# fonction pour l'assistant} other {# fonctions pour l'assistant}}",
+    "lastError": "Dernier souci : {error}"
+  },
+  "catalog": {
+    "mail": {
+      "name": "Boîte mail",
+      "description": "Gmail, iCloud, Yahoo et d'autres : l'assistant cherche et lit tes e-mails quand tu le lui demandes.",
+      "reads": "Tes e-mails reçus et envoyés, en lecture seule, avec leurs pièces jointes listées."
+    },
+    "custom": {
+      "description": "Service ajouté avec son adresse.",
+      "reads": "Les fonctions de lecture de ce service."
+    },
+    "gmail": {
+      "description": "Cherche et lit tes e-mails Gmail, prépare des brouillons.",
+      "reads": "Tes e-mails et conversations Gmail, tes brouillons et tes libellés."
+    },
+    "notion": {
+      "description": "Cherche et lit tes pages et bases Notion.",
+      "reads": "Les pages, bases de données et commentaires Notion auxquels tu donnes accès."
+    },
+    "todoist": {
+      "description": "Retrouve tes tâches et projets Todoist.",
+      "reads": "Tes tâches, projets, sections et commentaires Todoist."
+    },
+    "clickup": {
+      "description": "Retrouve tes tâches, listes et documents ClickUp.",
+      "reads": "Tes espaces, listes, tâches et documents ClickUp."
+    },
+    "airtable": {
+      "description": "Lit tes bases Airtable, par exemple un suivi de candidatures.",
+      "reads": "Les bases, tables et enregistrements Airtable auxquels tu donnes accès."
+    },
+    "linear": {
+      "description": "Lit tes tickets, projets et documents Linear.",
+      "reads": "Tes tickets, projets, cycles et documents Linear."
+    },
+    "canva": {
+      "description": "Retrouve tes designs Canva et lit leur texte : CV, lettre, portfolio.",
+      "reads": "Tes designs, dossiers et modèles Canva, et le texte qu'ils contiennent."
+    },
+    "granola": {
+      "description": "Retrouve tes notes de réunion et transcriptions, par exemple d'un entretien.",
+      "reads": "Tes notes de réunion, transcriptions et dossiers Granola."
+    },
+    "fireflies": {
+      "description": "Lit les transcriptions et résumés de tes réunions et entretiens.",
+      "reads": "Tes transcriptions et résumés de réunions Fireflies."
+    },
+    "otter": {
+      "description": "Retrouve et lit tes conversations enregistrées avec Otter.",
+      "reads": "Tes conversations et transcriptions Otter."
+    },
+    "producthunt": {
+      "description": "Cherche des produits et des startups et lit leurs avis, pour te renseigner sur une entreprise.",
+      "reads": "Les produits, lancements et avis publics de Product Hunt, et ton compte."
+    }
+  },
+  "toolLabels": {
+    "mail_search": "Chercher dans tes e-mails",
+    "mail_read": "Lire un e-mail",
+    "search_threads": "Chercher des conversations",
+    "get_thread": "Lire une conversation",
+    "get_message": "Lire un e-mail",
+    "list_drafts": "Voir les brouillons",
+    "get_draft": "Lire un brouillon",
+    "create_draft": "Préparer un brouillon",
+    "list_labels": "Voir les libellés",
+    "list_filters": "Voir les filtres"
+  },
+  "mailDialog": {
+    "title": "Connecter une boîte mail",
+    "description": "L'assistant pourra chercher et lire tes e-mails quand tu le lui demandes. Lecture seule : rien n'est envoyé, supprimé ni déplacé.",
+    "pick": "Quelle est ta boîte mail ?",
+    "other": "Autre",
+    "address": "Adresse e-mail",
+    "addressPlaceholder": "prenom.nom@exemple.com",
+    "appPassword": "Mot de passe d'application",
+    "accountPassword": "Mot de passe de la boîte mail",
+    "host": "Serveur de réception",
+    "hostPlaceholder": "imap.exemple.com",
+    "port": "Port",
+    "step": {
+      "create": "Crée un mot de passe d'application",
+      "paste": "Colle-le ici avec ton adresse",
+      "verify": "Clique sur « Vérifier »"
+    },
+    "guide": {
+      "gmail": "Google ouvre la page de tes mots de passe d'application. Donne-lui un nom, par exemple Career OS, puis copie les 16 lettres.",
+      "gmailTwoStep": "La page dit que ce n'est pas disponible ? Active d'abord la validation en deux étapes.",
+      "icloud": "Sur ton compte Apple, ouvre Connexion et sécurité, puis Mots de passe pour app, et crée-en un.",
+      "yahoo": "Dans la sécurité de ton compte Yahoo, choisis Créer un mot de passe d'application.",
+      "fastmail": "Dans Confidentialité et sécurité, ouvre la gestion des mots de passe d'application, puis crée-en un nouveau.",
+      "orange": "Utilise l'adresse et le mot de passe de ta boîte Orange.",
+      "free": "Utilise l'adresse et le mot de passe de ta boîte Free.",
+      "other": "Ton service mail indique l'adresse de son serveur de réception et son port (souvent 993) dans son aide."
+    },
+    "outlook": {
+      "title": "Outlook.com ne peut pas être connecté ici",
+      "body": "Microsoft ne laisse plus les autres applications lire une boîte Outlook.com, Hotmail ou Live avec un mot de passe. Career OS ne peut donc pas s'y connecter."
+    },
+    "alternative": "Sans connecter ta boîte : copie le texte d'un e-mail, ou dépose son fichier .eml, dans Import rapide. Il arrive dans À trier.",
+    "openImport": "Ouvrir Import rapide",
+    "createPassword": "Créer le mot de passe",
+    "twoStep": "Activer la validation en deux étapes",
+    "seeHow": "Voir l'aide",
+    "back": "Changer de service",
+    "verify": "Vérifier",
+    "checking": "Vérification…",
+    "done": "Boîte mail connectée",
+    "readOnly": "Lecture seule"
+  },
+  "chat": {
+    "tools": {
+      "connections_list": "Lecture des comptes connectés",
+      "connection_request": "Proposition de connexion",
+      "mail_search": "Recherche dans ta boîte mail",
+      "mail_read": "Lecture d'un e-mail",
+      "list_contacts": "Lecture des contacts",
+      "remote": "{service} : {tool}"
+    },
+    "card": {
+      "mailTitle": "Connecter ta boîte mail",
+      "title": "Connecter {name}",
+      "description": "L'assistant pourra y chercher quand tu le lui demandes. Lecture seule.",
+      "mailButton": "Connecter ma boîte mail",
+      "button": "Connecter {name}",
+      "connected": "{name} est connecté",
+      "mailConnected": "Ta boîte mail est connectée",
+      "outlookTitle": "Outlook.com ne peut pas être connecté",
+      "continue": "Continuer",
+      "continueMessage": "C'est connecté, tu peux continuer.",
+      "manage": "Gérer les connexions"
+    }
+  },
+  "callback": {
+    "lang": "fr",
+    "okTitle": "{name} est connecté",
+    "okAccount": "Compte : {account}",
+    "okMessage": "La connexion est faite.",
+    "okHint": "Tu peux fermer cette fenêtre et revenir à Career OS.",
+    "failTitle": "La connexion n'a pas abouti",
+    "failHint": "Ferme cette fenêtre et réessaie depuis Career OS."
+  },
+  "server": {
+    "notFound": "Cette connexion n'existe plus.",
+    "toolNotFound": "Cette fonction n'existe plus pour ce service. Actualise la page.",
+    "secretsUnavailable": "Tes connexions ne sont pas lisibles pour le moment. Réessaie dans un instant.",
+    "secretsLost": "Reconnecte {name} : ses accès n'ont pas pu être relus sur cet ordinateur.",
+    "mail": {
+      "errors": {
+        "auth": "L'adresse ou le mot de passe n'a pas été accepté. Pour Gmail, iCloud, Yahoo et Fastmail, il faut un mot de passe d'application, pas ton mot de passe habituel.",
+        "host": "Serveur introuvable : vérifie l'adresse du serveur de réception.",
+        "unreachable": "Le serveur de ta boîte mail ne répond pas. Vérifie ta connexion à internet, puis réessaie.",
+        "tls": "La connexion sécurisée au serveur a échoué. Vérifie l'adresse du serveur et le port.",
+        "other": "La boîte mail n'a pas pu être lue. Réessaie dans un moment.",
+        "hostMissing": "Indique l'adresse du serveur de réception de ta boîte mail.",
+        "outlook": "Microsoft ne laisse plus les autres applications lire une boîte Outlook.com, Hotmail ou Live avec un mot de passe. Copie plutôt tes e-mails dans Import rapide."
+      }
+    },
+    "remote": {
+      "signInAgain": "{name} demande de te reconnecter.",
+      "slow": "{name} ne répond pas pour le moment.",
+      "unreachable": "{name} n'a pas pu être joint.",
+      "errors": {
+        "badAddress": "Cette adresse ne convient pas : elle doit commencer par https://.",
+        "notAvailable": "{name} n'est pas disponible sur cette installation.",
+        "noRegistration": "{name} ne permet pas encore de se connecter depuis une autre application.",
+        "unreachable": "{name} ne répond pas. Vérifie ta connexion à internet, puis réessaie.",
+        "startFailed": "La connexion à {name} n'a pas pu commencer ({detail})."
+      }
+    },
+    "callback": {
+      "expired": "Cette demande de connexion a expiré ou a déjà servi. Recommence depuis Career OS.",
+      "denied": "Tu n'as pas autorisé l'accès à {name}.",
+      "failed": "{name} n'a pas confirmé la connexion. Réessaie."
+    }
+  }
+}

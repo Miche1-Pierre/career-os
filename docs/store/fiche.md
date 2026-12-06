@@ -48,8 +48,22 @@ Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques m
 
 À coller à chaque mise à jour (Partner Center → Fiche du Store → Français → « Nouveautés de cette version »).
 
-Pour la 0.1.17 (la nouveauté en tête, puis la liste de la 0.1.16 pour qui n'avait pas fait la mise à jour ; la
-dernière ligne de la 0.1.16 est retirée pour rester sous les 1 500 caractères, la limite de Microsoft) :
+Pour la 0.1.18 (remplace la 0.1.17, jamais soumise ; les nouveautés en tête, puis une partie de la liste précédente,
+1 176 caractères, sous la limite de 1 500 de Microsoft) :
+
+```text
+• Connexions : relie ta boîte mail (Gmail, iCloud, Yahoo, Orange, Free…) et d'autres outils dans Paramètres → Connexions. L'assistant peut y retrouver une info, comme l'adresse d'un contact, et te demande toujours avant de modifier quoi que ce soit.
+• Logements : la fiche s'ouvre en grand, avec une carte et les vrais trajets jusqu'au travail à pied, à vélo et en transports. Trie tes logements par temps de trajet.
+• Documents scannés : les courriers et formulaires passés au scanner s'affichent maintenant en entier, texte compris.
+• Plus lisible : les champs et les boutons « Ajouter » se voient bien, partout.
+• Mises à jour depuis l'app : quand une nouvelle version sort, Career OS te le dit. « Installer » : il se met à jour et se rouvre tout seul.
+• Career OS parle aussi anglais : choisis ta langue au premier écran, ou dans Paramètres → Général.
+• « À trier » : ce que tu importes (annonce, lien, e-mail) arrive ici, mis en forme, et tu le ranges en un clic.
+• Démarches : un onglet par installation, avec chaque étape : où tu en es, ce que tu attends, la suite.
+• L'assistant de ton choix : Claude, ChatGPT, Ollama (gratuit, sur ton ordinateur) ou un autre service.
+```
+
+Version 0.1.17 (construite le 2 décembre 2026, jamais soumise, remplacée par la 0.1.18) :
 
 ```text
 • Documents scannés : les courriers et formulaires passés au scanner (administration, école, entreprise) s'affichent maintenant en entier dans Career OS, texte compris.

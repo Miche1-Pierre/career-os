@@ -258,6 +258,174 @@ export function placeTrips(from: { lat: number | null; lng: number | null }, pla
 }
 
 // ---------------------------------------------------------------------------
+// Commutes to work: on foot, by bike, by public transport
+// ---------------------------------------------------------------------------
+
+export const COMMUTE_MODES = ["WALK", "BIKE", "TRANSIT"] as const;
+export type CommuteMode = (typeof COMMUTE_MODES)[number];
+
+/**
+ * A route computed by a routing service (src/server/services/commutes.ts) and kept in its cache. `found: false` = the
+ * service answered but has no route (no street near the address, no public transport line).
+ */
+export interface RouteResult {
+  found: boolean;
+  minutes: number | null;
+  meters: number | null;
+  /** Public transport: changes between lines. */
+  transfers: number | null;
+  /** Public transport: the lines taken, in order (« BUS » + « 71 »). */
+  lines?: TransitLine[];
+}
+export interface TransitLine {
+  /** MOTIS mode: BUS, TRAM, SUBWAY, RAIL, REGIONAL_RAIL, FERRY… */
+  mode: string;
+  name: string | null;
+}
+
+/**
+ * One way of getting to work. `source`: "route" = computed on the streets or the timetables; "estimate" = straight line
+ * with a detour factor (no route yet, or the service is out of reach); "none" = the service found no route; "unknown"
+ * = nothing to show yet (public transport is never estimated: no invented times).
+ */
+export interface Commute {
+  mode: CommuteMode;
+  minutes: number | null;
+  km: number | null;
+  transfers: number | null;
+  lines: TransitLine[];
+  source: "route" | "estimate" | "none" | "unknown";
+}
+export type ListingCommutes = Record<CommuteMode, Commute>;
+
+/** The kind of a public transport line, for its name on screen (MOTIS modes → a few everyday words). */
+export type TransitLineKind = "bus" | "tram" | "metro" | "train" | "ferry" | "cable" | "onDemand" | "other";
+export function transitLineKind(mode: string): TransitLineKind {
+  if (mode === "BUS" || mode === "COACH") return "bus";
+  if (mode === "TRAM") return "tram";
+  if (mode === "SUBWAY" || mode === "METRO") return "metro";
+  if (/RAIL|^SUBURBAN$|^LONG_DISTANCE$/.test(mode)) return "train";
+  if (mode === "FERRY") return "ferry";
+  if (/LIFT|^FUNICULAR$|^CABLE_CAR$/.test(mode)) return "cable";
+  if (mode === "FLEX") return "onDemand";
+  return "other";
+}
+
+/** Cycling time estimate: straight line × 1.3 (street detours) at 12 km/h (lights and crossings included), rounded to 5 min. */
+export function bikeMinutes(km: number): number {
+  return Math.max(5, Math.round((km * 1.3 * 5) / 5) * 5);
+}
+
+/** Cache key of a route: mode and both ends rounded to ~10 m (4 decimals), so a listing moved by a metre keeps its route. */
+export function commuteRouteKey(mode: CommuteMode, from: LatLng, to: LatLng): string {
+  const p = (x: LatLng) => `${x.lat.toFixed(4)},${x.lng.toFixed(4)}`;
+  return `${mode}:${p(from)}>${p(to)}`;
+}
+
+/**
+ * The three ways to work of a listing, from the routes known for it and its straight-line distance (null when the
+ * listing has neither coordinates nor a distance). Walking and cycling fall back to an estimate; public transport
+ * stays unknown without a computed route.
+ */
+export function listingCommutes(straightKm: number | null, routes: Partial<Record<CommuteMode, RouteResult | null | undefined>>): ListingCommutes | null {
+  if (straightKm === null && !COMMUTE_MODES.some((m) => routes[m])) return null;
+  const km = (meters: number | null) => (meters === null ? null : Math.round(meters / 100) / 10);
+  const one = (mode: CommuteMode): Commute => {
+    const r = routes[mode];
+    if (r?.found && r.minutes !== null) {
+      const transit = mode === "TRANSIT";
+      return { mode, minutes: r.minutes, km: km(r.meters), transfers: transit ? r.transfers : null, lines: transit ? (r.lines ?? []) : [], source: "route" };
+    }
+    if (mode === "TRANSIT" || straightKm === null) return { mode, minutes: null, km: null, transfers: null, lines: [], source: r ? "none" : "unknown" };
+    return { mode, minutes: mode === "WALK" ? walkMinutes(straightKm) : bikeMinutes(straightKm), km: straightKm, transfers: null, lines: [], source: "estimate" };
+  };
+  return { WALK: one("WALK"), BIKE: one("BIKE"), TRANSIT: one("TRANSIT") };
+}
+
+/** The ways to work of a located listing, from the routes known by `commuteRouteKey` (missing ones are estimated). */
+export function routedCommutes(from: LatLng, work: LatLng, routes: Map<string, RouteResult>): ListingCommutes {
+  const routed: Partial<Record<CommuteMode, RouteResult>> = {};
+  for (const m of COMMUTE_MODES) routed[m] = routes.get(commuteRouteKey(m, from, work));
+  return listingCommutes(distanceKm(from, work), routed)!;
+}
+
+/** Minutes to work for a mode (null when unknown): what the housing list sorts and filters on. */
+export function commuteMinutes(commutes: ListingCommutes | null | undefined, mode: CommuteMode): number | null {
+  return commutes?.[mode]?.minutes ?? null;
+}
+
+/**
+ * What a way to work costs each month: walking and cycling are free; public transport is the move budget's monthly
+ * pass when one is set, else unknown (never a made-up fare).
+ */
+export type CommuteCost = { kind: "free" } | { kind: "pass"; monthly: number } | { kind: "unknown" };
+export function commuteCost(mode: CommuteMode, plan: Pick<BudgetPlan, "transitMonthly">): CommuteCost {
+  if (mode !== "TRANSIT") return { kind: "free" };
+  return plan.transitMonthly > 0 ? { kind: "pass", monthly: plan.transitMonthly } : { kind: "unknown" };
+}
+
+/** How long a computed route stays good: streets change little, timetables more; « no route » is asked again sooner. */
+export const ROUTE_MAX_AGE_DAYS: Record<CommuteMode, number> = { WALK: 180, BIKE: 180, TRANSIT: 30 };
+export const NO_ROUTE_MAX_AGE_DAYS = 14;
+
+export function routeIsFresh(mode: CommuteMode, route: { found: boolean; fetchedAt: Date | string }, now: Date): boolean {
+  const days = route.found ? ROUTE_MAX_AGE_DAYS[mode] : NO_ROUTE_MAX_AGE_DAYS;
+  return now.getTime() - new Date(route.fetchedAt).getTime() < days * 86_400_000;
+}
+
+/**
+ * When the public transport route is asked for: arriving at work around 9 am on the next Tuesday (an ordinary weekday,
+ * after today), as a UTC instant. The local hour is approximated from the longitude (time zones lean east of their
+ * meridian, hence the half-hour shift): 8 to 10 am locally almost everywhere, which is all a commute needs.
+ */
+export function commuteArrivalTime(todayISO: string, lng: number): string {
+  const [y, m, d] = todayISO.split("-").map(Number);
+  const today = new Date(Date.UTC(y, m - 1, d));
+  const ahead = ((2 - today.getUTCDay() + 7) % 7) || 7; // 2 = Tuesday
+  const offsetHours = Math.round((lng + 7.5) / 15);
+  const at = new Date(Date.UTC(y, m - 1, d + ahead, 9 - offsetHours, 0, 0));
+  return at.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+export interface CommuteTask {
+  listingId: string;
+  mode: CommuteMode;
+  key: string;
+  from: LatLng;
+  to: LatLng;
+}
+
+/**
+ * The routes still to compute for a move: every open, located listing to the located workplace, in each mode, unless a
+ * fresh one is cached. `first` (the listing on screen) comes first, then « Mon top », then the pipeline order.
+ */
+export function commuteTasks(
+  work: { lat: number | null; lng: number | null },
+  listings: { id: string; lat: number | null; lng: number | null; status: ListingStatus; pick?: string | null }[],
+  cached: Map<string, { found: boolean; fetchedAt: Date | string }>,
+  now: Date,
+  first?: string | null,
+): CommuteTask[] {
+  if (work.lat === null || work.lng === null) return [];
+  const to = { lat: work.lat, lng: work.lng };
+  const rank = (l: (typeof listings)[number]) => (l.id === first ? 0 : l.pick === "YES" ? 1 : 2);
+  const order = LISTING_STATUSES as readonly string[];
+  return listings
+    .filter((l) => l.lat !== null && l.lng !== null && LISTING_STATUS_META[l.status]?.open)
+    .sort((a, b) => rank(a) - rank(b) || order.indexOf(b.status) - order.indexOf(a.status))
+    .flatMap((l) =>
+      COMMUTE_MODES.map((mode) => {
+        const from = { lat: l.lat!, lng: l.lng! };
+        return { listingId: l.id, mode, key: commuteRouteKey(mode, from, to), from, to };
+      }),
+    )
+    .filter((t) => {
+      const hit = cached.get(t.key);
+      return !hit || !routeIsFresh(t.mode, hit, now);
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Listing maths
 // ---------------------------------------------------------------------------
 

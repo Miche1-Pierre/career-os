@@ -70,7 +70,7 @@ export function TagInput({ value, onChange, placeholder, suggestions: extra }: {
   return (
     <div className="relative">
       <div
-        className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30"
+        className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-field px-2 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
         onClick={() => inputRef.current?.focus()}
       >
         {value.map((tag) => (
@@ -148,7 +148,7 @@ export function DateInput({ value, onChange, id, className, min, max }: { value:
     <Popover open={open} onOpenChange={setOpen}>
       <div className={cn("relative w-full", className)}>
         <PopoverTrigger asChild>
-          <Button id={id} type="button" variant="outline" className={cn("w-full justify-start gap-2 px-3 font-normal tabular-nums", !label && "text-faint")}>
+          <Button id={id} type="button" variant="field" className={cn("w-full justify-start gap-2 px-3 tabular-nums", !label && "text-faint")}>
             <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
             <span className="truncate">{label ?? t("pickDate")}</span>
           </Button>

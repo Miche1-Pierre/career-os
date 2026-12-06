@@ -116,7 +116,7 @@ export const TemplateField = forwardRef<
 
   return (
     <div className="relative">
-      <div aria-hidden className={cn(BOX, "pointer-events-none absolute inset-0 overflow-hidden border-transparent text-foreground")}>
+      <div aria-hidden className={cn(BOX, "pointer-events-none absolute inset-0 overflow-hidden border-transparent bg-field text-foreground")}>
         {editorSegments(text).map((s, i) =>
           s.type === "token" ? (
             <span key={i} className="rounded-[5px] bg-highlight-100 text-highlight-800 shadow-[0_0_0_2px_var(--color-highlight-100)] [box-decoration-break:clone]">

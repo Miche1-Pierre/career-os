@@ -128,7 +128,7 @@ export function TemplateSettings({ value }: { value: AppSettings["templates"] })
           ))}
         </ul>
       </div>
-      <Button variant="outline" size="sm" onClick={() => setItems([...items, { title: "", kind: "CHECKLIST", autoRule: null, when: null }])}>
+      <Button variant="add" size="sm" onClick={() => setItems([...items, { title: "", kind: "CHECKLIST", autoRule: null, when: null }])}>
         <Plus /> {t("add")}
       </Button>
       <p className="copy-xs text-muted-foreground">{t("documentsNote")}</p>
@@ -195,7 +195,7 @@ export function EmailTemplateSettings({ value }: { value: AppSettings["emailTemp
           </SelectContent>
         </Select>
         <Button
-          variant="outline"
+          variant="add"
           onClick={() => {
             const id = `custom-${Date.now()}`;
             setList([...list, blank(id)]);
@@ -220,7 +220,7 @@ export function EmailTemplateSettings({ value }: { value: AppSettings["emailTemp
       {!current ? (
         <EmptyState icon={Mail} title={t("emptyTitle")} description={t("emptyDescription")}>
           <Button
-            variant="outline"
+            variant="add"
             onClick={() => {
               const id = `custom-${Date.now()}`;
               setList([blank(id)]);
@@ -262,7 +262,7 @@ export function EmailTemplateSettings({ value }: { value: AppSettings["emailTemp
               </Select>
             </FormField>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted-background px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2">
             <p className="copy-xs text-muted-foreground">{t("variablesHint")}</p>
             <InsertVariableMenu onInsert={(key) => (lastField.current === "subject" ? subjectRef : bodyRef).current?.insert(key)} />
           </div>

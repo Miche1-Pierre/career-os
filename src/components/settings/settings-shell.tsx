@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   Bookmark,
+  Cable,
   CalendarClock,
   DatabaseBackup,
   FolderOpen,
@@ -33,6 +34,7 @@ export const SETTINGS_NAV = [
   { key: "views", group: "tracking", icon: Bookmark },
   { key: "goals", group: "tracking", icon: Target },
   { key: "ai", group: "system", icon: Sparkles },
+  { key: "connections", group: "system", icon: Cable },
   { key: "documents", group: "system", icon: FolderOpen },
   { key: "data", group: "system", icon: DatabaseBackup },
   // « Intégrations et API » lives under Données et sauvegardes → Options avancées (/settings/integrations redirects).

@@ -173,7 +173,7 @@ export function OrganizationDetailView({ data, brand }: { data: OrgDetail; brand
         </TabsContent>
         <TabsContent value="contacts" className="space-y-3 pt-4">
           <div className="flex justify-end">
-            <Button size="sm" variant="outline" onClick={() => setAddContact(true)}>
+            <Button size="sm" variant="add" onClick={() => setAddContact(true)}>
               <Plus /> {t("addContact")}
             </Button>
           </div>
