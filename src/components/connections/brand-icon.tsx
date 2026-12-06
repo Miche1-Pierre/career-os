@@ -1,26 +1,64 @@
 import { Globe, Mail } from "lucide-react";
+import { connector } from "@/lib/connections";
 import { cn } from "@/lib/utils";
+import { BRAND_PATHS } from "./brand-paths";
 
-/** Brand marks of the connectable services (simple-icons, CC0: THIRD_PARTY_NOTICES.md), drawn in the current color. */
-// i18n-ignore-start: SVG paths
-const PATHS: Record<string, string> = {
-  gmail: "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
-  notion:
-    "M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z",
-  linear:
-    "M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z",
-  producthunt:
-    "M13.604 8.4h-3.405V12h3.405c.995 0 1.801-.806 1.801-1.801 0-.993-.805-1.799-1.801-1.799zM12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm1.604 14.4h-3.405V18H7.801V6h5.804c2.319 0 4.2 1.88 4.2 4.199 0 2.321-1.881 4.201-4.201 4.201z",
+/** Logos of the connectable services: their simple-icons mark, or their initial on their brand color. */
+// i18n-ignore-start: brand colors and names
+/** Colors of the services that are not in the catalog (mail services shown in the mailbox form). */
+const EXTRA_COLORS: Record<string, string> = {
+  icloud: "3693F3",
+  yahoo: "6001D2",
+  outlook: "0078D4",
+  fastmail: "0067B9",
+  orange: "FF7900",
+  free: "CD1E25",
 };
+
+const EXTRA_NAMES: Record<string, string> = { yahoo: "Yahoo", outlook: "Outlook", fastmail: "Fastmail", orange: "Orange", free: "Free" };
 // i18n-ignore-end
 
+/** A near-black brand mark is drawn in the text color, so it stays visible in dark mode. */
+const isDark = (hex: string) => {
+  const n = Number.parseInt(hex, 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60;
+};
+
+/** The bare mark of a service (or the mailbox / globe icon), in its brand color. */
 export function BrandIcon({ id, className }: { id: string; className?: string }) {
-  const path = PATHS[id];
-  if (id === "mail") return <Mail className={cn("size-4.5", className)} aria-hidden />;
-  if (!path) return <Globe className={cn("size-4.5", className)} aria-hidden />;
+  const path = BRAND_PATHS[id];
+  const color = connector(id)?.color ?? EXTRA_COLORS[id] ?? null;
+  if (id === "mail" || id === "other") return <Mail className={cn("size-4.5", className)} aria-hidden />;
+  if (path) {
+    return (
+      <svg viewBox="0 0 24 24" className={cn("size-4.5", color && isDark(color) ? "fill-foreground" : "fill-current", className)} style={color && !isDark(color) ? { fill: `#${color}` } : undefined} aria-hidden>
+        <path d={path} />
+      </svg>
+    );
+  }
+  const name = connector(id)?.name ?? EXTRA_NAMES[id];
+  if (name && color) {
+    return (
+      <span className={cn("flex size-4.5 items-center justify-center rounded-[5px] text-[11px] leading-none font-semibold text-white", className)} style={{ backgroundColor: `#${color}` }} aria-hidden>
+        {name.charAt(0)}
+      </span>
+    );
+  }
+  return <Globe className={cn("size-4.5", className)} aria-hidden />;
+}
+
+/** The logo tile of a service, as in the directory (white tile with a hairline border, the mark in its colors). */
+export function ConnectorLogo({ id, size = "md", className }: { id: string; size?: "sm" | "md" | "lg"; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={cn("size-4.5 fill-current", className)} aria-hidden>
-      <path d={path} />
-    </svg>
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center border border-separator bg-background text-muted-foreground shadow-[0_1px_1.5px_0_rgba(0,0,0,0.05)] dark:bg-muted-background",
+        size === "sm" ? "size-8 rounded-lg" : size === "md" ? "size-10 rounded-xl" : "size-12 rounded-2xl",
+        className,
+      )}
+    >
+      <BrandIcon id={id} className={size === "lg" ? "size-6" : size === "md" ? "size-5" : "size-4"} />
+    </span>
   );
 }

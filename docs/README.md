@@ -23,6 +23,7 @@ New here? Start with [Getting started](guide/getting-started.md), or go back to 
 | [Running from source](developers/local-development.md) | Docker or local mode (no Docker), commands, tests, lint and type checks, migrations |
 | [MCP server and REST API](developers/mcp-and-api.md) | Connecting Claude Code or another MCP client, every tool, the REST routes and their access rules, the export format |
 | [AI providers](developers/ai-providers.md) | The provider interface, adding a provider, versioned prompts, how AI output is checked |
+| [Connectors](developers/connectors-setup.md) | The one-click catalog of Paramètres → Connexions, how each service was checked, what was left out and why |
 | [Packaging and releases](developers/packaging-and-releases.md) | The Windows build, the Microsoft Store package, version numbers, the release workflow |
 | [Architecture](ARCHITECTURE.md) | The design in depth: principles, data model, AI, documents, security |
 | [Deploying on a server](DEPLOYMENT.md) | Running Career OS on a VPS behind HTTPS, with an access token |

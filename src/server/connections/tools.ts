@@ -7,6 +7,7 @@
  *    description that starts with the service's name. Their list is kept (memory and connections.json) and read
  *    again every 10 minutes; a slow or broken service never holds the registry for more than a few seconds and keeps
  *    its last known list.
+ *  - A tool the user switched off (Paramètres → Connexions, a service's detail) is left out, and refused if called.
  *
  * What these tools return comes from outside (e-mails, pages): it is marked as data for the model, never instructions.
  */
@@ -16,7 +17,7 @@ import { errorMessage } from "@/server/context";
 import { CONNECT_TARGETS } from "@/lib/connections";
 import { serverT } from "@/server/i18n";
 import { inputSchemaFor } from "@/server/mcp/schema";
-import { getConnectionRecord, listConnectionRecords, patchConnectionRecord, connectionSecrets, type CachedRemoteTool, type ConnectionRecord } from "./store";
+import { connectionSecrets, ensureSecrets, getConnectionRecord, listConnectionRecords, patchConnectionRecord, type CachedRemoteTool, type ConnectionRecord } from "./store";
 import { callRemoteTool, fetchRemoteTools, SignInNeededError, TimeoutError } from "./remote";
 import { mailErrorCode, readMail, searchMail, type ImapAccount } from "./imap";
 
@@ -33,6 +34,12 @@ export interface ConnectorTool {
 }
 
 const FRESH_MS = 10 * 60_000;
+
+/** The mailbox tools, by the name the assistant uses. */
+export const MAIL_TOOL_NAMES = ["mail_search", "mail_read"] as const;
+
+/** Whether the user left this tool of the connection on (Paramètres → Connexions). */
+export const isToolEnabled = (record: Pick<ConnectionRecord, "disabledTools">, toolName: string) => !(record.disabledTools ?? []).includes(toolName);
 type CacheEntry = { tools: CachedRemoteTool[]; at: number; inflight?: Promise<CachedRemoteTool[]> };
 const memory = globalThis as unknown as { __careerOsConnectorTools?: Map<string, CacheEntry> };
 const toolCache = () => (memory.__careerOsConnectorTools ??= new Map<string, CacheEntry>());
@@ -168,8 +175,14 @@ const ok = (value: unknown, service: string): ToolOutcome => {
   return { text: `${untrusted(service)}${text}`, structured: value as Record<string, unknown>, isError: false };
 };
 
-function mailTools(mailboxes: ConnectionRecord[]): ConnectorTool[] {
-  const names = mailboxes.map((m) => m.account ?? m.label).join(", ");
+function mailTools(all: ConnectionRecord[]): ConnectorTool[] {
+  return mailToolsAll(all).filter((tool) => all.some((m) => isToolEnabled(m, tool.name)));
+}
+
+function mailToolsAll(all: ConnectionRecord[]): ConnectorTool[] {
+  const searchable = all.filter((m) => isToolEnabled(m, "mail_search"));
+  const readable = all.filter((m) => isToolEnabled(m, "mail_read"));
+  const names = searchable.map((m) => m.account ?? m.label).join(", ");
   // i18n-ignore-start: tool descriptions for the model
   return [
     {
@@ -184,7 +197,7 @@ function mailTools(mailboxes: ConnectionRecord[]): ConnectorTool[] {
         const parsed = mailSearchInput.safeParse(raw ?? {});
         if (!parsed.success) return { text: `Invalid arguments: ${errorMessage(parsed.error)}`, isError: true };
         const { account, ...input } = parsed.data;
-        const targets = mailboxes.filter((m) => !account || m.account?.toLowerCase() === account.toLowerCase() || m.label.toLowerCase() === account.toLowerCase());
+        const targets = searchable.filter((m) => !account || m.account?.toLowerCase() === account.toLowerCase() || m.label.toLowerCase() === account.toLowerCase());
         if (!targets.length) return { text: `No connected mailbox matches ${account}. Connected: ${names}.`, isError: true };
         const results: unknown[] = [];
         const problems: string[] = [];
@@ -216,7 +229,7 @@ function mailTools(mailboxes: ConnectionRecord[]): ConnectorTool[] {
         const parsed = mailReadInput.safeParse(raw ?? {});
         if (!parsed.success) return { text: `Invalid arguments: ${errorMessage(parsed.error)}`, isError: true };
         const connectionId = parsed.data.id.split(":")[0];
-        const record = mailboxes.find((m) => m.id === connectionId);
+        const record = readable.find((m) => m.id === connectionId);
         const acc = record && imapAccount(record);
         if (!record || !acc) return { text: "Unknown message id: use an id returned by mail_search.", isError: true };
         try {
@@ -244,13 +257,15 @@ function mailTools(mailboxes: ConnectionRecord[]): ConnectorTool[] {
  */
 export async function connectorTools(options: { timeoutMs?: number; mailOnly?: boolean } = {}): Promise<ConnectorTool[]> {
   const records = listConnectionRecords().filter((r) => r.status === "connected");
+  if (!records.length) return [];
+  await ensureSecrets();
   const mailboxes = records.filter((r) => r.kind === "imap");
   const out: ConnectorTool[] = mailboxes.length ? mailTools(mailboxes) : [];
   if (options.mailOnly) return out;
   const remotes = records.filter((r) => r.kind === "mcp");
   const lists = await Promise.all(remotes.map((r) => toolsOf(r, options.timeoutMs ?? 4000).catch(() => [] as CachedRemoteTool[])));
   remotes.forEach((record, i) => {
-    for (const tool of lists[i]) out.push(remoteTool(record, tool));
+    for (const tool of lists[i]) if (isToolEnabled(record, tool.name)) out.push(remoteTool(record, tool));
   });
   return out;
 }
@@ -258,6 +273,8 @@ export async function connectorTools(options: { timeoutMs?: number; mailOnly?: b
 /** One tool of a connection by the name the assistant uses, or null. */
 export async function findConnectorTool(name: string): Promise<ConnectorTool | null> {
   const records = listConnectionRecords().filter((r) => r.status === "connected");
+  if (!records.length) return null;
+  await ensureSecrets();
   if (name === "mail_search" || name === "mail_read") {
     const mailboxes = records.filter((r) => r.kind === "imap");
     return mailboxes.length ? (mailTools(mailboxes).find((t) => t.name === name) ?? null) : null;
@@ -268,5 +285,5 @@ export async function findConnectorTool(name: string): Promise<ConnectorTool | n
   const known = toolCache().get(record.id)?.tools ?? record.tools ?? [];
   let tool = known.find((t) => t.exposedName === name);
   if (!tool) tool = (await toolsOf(record, 8000)).find((t) => t.exposedName === name);
-  return tool ? remoteTool(record, tool) : null;
+  return tool && isToolEnabled(record, tool.name) ? remoteTool(record, tool) : null;
 }

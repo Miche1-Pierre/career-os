@@ -127,6 +127,7 @@ Documents.
 | Add a REST route | `src/server/api/router.ts`, calling a service |
 | Add or change a prompt | `src/server/ai/prompts.ts`, bumping its version |
 | Add an AI provider | [AI providers](ai-providers.md#adding-a-provider) |
+| Add a connector | `CONNECTORS` in `src/lib/connections.ts` and `catalog.<id>` in both `messages/*/connections.json`, after the checks in [Connectors](connectors-setup.md) |
 | Add a UI text | `messages/fr/<area>.json` and `messages/en/<area>.json`, same keys (see [I18N](../I18N.md)) |
 | Change a date or follow-up rule | `src/lib/dates.ts`, `src/lib/followups.ts`, with tests |
 

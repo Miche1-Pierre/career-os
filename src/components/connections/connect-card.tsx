@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Shown in the chat when the assistant offers to connect an account (tool connection_request): a « Connecter … »
- * button that opens the sign-in window (online tools) or the mailbox form, then « Continuer » once it is connected,
- * so the assistant can go on. The password and the sign-in never go through the assistant.
+ * Shown in the chat when the assistant offers to connect an account (tool connection_request), in the same style as
+ * the cards of Paramètres → Connexions: the service's logo, one plain sentence, « Connecter … » (the sign-in window,
+ * or the mailbox form), then « Continuer » once it is connected so the assistant can go on. The password and the
+ * sign-in never go through the assistant.
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,14 +12,15 @@ import { useTranslations } from "next-intl";
 import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { connectionsOverviewAction } from "@/app/actions/connections";
-import { MAIL_PROVIDER_IDS, remotePreset, type MailProviderId } from "@/lib/connections";
+import { connector, MAIL_PROVIDER_IDS, visibleConnectors, type MailProviderId } from "@/lib/connections";
 import type { ConnectionsOverview } from "@/server/services/connections";
-import { BrandIcon } from "./brand-icon";
+import { ConnectorLogo } from "./brand-icon";
 import { MailDialog } from "./mail-dialog";
 import { useConnectionEvents, useStartConnection } from "./use-connect";
 
 export function ConnectCard({ target, mailProvider, onContinue, canContinue }: { target: string; mailProvider: string | null; onContinue: (text: string) => void; canContinue: boolean }) {
   const t = useTranslations("connections.chat.card");
+  const tc = useTranslations("connections.catalog");
   const [overview, setOverview] = useState<ConnectionsOverview | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [continued, setContinued] = useState(false);
@@ -38,26 +40,40 @@ export function ConnectCard({ target, mailProvider, onContinue, canContinue }: {
       alive = false;
     };
   }, []);
-  useConnectionEvents(() => void refresh(), () => void refresh());
-  const { start, pending } = useStartConnection(() => void refresh());
+  useConnectionEvents(
+    () => void refresh(),
+    () => void refresh(),
+  );
+  const { start, pending } = useStartConnection(
+    () => void refresh(),
+    () => void refresh(),
+  );
 
-  // Gmail's own connection needs a Google access on this installation; else Gmail as a mailbox.
-  const preset = remotePreset(target);
-  const asMail = target === "mail" || (preset?.needsGoogleClient && overview !== null && !overview.google.configured);
+  // A service this installation does not offer (Gmail without its own Google access): Gmail as a mailbox.
+  const service = connector(target);
+  const offered = !!service && overview !== null && visibleConnectors(overview.availability).some((c) => c.id === service.id);
+  const asMail = target === "mail" || (!!service && overview !== null && !offered);
   const provider = (asMail && target === "gmail" ? "gmail" : mailProvider && (MAIL_PROVIDER_IDS as readonly string[]).includes(mailProvider) ? mailProvider : null) as MailProviderId | null;
   const connection = overview?.connections.find((c) => (asMail ? c.kind === "imap" : c.kind === "mcp" && c.preset === target)) ?? null;
   const connected = connection?.status === "connected";
-  const name = asMail ? null : (preset?.name ?? target);
+  const name = asMail ? null : (service?.name ?? target);
+  const outlook = asMail && provider === "outlook";
 
   return (
-    <div className="surface flex flex-col gap-3 p-3.5">
+    <div className="flex flex-col gap-3 rounded-2xl border border-separator bg-background p-3.5">
       <div className="flex items-start gap-3">
-        <span className={connected ? "flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700" : "flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground"}>
-          {connected ? <Check className="size-4.5" /> : <BrandIcon id={asMail ? (provider === "gmail" ? "gmail" : "mail") : target} />}
-        </span>
+        {connected ? (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
+            <Check className="size-5" />
+          </span>
+        ) : (
+          <ConnectorLogo id={asMail ? (provider && provider !== "other" ? provider : "mail") : target} />
+        )}
         <div className="min-w-0 flex-1">
-          <p className="heading-sm text-foreground">{connected ? (name ? t("connected", { name }) : t("mailConnected")) : name ? t("title", { name }) : t("mailTitle")}</p>
-          {!connected && <p className="copy-xs text-muted-foreground">{t("description")}</p>}
+          <p className="heading-sm text-foreground">
+            {connected ? (name ? t("connected", { name }) : t("mailConnected")) : outlook ? t("outlookTitle") : name ? t("title", { name }) : t("mailTitle")}
+          </p>
+          {!connected && <p className="copy-xs text-muted-foreground">{asMail ? tc("mail.description") : service ? tc(`${service.id}.description`) : t("description")}</p>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -86,7 +102,7 @@ export function ConnectCard({ target, mailProvider, onContinue, canContinue }: {
             {pending !== null && <Loader2 className="animate-spin" />} {t("button", { name: name ?? target })}
           </Button>
         )}
-        <Link href="/settings/connections" className="copy-xs text-muted-foreground hover:text-foreground hover:underline">
+        <Link href={`/settings/connections${!asMail && service ? `?connect=${service.id}` : ""}`} className="copy-xs text-muted-foreground hover:text-foreground hover:underline">
           {t("manage")}
         </Link>
       </div>

@@ -2,49 +2,51 @@
   "settings": {
     "title": "Connections",
     "description": "Link your accounts so the assistant can look in them when you ask, whichever assistant you use. It can never send, delete or move anything.",
-    "privacy": "Your passwords and permissions stay on this computer: never in the database, your backups or your exports.",
+    "privacy": "Your passwords and permissions stay on this computer, protected for your account only: never in the database, your backups or your exports.",
     "status": {
       "connected": "Connected",
       "needs_reconnect": "Needs reconnecting",
       "off": "Not connected"
     },
-    "mail": {
-      "title": "Mailbox",
-      "description": "Gmail, iCloud, Yahoo, Fastmail, Orange, Free or another service. The assistant can search and read your e-mails, received and sent, when you ask.",
-      "add": "Add a mailbox",
-      "addAnother": "Add another mailbox",
-      "empty": "No mailbox connected yet."
+    "connected": {
+      "title": "Connected",
+      "description": "What the assistant can read when you ask.",
+      "empty": "Nothing connected yet. Pick a service below.",
+      "open": "Open {name}"
     },
-    "services": {
-      "title": "Online tools",
-      "description": "A window opens so you can allow access with your account, then it closes by itself."
+    "browse": {
+      "title": "Browse",
+      "description": "Click “Connect”: the service's sign-in page opens if needed, you allow access, and you're done.",
+      "search": "Search for a service",
+      "all": "All",
+      "noResult": "No service matches “{query}”.",
+      "details": "More about {name}"
     },
-    "presets": {
-      "gmail": "Search and read your conversations, drafts, straight from Google.",
-      "notion": "Search and read your Notion pages.",
-      "linear": "Read your Linear issues and projects.",
-      "producthunt": "Search products and read your Product Hunt account."
+    "categories": {
+      "mail": "E-mail and calendar",
+      "documents": "Documents",
+      "notes": "Notes and tasks",
+      "meetings": "Meetings",
+      "other": "Other"
     },
-    "gmailUnavailable": "Connecting Gmail directly is not available on this installation yet. Meanwhile, connect Gmail with “Mailbox” above: it works just as well for the assistant.",
-    "googleOwn": {
-      "title": "Use my own Google access",
-      "intro": "To connect Gmail directly, create an access in Google Cloud (type “Web application”, “Use this client for an AI-powered agent” checked, Gmail API and Gmail MCP API enabled), add the return address below, then paste its client ID and secret.",
-      "guide": "See Google's guide",
-      "redirect": "Return address to declare at Google",
-      "clientId": "Client ID",
-      "clientSecret": "Client secret",
-      "save": "Save",
-      "remove": "Remove my access",
-      "saved": "Google access saved",
-      "removed": "Google access removed",
-      "fromInstall": "This installation provides a Google access.",
-      "fromApp": "Your Google access is saved ({hint})."
-    },
-    "custom": {
-      "title": "Other tool (address)",
-      "intro": "If a tool gives you a connection address for assistants, paste it here. Only its reading features will be used.",
+    "advanced": {
+      "title": "Add a service by its address",
+      "intro": "If a service gives you a connection address for assistants, paste it here. Only its reading features will be used.",
       "placeholder": "https://…",
-      "label": "Tool address"
+      "label": "Service address"
+    },
+    "detail": {
+      "canDo": "What Career OS can do",
+      "never": "Career OS never sends, deletes or moves anything.",
+      "drafts": "It can prepare drafts: you review them and send them yourself.",
+      "wider": "{name}'s sign-in page may mention wider access: Career OS only reads.",
+      "signIn": "A window opens so you can allow access with your account, then it closes by itself.",
+      "tools": "Features for the assistant",
+      "toolsHint": "Turn off what the assistant should not use. This applies to every assistant.",
+      "noTools": "The list of features comes with the next check.",
+      "toolSwitch": "Turn on “{name}”",
+      "draft": "Draft",
+      "since": "Connected on {date}"
     },
     "connect": "Connect",
     "reconnect": "Reconnect",
@@ -65,30 +67,111 @@
     "tools": "{count, plural, one {# feature for the assistant} other {# features for the assistant}}",
     "lastError": "Last problem: {error}"
   },
+  "catalog": {
+    "mail": {
+      "name": "Mailbox",
+      "description": "Gmail, iCloud, Yahoo and others: the assistant searches and reads your e-mails when you ask.",
+      "reads": "Your received and sent e-mails, read-only, with their attachments listed."
+    },
+    "custom": {
+      "description": "Service added by its address.",
+      "reads": "The reading features of this service."
+    },
+    "gmail": {
+      "description": "Searches and reads your Gmail e-mails, prepares drafts.",
+      "reads": "Your Gmail e-mails and conversations, your drafts and your labels."
+    },
+    "notion": {
+      "description": "Searches and reads your Notion pages and databases.",
+      "reads": "The Notion pages, databases and comments you give access to."
+    },
+    "todoist": {
+      "description": "Finds your Todoist tasks and projects.",
+      "reads": "Your Todoist tasks, projects, sections and comments."
+    },
+    "clickup": {
+      "description": "Finds your ClickUp tasks, lists and docs.",
+      "reads": "Your ClickUp spaces, lists, tasks and docs."
+    },
+    "airtable": {
+      "description": "Reads your Airtable bases, such as a job application tracker.",
+      "reads": "The Airtable bases, tables and records you give access to."
+    },
+    "linear": {
+      "description": "Reads your Linear issues, projects and documents.",
+      "reads": "Your Linear issues, projects, cycles and documents."
+    },
+    "canva": {
+      "description": "Finds your Canva designs and reads their text: CV, cover letter, portfolio.",
+      "reads": "Your Canva designs, folders and templates, and the text in them."
+    },
+    "granola": {
+      "description": "Finds your meeting notes and transcripts, an interview for example.",
+      "reads": "Your Granola meeting notes, transcripts and folders."
+    },
+    "fireflies": {
+      "description": "Reads the transcripts and summaries of your meetings and interviews.",
+      "reads": "Your Fireflies meeting transcripts and summaries."
+    },
+    "otter": {
+      "description": "Finds and reads the conversations you recorded with Otter.",
+      "reads": "Your Otter conversations and transcripts."
+    },
+    "producthunt": {
+      "description": "Searches products and startups and reads their reviews, to learn about a company.",
+      "reads": "Product Hunt's public products, launches and reviews, and your account."
+    }
+  },
+  "toolLabels": {
+    "mail_search": "Search your e-mails",
+    "mail_read": "Read an e-mail",
+    "search_threads": "Search conversations",
+    "get_thread": "Read a conversation",
+    "get_message": "Read an e-mail",
+    "list_drafts": "See drafts",
+    "get_draft": "Read a draft",
+    "create_draft": "Prepare a draft",
+    "list_labels": "See labels",
+    "list_filters": "See filters"
+  },
   "mailDialog": {
     "title": "Connect a mailbox",
     "description": "The assistant will be able to search and read your e-mails when you ask. Read-only: nothing is sent, deleted or moved.",
-    "service": "Service",
+    "pick": "Which mailbox do you use?",
     "other": "Other",
     "address": "E-mail address",
     "addressPlaceholder": "first.last@example.com",
     "appPassword": "App password",
     "accountPassword": "Mailbox password",
-    "host": "Incoming mail server (IMAP)",
+    "host": "Incoming mail server",
     "hostPlaceholder": "imap.example.com",
     "port": "Port",
+    "step": {
+      "create": "Create an app password",
+      "paste": "Paste it here with your address",
+      "verify": "Click “Check”"
+    },
     "guide": {
-      "gmail": "Google asks for an app password, not your usual password. 2-Step Verification must be on for your account. Create one, then paste the 16 letters here.",
-      "icloud": "Apple asks for an app-specific password, created in your Apple Account.",
-      "yahoo": "Yahoo asks for an app password, created in your account security settings.",
-      "fastmail": "Fastmail asks for an app password, created in your settings.",
+      "gmail": "Google opens your app passwords page. Give it a name, such as Career OS, then copy the 16 letters.",
+      "gmailTwoStep": "The page says it is not available? Turn on 2-Step Verification first.",
+      "icloud": "In your Apple Account, open Sign-In and Security, then App-Specific Passwords, and create one.",
+      "yahoo": "In your Yahoo account security, choose Create app password.",
+      "fastmail": "In Privacy & Security, open the app passwords settings, then create a new one.",
       "orange": "Use the address and password of your Orange mailbox.",
       "free": "Use the address and password of your Free mailbox.",
-      "other": "Your mail service gives the address of its incoming mail server (IMAP) and its port, often 993."
+      "other": "Your mail service gives the address of its incoming mail server and its port (often 993) in its help pages."
     },
+    "outlook": {
+      "title": "Outlook.com can't be connected here",
+      "body": "Microsoft no longer lets other apps read an Outlook.com, Hotmail or Live mailbox with a password, so Career OS can't connect to it."
+    },
+    "alternative": "Without connecting your mailbox: copy the text of an e-mail, or drop its .eml file, into Quick import. It lands in To sort.",
+    "openImport": "Open Quick import",
     "createPassword": "Create the password",
-    "seeHow": "See how",
-    "connect": "Connect",
+    "twoStep": "Turn on 2-Step Verification",
+    "seeHow": "See the help",
+    "back": "Change service",
+    "verify": "Check",
     "checking": "Checking…",
     "done": "Mailbox connected",
     "readOnly": "Read-only"
@@ -96,7 +179,7 @@
   "chat": {
     "tools": {
       "connections_list": "Reading connected accounts",
-      "connection_request": "Offering a connection",
+      "connection_request": "Offer to connect",
       "mail_search": "Searching your mailbox",
       "mail_read": "Reading an e-mail",
       "list_contacts": "Reading contacts",
@@ -110,6 +193,7 @@
       "button": "Connect {name}",
       "connected": "{name} is connected",
       "mailConnected": "Your mailbox is connected",
+      "outlookTitle": "Outlook.com can't be connected",
       "continue": "Continue",
       "continueMessage": "It's connected, you can go on.",
       "manage": "Manage connections"
@@ -126,6 +210,9 @@
   },
   "server": {
     "notFound": "This connection no longer exists.",
+    "toolNotFound": "This feature no longer exists for this service. Refresh the page.",
+    "secretsUnavailable": "Your connections can't be read right now. Try again in a moment.",
+    "secretsLost": "Reconnect {name}: its access could not be read back on this computer.",
     "mail": {
       "errors": {
         "auth": "The address or password was not accepted. Gmail, iCloud, Yahoo and Fastmail need an app password, not your usual password.",
@@ -133,7 +220,8 @@
         "unreachable": "Your mail server does not answer. Check your internet connection, then try again.",
         "tls": "The secure connection to the server failed. Check the server address and the port.",
         "other": "The mailbox could not be read. Try again in a moment.",
-        "hostMissing": "Enter the address of your mailbox's incoming mail server."
+        "hostMissing": "Enter the address of your mailbox's incoming mail server.",
+        "outlook": "Microsoft no longer lets other apps read an Outlook.com, Hotmail or Live mailbox with a password. Copy your e-mails into Quick import instead."
       }
     },
     "remote": {
@@ -141,11 +229,11 @@
       "slow": "{name} does not answer right now.",
       "unreachable": "{name} could not be reached.",
       "errors": {
-        "badAddress": "This address does not work: it must start with https://.",
-        "googleMissing": "Connecting Gmail directly is not available on this installation yet. Connect Gmail with “Mailbox” instead.",
-        "noRegistration": "{name} does not allow connecting from another app yet.",
+        "badAddress": "This address won't do: it must start with https://.",
+        "notAvailable": "{name} is not available on this installation.",
+        "noRegistration": "{name} does not let other apps connect yet.",
         "unreachable": "{name} does not answer. Check your internet connection, then try again.",
-        "startFailed": "The connection to {name} could not start ({detail})."
+        "startFailed": "Connecting to {name} could not start ({detail})."
       }
     },
     "callback": {

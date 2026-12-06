@@ -21,7 +21,7 @@ import { AI, AppError, CLAUDE, notFound } from "@/server/context";
 import { agentTools, runAgent } from "./agent";
 import { getSettings } from "@/server/services/settings";
 import { todayISO } from "@/lib/dates";
-import { CONNECT_TARGETS, MAIL_PROVIDER_IDS, remotePreset } from "@/lib/connections";
+import { CONNECT_TARGETS, connectorForPrefix, MAIL_PROVIDER_IDS } from "@/lib/connections";
 
 // ---------------------------------------------------------------------------
 // Input
@@ -106,7 +106,7 @@ export function summarizeTool(rawName: string, input: unknown, t: ServerT<"serve
   if (tc && CONNECTION_LABEL_KEYS.has(name)) label = tc(`tools.${name}` as Parameters<typeof tc>[0]);
   else if (tc && /^[a-z0-9]+__/.test(name)) {
     const [prefix, tool] = name.split("__");
-    label = tc("tools.remote", { service: remotePreset(prefix.replace(/\d+$/, ""))?.name ?? prefix, tool: tool.replace(/[_-]+/g, " ") });
+    label = tc("tools.remote", { service: connectorForPrefix(prefix)?.name ?? prefix, tool: tool.replace(/[_-]+/g, " ") });
   }
   return { name, summary: detail ? t("toolWithDetail", { label, detail: detail.slice(0, 120) }) : label };
 }

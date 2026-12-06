@@ -53,11 +53,43 @@ export function useConnectionEvents(onEvent: (event: ConnectionEvent) => void, o
 /**
  * Starts connecting an online tool: opens a window right away (so the browser does not block it), asks the server for
  * the sign-in address, then sends the window there. A public service is connected at once (the window closes).
+ * `onWindowClosed` runs when the sign-in window is closed (it closes itself once connected): the page refreshes even
+ * when the window could not report back.
  */
-export function useStartConnection(onConnected?: (connection: ConnectionView) => void) {
+export function useStartConnection(onConnected?: (connection: ConnectionView) => void, onWindowClosed?: () => void) {
   const t = useTranslations("connections.settings");
   const tc = useTranslations("common");
   const [pending, setPending] = useState<string | null>(null);
+  const closed = useRef(onWindowClosed);
+  const watcher = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => {
+    closed.current = onWindowClosed;
+  });
+  useEffect(
+    () => () => {
+      if (watcher.current) clearInterval(watcher.current);
+    },
+    [],
+  );
+
+  /** Watches the sign-in window until it is closed (15 minutes at most, like the sign-in itself). */
+  const watch = useCallback((win: Window) => {
+    if (watcher.current) clearInterval(watcher.current);
+    const started = Date.now();
+    watcher.current = setInterval(() => {
+      let gone = true;
+      try {
+        gone = win.closed;
+      } catch {
+        gone = false;
+      }
+      if (gone || Date.now() - started > 15 * 60_000) {
+        if (watcher.current) clearInterval(watcher.current);
+        watcher.current = null;
+        if (gone) closed.current?.();
+      }
+    }, 1000);
+  }, []);
 
   const start = useCallback(
     async (input: { preset?: string; url?: string; connectionId?: string }, key: string) => {
@@ -89,6 +121,7 @@ export function useStartConnection(onConnected?: (connection: ConnectionView) =>
         if (win && !win.closed) {
           win.opener = null;
           win.location.href = address;
+          watch(win);
           toast.message(t("waiting"), { id: "connection-waiting" });
         } else {
           toast.error(t("popupBlocked"), { action: { label: t("connect"), onClick: () => window.open(address, "_blank", "noopener") } });
@@ -100,7 +133,7 @@ export function useStartConnection(onConnected?: (connection: ConnectionView) =>
         setPending(null);
       }
     },
-    [onConnected, t, tc],
+    [onConnected, t, tc, watch],
   );
 
   return { start, pending };

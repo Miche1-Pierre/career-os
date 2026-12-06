@@ -45,8 +45,8 @@ import { createInterview, updateInterview } from "@/server/services/interviews";
 import { createTask, updateTask } from "@/server/services/tasks";
 import { addContactToOpportunity, createContact, listContacts, updateContact, upsertContactFromRef } from "@/server/services/contacts";
 import { connectionsForAssistant } from "@/server/services/connections";
-import { CONNECT_TARGETS, MAIL_PROVIDER_IDS, remotePreset } from "@/lib/connections";
-import { googleClient } from "@/server/connections/oauth";
+import { CONNECT_TARGETS, connector, MAIL_PROVIDER_IDS, visibleConnectors } from "@/lib/connections";
+import { connectorAvailability } from "@/server/services/connections";
 import { listConnectionRecords } from "@/server/connections/store";
 import { createOrganization, findOrganizationByName, updateOrganization } from "@/server/services/organizations";
 import { attachDocument, listDocuments } from "@/server/services/documents";
@@ -1084,7 +1084,7 @@ export const TOOLS: McpTool[] = [
     name: "connections_list",
     title: "Connected accounts",
     description:
-      "What the user connected to Career OS (mailbox, online tools such as Gmail, Notion, Linear, Product Hunt) with the tools each one gives you, and what could be connected. Call it when the user asks for something that may be in their mail or another tool (an e-mail address, a message, a page).",
+      "What the user connected to Career OS (mailbox, online tools such as Notion, Todoist, Airtable, Canva, Granola) with the tools each one gives you, and what could be connected. Call it when the user asks for something that may be in their mail or another tool (an e-mail address, a message, a page).",
     input: z.object({}),
     readOnly: true,
     handler: async () => ({ ...connectionsForAssistant(), settingsUrl: `${appUrl()}/settings/connections` }),
@@ -1093,7 +1093,7 @@ export const TOOLS: McpTool[] = [
     name: "connection_request",
     title: "Offer to connect an account",
     description:
-      "Shows the user a « Connect … » button in the chat (target « mail » = any mailbox: Gmail, iCloud, Yahoo, Fastmail, Orange, Free…; or an online tool). The app handles the sign-in and the password; they never go through you. Use it when the information the user asks for is probably in an account that is not connected (or needs to be reconnected), after saying in one sentence why. Then stop and wait for the user to connect and tell you to continue.",
+      "Shows the user a « Connect … » button in the chat (target « mail » = any mailbox: Gmail, iCloud, Yahoo, Fastmail, Orange, Free…, not Outlook.com; or an online tool listed by connections_list). The app handles the sign-in and the password; they never go through you. Use it when the information the user asks for is probably in an account that is not connected (or needs to be reconnected), after saying in one sentence why. Then stop and wait for the user to connect and tell you to continue.",
     input: z.object({
       target: z.enum(CONNECT_TARGETS),
       mailProvider: z.enum(MAIL_PROVIDER_IDS).optional().describe("For target « mail »: the user's mail service, when known."),
@@ -1101,24 +1101,36 @@ export const TOOLS: McpTool[] = [
     }),
     readOnly: true,
     handler: async ({ target, mailProvider }) => {
-      // Gmail's own connection needs a Google access on this installation: else, Gmail as a mailbox (password for apps).
-      const effective = target === "gmail" && !googleClient() ? "mail" : target;
+      // A service this installation does not offer (Gmail without a Google access of its own): Gmail as a mailbox.
+      const visible = new Set<string>(visibleConnectors(connectorAvailability()).map((c) => c.id));
+      const effective = target !== "mail" && !visible.has(target) ? "mail" : target;
       const provider = target === "gmail" && effective === "mail" ? "gmail" : (mailProvider ?? null);
       const records = listConnectionRecords();
       const current = effective === "mail" ? records.find((r) => r.kind === "imap") : records.find((r) => r.kind === "mcp" && r.preset === effective);
-      const name = effective === "mail" ? "mailbox" : (remotePreset(effective)?.name ?? effective); // i18n-ignore: for the model
+      const name = effective === "mail" ? "mailbox" : (connector(effective)?.name ?? effective); // i18n-ignore: for the model
+      const settingsUrl = `${appUrl()}/settings/connections?connect=${effective === "mail" ? (provider ? `mail-${provider}` : "mail") : effective}`;
+      // i18n-ignore-start: for the model
+      if (effective === "mail" && provider === "outlook") {
+        return {
+          shown: true,
+          target: "mail",
+          mailProvider: "outlook",
+          name: "Outlook.com mailbox",
+          message: "Outlook.com, Hotmail and Live mailboxes cannot be connected (Microsoft no longer lets other apps read them with a password); the card says so. Suggest instead that the user pastes the e-mail into Quick import (it lands in « To sort »), or forwards it to a Gmail, iCloud or Yahoo address they connect.",
+        };
+      }
       if (current?.status === "connected" && !current.lastError) {
-        return { shown: false, alreadyConnected: true, target: effective, name: current.label, message: "Already connected: use its tools (see connections_list)." }; // i18n-ignore: for the model
+        return { shown: false, alreadyConnected: true, target: effective, name: current.label, message: "Already connected: use its tools (see connections_list)." };
       }
       return {
         shown: true,
         target: effective,
         mailProvider: provider,
         name,
-        settingsUrl: `${appUrl()}/settings/connections`,
-        // i18n-ignore: for the model
+        settingsUrl,
         message: `The in-app chat now shows the user a button to connect their ${name}. Say in one sentence what you will look for once connected, then stop: wait until they connect and tell you to continue. Outside the in-app chat, give them the settings link instead.`,
       };
+      // i18n-ignore-end
     },
   }),
 ];

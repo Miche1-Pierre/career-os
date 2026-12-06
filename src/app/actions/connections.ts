@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { AppError } from "@/server/context";
 import { runAction } from "@/server/action-utils";
-import { REMOTE_PRESET_IDS, type RemotePresetId } from "@/lib/connections";
+import { CONNECTOR_IDS, type ConnectorId } from "@/lib/connections";
 import { isAllowedOrigin } from "@/server/security";
 import {
   beginRemoteConnection,
@@ -11,7 +11,7 @@ import {
   connectionsOverview,
   connectMailbox,
   disconnectConnection,
-  setGoogleClient,
+  setConnectionTool,
   type RemoteTarget,
 } from "@/server/services/connections";
 
@@ -30,7 +30,7 @@ async function callbackUrl() {
 }
 
 function target(input: { preset?: unknown; url?: unknown }): RemoteTarget {
-  if (typeof input?.preset === "string" && (REMOTE_PRESET_IDS as readonly string[]).includes(input.preset)) return { preset: input.preset as RemotePresetId };
+  if (typeof input?.preset === "string" && (CONNECTOR_IDS as readonly string[]).includes(input.preset)) return { preset: input.preset as ConnectorId };
   if (typeof input?.url === "string" && input.url.trim()) return { url: input.url };
   throw new AppError("VALIDATION", "Unknown service");
 }
@@ -72,6 +72,13 @@ export async function disconnectConnectionAction(id: string) {
   });
 }
 
-export async function saveGoogleClientAction(input: { clientId: string; clientSecret: string } | null) {
-  return runAction(async () => setGoogleClient(input === null ? null : { clientId: String(input?.clientId ?? ""), clientSecret: String(input?.clientSecret ?? "") }));
+/** Switches one tool of a connection on or off (every assistant follows it). */
+export async function setConnectionToolAction(input: { id: string; tool: string; enabled: boolean }) {
+  return runAction(
+    async () => {
+      await setConnectionTool(String(input?.id ?? ""), String(input?.tool ?? ""), input?.enabled === true);
+      return connectionsOverview();
+    },
+    { revalidate: false },
+  );
 }
