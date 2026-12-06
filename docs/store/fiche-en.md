@@ -52,7 +52,21 @@ Career OS opens in your usual browser and stops by itself a few minutes after it
 première fois que la fiche anglaise est publiée, tu peux aussi le laisser vide : Microsoft le conseille pour une
 première version, mais l'app existe déjà en français.
 
-Pour la 0.1.17 (la nouveauté en tête, puis la liste de la 0.1.16 sans sa dernière ligne, sous les 1 500 caractères) :
+Pour la 0.1.18 (remplace la 0.1.17, jamais soumise ; 1 063 caractères) :
+
+```text
+• Connections: link your mailbox (Gmail, iCloud, Yahoo and more) and other tools in Settings → Connections. The assistant can find information there, like a contact's address, and always asks before changing anything.
+• Housing: the listing opens wide, with a map and real commutes to work on foot, by bike and by public transport. Sort your listings by commute time.
+• Scanned documents: letters and forms that went through a scanner now show in full, text included.
+• Easier to read: fields and "Add" buttons stand out everywhere.
+• Updates from the app: when a new version is out, Career OS tells you. Click "Install": it updates and reopens by itself.
+• Career OS now speaks English: pick your language on the first screen, or in Settings → General.
+• "To sort": whatever you import (job ad, link, email) lands here, put in shape, ready to file in one click.
+• Paperwork: a tab for each move, with every step: where you are, what you're waiting for, what's next.
+• Your choice of assistant: Claude, ChatGPT, Ollama (free, on your computer) or another service.
+```
+
+Version 0.1.17 (built on 2 December 2026, never submitted, replaced by 0.1.18):
 
 ```text
 • Scanned documents: letters and forms that went through a scanner (government offices, schools, employers) now show in full in Career OS, text included.
