@@ -239,7 +239,7 @@ export function ConnectionsSettings({ overview: initial, connect }: { overview: 
           />
         ))}
         <div>
-          <Button variant="highlight" onClick={() => openMail(null)}>
+          <Button variant="add" onClick={() => openMail(null)}>
             <Plus /> {mailboxes.length ? t("mail.addAnother") : t("mail.add")}
           </Button>
         </div>
