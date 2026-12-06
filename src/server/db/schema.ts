@@ -1006,6 +1006,28 @@ export const calendarSourceCache = pgTable("calendar_source_cache", {
   fetchedAt: ts("fetched_at").notNull().defaultNow(),
 });
 
+/**
+ * Routes from a listing to the workplace (on foot, by bike, by public transport) computed by the public routing
+ * services (src/server/services/commutes.ts). Keyed by mode and both ends (`commuteRouteKey`). A cache: computed again
+ * when stale or after a restore, so it is not part of exports.
+ */
+export const commuteCache = pgTable(
+  "commute_cache",
+  {
+    key: text("key").primaryKey(),
+    mode: text("mode").$type<"WALK" | "BIKE" | "TRANSIT">().notNull(),
+    /** False when the service answered without a route (no street near the address, no transport line). */
+    found: boolean("found").notNull(),
+    minutes: integer("minutes"),
+    meters: integer("meters"),
+    transfers: integer("transfers"),
+    /** Public transport: the lines taken, in order (mode and short name, « BUS 71 »). */
+    lines: jsonList<{ mode: string; name: string | null }>("lines"),
+    fetchedAt: ts("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [index("commute_cache_mode_idx").on(t.mode, t.fetchedAt)],
+);
+
 // ---------------------------------------------------------------------------
 // Relations (relational query builder)
 // ---------------------------------------------------------------------------

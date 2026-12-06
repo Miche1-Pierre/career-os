@@ -6,8 +6,14 @@ import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { housingListings, moves, opportunities, organizations, type HousingListing, type ListingHistoryEntry, type Move, type MovePlace } from "@/server/db/schema";
 import {
+  commuteMinutes,
+  commuteRouteKey,
+  commuteTasks,
+  COMMUTE_MODES,
   computeBudget,
   distanceKm,
+  listingCommutes,
+  routedCommutes,
   draftFirstMessage,
   fitLevel,
   LISTING_STATUS_META,
@@ -26,6 +32,7 @@ import {
   type BudgetPlan,
   type BudgetResult,
   type FitIssue,
+  type ListingCommutes,
   type FitLevel,
   type ListingInput,
   type ListingPatch,
@@ -33,6 +40,7 @@ import {
   type MoveInput,
   type PlaceInput,
   type PlaceTrip,
+  type RouteResult,
 } from "@/lib/relocation";
 import { badRequest, notFound, type Ctx } from "@/server/context";
 import { moveFromOffer, parseOffer } from "@/lib/offer";
@@ -40,6 +48,7 @@ import { serverT, type ServerT, userLocale } from "@/server/i18n";
 import { logAudit } from "./audit";
 import { getSettings } from "./settings";
 import { geocode } from "./geocode";
+import { readRoutes, routingEnabled } from "./commutes";
 import { countryInfo } from "@/lib/countries";
 
 // ---------------------------------------------------------------------------
@@ -56,6 +65,8 @@ export interface ListingView extends HousingListing {
   open: boolean;
   /** Walking distance to each place of the move (when the listing is located). */
   trips: PlaceTrip[];
+  /** On foot, by bike and by public transport to work: computed routes when known, else estimates (null: no position). */
+  commutes: ListingCommutes | null;
 }
 
 export interface MoveSummary {
@@ -76,18 +87,29 @@ export interface MoveView extends Move {
   listings: ListingView[];
   summary: MoveSummary;
   stayMonths: number | null;
+  /** Routes to work still to compute (the move page asks for them in the background). */
+  routing: { enabled: boolean; pending: number };
 }
 
 function daysBetween(fromISO: string, toISO: string) {
   return Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / 86_400_000);
 }
 
-export function enrichListings(move: Move, plan: BudgetPlan, rows: HousingListing[]): ListingView[] {
+/** Keys of the routes from each located listing to the located workplace, in every mode. */
+function routeKeys(move: Move, rows: HousingListing[]) {
+  if (move.workLat === null || move.workLng === null) return [];
+  const work = { lat: move.workLat, lng: move.workLng };
+  return rows.flatMap((r) => (r.lat !== null && r.lng !== null ? COMMUTE_MODES.map((m) => commuteRouteKey(m, { lat: r.lat!, lng: r.lng! }, work)) : []));
+}
+
+/** `routes`: the cached routes to work (commutes service), by `commuteRouteKey`; without them, estimates only. */
+export function enrichListings(move: Move, plan: BudgetPlan, rows: HousingListing[], routes: Map<string, RouteResult> = new Map()): ListingView[] {
   const totals = rows.map((r) => listingTotal(r)).filter((t): t is number => t !== null);
   const med = totals.length >= 4 ? median(totals) : null;
+  const work = move.workLat !== null && move.workLng !== null ? { lat: move.workLat, lng: move.workLng } : null;
   return rows.map((r) => {
-    const commuteKm =
-      r.lat !== null && r.lng !== null && move.workLat !== null && move.workLng !== null ? distanceKm({ lat: r.lat, lng: r.lng }, { lat: move.workLat, lng: move.workLng }) : r.distanceKm;
+    const located = r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null;
+    const commuteKm = located && work ? distanceKm(located, work) : r.distanceKm;
     const total = listingTotal(r);
     const issues = listingFit(
       { rent: r.rent, charges: r.charges, allInclusive: r.allInclusive, availableFrom: r.availableFrom, minLeaseMonths: r.minLeaseMonths, furnished: r.furnished, distanceKm: commuteKm },
@@ -103,6 +125,7 @@ export function enrichListings(move: Move, plan: BudgetPlan, rows: HousingListin
       budget: total !== null ? computeBudget(plan, total, commuteKm) : null,
       open: LISTING_STATUS_META[r.status].open,
       trips: placeTrips(r, move.places ?? []),
+      commutes: located && work ? routedCommutes(located, work, routes) : listingCommutes(commuteKm, {}),
     };
   });
 }
@@ -151,9 +174,9 @@ export async function listMoves(options: { includeArchived?: boolean } = {}) {
   return rows.map((r) => toView(r.move, listings.filter((l) => l.moveId === r.move.id), r.opportunityTitle, r.organizationName, today));
 }
 
-function toView(move: Move, rows: HousingListing[], opportunityTitle: string | null, organizationName: string | null, today: string): MoveView {
+function toView(move: Move, rows: HousingListing[], opportunityTitle: string | null, organizationName: string | null, today: string, routes?: Map<string, RouteResult & { fetchedAt: Date }>): MoveView {
   const plan = normalizeBudget(move.budget);
-  const listings = enrichListings(move, plan, rows);
+  const listings = enrichListings(move, plan, rows, routes);
   return {
     ...move,
     budgetPlan: plan,
@@ -162,6 +185,11 @@ function toView(move: Move, rows: HousingListing[], opportunityTitle: string | n
     listings,
     summary: summarize(move, listings, today),
     stayMonths: move.arrivalDate && move.departureDate ? Math.max(1, Math.round(daysBetween(move.arrivalDate, move.departureDate) / 30.4)) : null,
+    routing: {
+      enabled: routingEnabled(),
+      // Only counted where the routes were read (a move's page); lists of moves show estimates and ask for nothing.
+      pending: routes && routingEnabled() ? commuteTasks({ lat: move.workLat, lng: move.workLng }, rows, routes, new Date()).length : 0,
+    },
   };
 }
 
@@ -178,7 +206,8 @@ export async function getMove(id: string): Promise<MoveView> {
     .from(housingListings)
     .where(and(eq(housingListings.moveId, id), isNull(housingListings.deletedAt)))
     .orderBy(asc(housingListings.createdAt));
-  return toView(row.move, listings, row.opportunityTitle, row.organizationName, await todayISOForUser());
+  const routes = await readRoutes(routeKeys(row.move, listings));
+  return toView(row.move, listings, row.opportunityTitle, row.organizationName, await todayISOForUser(), routes);
 }
 
 export interface ListingLine {
@@ -197,6 +226,8 @@ export interface ListingLine {
   pick: string | null;
   /** Points to check or blocking (dates, lease, furnished, budget…). */
   issues: string[];
+  /** Minutes to work on foot, by bike, by public transport (routes when computed, else estimates; transport: null until computed). */
+  commuteMinutes: { walk: number | null; bike: number | null; transit: number | null };
 }
 
 /**
@@ -231,6 +262,7 @@ export async function listListingLines(moveId: string, options: { status?: "open
         furnished: l.furnished,
         pick: l.pick,
         issues: l.issues.map((i) => fitIssueText(i, issuesT)),
+        commuteMinutes: { walk: commuteMinutes(l.commutes, "WALK"), bike: commuteMinutes(l.commutes, "BIKE"), transit: commuteMinutes(l.commutes, "TRANSIT") },
       }),
     ),
   };

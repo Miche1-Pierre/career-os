@@ -33,9 +33,11 @@ import { ListingFormDialog } from "./listing-form";
 import { MoveFormDialog } from "./move-form";
 import { savingsTone } from "./format";
 import { useMoney } from "./use-money";
+import { useRoutedMove } from "./use-routed-move";
+import { useCommuteMode } from "./use-commute-mode";
 
 export function MoveDetail({
-  move,
+  move: fromServer,
   procedures,
   templates,
   documents,
@@ -65,6 +67,9 @@ export function MoveDetail({
   const [editing, setEditing] = useState<ListingView | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [moveFormOpen, setMoveFormOpen] = useState(false);
+  // Routes to work arrive in the background and are laid over the page's data (see useRoutedMove).
+  const { move, routing } = useRoutedMove(fromServer, listingId);
+  const [commuteMode, setCommuteMode] = useCommuteMode();
   const listing = move.listings.find((l) => l.id === listingId) ?? null;
   const cur = move.currency;
 
@@ -195,7 +200,7 @@ export function MoveDetail({
           <Overview move={move} procedures={procedures} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
         </TabsContent>
         <TabsContent value="housing" className="pt-5">
-          <HousingView move={move} onOpenListing={openListing} onAdd={addListing} />
+          <HousingView move={move} onOpenListing={openListing} onAdd={addListing} routing={routing} commuteMode={commuteMode} onCommuteMode={setCommuteMode} />
         </TabsContent>
         <TabsContent value="budget" className="pt-5">
           <BudgetView move={move} />
@@ -207,11 +212,11 @@ export function MoveDetail({
 
       <ListingSheet
         listing={listing}
+        move={move}
         open={!!listing}
         onOpenChange={(o) => !o && openListing(null)}
-        currency={cur}
-        workAddress={move.workAddress}
-        issueContext={{ arrivalDate: move.arrivalDate, departureDate: move.departureDate, housingTarget: move.budgetPlan.housingTarget ?? null }}
+        routing={routing}
+        commuteMode={commuteMode}
         onEdit={(l) => {
           setEditing(l);
           setFormOpen(true);
