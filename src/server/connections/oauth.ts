@@ -1,7 +1,7 @@
 /**
  * Signing in to an online tool from Career OS, with the official MCP library (`auth()`): it finds how the service
  * signs in (protected resource metadata, then the sign-in server's metadata), registers the app when the service
- * allows it (dynamic client registration: Notion, Linear, Product Hunt), builds the sign-in address with PKCE, then
+ * allows it (dynamic client registration: every service of the catalog), builds the sign-in address with PKCE, then
  * trades the code for tokens and refreshes them later.
  *
  * Career OS only keeps what the library hands over, in the secrets file (`store.ts`):
@@ -11,20 +11,20 @@
  *  - « background »: a tool call. Tokens are refreshed when they expire; when the service refuses them, the connection
  *    becomes « à reconnecter » (the user signs in again from the settings or the chat).
  *
- * Google does not let apps register themselves: Gmail uses an access created by the owner in Google Cloud
- * (CAREER_OS_GOOGLE_CLIENT_ID / CAREER_OS_GOOGLE_CLIENT_SECRET, or pasted in the settings).
+ * Google does not let apps register themselves: Gmail only works on an installation that provides its own Google access
+ * (CAREER_OS_GOOGLE_CLIENT_ID / CAREER_OS_GOOGLE_CLIENT_SECRET, for people who host Career OS themselves). Without it,
+ * Gmail is not in the catalog at all; Gmail is still readable as a mailbox (a password for apps).
  */
 import { randomBytes } from "node:crypto";
 import { auth, type OAuthClientProvider, type OAuthDiscoveryState } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { remotePreset } from "@/lib/connections";
+import { connector } from "@/lib/connections";
 import {
   connectionSecrets,
   patchConnectionSecrets,
   patchPendingFlow,
   registration,
   saveRegistration,
-  storedGoogleClient,
   type ConnectionRecord,
   type PendingFlow,
   type StoredJson,
@@ -32,13 +32,11 @@ import {
 
 export const GOOGLE_ISSUER = "https://accounts.google.com/";
 
-/** The Google access used for Gmail: the one pasted in the settings, else the installation's. */
-export function googleClient(): { clientId: string; clientSecret: string; source: "app" | "env" } | null {
-  const stored = storedGoogleClient();
-  if (stored) return { ...stored, source: "app" };
+/** The installation's Google access for Gmail (environment), or null: Gmail then stays out of the catalog. */
+export function googleClient(): { clientId: string; clientSecret: string } | null {
   const clientId = process.env.CAREER_OS_GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.CAREER_OS_GOOGLE_CLIENT_SECRET?.trim();
-  return clientId && clientSecret ? { clientId, clientSecret, source: "env" } : null;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 export const newState = () => randomBytes(24).toString("base64url");
@@ -48,7 +46,7 @@ export const registrationKey = (url: string, redirectUrl: string) => `${url} ${r
 
 type Mode = "authorize" | "callback" | "background";
 
-const usesGoogle = (preset: string) => !!remotePreset(preset)?.needsGoogleClient;
+const usesGoogle = (preset: string) => connector(preset)?.requires === "google";
 
 /** The library's storage, backed by the secrets file. */
 export class CareerOsOAuthProvider implements OAuthClientProvider {

@@ -205,10 +205,10 @@ the assistant. Records come back with their `url` in the app.
 | Tool | | What it does |
 |---|---|---|
 | `connections_list` | read | What the user connected (mailbox, online tools), the tools each one gives, and what could be connected |
-| `connection_request` | read | Shows a « Connect … » button in the in-app chat (a mailbox, Gmail, Notion, Linear, Product Hunt); the sign-in and the password never go through the assistant |
+| `connection_request` | read | Shows a « Connect … » button in the in-app chat (a mailbox, or a service of the catalog: Notion, Todoist, Airtable, Canva, Granola…); the sign-in and the password never go through the assistant |
 | `mail_search` | read | Only when a mailbox is connected: searches received and sent messages (person, from, to, subject, text, dates) |
 | `mail_read` | read | Only when a mailbox is connected: one message, headers and plain text (attachments listed) |
-| `<service>__<tool>` | read | The read tools (and draft creation) of a connected online tool, for example `gmail__search_threads`; the description starts with the service's name |
+| `<service>__<tool>` | read | The read tools (and draft creation) of a connected online tool, for example `notion__search`; the description starts with the service's name. The user can switch each one off in the service's panel |
 
 The tools of a connected service are filtered: only those the service marks read-only (or, when it says nothing,
 named like a read: `get_`, `list_`, `search_`…) and draft creation; a name that sends, deletes, archives, labels,

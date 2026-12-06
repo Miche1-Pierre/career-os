@@ -9,16 +9,18 @@
 import { z } from "zod";
 import { AppError, errorMessage } from "@/server/context";
 import { serverT } from "@/server/i18n";
-import { hostPrefix, MAIL_PROVIDER_IDS, mailProvider, mailProviderForAddress, remotePreset, REMOTE_PRESETS, uniquePrefix, type MailProviderId, type RemotePresetId } from "@/lib/connections";
+import { connector, hostPrefix, MAIL_PROVIDER_IDS, mailProvider, mailProviderForAddress, uniquePrefix, visibleConnectors, type ConnectorAvailability, type ConnectorId, type MailProviderId } from "@/lib/connections";
 import {
   connectionSecrets,
+  ensureSecrets,
   getConnectionRecord,
   listConnectionRecords,
+  patchConnectionRecord,
   patchConnectionSecrets,
   removeConnectionRecord,
   saveConnectionRecord,
-  saveGoogleClient,
   savePendingFlow,
+  SecretsUnavailableError,
   takePendingFlow,
   type ConnectionRecord,
   type PendingFlow,
@@ -26,16 +28,41 @@ import {
 import { accountFromTokens, authorizationAddress, exchangeCode, googleClient, newState, registrationKey, revokeTokens } from "@/server/connections/oauth";
 import { probeServer } from "@/server/connections/remote";
 import { mailErrorCode, testMailbox, type ImapAccount } from "@/server/connections/imap";
-import { invalidateConnectorTools, recordConnectionOk, recordConnectionProblem, refreshConnectionTools } from "@/server/connections/tools";
+import { invalidateConnectorTools, isToolEnabled, MAIL_TOOL_NAMES, recordConnectionOk, recordConnectionProblem, refreshConnectionTools } from "@/server/connections/tools";
+
+/** Makes the connections' secrets readable (decrypted once), or says in plain words that they are not for now. */
+async function secretsReady() {
+  try {
+    await ensureSecrets();
+  } catch (error) {
+    if (error instanceof SecretsUnavailableError) {
+      console.error("[connections]", error.message);
+      throw new AppError("UNAVAILABLE", (await serverT("connections.server"))("secretsUnavailable"));
+    }
+    throw error;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // What the browser sees (never a secret)
 // ---------------------------------------------------------------------------
 
+/** A tool a connection gives the assistant, with the user's switch. */
+export interface ConnectionToolView {
+  /** Its name on the service (mail_search / mail_read for a mailbox): the key of the switch. */
+  name: string;
+  /** Title given by the service, when it gives one (in its language). */
+  title: string | null;
+  description: string;
+  /** Creates a draft (the only write allowed). */
+  draft: boolean;
+  enabled: boolean;
+}
+
 export interface ConnectionView {
   id: string;
   kind: "mcp" | "imap";
-  /** gmail, notion, linear, producthunt, custom; for a mailbox: its service (gmail, icloud…, other). */
+  /** A catalog id (notion, gmail…) or custom; for a mailbox: its service (gmail, icloud…, other). */
   preset: string;
   name: string;
   account: string | null;
@@ -43,16 +70,18 @@ export interface ConnectionView {
   lastError: string | null;
   lastErrorAt: string | null;
   createdAt: string;
-  /** Tools the assistant gets from it. */
+  /** Tools the assistant gets from it (switched on). */
   toolCount: number;
+  /** Every tool it gives, with the user's switch. */
+  tools: ConnectionToolView[];
   /** Address of a custom service (its host only). */
   host: string | null;
 }
 
 export interface ConnectionsOverview {
   connections: ConnectionView[];
-  /** Gmail through its own connection needs a Google access (installation or pasted in the settings). */
-  google: { configured: boolean; source: "app" | "env" | null; clientIdHint: string | null };
+  /** What this installation provides on top of the catalog (Gmail needs a Google access of its own). */
+  availability: ConnectorAvailability;
 }
 
 const hostOf = (url: string | null | undefined) => {
@@ -63,7 +92,13 @@ const hostOf = (url: string | null | undefined) => {
   }
 };
 
+function toolViews(r: ConnectionRecord): ConnectionToolView[] {
+  if (r.kind === "imap") return MAIL_TOOL_NAMES.map((name) => ({ name, title: null, description: "", draft: false, enabled: isToolEnabled(r, name) }));
+  return (r.tools ?? []).map((tool) => ({ name: tool.name, title: tool.title, description: tool.description, draft: tool.draft, enabled: isToolEnabled(r, tool.name) }));
+}
+
 export function connectionView(r: ConnectionRecord): ConnectionView {
+  const tools = toolViews(r);
   return {
     id: r.id,
     kind: r.kind,
@@ -74,19 +109,30 @@ export function connectionView(r: ConnectionRecord): ConnectionView {
     lastError: r.lastError,
     lastErrorAt: r.lastErrorAt,
     createdAt: r.createdAt,
-    toolCount: r.kind === "imap" ? 2 : (r.tools?.length ?? 0),
+    toolCount: tools.filter((tool) => tool.enabled).length,
+    tools,
     host: r.preset === "custom" ? hostOf(r.url) : null,
   };
 }
 
-const hint = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-12)}` : id);
+export const connectorAvailability = (): ConnectorAvailability => ({ google: !!googleClient() });
 
 export function connectionsOverview(): ConnectionsOverview {
-  const g = googleClient();
-  return {
-    connections: listConnectionRecords().map(connectionView),
-    google: { configured: !!g, source: g?.source ?? null, clientIdHint: g ? hint(g.clientId) : null },
-  };
+  return { connections: listConnectionRecords().map(connectionView), availability: connectorAvailability() };
+}
+
+/** Switches one tool of a connection on or off for every assistant. */
+export async function setConnectionTool(id: string, toolName: string, enabled: boolean): Promise<ConnectionView> {
+  const t = await serverT("connections.server");
+  const record = getConnectionRecord(id);
+  if (!record) throw new AppError("NOT_FOUND", t("notFound"));
+  if (!toolViews(record).some((tool) => tool.name === toolName)) throw new AppError("NOT_FOUND", t("toolNotFound"));
+  const disabled = new Set(record.disabledTools ?? []);
+  if (enabled) disabled.delete(toolName);
+  else disabled.add(toolName);
+  const next = patchConnectionRecord(id, { disabledTools: [...disabled] }) ?? record;
+  invalidateConnectorTools(id);
+  return connectionView(next);
 }
 
 // ---------------------------------------------------------------------------
@@ -111,6 +157,9 @@ export async function connectMailbox(raw: unknown): Promise<ConnectionView> {
   const address = input.address.toLowerCase();
   const providerId: MailProviderId = input.provider ?? mailProviderForAddress(address);
   const provider = mailProvider(providerId);
+  // Outlook.com, Hotmail and Live no longer let another app in with a password: say it rather than fail later.
+  if (provider.password === "none" || mailProviderForAddress(address) === "outlook") throw new AppError("VALIDATION", t("mail.errors.outlook"));
+  await secretsReady();
   const host = (providerId === "other" ? input.host : input.host || provider.host)?.trim().toLowerCase() ?? "";
   const port = input.port ?? provider.port;
   if (!host || !HOST.test(host)) throw new AppError("VALIDATION", t("mail.errors.hostMissing"));
@@ -156,7 +205,7 @@ export async function connectMailbox(raw: unknown): Promise<ConnectionView> {
 // Online tools (sign-in in a browser window)
 // ---------------------------------------------------------------------------
 
-export type RemoteTarget = { preset: RemotePresetId } | { url: string };
+export type RemoteTarget = { preset: ConnectorId } | { url: string };
 
 function customUrl(raw: string, t: Awaited<ReturnType<typeof serverT<"connections.server">>>) {
   let url: URL;
@@ -190,12 +239,14 @@ export async function beginRemoteConnection(input: { target?: RemoteTarget; conn
   const t = await serverT("connections.server");
   const existing = input.connectionId ? getConnectionRecord(input.connectionId) : null;
   if (input.connectionId && (!existing || existing.kind !== "mcp")) throw new AppError("NOT_FOUND", t("notFound"));
+  await secretsReady();
 
   const presetId = existing?.preset ?? (input.target && "preset" in input.target ? input.target.preset : "custom");
-  const preset = remotePreset(presetId);
-  const url = existing?.url ?? (preset ? preset.url : input.target && "url" in input.target ? customUrl(input.target.url, t) : "");
+  const preset = connector(presetId);
+  // A catalog service is reached at its current address (it may have moved since the connection was made).
+  const url = preset ? preset.url : (existing?.url ?? (input.target && "url" in input.target ? customUrl(input.target.url, t) : ""));
   if (!url) throw new AppError("VALIDATION", t("remote.errors.badAddress"));
-  if (preset?.needsGoogleClient && !googleClient()) throw new AppError("UNAVAILABLE", t("remote.errors.googleMissing"));
+  if (preset?.requires === "google" && !googleClient()) throw new AppError("UNAVAILABLE", t("remote.errors.notAvailable", { name: preset.name }));
   const label = existing?.label ?? preset?.name ?? hostOf(url) ?? url;
   const sameService = existing ?? listConnectionRecords().find((c) => c.kind === "mcp" && (preset ? c.preset === preset.id : c.url === url)) ?? null;
   const prefix = sameService?.prefix ?? uniquePrefix(preset?.prefix ?? hostPrefix(hostOf(url) ?? ""), listConnectionRecords().map((c) => c.prefix));
@@ -241,7 +292,7 @@ export async function beginRemoteConnection(input: { target?: RemoteTarget; conn
     redirectUrl: input.redirectUrl,
     codeVerifier: null,
     discovery: null,
-    registrationKey: preset?.needsGoogleClient ? null : registrationKey(url, input.redirectUrl),
+    registrationKey: preset?.requires === "google" ? null : registrationKey(url, input.redirectUrl),
   };
   savePendingFlow(flow);
   try {
@@ -256,6 +307,7 @@ export async function beginRemoteConnection(input: { target?: RemoteTarget; conn
 /** The service sent the user back: trade the code for access, keep the connection, read its tools. */
 export async function finishRemoteConnection(input: { state?: string | null; code?: string | null; error?: string | null; fetchFn?: typeof fetch }): Promise<ConnectionView> {
   const t = await serverT("connections.server");
+  await secretsReady();
   const flow = input.state ? takePendingFlow(input.state) : null;
   if (!flow) throw new AppError("BAD_REQUEST", t("callback.expired"));
   if (input.error) throw new AppError("BAD_REQUEST", input.error === "access_denied" ? t("callback.denied", { name: flow.label }) : t("callback.failed", { name: flow.label }));
@@ -285,6 +337,7 @@ export async function finishRemoteConnection(input: { state?: string | null; cod
     signedIn: true,
     tools: previous?.tools,
     toolsFetchedAt: null,
+    disabledTools: previous?.disabledTools,
   });
   // The identity token only served to show the account: it is not kept.
   const kept: Record<string, unknown> = { ...tokens, obtainedAt: new Date().toISOString() };
@@ -296,7 +349,7 @@ export async function finishRemoteConnection(input: { state?: string | null; cod
 }
 
 // ---------------------------------------------------------------------------
-// Check, disconnect, Google access
+// Check, disconnect
 // ---------------------------------------------------------------------------
 
 /** Tries the connection again (sign-in, list of tools) and returns its state. */
@@ -304,9 +357,13 @@ export async function checkConnection(id: string, options: { fetchFn?: typeof fe
   const t = await serverT("connections.server");
   const record = getConnectionRecord(id);
   if (!record) throw new AppError("NOT_FOUND", t("notFound"));
+  await secretsReady();
   if (record.kind === "imap") {
     const password = connectionSecrets(id).password;
-    if (!record.imap || !password) throw new AppError("NOT_FOUND", t("notFound"));
+    if (!record.imap || !password) {
+      patchConnectionRecord(id, { status: "needs_reconnect", lastError: t("mail.errors.auth"), lastErrorAt: new Date().toISOString() });
+      return connectionView(getConnectionRecord(id) ?? record);
+    }
     try {
       await testMailbox({ ...record.imap, password } as ImapAccount);
       recordConnectionOk(record);
@@ -324,24 +381,10 @@ export async function checkConnection(id: string, options: { fetchFn?: typeof fe
 export async function disconnectConnection(id: string, options: { fetchFn?: typeof fetch } = {}) {
   const record = getConnectionRecord(id);
   if (!record) return;
+  await secretsReady();
   if (record.kind === "mcp" && record.signedIn) await revokeTokens(record, options.fetchFn);
   removeConnectionRecord(id);
   invalidateConnectorTools();
-}
-
-export const googleClientSchema = z.object({
-  clientId: z.string().trim().min(10).max(300).regex(/^[A-Za-z0-9._-]+$/),
-  clientSecret: z.string().trim().min(6).max(300),
-});
-
-export async function setGoogleClient(raw: unknown | null) {
-  if (raw === null) {
-    saveGoogleClient(null);
-    return connectionsOverview();
-  }
-  const value = googleClientSchema.parse(raw);
-  saveGoogleClient(value);
-  return connectionsOverview();
 }
 
 // ---------------------------------------------------------------------------
@@ -351,7 +394,6 @@ export async function setGoogleClient(raw: unknown | null) {
 /** What is connected and what could be connected, for connections_list (no secret, no jargon needed). */
 export function connectionsForAssistant() {
   const records = listConnectionRecords();
-  const g = googleClient();
   return {
     connected: records.map((r) => ({
       id: r.id,
@@ -359,18 +401,14 @@ export function connectionsForAssistant() {
       kind: r.kind === "imap" ? "mailbox" : "online tool",
       account: r.account,
       status: r.status === "connected" ? "connected" : "needs to be reconnected (call connection_request)",
-      tools: r.kind === "imap" ? ["mail_search", "mail_read"] : (r.tools ?? []).map((tool) => tool.exposedName),
+      tools: r.kind === "imap" ? MAIL_TOOL_NAMES.filter((name) => isToolEnabled(r, name)) : (r.tools ?? []).filter((tool) => isToolEnabled(r, tool.name)).map((tool) => tool.exposedName),
       problem: r.lastError,
     })),
     available: [
-      { target: "mail", name: "Mailbox (Gmail, iCloud, Yahoo, Fastmail, Orange, Free or another service)", gives: "search and read the user's e-mails, received and sent (mail_search, mail_read)" }, // i18n-ignore: for the model
-      ...REMOTE_PRESETS.map((p) => ({
-        target: p.id,
-        name: p.name,
-        gives: p.id === "gmail" ? "Gmail's own tools: search, read threads, create drafts" : p.id === "notion" ? "search and read the user's Notion pages" : p.id === "linear" ? "read the user's Linear issues and projects" : "search Product Hunt and the user's account", // i18n-ignore: for the model
-        ready: p.needsGoogleClient ? !!g : true,
-        ...(p.needsGoogleClient && !g ? { note: "not available on this installation yet: offer target « mail » (Gmail with a password for apps) instead" } : {}), // i18n-ignore: for the model
-      })),
+      // i18n-ignore-start: for the model
+      { target: "mail", name: "Mailbox (Gmail, iCloud, Yahoo, Fastmail, Orange, Free or another service; not Outlook.com, Hotmail or Live)", gives: "search and read the user's e-mails, received and sent (mail_search, mail_read)" },
+      // i18n-ignore-end
+      ...visibleConnectors(connectorAvailability()).map((c) => ({ target: c.id, name: c.name, gives: c.gives })),
     ],
   };
 }

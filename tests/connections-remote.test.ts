@@ -116,7 +116,7 @@ async function handle(input: RequestInfo | URL, init?: RequestInit): Promise<Res
     return new Response(null, { status: 200 });
   }
   if (path.startsWith("https://gmailmcp.googleapis.com/.well-known/oauth-protected-resource")) {
-    return json({ resource: "https://gmailmcp.googleapis.com/mcp/v1", authorization_servers: ["https://accounts.google.com/"], scopes_supported: ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.send"] });
+    return json({ resource: "https://gmailmcp.googleapis.com/mcp/v1self", authorization_servers: ["https://accounts.google.com/"], scopes_supported: ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.send"] });
   }
   if (path === "https://accounts.google.com/.well-known/openid-configuration") {
     return json({
@@ -268,12 +268,15 @@ describe("connecting an online tool (sign-in with PKCE, mocked service)", () => 
 });
 
 describe("Gmail", () => {
-  it("needs a Google access: without one, the assistant is told to offer the mailbox instead", async () => {
-    await expect(beginRemoteConnection({ target: { preset: "gmail" }, redirectUrl: REDIRECT })).rejects.toThrow(/Boîte mail/);
+  it("is hidden without the installation's own Google access: the assistant is told to offer the mailbox instead", async () => {
+    expect(connectionsOverview().availability).toEqual({ google: false });
+    await expect(beginRemoteConnection({ target: { preset: "gmail" }, redirectUrl: REDIRECT })).rejects.toThrow(/n'est pas disponible sur cette installation/);
     const request = (await executeTool("connection_request", { target: "gmail" }, CLAUDE)).structured;
     expect(request).toMatchObject({ shown: true, target: "mail", mailProvider: "gmail" });
-    const listed = (await executeTool("connections_list", {}, CLAUDE)).structured as { available: { target: string; ready?: boolean }[] };
-    expect(listed.available.find((a) => a.target === "gmail")).toMatchObject({ ready: false });
+    expect((request as { settingsUrl: string }).settingsUrl).toMatch(/\/settings\/connections\?connect=mail-gmail$/);
+    const listed = (await executeTool("connections_list", {}, CLAUDE)).structured as { available: { target: string }[] };
+    expect(listed.available.map((a) => a.target)).not.toContain("gmail");
+    expect(listed.available.map((a) => a.target)).toEqual(expect.arrayContaining(["mail", "notion", "todoist", "granola"]));
   });
 
   it("with the installation's Google access: asks for offline access to read and draft only, never to send", async () => {
@@ -283,12 +286,14 @@ describe("Gmail", () => {
     expect(`${url.origin}${url.pathname}`).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     expect(url.searchParams.get("client_id")).toBe("123456-abc.apps.googleusercontent.com");
     expect(url.searchParams.get("access_type")).toBe("offline");
+    // The address for assistants that cannot show Google's approval questions.
+    expect(url.searchParams.get("resource")).toBe("https://gmailmcp.googleapis.com/mcp/v1self");
     expect(url.searchParams.get("prompt")).toBe("consent");
     const scopes = url.searchParams.get("scope")!.split(" ");
     expect(scopes).toEqual(expect.arrayContaining(["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose", "email"]));
     expect(scopes).not.toContain("https://www.googleapis.com/auth/gmail.send");
     expect(scopes).not.toContain("https://mail.google.com/");
-    expect(connectionsOverview().google).toEqual({ configured: true, source: "env", clientIdHint: "123456-a…rcontent.com" });
+    expect(connectionsOverview().availability).toEqual({ google: true });
     // The secret never reaches the browser.
     expect(JSON.stringify(connectionsOverview())).not.toContain("GOCSPX");
   });

@@ -8,7 +8,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { isAllowedRemoteTool, namespacedToolName, remoteToolDecision } from "@/lib/connections";
+import { connector, isAllowedRemoteTool, namespacedToolName, remoteToolDecision } from "@/lib/connections";
 import { CareerOsOAuthProvider, refreshIfExpiring } from "./oauth";
 import type { CachedRemoteTool, ConnectionRecord } from "./store";
 
@@ -121,7 +121,9 @@ export async function fetchRemoteTools(connection: ConnectionRecord, options: { 
         cursor = res.nextCursor;
         if (!cursor) break;
       }
-      return allowedTools(connection.prefix, all);
+      // Tools of a catalog service that are never offered (they need an access that is not asked for).
+      const excluded = new Set(connector(connection.preset)?.excludeTools ?? []);
+      return allowedTools(connection.prefix, all.filter((t) => !excluded.has(t.name)));
     },
     { timeoutMs: options.timeoutMs ?? 20_000, fetchFn: options.fetchFn },
   );
