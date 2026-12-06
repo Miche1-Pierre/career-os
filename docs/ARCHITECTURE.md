@@ -134,7 +134,8 @@ inbox_items    (raw capture + AI result + metadata: provider, model, prompt, dur
 audit_logs     (who changed what: field, before, after)
 tags · settings (key → JSONB) · saved_views · goals · notifications
 moves (installation project: destination, dates, geocoded workplace, places, budget JSONB; optionally from an opportunity)
-   ├── 1─n housing_listings (rent, charges, deposit, lease, furnished, contacts, status, visit, history)
+   ├── 1─n housing_listings (rent, charges, deposit, lease, furnished, contacts, status, visit, history,
+   │        booking steps as JSON: request, payments, deposit, move-in… see src/lib/booking.ts)
    ├── 1─n share_links      (read-only shortlist links; never exported)
    └── 1─n procedures 1─n procedure_steps (paperwork: status, due date, official link, sources, outcome, documents)
 saved_searches (jobs or housing, optionally for a move) 1─n research_runs (report of each run)
@@ -477,7 +478,7 @@ only, and DPAPI encrypts with AES-256.
 - **Backups**: a daily automatic JSON backup (gzipped, `backups/`, rotation), **Export for Excel** (CSV), **Export
   everything** (ZIP with the documents) and import from Settings → Data and backups (API and MCP addresses under
   "Advanced options"); `scripts/backup.(ps1|sh)` for a native `pg_dump` in Docker; restore from the UI or
-  `scripts/restore.*`. The export format is versioned (`EXPORT_SCHEMA_VERSION`, 9 today) and older exports are
+  `scripts/restore.*`. The export format is versioned (`EXPORT_SCHEMA_VERSION`, 10 today) and older exports are
   upgraded on import.
 
 ## 11. Scope

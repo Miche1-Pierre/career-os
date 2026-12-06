@@ -188,6 +188,8 @@ the assistant. Records come back with their `url` in the app.
 | `get_listing` | read | One listing in full |
 | `upsert_housing_listing` | | Adds a listing, or completes the one already tracked under the same URL |
 | `set_listing_status` | | Moves a listing in the housing pipeline |
+| `set_listing_booking` | | Writes how a listing is booked, step by step (request, payments, deposit, move-in…), from its page; keeps the user's progress |
+| `booking_step_update` | | Follows the booking: a step sent, done or paid, a note; adds a step |
 | `draft_listing_message` | read | A first message to a landlord that asks only what the listing does not say |
 
 ### Paperwork
@@ -282,7 +284,7 @@ its database are up, `503` otherwise.
 ```json
 {
   "app": "career-os",
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "exportedAt": "2026-11-29T10:00:00.000Z",
   "counts": { "opportunities": 12, "contacts": 30 },
   "data": {
@@ -300,7 +302,7 @@ its database are up, `503` otherwise.
   The exact list and order is `TABLES` in `src/server/services/data-transfer.ts`.
 - Not exported: assistant keys and connection (they belong to the computer), share links (secrets), downloaded
   calendar copies and document previews (caches).
-- The current version is `EXPORT_SCHEMA_VERSION` in `src/lib/constants.ts` (9 today). Importing upgrades any older
+- The current version is `EXPORT_SCHEMA_VERSION` in `src/lib/constants.ts` (10 today). Importing upgrades any older
   version step by step; a newer version is refused.
 - `format=zip` adds `csv/` tables and `snapshots/` (a copy of every document version, by SHA-256); `format=sheets` is
   the CSV tables alone; `format=csv&table=opportunities` one table.

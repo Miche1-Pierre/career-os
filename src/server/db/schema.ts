@@ -41,6 +41,7 @@ import type {
   StoredAnalysis,
 } from "@/lib/schemas";
 import type { BudgetPlan, Furnished, HousingType, ListingContacts, ListingSource, ListingStatus, MoveStatus, ListingPick } from "@/lib/relocation";
+import type { ListingBooking } from "@/lib/booking";
 import type { ProcedureCategory, ProcedureMatchExtra, ProcedureSource, ProcedureStatus, StepDocumentLink, StepOutcomeKind } from "@/lib/procedures";
 import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
 import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
@@ -661,6 +662,8 @@ export const housingListings = pgTable(
     notes: text("notes"),
     history: jsonList<ListingHistoryEntry>("history"),
     provenance: jsonObject<Record<string, unknown>>("provenance"),
+    /** How it is booked, step by step (request, payments, deposit, move-in…): see src/lib/booking.ts. */
+    booking: jsonb("booking").$type<ListingBooking>(),
     isDemo: isDemo(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

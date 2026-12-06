@@ -8,10 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FormField, NumberInput } from "@/components/app/fields";
+import { Flag } from "@/components/app/flag";
 import { useAction } from "@/hooks/use-action";
 import { skillIconsAction, updateSettingsAction } from "@/app/actions/settings";
 import type { AppSettings } from "@/lib/settings-schema";
 
+import { languageFlag } from "@/lib/language-flags";
 import { categoryIcon, flattenSkillGroups, groupSkills, isOtherGroup, otherGroup, sameSkillGroup, skillCategories, type SkillCategoryIcon, type SkillGroup } from "@/lib/skills";
 import type { SkillIcon } from "@/server/skill-icons";
 import type { DocumentCard } from "@/server/services/documents";
@@ -152,7 +154,7 @@ export function ProfileSettings({ value, icons: initialIcons, documents, maxUplo
 
       <SettingsCard title={t("languagesTitle")} footer={saveButton}>
         <FormField label={tl("languages")}>
-          <ChipsInput value={v.languages} onChange={(items) => setV({ ...v, languages: items })} placeholder={t("languagesPlaceholder")} icon={Languages} />
+          <ChipsInput value={v.languages} onChange={(items) => setV({ ...v, languages: items })} placeholder={t("languagesPlaceholder")} icon={Languages} itemFlag={languageFlag} />
         </FormField>
         <FormField label={tl("education")}>
           <RowsInput value={v.education} onChange={(items) => setV({ ...v, education: items })} placeholder={t("educationPlaceholder")} icon={GraduationCap} />
@@ -359,13 +361,30 @@ function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (items:
 }
 
 /** Short items as removable chips, plus an inline input. */
-function ChipsInput({ value, onChange, placeholder, icon: Icon }: { value: string[]; onChange: (items: string[]) => void; placeholder: string; icon?: React.ComponentType<{ className?: string }> }) {
+function ChipsInput({
+  value,
+  onChange,
+  placeholder,
+  icon: Icon,
+  itemFlag,
+}: {
+  value: string[];
+  onChange: (items: string[]) => void;
+  placeholder: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  /** Country flag shown instead of the icon (a language's flag), when there is one. */
+  itemFlag?: (item: string) => string | null;
+}) {
   const t = useTranslations("settings.profile");
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {value.map((s) => (
         <span key={s} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background py-1 pr-1 pl-2 text-sm shadow-xs">
-          {Icon && <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
+          {(() => {
+            const flag = itemFlag?.(s);
+            if (flag) return <Flag code={flag} className="h-3.5" />;
+            return Icon ? <Icon className="size-3.5 shrink-0 text-muted-foreground" /> : null;
+          })()}
           <span className="truncate">{s}</span>
           <button type="button" onClick={() => onChange(value.filter((x) => x !== s))} className="rounded p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={t("removeItem", { name: s })}>
             <X className="size-3.5" />

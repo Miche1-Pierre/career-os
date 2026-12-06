@@ -191,15 +191,9 @@ async function seed(url) {
 
   await api.tool("update_offer", { opportunityId: ids.owkin, offer: data.offer });
 
-  const paris = await api.tool("create_move", { ...data.paris.move, opportunityId: ids.owkin });
-  ids.paris = paris.id;
-  await api.tool("update_budget", { moveId: ids.paris, ...data.paris.budget });
-  await api.tool("add_move_place", { moveId: ids.paris, ...data.paris.place });
-  for (const listing of data.paris.listings) {
-    const { status, ...input } = listing;
-    const r = await api.tool("upsert_housing_listing", { moveId: ids.paris, ...input });
-    if (status && status !== "NEW") await api.tool("set_listing_status", { listingId: r.id, status });
-  }
+  // The examples bring the move of the Owkin offer (budget, places, homes, a booking under way, paperwork).
+  ids.paris = (await api.get("/moves")).find((m) => m.opportunityId === ids.owkin)?.id;
+  if (!ids.paris) throw new Error("installation d'exemple introuvable : Paris");
 
   const lausanne = await api.tool("create_move", { ...data.lausanne.move, opportunityId: ids.epfl });
   ids.lausanne = lausanne.id;

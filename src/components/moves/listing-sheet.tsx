@@ -47,6 +47,7 @@ import { useIssueText } from "./issue-text";
 import { Approx } from "@/components/app/approx";
 import { CommutePanel, CommuteStrip } from "./commute";
 import { ListingMiniMap } from "./listing-mini-map";
+import { ListingBookingSection } from "./listing-booking";
 
 /** Copies a text with a toast ("Copié" / "Copie impossible"). */
 function useCopy() {
@@ -112,8 +113,8 @@ function KeyFigure({ label, children, sub }: { label: string; children: React.Re
 
 /**
  * Detail of a housing listing, in a wide sheet rising from the bottom of the screen: the key figures and the main
- * actions stay at the top, then the price breakdown, where it is (small map) and how long it takes to get to work,
- * the home itself, the contact, the visit and the notes. Every value can be changed from here or with « Modifier ».
+ * actions stay at the top, then the price breakdown, how it is booked (step by step), where it is (small map) and
+ * how long it takes to get to work, the home itself, the contact, the visit and the notes. Every value can be changed from here or with « Modifier ».
  */
 export function ListingSheet({
   listing,
@@ -331,7 +332,9 @@ export function ListingSheet({
                     </div>
                   </Section>
 
-                  <Section title={t("sheet.home")} className="order-3">
+                  <ListingBookingSection listing={l} move={move} className="order-2" />
+
+                  <Section title={t("sheet.home")} className="order-4">
                     <dl className="surface grid grid-cols-2 gap-x-4 gap-y-3 p-4">
                       <Fact label={t("sheet.available")} sub={l.availableFrom && l.availableText ? l.availableText : null}>
                         {l.availableFrom ? date(l.availableFrom) : (l.availableText ?? ask)}
@@ -346,7 +349,7 @@ export function ListingSheet({
                     </dl>
                   </Section>
 
-                  <Section title={t("sheet.contact")} aside={c.manager} className="order-4">
+                  <Section title={t("sheet.contact")} aside={c.manager} className="order-5">
                     <div className="flex flex-wrap gap-2">
                       {c.app && (
                         <Button variant="outline" size="sm" asChild>
@@ -380,14 +383,14 @@ export function ListingSheet({
                     )}
                   </Section>
 
-                  <Section title={t("sheet.visit")} aside={l.visitDate ? t("sheet.inCalendar") : null} className="order-5">
+                  <Section title={t("sheet.visit")} aside={l.visitDate ? t("sheet.inCalendar") : null} className="order-6">
                     <div className="grid max-w-md grid-cols-[1fr_120px] gap-2">
                       <DateInput value={l.visitDate} onChange={(v) => run(() => updateListingAction(l.id, { visitDate: v }), { success: v ? t("sheet.visitPlanned") : t("sheet.visitRemoved") })} />
                       <TimeInput value={l.visitTime} onChange={(v) => run(() => updateListingAction(l.id, { visitTime: v }))} />
                     </div>
                   </Section>
 
-                  <Section title={t("sheet.notes")} className="order-6">
+                  <Section title={t("sheet.notes")} className="order-7">
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
@@ -407,7 +410,7 @@ export function ListingSheet({
                   </Section>
                 </div>
 
-                <aside className="order-2 space-y-6">
+                <aside className="order-3 space-y-6">
                   <Section title={t("sheet.location")}>
                     <ListingMiniMap point={point} color={FIT_COLOR[l.fit]} title={l.title} work={work} places={move.places ?? []} className="h-56 w-full sm:h-64" />
                     <p className="flex items-start gap-1.5 copy-sm text-foreground">

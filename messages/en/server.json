@@ -236,7 +236,9 @@
       "procedures_list": "Reading paperwork",
       "add_procedures": "Adding paperwork",
       "procedure_update": "Updating a procedure",
-      "add_move_place": "Adding a place"
+      "add_move_place": "Adding a place",
+      "set_listing_booking": "Preparing the booking steps",
+      "booking_step_update": "Following the booking"
     },
     "toolWithDetail": "{label} · {detail}",
     "emptyAnswer": "(empty answer)",
@@ -373,7 +375,8 @@
       "appliedYesterday": "{name} — applied yesterday",
       "appliedAgo": "{name} — applied {days} days ago",
       "nextFollowUp": "next follow-up on {date}",
-      "appliedTodayShort": "applied today"
+      "appliedTodayShort": "applied today",
+      "bookingStep": "Booking · {title}"
     },
     "rules": {
       "decideAdmission": "Decide on the admission",
@@ -414,7 +417,8 @@
       "departure": "End of stay · {name}",
       "visit": "Visit · {name}",
       "icsLink": "Link: {url}",
-      "icsInApp": "In Career OS: {url}"
+      "icsInApp": "In Career OS: {url}",
+      "booking": "{title} · {name}"
     },
     "calendarSources": {
       "gone": "This calendar is no longer in Career OS.",
@@ -555,6 +559,20 @@
         "semi": "Partly",
         "fileName": "{name} - housing.csv",
         "fileFallback": "housing"
+      },
+      "bookingPrepared": "Booking steps prepared ({count, plural, one {# step} other {# steps}})",
+      "bookingPreparedBy": "Booking steps prepared by {who} ({count, plural, one {# step} other {# steps}})",
+      "bookingUpdated": "Booking steps updated ({count, plural, one {# step} other {# steps}})",
+      "bookingStepStatus": "Booking · {title}: {status}",
+      "bookingStepAdded": "Booking · step added: {title}",
+      "bookingStepRemoved": "Booking · step removed: {title}",
+      "bookingCleared": "Booking steps cleared",
+      "bookingStatus": {
+        "TODO": "to do",
+        "IN_PROGRESS": "in progress",
+        "WAITING": "waiting for an answer",
+        "DONE": "done",
+        "NOT_NEEDED": "not needed"
       }
     },
     "cv": {

@@ -38,7 +38,8 @@ change everything later.
 4. **To start.** Choose an assistant if you want one (Claude, ChatGPT, Ollama or another service, see
    [The assistant](assistant.md)), or **Later**. Then pick how to begin:
    - **With my applications**: an empty Career OS, ready for your first offer;
-   - **With examples**: made-up applications, interviews and documents to explore the app safely.
+   - **With examples**: made-up applications, interviews and documents, and a move to Paris (homes on the map with
+     their commutes, one being booked step by step, paperwork), to explore the app safely.
 
 > [!TIP]
 > The examples are easy to remove and never touch your own data: **Settings → Data and backups → Examples to explore
