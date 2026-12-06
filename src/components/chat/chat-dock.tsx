@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { isCvEditorPath } from "@/lib/documents-catalog";
 import { useDictation } from "./use-dictation";
 import { ChatForm, formKey, parseChatForm, type ChatFormSpec } from "./chat-form";
+import { ConnectCard } from "@/components/connections/connect-card";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -31,6 +32,8 @@ export interface ChatMention {
 interface ToolLine {
   name: string;
   summary: string | null;
+  /** The assistant offered to connect an account: a « Connect » card is shown. */
+  connect?: { target: string; mailProvider: string | null };
 }
 
 interface UiMessage {
@@ -366,7 +369,7 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
               store.set(id);
               setThreadTitle((t) => t ?? text.slice(0, 80));
             } else if (ev.type === "text") patch((m) => ({ ...m, content: m.content + String(ev.delta ?? "") }));
-            else if (ev.type === "tool") patch((m) => ({ ...m, tools: [...m.tools, { name: String(ev.name), summary: (ev.summary as string) ?? null }] }));
+            else if (ev.type === "tool") patch((m) => ({ ...m, tools: [...m.tools, { name: String(ev.name), summary: (ev.summary as string) ?? null, ...(ev.connect ? { connect: ev.connect as ToolLine["connect"] } : {}) }] }));
             else if (ev.type === "done") {
               wrote = !!ev.wrote;
               patch((m) => ({ ...m, content: String(ev.text ?? m.content) || m.content, streaming: false }));
@@ -624,8 +627,8 @@ function Dock({ input, setInput, mentions, setMentions, open, setOpen, inputRef,
               </Tooltip>
             </div>
             <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              {messages.map((m) => (
-                <MessageView key={m.id} m={m} onNavigate={(href) => router.push(href)} />
+              {messages.map((m, i) => (
+                <MessageView key={m.id} m={m} onNavigate={(href) => router.push(href)} onSend={(text) => void send(text)} isLast={i === messages.length - 1 && !busy} />
               ))}
             </div>
             {asksConfirmation && (
@@ -891,7 +894,7 @@ function rewriteHref(href: string | undefined) {
   return href.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/)/, "");
 }
 
-function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: string) => void }) {
+function MessageView({ m, onNavigate, onSend, isLast }: { m: UiMessage; onNavigate: (href: string) => void; onSend: (text: string) => void; isLast: boolean }) {
   const t = useTranslations("chat");
   if (m.form) return <ChatForm spec={m.form} storageKey={m.id} />;
   if (m.role === "user") {
@@ -981,6 +984,12 @@ function MessageView({ m, onNavigate }: { m: UiMessage; onNavigate: (href: strin
         </div>
       ) : null}
       {m.streaming && m.content && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+      {/* The assistant offered to connect an account: one card per service asked (connection_request). */}
+      {m.tools
+        .filter((x, i, all) => x.connect && all.findIndex((y) => y.connect?.target === x.connect?.target) === i)
+        .map((x) => (
+          <ConnectCard key={x.connect!.target} target={x.connect!.target} mailProvider={x.connect!.mailProvider} onContinue={onSend} canContinue={isLast && !m.streaming} />
+        ))}
       {m.error && <p className="rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">{m.error}</p>}
       {!m.streaming && m.content && (
         <a href={reportUrl(t("message.reportIssue.title"), t("message.reportIssue.body"))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-faint hover:text-muted-foreground" title={t("message.reportTitle")}>

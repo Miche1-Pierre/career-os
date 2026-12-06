@@ -231,6 +231,45 @@ shows the publisher's terms and asks for consent). Elsewhere, a link to the publ
   sends a message itself. Each answer has a **Report** link (a pre-filled public GitHub issue, without the
   conversation).
 
+### Connections (the user's other accounts)
+
+Paramètres → Connexions lets the user connect accounts the assistant can look in when asked, whichever assistant is in
+use: their tools join the shared registry (`src/server/mcp/registry.ts` → `src/server/connections/tools.ts`), so
+`/api/mcp` (Claude Code, Codex) and the agent loop (keys, Ollama, compatible) see the same list.
+
+```
+src/lib/connections.ts               presets (mail services, online tools), which tools are allowed, tool names
+src/server/connections/store.ts      connections.json (what is connected) + connections-secrets.json (0600)
+src/server/connections/oauth.ts      sign-in with the official MCP SDK (auth(): discovery, registration, PKCE, refresh)
+src/server/connections/remote.ts     MCP client over HTTP: list and call tools, bounded in time
+src/server/connections/imap.ts       mailbox (imapflow), read-only: search, read one message
+src/server/connections/tools.ts      the connections' tools for the registry (cached lists, problems recorded)
+src/server/services/connections.ts   connect / sign-in start and return / check / disconnect / Google access
+/api/connections/callback            where the service sends the browser back (code + state)
+```
+
+- **Mailbox** (Gmail, iCloud, Yahoo, Fastmail, Orange, Free, other): address + a password for apps, checked by signing
+  in once. Tools `mail_search` (received and sent: Gmail's « All mail », else the inbox and the sent folder) and
+  `mail_read` (headers + plain text, 20,000 characters at most). Folders are opened read-only (EXAMINE).
+- **Online tools** (remote MCP servers): Notion, Linear and Product Hunt register the app themselves (dynamic client
+  registration) and sign in with PKCE in a browser window; the state is random, bound to the sign-in, used once,
+  valid 15 minutes. Gmail's own server (`gmailmcp.googleapis.com`) needs a Google access created by the owner
+  (`CAREER_OS_GOOGLE_CLIENT_ID` / `CAREER_OS_GOOGLE_CLIENT_SECRET`, or pasted under « Utiliser mon propre accès Google »):
+  Google lets no app register itself, and its Gmail access is restricted (an unverified access works for its owner
+  and its test users). Without it, Gmail is connected as a mailbox. A custom address can be added too.
+- **Only reading**: the tools of a service are kept when it marks them read-only (or names them like a read when it
+  says nothing), plus draft creation; a name that sends, deletes, archives, labels, moves or pays is refused whatever
+  the service declares. Exposed as `<service>__<tool>`, the description starting with the service's name; what they
+  return is marked as outside data for the model.
+- **Resilience**: tool lists kept 10 minutes (memory and `connections.json`); a slow service keeps its last list and
+  never holds `tools/list` more than 4 seconds; tokens are refreshed before they expire; a refused sign-in or password
+  turns the connection « à reconnecter » and removes its tools until the user signs in again.
+- **In the chat**: `connections_list` and `connection_request`; the latter shows a « Connecter … » card (sign-in
+  window, or the mailbox form) and « Continuer » once connected. The window reports back through a BroadcastChannel.
+- **Secrets**: passwords, tokens, the app's registrations and the Google access live in
+  `<APP_DATA_DIR>/connections-secrets.json` (owner-only permissions), never in the database, exports, backups or the
+  browser. Disconnecting deletes them and asks the service to revoke the tokens when it offers it.
+
 ### Claude Code as an operator
 
 - `.mcp.json` registers the `career-os` MCP server; the full tool list is in
@@ -403,7 +442,9 @@ protected against SSRF (private addresses blocked, redirects checked again, size
 server (environment or the local secrets file), never sent to the browser · Claude CLI started without a shell, with
 no tools for extraction (web tools for research tasks only, Career OS's MCP tools for the chat) · HTTPS in production
 through Caddy · read-only share links (`/share/<token>`) without contacts, notes or income, with an expiry and
-revocable.
+revocable · connected accounts read-only (tools that send, delete, archive, label or move are never offered), their
+passwords and tokens in an owner-only file outside the database, sign-ins with PKCE and a single-use state, and what
+they return marked as data, never instructions, for the model.
 
 ## 10. Deployment and backups
 
@@ -426,10 +467,13 @@ search and command palette, tags, Markdown notes, duplicates, audit, trash, expo
 file), To sort, AI extraction with verified provenance, review before creation, emails to proposed actions, descriptive
 matching, MCP server and Claude Code skills, built-in rules and in-app notifications; moves with housing, map, budget
 and paperwork; offers and contract review; discovery engine and trusted sources; structured CVs; in-app chat with six
-kinds of assistants; local dictation; French and English; Microsoft Store distribution.
+kinds of assistants; connections (a read-only mailbox, Gmail, Notion, Linear, Product Hunt or another tool) used by
+every assistant; local dictation; French and English; Microsoft Store distribution.
 
-Not built: mail-box integration (Gmail, Outlook), a browser extension (`POST /api/v1/capture` is ready for it, with
-`source: "extension"`), notifications outside the app, two-way calendar sync, a command-line tool on the REST API.
+Not built: Outlook.com mailboxes (Microsoft no longer accepts passwords for apps there, and its mail servers for
+assistants are for companies only), importing e-mails into To sort automatically, a browser extension
+(`POST /api/v1/capture` is ready for it, with `source: "extension"`), notifications outside the app, two-way calendar
+sync, a command-line tool on the REST API.
 
 ## 12. Technical risks
 

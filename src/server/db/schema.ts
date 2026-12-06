@@ -928,6 +928,8 @@ export type CvVariant = typeof cvVariants.$inferSelect;
 export interface ChatToolCall {
   name: string;
   summary: string | null;
+  /** The assistant offered to connect an account (connection_request): the chat shows a « Connect » button. */
+  connect?: { target: string; mailProvider: string | null };
 }
 
 export const chatThreads = pgTable(

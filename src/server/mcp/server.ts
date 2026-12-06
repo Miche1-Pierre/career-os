@@ -3,8 +3,9 @@
  * Spec: https://modelcontextprotocol.io — supports initialize, ping, tools/list, tools/call (+ empty resources/prompts).
  */
 import { CLAUDE, type Ctx } from "@/server/context";
-import { MCP_INSTRUCTIONS, TOOLS } from "./tools";
-import { executeTool, inputSchemaFor } from "./registry";
+import { isConnectorToolName } from "@/lib/connections";
+import { MCP_INSTRUCTIONS } from "./tools";
+import { allToolDefinitions, executeTool } from "./registry";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER_INFO = { name: "career-os", title: "Career OS", version: "1.0.0" };
@@ -20,14 +21,16 @@ type JsonRpcResponse =
   | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
   | { jsonrpc: "2.0"; id: string | number | null; error: { code: number; message: string; data?: unknown } };
 
-export function listToolsResult() {
+/** Career OS's tools, then those of the connections (mailbox, connected services: « gmail__search_threads »). */
+export async function listToolsResult() {
+  const tools = await allToolDefinitions();
   return {
-    tools: TOOLS.map((t) => ({
+    tools: tools.map((t) => ({
       name: t.name,
       title: t.title,
       description: t.description,
-      inputSchema: inputSchemaFor(t),
-      annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, openWorldHint: false },
+      inputSchema: t.parameters,
+      annotations: { title: t.title, readOnlyHint: t.readOnly, destructiveHint: t.destructive, openWorldHint: isConnectorToolName(t.name) },
     })),
   };
 }
@@ -64,7 +67,7 @@ async function handleOne(message: JsonRpcRequest, ctx: Ctx): Promise<JsonRpcResp
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: listToolsResult() };
+      return { jsonrpc: "2.0", id, result: await listToolsResult() };
     case "tools/call":
       return { jsonrpc: "2.0", id, result: await callTool(message.params, ctx) };
     case "resources/list":

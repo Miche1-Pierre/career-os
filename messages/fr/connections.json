@@ -1,0 +1,157 @@
+{
+  "settings": {
+    "title": "Connexions",
+    "description": "Relie tes comptes pour que l'assistant puisse y chercher quand tu le lui demandes, quel que soit l'assistant choisi. Il ne peut rien envoyer, supprimer ni déplacer.",
+    "privacy": "Tes mots de passe et autorisations restent sur cet ordinateur : jamais dans la base, tes sauvegardes ou tes exports.",
+    "status": {
+      "connected": "Connecté",
+      "needs_reconnect": "À reconnecter",
+      "off": "Non connecté"
+    },
+    "mail": {
+      "title": "Boîte mail",
+      "description": "Gmail, iCloud, Yahoo, Fastmail, Orange, Free ou un autre service. L'assistant peut chercher et lire tes e-mails, reçus et envoyés, quand tu le lui demandes.",
+      "add": "Ajouter une boîte mail",
+      "addAnother": "Ajouter une autre boîte mail",
+      "empty": "Aucune boîte mail connectée pour l'instant."
+    },
+    "services": {
+      "title": "Outils en ligne",
+      "description": "Une fenêtre s'ouvre pour autoriser l'accès avec ton compte, puis elle se ferme toute seule."
+    },
+    "presets": {
+      "gmail": "Recherche et lecture de tes conversations, brouillons, directement par Google.",
+      "notion": "Recherche et lecture de tes pages Notion.",
+      "linear": "Lecture de tes tickets et projets Linear.",
+      "producthunt": "Recherche de produits et lecture de ton compte Product Hunt."
+    },
+    "gmailUnavailable": "La connexion directe à Gmail n'est pas encore disponible sur cette installation. En attendant, connecte Gmail avec « Boîte mail » ci-dessus : ça marche tout aussi bien pour l'assistant.",
+    "googleOwn": {
+      "title": "Utiliser mon propre accès Google",
+      "intro": "Pour connecter Gmail directement, crée un accès dans Google Cloud (type « Application Web », case « Use this client for an AI-powered agent » cochée, Gmail API et Gmail MCP API activées), ajoute l'adresse de retour ci-dessous, puis colle son identifiant et son code secret.",
+      "guide": "Voir le guide de Google",
+      "redirect": "Adresse de retour à déclarer chez Google",
+      "clientId": "Identifiant client",
+      "clientSecret": "Code secret du client",
+      "save": "Enregistrer",
+      "remove": "Retirer mon accès",
+      "saved": "Accès Google enregistré",
+      "removed": "Accès Google retiré",
+      "fromInstall": "Un accès Google est fourni par cette installation.",
+      "fromApp": "Ton accès Google est enregistré ({hint})."
+    },
+    "custom": {
+      "title": "Autre outil (adresse)",
+      "intro": "Si un outil te donne une adresse de connexion pour les assistants, colle-la ici. Seules ses fonctions de lecture seront utilisées.",
+      "placeholder": "https://…",
+      "label": "Adresse de l'outil"
+    },
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "check": "Vérifier",
+    "checked": "Vérification faite",
+    "account": "Compte : {account}",
+    "accountUnknown": "Compte connecté",
+    "connectedToast": "{name} est connecté",
+    "disconnectedToast": "{name} est déconnecté",
+    "confirmDisconnect": {
+      "title": "Déconnecter {name} ?",
+      "description": "L'assistant ne pourra plus y chercher. Tu pourras le reconnecter quand tu veux.",
+      "confirm": "Déconnecter"
+    },
+    "waiting": "Termine dans la fenêtre qui vient de s'ouvrir…",
+    "popupBlocked": "La fenêtre n'a pas pu s'ouvrir. Autorise les fenêtres pour cette page, puis réessaie.",
+    "tools": "{count, plural, one {# fonction pour l'assistant} other {# fonctions pour l'assistant}}",
+    "lastError": "Dernier souci : {error}"
+  },
+  "mailDialog": {
+    "title": "Connecter une boîte mail",
+    "description": "L'assistant pourra chercher et lire tes e-mails quand tu le lui demandes. Lecture seule : rien n'est envoyé, supprimé ni déplacé.",
+    "service": "Service",
+    "other": "Autre",
+    "address": "Adresse e-mail",
+    "addressPlaceholder": "prenom.nom@exemple.com",
+    "appPassword": "Mot de passe d'application",
+    "accountPassword": "Mot de passe de la boîte mail",
+    "host": "Serveur de réception (IMAP)",
+    "hostPlaceholder": "imap.exemple.com",
+    "port": "Port",
+    "guide": {
+      "gmail": "Google demande un mot de passe d'application, pas ton mot de passe habituel. La validation en deux étapes doit être activée sur ton compte. Crée-le, puis colle les 16 lettres ici.",
+      "icloud": "Apple demande un mot de passe pour les apps, créé sur ton compte Apple.",
+      "yahoo": "Yahoo demande un mot de passe d'application, créé dans la sécurité de ton compte.",
+      "fastmail": "Fastmail demande un mot de passe d'application, créé dans tes réglages.",
+      "orange": "Utilise l'adresse et le mot de passe de ta boîte Orange.",
+      "free": "Utilise l'adresse et le mot de passe de ta boîte Free.",
+      "other": "Ton service mail indique l'adresse de son serveur de réception (IMAP) et son port, souvent 993."
+    },
+    "createPassword": "Créer le mot de passe",
+    "seeHow": "Voir comment faire",
+    "connect": "Connecter",
+    "checking": "Vérification…",
+    "done": "Boîte mail connectée",
+    "readOnly": "Lecture seule"
+  },
+  "chat": {
+    "tools": {
+      "connections_list": "Lecture des comptes connectés",
+      "connection_request": "Proposition de connexion",
+      "mail_search": "Recherche dans ta boîte mail",
+      "mail_read": "Lecture d'un e-mail",
+      "list_contacts": "Lecture des contacts",
+      "remote": "{service} : {tool}"
+    },
+    "card": {
+      "mailTitle": "Connecter ta boîte mail",
+      "title": "Connecter {name}",
+      "description": "L'assistant pourra y chercher quand tu le lui demandes. Lecture seule.",
+      "mailButton": "Connecter ma boîte mail",
+      "button": "Connecter {name}",
+      "connected": "{name} est connecté",
+      "mailConnected": "Ta boîte mail est connectée",
+      "continue": "Continuer",
+      "continueMessage": "C'est connecté, tu peux continuer.",
+      "manage": "Gérer les connexions"
+    }
+  },
+  "callback": {
+    "lang": "fr",
+    "okTitle": "{name} est connecté",
+    "okAccount": "Compte : {account}",
+    "okMessage": "La connexion est faite.",
+    "okHint": "Tu peux fermer cette fenêtre et revenir à Career OS.",
+    "failTitle": "La connexion n'a pas abouti",
+    "failHint": "Ferme cette fenêtre et réessaie depuis Career OS."
+  },
+  "server": {
+    "notFound": "Cette connexion n'existe plus.",
+    "mail": {
+      "errors": {
+        "auth": "L'adresse ou le mot de passe n'a pas été accepté. Pour Gmail, iCloud, Yahoo et Fastmail, il faut un mot de passe d'application, pas ton mot de passe habituel.",
+        "host": "Serveur introuvable : vérifie l'adresse du serveur de réception.",
+        "unreachable": "Le serveur de ta boîte mail ne répond pas. Vérifie ta connexion à internet, puis réessaie.",
+        "tls": "La connexion sécurisée au serveur a échoué. Vérifie l'adresse du serveur et le port.",
+        "other": "La boîte mail n'a pas pu être lue. Réessaie dans un moment.",
+        "hostMissing": "Indique l'adresse du serveur de réception de ta boîte mail."
+      }
+    },
+    "remote": {
+      "signInAgain": "{name} demande de te reconnecter.",
+      "slow": "{name} ne répond pas pour le moment.",
+      "unreachable": "{name} n'a pas pu être joint.",
+      "errors": {
+        "badAddress": "Cette adresse ne convient pas : elle doit commencer par https://.",
+        "googleMissing": "La connexion directe à Gmail n'est pas encore disponible sur cette installation. Connecte Gmail avec « Boîte mail » à la place.",
+        "noRegistration": "{name} ne permet pas encore de se connecter depuis une autre application.",
+        "unreachable": "{name} ne répond pas. Vérifie ta connexion à internet, puis réessaie.",
+        "startFailed": "La connexion à {name} n'a pas pu commencer ({detail})."
+      }
+    },
+    "callback": {
+      "expired": "Cette demande de connexion a expiré ou a déjà servi. Recommence depuis Career OS.",
+      "denied": "Tu n'as pas autorisé l'accès à {name}.",
+      "failed": "{name} n'a pas confirmé la connexion. Réessaie."
+    }
+  }
+}
