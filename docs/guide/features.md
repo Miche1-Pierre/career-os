@@ -149,10 +149,15 @@ dates, workplace and pay come from the offer. Each move has four tabs: **Overvie
 
 - Add homes from a link or a pasted ad. Each one separates rent, charges (and what they cover), deposit and fees, with
   the lease, the availability, whether it is furnished, and the contacts.
-- Each home shows its **total per month**, its **walking time** to work, what to check (dates, lease, furnished,
-  budget, a suspicious price) and **what you would save each month** if you chose it.
+- Each home shows its **total per month**, its **time to work on foot, by bike and by public transport** (real
+  routes, with what each costs: walking and cycling are free, public transport is your budget's monthly pass), what to
+  check (dates, lease, furnished, budget, a suspicious price) and **what you would save each month** if you chose it.
+- Sort the list by commute time, or keep only the homes within 20 or 30 minutes of work, on foot, by bike or by
+  public transport.
 - See them as a list, as cards or on a **map** with your workplace and your **key places** (a club, a station, a
   school…), each with its walking time from every home.
+- Click a home to open its detail from the bottom of the screen: the price breakdown, a small map with work and your
+  key places, the commutes, the home itself, the contact, the visit and your notes.
 - Draft a first message to the landlord that only asks what the ad does not already say; you send it yourself.
 - Plan visits (they appear in Today and in the calendar), export the shortlist for Excel, or **share** it as a
   read-only link without your contacts, notes or income. Since Career OS runs on your computer, such a link only

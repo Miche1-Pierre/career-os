@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import "leaflet/dist/leaflet.css";
 import type { ListingView, MoveView } from "@/server/services/moves";
+import { commuteMinutes, type CommuteMode } from "@/lib/relocation";
 import { useMoney } from "./use-money";
-
-const FIT_COLOR: Record<ListingView["fit"], string> = { ok: "#16a34a", unknown: "#2563eb", warn: "#d97706", ko: "#a8a29e" };
+import { FIT_COLOR } from "./format";
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -16,7 +16,7 @@ function escapeHtml(s: string) {
  * OpenStreetMap view of the move: the workplace, a walking-distance circle and every located listing
  * (colour = fit: green OK, blue to check, amber warning, grey blocking). Click a pin to open the listing.
  */
-export function HousingMap({ move, listings, onOpen }: { move: MoveView; listings: ListingView[]; onOpen: (id: string) => void }) {
+export function HousingMap({ move, listings, onOpen, commuteMode = "WALK" }: { move: MoveView; listings: ListingView[]; onOpen: (id: string) => void; commuteMode?: CommuteMode }) {
   const t = useTranslations("moves.map");
   const { money } = useMoney();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -45,7 +45,7 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
         points.push(work);
         L.circle(work, { radius: move.budgetPlan.walkThresholdKm * 1000, color: "#2563eb", weight: 1, fillOpacity: 0.05, dashArray: "4 4" }).addTo(map);
         L.marker(work, {
-          icon: L.divIcon({ className: "", html: `<div style="background:#111827;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${escapeHtml(t("work"))}</div>`, iconAnchor: [24, 10] }),
+          icon: L.divIcon({ className: "", html: `<div style="width:max-content;background:#111827;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${escapeHtml(t("work"))}</div>`, iconAnchor: [24, 10] }),
         })
           .bindTooltip(escapeHtml(move.workAddress ?? t("workplace")))
           .addTo(map);
@@ -56,7 +56,7 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
         L.marker(p, {
           icon: L.divIcon({
             className: "",
-            html: `<div style="background:#7c3aed;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${escapeHtml(place.label)}</div>`,
+            html: `<div style="width:max-content;background:#7c3aed;color:#fff;border-radius:8px;padding:2px 6px;font:600 11px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${escapeHtml(place.label)}</div>`,
             iconAnchor: [12, 10],
           }),
         })
@@ -69,7 +69,9 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
         points.push(p);
         const trips = l.trips.map((trip) => escapeHtml(t("trip", { label: trip.label, minutes: trip.walkMin }))).join("<br/>");
         const price = l.total !== null ? money(l.total, move.currency) : t("priceUnknown");
-        const work = l.walkMin !== null ? ` · ${t("workWalk", { minutes: l.walkMin })}` : "";
+        // The chosen way to work when its time is known, else the walking estimate.
+        const chosen = commuteMinutes(l.commutes, commuteMode);
+        const work = chosen !== null ? ` · ${t(`workBy.${commuteMode}`, { minutes: chosen })}` : l.walkMin !== null ? ` · ${t("workWalk", { minutes: l.walkMin })}` : "";
         const label = `${escapeHtml(l.title)}<br/>${escapeHtml(`${price}${work}`)}${trips ? `<br/>${trips}` : ""}`;
         L.circleMarker(p, { radius: l.pick === "YES" ? 9 : 7, color: "#fff", weight: 2, fillColor: FIT_COLOR[l.fit], fillOpacity: 0.95 })
           .bindTooltip(label)
@@ -84,7 +86,7 @@ export function HousingMap({ move, listings, onOpen }: { move: MoveView; listing
       disposed = true;
       map?.remove();
     };
-  }, [move, listings, t, money]);
+  }, [move, listings, t, money, commuteMode]);
 
   const located = listings.filter((l) => l.lat !== null).length;
   return (

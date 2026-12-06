@@ -165,4 +165,6 @@ See [the export format](mcp-and-api.md#the-export-format).
 | `AUTO_BACKUP_HOURS`, `AUTO_BACKUP_KEEP` | `24`, `14` | Automatic backups (0 hours turns them off) |
 | `MAX_UPLOAD_MB` | `25` | Largest file accepted |
 | `GEOCODING`, `LOGOS`, `TRANSCRIBE` | on | Set to `off` to turn off address lookups, logo fetching, dictation |
+| `ROUTING` | on | Set to `off` to turn off commute routes (straight-line estimates only) |
+| `ROUTING_OSRM_URL`, `ROUTING_TRANSIT_URL` | `https://routing.openstreetmap.de`, `https://api.transitous.org` | Routing services for commutes (OSRM; MOTIS) |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | none | Adzuna job API keys for searches |

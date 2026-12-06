@@ -110,7 +110,7 @@ minutes after the last check-in, closing the database cleanly.
 
 ## 4. Data model
 
-32 tables, a clear logical split, no over-normalization (`src/server/db/schema.ts`).
+33 tables, a clear logical split, no over-normalization (`src/server/db/schema.ts`).
 
 ```
 organizations (kind: COMPANY | INSTITUTION)          ← a company and a school are the same entity
@@ -142,11 +142,19 @@ trusted_sources (per country: sites, purposes, nature, order, origin)
 cv_entries · cv_variants (→ the CV document of the library)
 chat_threads 1─n chat_messages (conversations with the assistant)
 calendar_sources 1─n calendar_source_cache (other calendars and their last downloaded copy)
+commute_cache (routes from a listing to the workplace, by mode and both ends; a cache, never exported)
 ```
 
 The relocation logic (total cost, commute, fit, savings, first-message draft) is pure and tested, in
 `src/lib/relocation.ts`. Geocoding uses OpenStreetMap Nominatim (best effort, one request per second, cached, off with
-`GEOCODING=off`). The dashboard map "Your places" (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) groups
+`GEOCODING=off`). Commutes to work (`src/server/services/commutes.ts`) are real routes: on foot and by bike with OSRM on
+the FOSSGIS servers (routing.openstreetmap.de), by public transport with Transitous (MOTIS, arriving around 9 am on a
+weekday). Only the two points' coordinates are sent, one request per second per service, with an identifying
+User-Agent; results go to `commute_cache` (not exported), and the move page asks for the missing ones in the
+background (`POST /api/commutes`, a route handler so it never holds back the page's Server Actions). When a service
+is down or has no route, the screens keep the straight-line estimate; public transport is never estimated, and its
+cost is the budget's monthly pass, never a made-up fare. Off with `ROUTING=off`; the addresses of the services can be
+changed (`ROUTING_OSRM_URL`, `ROUTING_TRANSIT_URL`). The dashboard map "Your places" (`src/lib/map-places.ts`, `src/server/services/map-places.ts`) groups
 by city the applications sent and further along, and the moves; the map looks up city coordinates in the background, a
 few at a time, and keeps them in `settings` (key `geoCities`, like the exchange rates in `fxRates`), so a page never
 waits for geocoding.
