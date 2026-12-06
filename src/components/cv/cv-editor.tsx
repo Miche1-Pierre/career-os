@@ -1153,7 +1153,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                   {onlyTexts && textStyle && (
                     <>
                       <Select value={textStyle.font} onValueChange={(v) => styleTexts({ font: v as TextStyle["font"] })}>
-                        <SelectTrigger size="sm" className="h-8 w-36 shrink-0 border-transparent shadow-none hover:bg-hover" aria-label={t("editor.font")}>
+                        <SelectTrigger size="sm" className="h-8 w-36 shrink-0 border-transparent bg-transparent shadow-none hover:bg-hover" aria-label={t("editor.font")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-[60]">
@@ -1238,7 +1238,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                         <List />
                       </ToolButton>
                       <Select value={String(textStyle.lineHeight)} onValueChange={(v) => styleTexts({ lineHeight: Number(v) })}>
-                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent shadow-none hover:bg-hover" title={t("editor.lineHeight")} aria-label={t("editor.lineHeight")}>
+                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent bg-transparent shadow-none hover:bg-hover" title={t("editor.lineHeight")} aria-label={t("editor.lineHeight")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-[60]">
@@ -1252,7 +1252,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                         </SelectContent>
                       </Select>
                       <Select value={String(textStyle.letterSpacing)} onValueChange={(v) => styleTexts({ letterSpacing: Number(v) })}>
-                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent shadow-none hover:bg-hover" title={t("editor.letterSpacing")} aria-label={t("editor.letterSpacing")}>
+                        <SelectTrigger size="sm" className="h-8 w-auto shrink-0 border-transparent bg-transparent shadow-none hover:bg-hover" title={t("editor.letterSpacing")} aria-label={t("editor.letterSpacing")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-[60]">
@@ -1271,7 +1271,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                     <>
                       <ColorField label={t("editor.color")} value={single.color} onChange={(c) => patchSelected((el) => (el.type === "line" ? { ...el, color: c } : el))} />
                       <Select value={String(single.h)} onValueChange={(v) => patchSelected((el) => (el.type === "line" ? { ...el, h: Number(v) } : el))}>
-                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent shadow-none hover:bg-hover" aria-label={t("editor.thicknessLabel")}>
+                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent bg-transparent shadow-none hover:bg-hover" aria-label={t("editor.thicknessLabel")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-[60]">
@@ -1291,7 +1291,7 @@ export function CvEditor({ variant, entries, opportunities }: { variant: EditorV
                       <ColorField label={t("editor.fill")} value={single.fill ?? "#ffffff"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, fill: c } : el))} />
                       <ColorField label={t("editor.border")} value={single.stroke ?? "#9a9a9a"} onChange={(c) => patchSelected((el) => (el.type === "rect" ? { ...el, stroke: c, strokeWidth: el.strokeWidth || 1 } : el))} />
                       <Select value={String(single.radius)} onValueChange={(v) => patchSelected((el) => (el.type === "rect" ? { ...el, radius: Number(v) } : el))}>
-                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent shadow-none hover:bg-hover" aria-label={t("editor.radiusLabel")}>
+                        <SelectTrigger size="sm" className="h-8 w-auto border-transparent bg-transparent shadow-none hover:bg-hover" aria-label={t("editor.radiusLabel")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-[60]">

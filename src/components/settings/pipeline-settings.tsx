@@ -216,7 +216,7 @@ function AddStage({ pipeline, category, existingKeys }: { pipeline: PipelineKey;
   };
   if (!open)
     return (
-      <Button variant="ghost-secondary" size="xs" className="ml-14" onClick={() => setOpen(true)}>
+      <Button variant="add" size="xs" className="ml-14" onClick={() => setOpen(true)}>
         <Plus /> {t("addStep")}
       </Button>
     );

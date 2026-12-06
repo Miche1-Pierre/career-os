@@ -259,7 +259,7 @@ function InterviewDialog({ opp, interview, onClose, timezone }: { opp: Opportuni
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs text-muted-foreground">{t("prepTab.expected")}</Label>
-                <Button size="xs" variant="outline" onClick={() => addQuestion("EXPECTED")}>
+                <Button size="xs" variant="add" onClick={() => addQuestion("EXPECTED")}>
                   <Plus /> {t("prepTab.question")}
                 </Button>
               </div>
@@ -281,7 +281,7 @@ function InterviewDialog({ opp, interview, onClose, timezone }: { opp: Opportuni
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs text-muted-foreground">{t("prepTab.toAsk")}</Label>
-                <Button size="xs" variant="outline" onClick={() => addQuestion("TO_ASK")}>
+                <Button size="xs" variant="add" onClick={() => addQuestion("TO_ASK")}>
                   <Plus /> {t("prepTab.question")}
                 </Button>
               </div>

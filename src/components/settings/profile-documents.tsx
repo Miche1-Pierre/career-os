@@ -58,7 +58,7 @@ export function CertificationsEditor({ value, onChange, documents }: { value: Ce
         const state = expiryState(c.expiresOn);
         const doc = c.documentId ? documents.find((d) => d.id === c.documentId) : null;
         return (
-          <div key={i} className="space-y-3 rounded-xl border border-border p-3">
+          <div key={i} className="space-y-3 rounded-xl border border-border bg-background p-3">
             <div className="flex items-start gap-2">
               <Award className="mt-2 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <div className="grid min-w-0 flex-1 gap-3 @lg:grid-cols-2">
@@ -119,7 +119,7 @@ export function CertificationsEditor({ value, onChange, documents }: { value: Ce
           </div>
         );
       })}
-      <Button variant="outline" size="sm" onClick={() => onChange([...value, { ...EMPTY_CERT }])}>
+      <Button variant="add" size="sm" onClick={() => onChange([...value, { ...EMPTY_CERT }])}>
         <Plus /> {t("add")}
       </Button>
     </div>
@@ -144,14 +144,14 @@ export function MyDocuments({ documents, maxUploadMb }: { documents: DocumentCar
         <div className="flex flex-col items-center gap-3 rounded-xl bg-muted-background px-4 py-8 text-center">
           <GraduationCap className="size-6 text-faint" aria-hidden />
           <p className="max-w-sm copy-sm text-muted-foreground">{t("empty")}</p>
-          <Button variant="outline" onClick={() => setAdding(true)}>
+          <Button variant="add" onClick={() => setAdding(true)}>
             <Upload /> {t("add")}
           </Button>
         </div>
       ) : (
         <>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+          <Button variant="add" size="sm" onClick={() => setAdding(true)}>
             <Upload /> {t("add")}
           </Button>
           <Button variant="ghost" size="sm" asChild>

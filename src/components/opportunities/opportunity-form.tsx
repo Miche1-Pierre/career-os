@@ -467,7 +467,7 @@ export function OpportunityForm({ mode, initial, provenance = {}, opportunityId,
               </Button>
             </div>
           ))}
-          <Button variant="outline" size="sm" onClick={() => set("links", [...links, { kind: "APPLICATION", url: "", label: null }])}>
+          <Button variant="add" size="sm" onClick={() => set("links", [...links, { kind: "APPLICATION", url: "", label: null }])}>
             <Plus /> {t("fields.addLink")}
           </Button>
         </div>
@@ -477,7 +477,7 @@ export function OpportunityForm({ mode, initial, provenance = {}, opportunityId,
         <Group title={t("groups.contacts")} description={contacts.length ? t("groups.contactsDetected") : t("groups.contactsHint")}>
           <div className="space-y-2">
             {contacts.map((c, i) => (
-              <div key={i} className="flex items-start gap-2 rounded-xl border border-separator p-2 @3xl/form:rounded-none @3xl/form:border-0 @3xl/form:p-0">
+              <div key={i} className="flex items-start gap-2 rounded-xl border border-border bg-background p-2 @3xl/form:rounded-none @3xl/form:border-0 @3xl/form:bg-transparent @3xl/form:p-0">
                 <Checkbox className="mt-2" checked={c.include} onCheckedChange={(v) => setContacts((cs) => cs.map((x, j) => (j === i ? { ...x, include: !!v } : x)))} aria-label={t("fields.includeContact")} />
                 <div className="grid min-w-0 flex-1 gap-2 @lg/form:grid-cols-2 @3xl/form:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_10rem]">
                   <Input value={c.fullName ?? ""} onChange={(e) => setContacts((cs) => cs.map((x, j) => (j === i ? { ...x, fullName: e.target.value } : x)))} placeholder={t("fields.fullName")} />
@@ -502,7 +502,7 @@ export function OpportunityForm({ mode, initial, provenance = {}, opportunityId,
                 </Button>
               </div>
             ))}
-            <Button variant="outline" size="sm" onClick={() => setContacts((cs) => [...cs, { fullName: "", include: true }])}>
+            <Button variant="add" size="sm" onClick={() => setContacts((cs) => [...cs, { fullName: "", include: true }])}>
               <UserPlus /> {t("fields.addContact")}
             </Button>
           </div>

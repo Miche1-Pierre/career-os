@@ -45,6 +45,11 @@ const buttonVariants = cva(
           "text-foreground hover:bg-hover aria-expanded:bg-selected dark:hover:bg-white/[0.08]",
         "ghost-secondary":
           "text-muted-foreground hover:bg-hover hover:text-foreground aria-expanded:bg-selected aria-expanded:text-foreground dark:hover:bg-white/[0.08]",
+        // A button that is a form field (date picker, combobox): looks like Input.
+        field:
+          "border border-border-form bg-field font-normal text-foreground hover:border-border-form-active aria-expanded:border-border-form-active",
+        // « + Ajouter … » inside a card or list: a pale accent chip that stands out on tinted cards and white lists alike.
+        add: "border border-highlight-300 bg-highlight-50 text-highlight-700 hover:border-highlight-400 hover:bg-highlight-100 aria-expanded:bg-highlight-100 [&_svg]:text-highlight-600",
         "highlight-ghost": "text-highlight-500 hover:bg-highlight-50",
         "destructive-ghost": "text-warning-500 hover:bg-warning-50",
         link: "h-auto! px-0! text-highlight-600 underline-offset-4 hover:text-highlight-700 hover:underline active:scale-100 dark:text-highlight-500",
