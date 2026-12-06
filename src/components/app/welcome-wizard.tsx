@@ -82,7 +82,7 @@ function ChipsInput({
     onDraft("");
   };
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-field px-2 py-1.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
       {value.map((v) => (
         <Chip key={v} label={v} onRemove={() => onChange(value.filter((x) => x !== v))} />
       ))}

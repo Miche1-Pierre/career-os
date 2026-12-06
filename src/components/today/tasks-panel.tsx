@@ -45,7 +45,7 @@ export function TasksPanel({ tasks }: { tasks: TaskListItem[] }) {
       <div className="space-y-2 rounded-2xl border border-border bg-background p-2">
         <div className="flex gap-1.5">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder={t("newPlaceholder")} className="h-8" aria-label={t("newAria")} />
-          <Button size="icon-sm" variant="outline" onClick={add} disabled={!title.trim() || pending} aria-label={t("addAria")}>
+          <Button size="icon-sm" variant="add" onClick={add} disabled={!title.trim() || pending} aria-label={t("addAria")}>
             <Plus />
           </Button>
         </div>

@@ -44,7 +44,7 @@ export function MarkdownEditor({
   const t = useTranslations("app.markdown");
   const [mode, setMode] = useState<"write" | "preview">("write");
   return (
-    <div className={cn("rounded-lg border", className)}>
+    <div className={cn("overflow-hidden rounded-lg border border-border-form bg-field", className)}>
       <div className="flex items-center gap-1 border-b border-separator px-2 py-1 text-xs">
         {(["write", "preview"] as const).map((m) => (
           <button

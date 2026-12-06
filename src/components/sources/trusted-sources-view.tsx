@@ -167,7 +167,7 @@ function CountryPanel({ group, onAdd, onEdit }: { group: TrustedCountryGroup; on
           {hint && <p className="copy-sm text-muted-foreground">{t(`hint.${hint}`)}</p>}
         </div>
         {rows.length > 0 && (
-          <Button size="sm" variant="outline" onClick={onAdd}>
+          <Button size="sm" variant="add" onClick={onAdd}>
             <Plus /> {tc("add")}
           </Button>
         )}

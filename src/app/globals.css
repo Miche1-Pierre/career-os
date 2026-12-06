@@ -364,6 +364,8 @@
   --separator: var(--color-stone-100);
   --border-form-active: var(--color-stone-500);
   --slider-toggle-idle: var(--color-stone-200);
+  /* Fill of text fields, selects and checkboxes: the base background, so they stand out on tinted cards (`surface`). */
+  --field: var(--background);
 
   /* shadcn semantic variables, mapped onto Sparkle */
   --background: oklch(100% 0 0);
@@ -382,7 +384,8 @@
   --accent-foreground: var(--foreground);
   --destructive: var(--color-rose-500);
   --border: var(--color-stone-150);
-  --input: var(--color-stone-300);
+  /* Border of form fields (`border-border-form`): ≥ 2.4:1 on a tinted card, so a field reads as one (stone-300 was 1.4:1). */
+  --input: var(--color-stone-400);
   --ring: var(--color-blue-500);
   --chart-1: var(--color-blue-500);
   --chart-2: var(--color-green-500);
@@ -471,8 +474,10 @@
   --loading: rgba(255, 255, 255, 0.08);
   --faint: var(--color-stone-500);
   --separator: var(--color-stone-800);
-  --border-form-active: var(--color-stone-500);
+  --border-form-active: var(--color-stone-400);
   --slider-toggle-idle: var(--color-stone-700);
+  /* Fields sit a step below the cards (a well), instead of taking the card's tint. */
+  --field: var(--color-stone-950);
 
   --background: oklch(18.5% 0.004 49.25);
   --foreground: var(--color-stone-200);
@@ -490,7 +495,7 @@
   --accent-foreground: var(--foreground);
   --destructive: var(--color-rose-500);
   --border: var(--color-stone-800);
-  --input: var(--color-stone-700);
+  --input: var(--color-stone-600);
   --ring: var(--color-stone-500);
   --sidebar: var(--app-background);
   --sidebar-foreground: var(--foreground);
@@ -620,6 +625,7 @@
   --color-separator: var(--separator);
   --color-border-form: var(--input);
   --color-border-form-active: var(--border-form-active);
+  --color-field: var(--field);
   --color-slider-toggle-idle: var(--slider-toggle-idle);
 
   /* Sparkle semantic ramps */

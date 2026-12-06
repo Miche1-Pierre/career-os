@@ -90,6 +90,64 @@ describe("accent palette", () => {
   });
 });
 
+describe("form fields on tinted cards", () => {
+  /** Custom properties of the globals.css block `selector {` that declares `marker` (several `:root {` blocks exist). */
+  const block = (selector: string, marker: string): Record<string, string> => {
+    for (const m of globals.matchAll(/(?:^|\n)([^\n{]+?)\s*\{([^{}]*)\}/g)) {
+      if (m[1].trim() !== selector || !m[2].includes(marker)) continue;
+      return Object.fromEntries([...m[2].matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
+    }
+    throw new Error(`No "${selector}" block with ${marker} in globals.css`);
+  };
+  const root = block(":root", "--input:");
+  const dark = block(".dark", "--input:");
+  const highContrast = block(':root[data-contrast="high"]', "--input:");
+  const darkHighContrast = block(':root.dark[data-contrast="high"]', "--input:");
+
+  /** Value of a token, looked up through `var()` in the given blocks (first wins), down to a palette colour. */
+  const resolve = (name: string, ...blocks: Record<string, string>[]): Oklch => {
+    const value = blocks.find((b) => name in b)?.[name];
+    if (!value) throw new Error(`${name} is not defined`);
+    const direct = parseOklch(value);
+    if (direct) return direct;
+    const ref = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+    if (!ref) throw new Error(`${name}: cannot read ${value}`);
+    const primitive = ref.match(/^--color-([a-z]+)-(\d+)$/);
+    if (primitive && palette[primitive[1]]?.[primitive[2]]) return palette[primitive[1]][primitive[2]];
+    return resolve(ref, ...blocks);
+  };
+
+  it.each([
+    ["light", [root]],
+    ["dark", [dark, root]],
+  ] as const)("fields and their border stand out on a %s card", (_mode, blocks) => {
+    const card = resolve("--card", ...blocks);
+    const field = resolve("--field", ...blocks);
+    const border = resolve("--input", ...blocks);
+    const focus = resolve("--border-form-active", ...blocks);
+    // The field border used to be 1.4:1 on the card (light) and the field took the card's tint (dark).
+    expect(contrastRatio(border, card)).toBeGreaterThanOrEqual(2.3);
+    expect(contrastRatio(border, field)).toBeGreaterThanOrEqual(2.4);
+    expect(contrastRatio(field, card)).toBeGreaterThan(1.02);
+    // Focus stays clearly darker (light) / lighter (dark) than the idle border.
+    expect(contrastRatio(focus, card)).toBeGreaterThan(contrastRatio(border, card) + 1.5);
+  });
+
+  it("the light field is the base white background", () => {
+    expect(resolve("--field", root)).toEqual(resolve("--background", root));
+    expect(resolve("--field", root)).toEqual(WHITE);
+  });
+
+  it.each([
+    ["light", [highContrast, root]],
+    // Both high-contrast blocks match in dark mode (the dark one is more specific), then .dark, then :root.
+    ["dark", [darkHighContrast, highContrast, dark, root]],
+  ] as const)("high contrast: field borders reach 3:1 on a %s card", (_mode, blocks) => {
+    expect(contrastRatio(resolve("--input", ...blocks), resolve("--card", ...blocks))).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(resolve("--input", ...blocks), resolve("--field", ...blocks))).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("display preferences", () => {
   it("parses garbage into valid preferences", () => {
     expect(parseAppearance(null)).toEqual(DEFAULT_APPEARANCE);

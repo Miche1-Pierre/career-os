@@ -112,7 +112,7 @@ export function ProfileSettings({ value, icons: initialIcons, documents, maxUplo
         }
       >
         <div className="@container">
-          <div className="flex flex-col items-start gap-3 rounded-xl bg-muted-background px-3 py-3 @lg:flex-row @lg:items-center @lg:justify-between">
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-background px-3 py-3 @lg:flex-row @lg:items-center @lg:justify-between">
             <p className="copy-sm text-muted-foreground">{t("cvIntro")}</p>
             <Button variant="outline" className="shrink-0 whitespace-nowrap" onClick={() => setImporting(true)}>
               <FileUp /> {t("importCv")}
@@ -315,7 +315,7 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
       <div className="flex flex-wrap items-center gap-1.5 border-t border-separator pt-4">
         <span className="mr-1 text-xs text-muted-foreground">{t("newCategory")}</span>
         {unusedDefaults.map((n) => (
-          <Button key={n} size="xs" variant="outline" onClick={() => onChange([...groups, { name: n, skills: [] }])}>
+          <Button key={n} size="xs" variant="add" onClick={() => onChange([...groups, { name: n, skills: [] }])}>
             <Plus /> {n}
           </Button>
         ))}
@@ -325,7 +325,8 @@ function SkillsEditor({ groups, icons, onChange }: { groups: SkillGroup[]; icons
   );
 }
 
-/** Small input that adds one or several items (comma or Enter separated). */
+/** Small input that adds one or several items (comma or Enter separated). Looks like an « add » chip (accent tint,
+ *  dashed accent border, +) until focused, then like a regular field. */
 function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (items: string[]) => void }) {
   const [text, setText] = useState("");
   const commit = () => {
@@ -337,20 +338,23 @@ function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (items:
     setText("");
   };
   return (
-    <input
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          commit();
-        }
-      }}
-      onBlur={commit}
-      placeholder={placeholder}
-      className="h-8 w-32 rounded-lg border border-dashed border-border bg-transparent px-2 text-sm outline-none placeholder:text-faint focus:w-48 focus:border-border-form-active focus:border-solid"
-      aria-label={placeholder}
-    />
+    <label className="group/add inline-flex h-8 w-36 cursor-text items-center gap-1 rounded-lg border border-dashed border-highlight-300 bg-highlight-50 px-2 text-highlight-700 transition-colors hover:border-highlight-400 focus-within:w-52 focus-within:border-solid focus-within:border-border-form-active focus-within:bg-field focus-within:text-foreground">
+      <Plus className="size-3.5 shrink-0 text-highlight-600 group-focus-within/add:text-faint" aria-hidden />
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        onBlur={commit}
+        placeholder={placeholder}
+        className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-highlight-700 focus:placeholder:text-faint"
+        aria-label={placeholder}
+      />
+    </label>
   );
 }
 
@@ -378,7 +382,7 @@ function RowsInput({ value, onChange, placeholder, icon: Icon }: { value: string
   const t = useTranslations("settings.profile");
   const [text, setText] = useState("");
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className="overflow-hidden rounded-xl border border-border bg-background">
       {value.map((s, i) => (
         <div key={`${s}-${i}`} className="flex items-start gap-2.5 border-b border-separator px-3 py-2.5 text-sm">
           <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -388,8 +392,9 @@ function RowsInput({ value, onChange, placeholder, icon: Icon }: { value: string
           </button>
         </div>
       ))}
-      <div className="flex items-center gap-2.5 px-3 py-2">
-        <Plus className="size-4 shrink-0 text-faint" />
+      {/* The « add » row: accent tint and + until focused, then a plain row to type in. */}
+      <label className="group/add flex cursor-text items-center gap-2.5 bg-highlight-50 px-3 py-2 text-highlight-700 transition-colors focus-within:bg-background focus-within:text-foreground">
+        <Plus className="size-4 shrink-0 text-highlight-600 group-focus-within/add:text-faint" aria-hidden />
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -401,10 +406,10 @@ function RowsInput({ value, onChange, placeholder, icon: Icon }: { value: string
             }
           }}
           placeholder={placeholder}
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-highlight-700 focus:placeholder:text-faint"
           aria-label={placeholder}
         />
-      </div>
+      </label>
     </div>
   );
 }
