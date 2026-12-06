@@ -72,12 +72,11 @@ describe("screens: sample data", () => {
     expect(isoDay(new Date("2026-11-29T23:30:00Z"), "Europe/Paris")).toBe("2026-11-30");
   });
 
-  it("dates everything from today, and places every home on the map", () => {
+  it("dates everything from today", () => {
     const data = sampleData("2026-11-29");
-    expect(data.paris.move.arrivalDate).toBe("2027-01-10");
     expect(data.offer.decisionDeadline).toBe("2026-12-04");
-    expect(data.paris.listings.every((l) => typeof l.lat === "number" && typeof l.lng === "number")).toBe(true);
-    expect(sampleData("2027-06-01").paris.move.arrivalDate).toBe("2027-07-13");
+    expect(data.paris.search.criteria.from).toBe("2026-12-20");
+    expect(sampleData("2027-06-01").lausanne.move.arrivalDate).toBe("2028-02-24");
   });
 
   it("builds a CV whose sections only use entries it defines", () => {

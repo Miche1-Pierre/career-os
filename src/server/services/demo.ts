@@ -23,6 +23,9 @@ import { createInterview } from "./interviews";
 import { attachDocument } from "./documents";
 import { hashContent } from "@/server/capture";
 import { demoContent, type DemoContent } from "./demo-content";
+import { addPlace, createMove, upsertListing } from "./moves";
+import { addProcedures } from "./procedures";
+import { mergeBooking, withStepStatus } from "@/lib/booking";
 
 // ---------------------------------------------------------------------------
 // Minimal PDF generator (valid PDF 1.4, Helvetica, one page)
@@ -564,8 +567,11 @@ export async function seedDemoData(ctx: Ctx = SYSTEM, options: { locale?: Locale
     { title: c.goals.programs, metric: "OPPORTUNITIES_ADDED", target: 10, period: "QUARTER", filters: { tags: [tg.bioinformatics] }, isDemo: true },
   ]);
 
+  // Installation: the move of the Owkin offer (homes on the map, one being booked, paperwork).
+  await seedDemoMove(c, owkin.id, d, ctx);
+
   // Everything created since t0 is demo data.
-  for (const table of ["organizations", "contacts", "opportunities", "documents", "document_versions", "interviews", "tasks", "timeline_events", "inbox_items"]) {
+  for (const table of ["organizations", "contacts", "opportunities", "documents", "document_versions", "interviews", "tasks", "timeline_events", "inbox_items", "moves", "housing_listings", "procedures"]) {
     await db.execute(sql`update ${sql.identifier(table)} set is_demo = true where created_at >= ${t0}::timestamptz`);
   }
   // Back-dated rows (created_at moved to the past) are flagged via their opportunity.
@@ -578,6 +584,104 @@ export async function seedDemoData(ctx: Ctx = SYSTEM, options: { locale?: Locale
   return { opportunities: Object.keys(created).length };
 }
 
+
+/**
+ * The move of the Owkin offer (Paris): the workplace and two places on the map, six homes in several neighbourhoods
+ * (statuses, prices and types that differ), one coliving room being booked step by step, and two procedures. Real
+ * coordinates, so the map and the commutes work; names of people and platforms are made up.
+ */
+async function seedDemoMove(c: DemoContent, opportunityId: string, d: (n: number) => ISODate, ctx: Ctx) {
+  const m = c.move;
+  const arrival = d(42);
+  const move = await createMove(
+    {
+      title: m.title,
+      opportunityId,
+      city: "Paris",
+      country: "France",
+      currency: "EUR",
+      arrivalDate: arrival,
+      workAddress: m.workAddress,
+      workLat: 48.8717,
+      workLng: 2.3433,
+      status: "SEARCHING",
+      budget: {
+        income: 3900,
+        incomeNote: m.incomeNote,
+        foodAllowance: 200,
+        food: 380,
+        lines: [
+          { id: "phone", label: m.lines.phone, amount: 35, kind: "EXPENSE" },
+          { id: "sport", label: m.lines.sport, amount: 55, kind: "EXPENSE" },
+          { id: "leisure", label: m.lines.leisure, amount: 250, kind: "EXPENSE" },
+          { id: "insurance", label: m.lines.insurance, amount: 15, kind: "EXPENSE" },
+        ],
+        transitMonthly: 86,
+        housingTarget: 1100,
+        savingsTarget: 1200,
+        oneOff: [
+          { id: "deposit", label: m.oneOff.deposit, amount: 1000 },
+          { id: "moving", label: m.oneOff.moving, amount: 350 },
+          { id: "furniture", label: m.oneOff.furniture, amount: 400 },
+        ],
+      },
+    },
+    ctx,
+  );
+  await addPlace(move.id, { label: m.places.gym, address: "Rue de Meaux, 75019 Paris", lat: 48.8838, lng: 2.3792 }, ctx); // i18n-ignore: address
+  await addPlace(move.id, { label: m.places.station, address: "Place Louis-Armand, 75012 Paris", lat: 48.8443, lng: 2.3744 }, ctx); // i18n-ignore: address
+
+  const L = m.listings;
+  // i18n-ignore-start: addresses and neighbourhoods of the sample homes, the same in every language
+  const homes = [
+    { title: L.canal, url: "https://www.example.com/listings/studio-canal-saint-martin", type: "STUDIO", district: "Paris 10e", address: "Quai de Valmy, 75010 Paris", lat: 48.8722, lng: 2.3637, rent: 980, charges: 60, deposit: 980, availableFrom: d(22), furnished: "YES", roomSizeM2: 24, contacts: { manager: m.agency }, status: "VISIT_PLANNED", visitDate: d(2), visitTime: "18:30", pick: "YES", rating: 5, notes: m.canalNotes },
+    { title: L.gareEst, url: "https://www.example.com/listings/studio-gare-de-l-est", type: "STUDIO", district: "Paris 10e", address: "Rue d'Alsace, 75010 Paris", lat: 48.8771, lng: 2.3587, rent: 1050, charges: 40, availableFrom: d(33), furnished: "YES", roomSizeM2: 27, status: "REPLIED", pick: "YES", rating: 4 },
+    { title: L.belleville, url: "https://www.coliving.example/belleville", type: "ROOM_COLIVING", district: "Paris 20e", address: "Rue de Belleville, 75020 Paris", lat: 48.8722, lng: 2.3772, rent: 850, charges: 0, allInclusive: true, chargesInclude: m.chargesInclude, deposit: 1700, availableFrom: d(33), minLeaseMonths: 3, furnished: "YES", housemates: 6, status: "APPLIED", rating: 4 },
+    { title: L.montreuil, url: "https://www.example.com/flatshare/montreuil-garden", type: "ROOM_FLATSHARE", district: "Montreuil", address: "Rue de Paris, 93100 Montreuil", lat: 48.8586, lng: 2.4357, rent: 620, charges: 50, availableFrom: d(16), furnished: "SEMI", housemates: 3, status: "NEW" },
+    { title: L.republique, url: "https://www.example.com/listings/one-bedroom-republique", type: "APARTMENT", district: "Paris 3e", address: "Rue Béranger, 75003 Paris", lat: 48.8665, lng: 2.3627, rent: 1290, charges: 90, availableFrom: d(47), furnished: "YES", roomSizeM2: 38, status: "SHORTLISTED" },
+    { title: L.oberkampf, url: "https://www.example.com/listings/studio-oberkampf", type: "STUDIO", district: "Paris 11e", lat: 48.8649, lng: 2.3767, rent: 940, charges: 50, furnished: "YES", status: "GONE" },
+  ] as const;
+  // i18n-ignore-end
+  const ids: string[] = [];
+  for (const home of homes) ids.push((await upsertListing({ ...home, moveId: move.id, chargesInclude: "chargesInclude" in home ? [...home.chargesInclude] : undefined }, ctx)).listing.id);
+
+  // The coliving room: request sent and accepted, first payment made, the welcome call next.
+  const b = m.booking;
+  const { booking } = mergeBooking(
+    null,
+    {
+      channel: "Coliving.example",
+      url: "https://www.coliving.example/belleville/book",
+      cancellation: b.cancellation,
+      freeCancellationUntil: addDays(arrival, -14),
+      steps: [
+        { ...b.request, kind: "REQUEST" },
+        { title: b.firstPayment.title, detail: b.firstPayment.detail, dueText: b.firstPayment.when, kind: "PAYMENT", amount: 425, currency: "EUR", payee: "PLATFORM" },
+        { title: b.call.title, detail: b.call.detail, dueText: b.call.when, kind: "CALL" },
+        { ...b.secondPayment, kind: "PAYMENT", amount: 425, currency: "EUR", payee: "PLATFORM", dueDate: d(5) },
+        { title: b.deposit.title, detail: b.deposit.detail, dueText: b.deposit.when, kind: "DEPOSIT", amount: 1700, currency: "EUR", payee: "LANDLORD" },
+        { ...b.moveIn, kind: "MOVE_IN", dueDate: arrival },
+        { title: b.rent.title, detail: b.rent.detail, dueText: b.rent.when, kind: "RENT", amount: 850, currency: "EUR", payee: "LANDLORD" },
+        { title: b.moveOut.title, detail: b.moveOut.detail, dueText: b.moveOut.when, kind: "MOVE_OUT" },
+      ],
+    },
+    { today: d(-4) },
+  );
+  booking.steps[0] = withStepStatus(booking.steps[0], "DONE", d(-4));
+  booking.steps[1] = withStepStatus(booking.steps[1], "DONE", d(-2));
+  await db.update(s.housingListings).set({ booking }).where(eq(s.housingListings.id, ids[2]));
+
+  const p = m.procedures;
+  await addProcedures(
+    move.id,
+    [
+      { title: p.insurance.title, category: "INSURANCE", country: "France", summary: p.insurance.summary, dueDate: addDays(arrival, -7), steps: p.insurance.steps.map((title, i) => ({ title, status: i === 0 ? "DONE" : "TODO" })) },
+      { title: p.address.title, category: "OTHER", country: "France", summary: p.address.summary, dueDate: addDays(arrival, 14), steps: p.address.steps.map((title) => ({ title })) },
+    ],
+    ctx,
+  );
+  return move.id;
+}
 
 function categoryOf(key: string) {
   if (["TO_APPLY"].includes(key)) return "TO_APPLY";
@@ -597,11 +701,25 @@ function categoryOf(key: string) {
 export async function deleteDemoData(ctx: Ctx = SYSTEM) {
   const result = await db.transaction(async (tx) => {
     const demoOpps = (await tx.select({ id: s.opportunities.id }).from(s.opportunities).where(eq(s.opportunities.isDemo, true))).map((r) => r.id);
+    // Interviews go with their application (cascade): their ids are kept to clear their history lines too.
+    const demoInterviews = (await tx.select({ id: s.interviews.id }).from(s.interviews).where(eq(s.interviews.isDemo, true))).map((r) => r.id);
     if (demoOpps.length) {
       await tx.delete(s.notifications).where(inArray(s.notifications.entityId, demoOpps));
       await tx.delete(s.auditLogs).where(inArray(s.auditLogs.entityId, demoOpps));
       await tx.delete(s.opportunities).where(inArray(s.opportunities.id, demoOpps));
     }
+    // The sample move goes with its homes (booking plans included), places, budget and procedures (and their steps).
+    const demoMoves = (await tx.select({ id: s.moves.id }).from(s.moves).where(eq(s.moves.isDemo, true))).map((r) => r.id);
+    const demoListings = (await tx.select({ id: s.housingListings.id }).from(s.housingListings).where(eq(s.housingListings.isDemo, true))).map((r) => r.id);
+    const demoProcedures = (await tx.select({ id: s.procedures.id }).from(s.procedures).where(eq(s.procedures.isDemo, true))).map((r) => r.id);
+    const moveEntities = [...demoMoves, ...demoListings, ...demoProcedures];
+    if (moveEntities.length) {
+      await tx.delete(s.notifications).where(inArray(s.notifications.entityId, moveEntities));
+      await tx.delete(s.auditLogs).where(inArray(s.auditLogs.entityId, moveEntities));
+    }
+    await tx.delete(s.procedures).where(eq(s.procedures.isDemo, true));
+    await tx.delete(s.housingListings).where(eq(s.housingListings.isDemo, true));
+    await tx.delete(s.moves).where(eq(s.moves.isDemo, true));
     await tx.delete(s.inboxItems).where(eq(s.inboxItems.isDemo, true));
     await tx.delete(s.goals).where(eq(s.goals.isDemo, true));
     await tx.delete(s.savedViews).where(eq(s.savedViews.isDemo, true));
@@ -617,12 +735,23 @@ export async function deleteDemoData(ctx: Ctx = SYSTEM) {
     const adopted = demoDocs.map((d) => d.id).filter((id) => usedDocs.has(id));
     if (adopted.length) await tx.update(s.documents).set({ isDemo: false }).where(inArray(s.documents.id, adopted));
     // Contacts & organizations: delete unless referenced by real data.
-    await tx.execute(sql`delete from contacts where is_demo and id not in (select contact_id from opportunity_contacts)`);
+    const ids = (r: unknown) => ((Array.isArray(r) ? r : (r as { rows: { id: string }[] }).rows) as { id: string }[]).map((x) => x.id);
+    const goneContacts = ids(await tx.execute(sql`delete from contacts where is_demo and id not in (select contact_id from opportunity_contacts) returning id`));
     await tx.execute(sql`update contacts set is_demo = false where is_demo`);
-    await tx.execute(sql`delete from organizations where is_demo and id not in (select organization_id from opportunities where organization_id is not null) and id not in (select organization_id from contacts where organization_id is not null)`);
+    const goneOrgs = ids(
+      await tx.execute(
+        sql`delete from organizations where is_demo and id not in (select organization_id from opportunities where organization_id is not null) and id not in (select organization_id from contacts where organization_id is not null) returning id`,
+      ),
+    );
     await tx.execute(sql`update organizations set is_demo = false where is_demo`);
     await tx.execute(sql`delete from tasks where is_demo`);
     await tx.execute(sql`delete from timeline_events where is_demo`);
+    // History lines of what was deleted (adopted contacts and organizations keep theirs).
+    const gone = [...demoInterviews, ...goneContacts, ...goneOrgs, ...deletable];
+    if (gone.length) {
+      await tx.delete(s.notifications).where(inArray(s.notifications.entityId, gone));
+      await tx.delete(s.auditLogs).where(inArray(s.auditLogs.entityId, gone));
+    }
     return { opportunities: demoOpps.length, documents: deletable.length };
   });
   await fs.rm(path.join(storageConfig.dataDir, "uploads", "Demo"), { recursive: true, force: true }).catch(() => {});
