@@ -100,7 +100,7 @@ export function StatusChip({ status, kind }: { status: ProcedureStatus; kind: "s
   );
 }
 
-function StepDot({ status, index, current }: { status: ProcedureStatus; index: number; current: boolean }) {
+export function StepDot({ status, index, current }: { status: ProcedureStatus; index: number; current: boolean }) {
   return (
     <span
       className={cn(

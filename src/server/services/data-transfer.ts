@@ -135,6 +135,8 @@ function upgradeExport(file: ExportFile): ExportFile {
     for (const step of file.data.procedureSteps ?? []) step.status ??= step.done ? "DONE" : "TODO";
     file.schemaVersion = 9;
   }
+  // v9 → v10: housing listings gained their booking steps (`booking`); older listings simply have none.
+  if (file.schemaVersion === 9) file.schemaVersion = 10;
   return file;
 }
 

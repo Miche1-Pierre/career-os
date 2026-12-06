@@ -459,7 +459,7 @@ describe("procedure steps, Today and the inbox (database)", () => {
 
   it("exports the steps and upgrades older files", async () => {
     const file = await exportAll();
-    expect(file.schemaVersion).toBe(9);
+    expect(file.schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
     const step = file.data.procedureSteps.find((s) => s.status === "DONE" && s.notes);
     expect(step).toMatchObject({ receivedDocumentIds: expect.any(Array), documentLinks: expect.any(Array) });
     // A v8 file (steps without a status): a ticked step comes back done.

@@ -1,8 +1,10 @@
-import { and, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { housingListings, interviews, moves, opportunities, organizations, pipelineStages, tasks } from "@/server/db/schema";
 import { addDays, instantToZonedParts, type ISODate } from "@/lib/dates";
 import { buildICS } from "@/lib/ics";
+import { normalizeBooking } from "@/lib/booking";
+import { LISTING_STATUS_META } from "@/lib/relocation";
 import { INTERVIEW_KINDS, type InterviewKind } from "@/lib/constants";
 import type { Locale } from "@/i18n/locales";
 import { serverT } from "@/server/i18n";
@@ -157,6 +159,31 @@ export async function getCalendarEvents(from: ISODate, to: ISODate, options: { i
       url: listing.url,
       done: ["VISITED", "APPLIED", "CHOSEN", "DECLINED"].includes(listing.status),
     });
+  }
+
+  // Booking steps with a date (payments, signature…) of the homes being booked.
+  const booked = await db
+    .select({ listing: housingListings, moveTitle: moves.title })
+    .from(housingListings)
+    .innerJoin(moves, eq(moves.id, housingListings.moveId))
+    .where(and(isNull(housingListings.deletedAt), isNull(moves.deletedAt), isNotNull(housingListings.booking)));
+  for (const { listing, moveTitle } of booked) {
+    if (!LISTING_STATUS_META[listing.status].open) continue;
+    for (const step of normalizeBooking(listing.booking)?.steps ?? []) {
+      if (!step.dueDate || step.dueDate < from || step.dueDate > to || step.status === "NOT_NEEDED") continue;
+      events.push({
+        id: `booking:${listing.id}:${step.id}`,
+        kind: "MOVE",
+        date: step.dueDate,
+        time: null,
+        title: t("booking", { title: step.title, name: listing.title }),
+        subtitle: moveTitle,
+        opportunityId: null,
+        href: `/moves/${listing.moveId}?tab=housing&listing=${listing.id}`,
+        url: step.url ?? listing.url,
+        done: step.status === "DONE",
+      });
+    }
   }
 
   const order: Record<CalendarEventKind, number> = { INTERVIEW: 0, VISIT: 1, MOVE: 2, DEADLINE: 3, DECISION: 4, FOLLOW_UP: 5, OPENS: 6, TASK: 7, APPLIED: 8 };

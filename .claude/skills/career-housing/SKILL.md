@@ -1,6 +1,6 @@
 ---
 name: career-housing
-description: Find, compare and track housing for an installation project (« move ») in Career OS — add listings from URLs or pasted ads with the full cost breakdown, compare savings, draft first messages to landlords, plan visits. Use when the user says "trouve-moi un logement", "ajoute cette annonce", "compare les colocs", "prépare le message pour cette chambre", or after an offer is signed.
+description: Find, compare and track housing for an installation project (« move ») in Career OS — add listings from URLs or pasted ads with the full cost breakdown, compare savings, draft first messages to landlords, plan visits, lay out the booking steps (payments, deposit, cancellation) and follow them. Use when the user says "trouve-moi un logement", "ajoute cette annonce", "compare les colocs", "prépare le message pour cette chambre", "je vais réserver", "comment ça se passe pour réserver", or after an offer is signed.
 ---
 
 # Housing for a move in Career OS
@@ -34,6 +34,18 @@ description: Find, compare and track housing for an installation project (« mov
    Show it with the contact channels. Never send it, never pay, never fill a booking form. When the user says they sent
    it: `set_listing_status CONTACTED`. Visits: `upsert_housing_listing { listingId, visitDate, visitTime }` (with `listingId` the
    fields given are applied as they are; the visit appears in the calendar).
-7. Sites that need a login or block bots (Immoweb favourites, Facebook…): ask the user to paste the listing or its URL;
+7. **Booking** (the user is about to book, or asks how booking works on that site): read the listing page **and its
+   booking terms** (payment schedule for the user's dates, deposit, fees, cancellation policy, booking rules such as
+   « a call after payment », what happens after the request). Then `set_listing_booking { listingId, channel, url,
+   cancellation, freeCancellationUntil?, steps[] }`, steps in order, each with `kind` (REQUEST, PAYMENT, DEPOSIT, CALL,
+   DOCUMENTS, SIGNATURE, MOVE_IN, RENT, MOVE_OUT, OTHER), a plain `detail` (what happens, what to do), `amount` and
+   `payee` (PLATFORM, LANDLORD, AGENCY) when money moves, `dueDate` only when the source dates it (else `dueText`:
+   « after the host accepts », « before move-in »), and a short verbatim `quote`. Amounts, dates and rules come from
+   the source only; unknown = left out (ask it in the message or the call). The sheet then shows the steps, the total
+   to pay before moving in and the free-cancellation window. Reading the page again later: call it again, the user's
+   progress is kept. When the user says a step happened (request sent, accepted, paid): `booking_step_update
+   { listingId, steps: [{ stepId, status: WAITING | DONE }] }` (ids in `get_listing`); a request sent or accepted moves
+   the listing to APPLIED. Never send the request, pay, enter card details or fill the booking form: the user does it.
+8. Sites that need a login or block bots (Immoweb favourites, Facebook…): ask the user to paste the listing or its URL;
    do not try to log in.
-8. Always give the `url` returned by the tools.
+9. Always give the `url` returned by the tools.
