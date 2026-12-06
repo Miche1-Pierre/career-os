@@ -37,8 +37,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - **OpenDyslexic** font (`@fontsource/opendyslexic`, « Dyslexie » in Paramètres → Apparence): SIL Open Font License
   1.1, Copyright (c) 2019-07-29, Abbie Gonzalez (https://abbiecod.es), with Reserved Font Name OpenDyslexic; Copyright
   (c) 12/2012 - 2019. Full text in the package's `LICENSE` file.
-- **simple-icons** (technology icons on the profile page): CC0 1.0. Brand icons remain trademarks of their owners.
+- **simple-icons** (technology icons on the profile page, service marks in Paramètres → Connexions): CC0 1.0. Brand
+  icons remain trademarks of their owners.
 - **@react-pdf/renderer** (CV PDF rendering): MIT.
+- **@modelcontextprotocol/sdk** (Model Context Protocol client and sign-in, Paramètres → Connexions): MIT, copyright
+  Anthropic, PBC.
+- **imapflow** (reading a connected mailbox): MIT, copyright Postal Systems OÜ.
 - **PDF.js** (`pdfjs-dist`, document viewer, served unmodified by `/pdfjs/<version>/…`): Apache License 2.0, Mozilla
   and individual contributors. Its decoders of scanned pages keep their own licenses, shipped next to them in the
   package's `wasm/` folder: JBIG2 / CCITT (from PDFium, BSD 3-clause, copyright The PDFium Authors), OpenJPEG

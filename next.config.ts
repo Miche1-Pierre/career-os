@@ -42,7 +42,9 @@ const nextConfig: NextConfig = {
   // that output, so it gets a regular build.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
-  serverExternalPackages: ["unpdf", "mammoth", "linkedom", "@mozilla/readability", "@huggingface/transformers", "onnxruntime-node", "sharp", "@react-pdf/renderer"],
+  // imapflow (reading a connected mailbox) loads its logger (pino) at run time: kept as a package, traced into the
+  // self-contained build with its dependencies.
+  serverExternalPackages: ["unpdf", "mammoth", "linkedom", "@mozilla/readability", "@huggingface/transformers", "onnxruntime-node", "sharp", "@react-pdf/renderer", "imapflow"],
   // Dictation (local Whisper): transformers.js loads onnxruntime-node through createRequire, which file tracing does not
   // follow; ship it with the binaries of the platform being built only: Linux for the Docker image, Windows x64 for
   // the Windows install (built on Windows). macOS / other builds are ~220 MB and stay out.

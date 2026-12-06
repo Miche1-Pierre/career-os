@@ -1,0 +1,157 @@
+{
+  "settings": {
+    "title": "Connections",
+    "description": "Link your accounts so the assistant can look in them when you ask, whichever assistant you use. It can never send, delete or move anything.",
+    "privacy": "Your passwords and permissions stay on this computer: never in the database, your backups or your exports.",
+    "status": {
+      "connected": "Connected",
+      "needs_reconnect": "Needs reconnecting",
+      "off": "Not connected"
+    },
+    "mail": {
+      "title": "Mailbox",
+      "description": "Gmail, iCloud, Yahoo, Fastmail, Orange, Free or another service. The assistant can search and read your e-mails, received and sent, when you ask.",
+      "add": "Add a mailbox",
+      "addAnother": "Add another mailbox",
+      "empty": "No mailbox connected yet."
+    },
+    "services": {
+      "title": "Online tools",
+      "description": "A window opens so you can allow access with your account, then it closes by itself."
+    },
+    "presets": {
+      "gmail": "Search and read your conversations, drafts, straight from Google.",
+      "notion": "Search and read your Notion pages.",
+      "linear": "Read your Linear issues and projects.",
+      "producthunt": "Search products and read your Product Hunt account."
+    },
+    "gmailUnavailable": "Connecting Gmail directly is not available on this installation yet. Meanwhile, connect Gmail with “Mailbox” above: it works just as well for the assistant.",
+    "googleOwn": {
+      "title": "Use my own Google access",
+      "intro": "To connect Gmail directly, create an access in Google Cloud (type “Web application”, “Use this client for an AI-powered agent” checked, Gmail API and Gmail MCP API enabled), add the return address below, then paste its client ID and secret.",
+      "guide": "See Google's guide",
+      "redirect": "Return address to declare at Google",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "save": "Save",
+      "remove": "Remove my access",
+      "saved": "Google access saved",
+      "removed": "Google access removed",
+      "fromInstall": "This installation provides a Google access.",
+      "fromApp": "Your Google access is saved ({hint})."
+    },
+    "custom": {
+      "title": "Other tool (address)",
+      "intro": "If a tool gives you a connection address for assistants, paste it here. Only its reading features will be used.",
+      "placeholder": "https://…",
+      "label": "Tool address"
+    },
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "check": "Check",
+    "checked": "Checked",
+    "account": "Account: {account}",
+    "accountUnknown": "Account connected",
+    "connectedToast": "{name} is connected",
+    "disconnectedToast": "{name} is disconnected",
+    "confirmDisconnect": {
+      "title": "Disconnect {name}?",
+      "description": "The assistant will no longer be able to look in it. You can reconnect it anytime.",
+      "confirm": "Disconnect"
+    },
+    "waiting": "Finish in the window that just opened…",
+    "popupBlocked": "The window could not open. Allow pop-ups for this page, then try again.",
+    "tools": "{count, plural, one {# feature for the assistant} other {# features for the assistant}}",
+    "lastError": "Last problem: {error}"
+  },
+  "mailDialog": {
+    "title": "Connect a mailbox",
+    "description": "The assistant will be able to search and read your e-mails when you ask. Read-only: nothing is sent, deleted or moved.",
+    "service": "Service",
+    "other": "Other",
+    "address": "E-mail address",
+    "addressPlaceholder": "first.last@example.com",
+    "appPassword": "App password",
+    "accountPassword": "Mailbox password",
+    "host": "Incoming mail server (IMAP)",
+    "hostPlaceholder": "imap.example.com",
+    "port": "Port",
+    "guide": {
+      "gmail": "Google asks for an app password, not your usual password. 2-Step Verification must be on for your account. Create one, then paste the 16 letters here.",
+      "icloud": "Apple asks for an app-specific password, created in your Apple Account.",
+      "yahoo": "Yahoo asks for an app password, created in your account security settings.",
+      "fastmail": "Fastmail asks for an app password, created in your settings.",
+      "orange": "Use the address and password of your Orange mailbox.",
+      "free": "Use the address and password of your Free mailbox.",
+      "other": "Your mail service gives the address of its incoming mail server (IMAP) and its port, often 993."
+    },
+    "createPassword": "Create the password",
+    "seeHow": "See how",
+    "connect": "Connect",
+    "checking": "Checking…",
+    "done": "Mailbox connected",
+    "readOnly": "Read-only"
+  },
+  "chat": {
+    "tools": {
+      "connections_list": "Reading connected accounts",
+      "connection_request": "Offering a connection",
+      "mail_search": "Searching your mailbox",
+      "mail_read": "Reading an e-mail",
+      "list_contacts": "Reading contacts",
+      "remote": "{service}: {tool}"
+    },
+    "card": {
+      "mailTitle": "Connect your mailbox",
+      "title": "Connect {name}",
+      "description": "The assistant will be able to look in it when you ask. Read-only.",
+      "mailButton": "Connect my mailbox",
+      "button": "Connect {name}",
+      "connected": "{name} is connected",
+      "mailConnected": "Your mailbox is connected",
+      "continue": "Continue",
+      "continueMessage": "It's connected, you can go on.",
+      "manage": "Manage connections"
+    }
+  },
+  "callback": {
+    "lang": "en",
+    "okTitle": "{name} is connected",
+    "okAccount": "Account: {account}",
+    "okMessage": "The connection is made.",
+    "okHint": "You can close this window and go back to Career OS.",
+    "failTitle": "The connection did not go through",
+    "failHint": "Close this window and try again from Career OS."
+  },
+  "server": {
+    "notFound": "This connection no longer exists.",
+    "mail": {
+      "errors": {
+        "auth": "The address or password was not accepted. Gmail, iCloud, Yahoo and Fastmail need an app password, not your usual password.",
+        "host": "Server not found: check the incoming mail server address.",
+        "unreachable": "Your mail server does not answer. Check your internet connection, then try again.",
+        "tls": "The secure connection to the server failed. Check the server address and the port.",
+        "other": "The mailbox could not be read. Try again in a moment.",
+        "hostMissing": "Enter the address of your mailbox's incoming mail server."
+      }
+    },
+    "remote": {
+      "signInAgain": "{name} asks you to reconnect.",
+      "slow": "{name} does not answer right now.",
+      "unreachable": "{name} could not be reached.",
+      "errors": {
+        "badAddress": "This address does not work: it must start with https://.",
+        "googleMissing": "Connecting Gmail directly is not available on this installation yet. Connect Gmail with “Mailbox” instead.",
+        "noRegistration": "{name} does not allow connecting from another app yet.",
+        "unreachable": "{name} does not answer. Check your internet connection, then try again.",
+        "startFailed": "The connection to {name} could not start ({detail})."
+      }
+    },
+    "callback": {
+      "expired": "This connection request expired or was already used. Start again from Career OS.",
+      "denied": "You did not allow access to {name}.",
+      "failed": "{name} did not confirm the connection. Try again."
+    }
+  }
+}

@@ -22,6 +22,7 @@ import cv from "./cv.json";
 import searches from "./searches.json";
 import chat from "./chat.json";
 import server from "./server.json";
+import connections from "./connections.json";
 
-const messages = { common, labels, nav, app, welcome, settings, home, share, applications, network, analytics, dashboard, moves, calendar, sources, tasks, today, documents, inbox, cv, searches, chat, server };
+const messages = { common, labels, nav, app, welcome, settings, home, share, applications, network, analytics, dashboard, moves, calendar, sources, tasks, today, documents, inbox, cv, searches, chat, server, connections };
 export default messages;

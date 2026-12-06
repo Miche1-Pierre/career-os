@@ -7,7 +7,7 @@
  * read. Errors are plain words in the user's language (AppError) so the chat can show them as they are.
  */
 import { AppError, type Ctx } from "@/server/context";
-import { executeTool, toolDefinitions, type ToolOutcome } from "@/server/mcp/registry";
+import { allToolDefinitions, executeTool, type ToolOutcome } from "@/server/mcp/registry";
 import type { AgentMessage, ChatModel, ToolSpec } from "@/server/ai/providers/types";
 import { serverT, type ServerT } from "@/server/i18n";
 import { readWebPageTool } from "./web-tools";
@@ -40,11 +40,19 @@ export const ESSENTIAL_TOOLS = [
   "get_reference",
   "capture",
   "list_moves",
+  "list_contacts",
+  "upsert_contact",
+  "connections_list",
+  "connection_request",
 ] as const;
 
-/** The Career OS tools for a model, plus a page reader when the provider cannot read the web itself. */
-export function agentTools(model: Pick<ChatModel, "local" | "serverWebTools">, ctx: Ctx): AgentTool[] {
-  const tools: AgentTool[] = toolDefinitions(model.local ? ESSENTIAL_TOOLS : undefined).map((t) => ({
+/**
+ * The Career OS tools for a model, with those of the connections (small local models get the mailbox only), plus a
+ * page reader when the provider cannot read the web itself.
+ */
+export async function agentTools(model: Pick<ChatModel, "local" | "serverWebTools">, ctx: Ctx): Promise<AgentTool[]> {
+  const definitions = await allToolDefinitions({ names: model.local ? ESSENTIAL_TOOLS : undefined, mailOnly: model.local });
+  const tools: AgentTool[] = definitions.map((t) => ({
     name: t.name,
     description: t.description,
     parameters: t.parameters,

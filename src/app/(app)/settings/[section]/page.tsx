@@ -25,13 +25,15 @@ import { skillIcons } from "@/server/skill-icons";
 import { PipelineSettings, TagSettings, ViewSettings } from "@/components/settings/pipeline-settings";
 import { TemplateSettings, EmailTemplateSettings, AutomationSettings, GoalSettings } from "@/components/settings/workflow-settings";
 import { AiSettings, DocumentsSettings, DataSettings } from "@/components/settings/system-settings";
+import { ConnectionsSettings } from "@/components/settings/connections-settings";
+import { connectionsOverview } from "@/server/services/connections";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings");
   return { title: t("metaTitle") };
 }
 
-export default async function SettingsSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ advanced?: string }> }) {
+export default async function SettingsSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ advanced?: string; connect?: string }> }) {
   const { section } = await params;
   // The developer options moved to the bottom of « Données et sauvegardes ».
   if (section === "integrations") redirect("/settings/data?advanced=1#advanced");
@@ -72,6 +74,9 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
       break;
     case "goals":
       content = <GoalSettings goals={json(await listGoals())} />;
+      break;
+    case "connections":
+      content = <ConnectionsSettings overview={json(connectionsOverview())} connect={(await searchParams).connect ?? null} />;
       break;
     case "ai":
       content = <AiSettings value={settings.ai} overview={json(await aiOverview())} />;
