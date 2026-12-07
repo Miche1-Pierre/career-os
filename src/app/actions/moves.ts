@@ -13,6 +13,8 @@ import * as mv from "@/server/services/moves";
 import * as proc from "@/server/services/procedures";
 import * as booking from "@/server/services/listing-booking";
 import type { BookingInput, BookingStepInput, BookingStepPatch } from "@/lib/booking";
+import * as trips from "@/server/services/trips";
+import type { TravelCardInput, TripInput, TripOptionInput, TripOptionPatch, TripPatch } from "@/lib/trips";
 
 export async function createMoveAction(input: MoveInput) {
   return runAction(async () => ({ id: (await mv.createMove(input, USER)).id }));
@@ -114,6 +116,63 @@ export async function updateBookingInfoAction(listingId: string, patch: Partial<
 export async function clearListingBookingAction(listingId: string) {
   return runAction(async () => {
     await booking.clearListingBooking(listingId, USER);
+    return null;
+  });
+}
+
+// Trips of a move (« Trajets »): options compared, chosen, booked; discount cards.
+
+export async function createTripAction(moveId: string, input: TripInput) {
+  return runAction(async () => ({ id: (await trips.upsertTrip(moveId, input, USER)).trip.id }));
+}
+
+export async function updateTripAction(id: string, patch: TripPatch) {
+  return runAction(async () => {
+    await trips.updateTrip(id, patch, USER);
+    return null;
+  });
+}
+
+export async function deleteTripAction(id: string) {
+  return runAction(async () => trips.deleteTrip(id, USER));
+}
+
+export async function moveTripAction(id: string, direction: -1 | 1) {
+  return runAction(async () => trips.moveTrip(id, direction === -1 ? -1 : 1, USER));
+}
+
+export async function researchTripAction(id: string) {
+  return runAction(async () => {
+    const r = await trips.researchTrip(id, USER);
+    return { added: r.added, updated: r.updated, kept: r.kept, cardsAdded: r.cardsAdded, caveats: r.caveats };
+  });
+}
+
+export async function addTripOptionAction(tripId: string, input: TripOptionInput) {
+  return runAction(async () => ({ id: (await trips.addTripOption(tripId, input, USER)).option.id }));
+}
+
+export async function updateTripOptionAction(tripId: string, optionId: string, patch: TripOptionPatch) {
+  return runAction(async () => ({ status: (await trips.updateTripOption(tripId, optionId, patch, USER)).option.status }));
+}
+
+export async function removeTripOptionAction(tripId: string, optionId: string) {
+  return runAction(async () => {
+    await trips.removeTripOption(tripId, optionId, USER);
+    return null;
+  });
+}
+
+export async function saveTripCardAction(tripId: string, input: TravelCardInput) {
+  return runAction(async () => {
+    await trips.saveTripCard(tripId, input, USER);
+    return null;
+  });
+}
+
+export async function removeTripCardAction(tripId: string, cardId: string) {
+  return runAction(async () => {
+    await trips.removeTripCard(tripId, cardId, USER);
     return null;
   });
 }

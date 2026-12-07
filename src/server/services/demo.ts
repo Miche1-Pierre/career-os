@@ -25,6 +25,8 @@ import { hashContent } from "@/server/capture";
 import { demoContent, type DemoContent } from "./demo-content";
 import { addPlace, createMove, upsertListing } from "./moves";
 import { addProcedures } from "./procedures";
+import { upsertTrip } from "./trips";
+import type { TripLegInput } from "@/lib/trips";
 import { mergeBooking, withStepStatus } from "@/lib/booking";
 
 // ---------------------------------------------------------------------------
@@ -571,7 +573,7 @@ export async function seedDemoData(ctx: Ctx = SYSTEM, options: { locale?: Locale
   await seedDemoMove(c, owkin.id, d, ctx);
 
   // Everything created since t0 is demo data.
-  for (const table of ["organizations", "contacts", "opportunities", "documents", "document_versions", "interviews", "tasks", "timeline_events", "inbox_items", "moves", "housing_listings", "procedures"]) {
+  for (const table of ["organizations", "contacts", "opportunities", "documents", "document_versions", "interviews", "tasks", "timeline_events", "inbox_items", "moves", "housing_listings", "procedures", "move_trips"]) {
     await db.execute(sql`update ${sql.identifier(table)} set is_demo = true where created_at >= ${t0}::timestamptz`);
   }
   // Back-dated rows (created_at moved to the past) are flagged via their opportunity.
@@ -680,7 +682,164 @@ async function seedDemoMove(c: DemoContent, opportunityId: string, d: (n: number
     ],
     ctx,
   );
+  await seedDemoTrips(c, move.id, arrival, ctx);
   return move.id;
+}
+
+/**
+ * Two trips of the sample move: getting there from Lyon the day before arrival (the fast train booked, the slower
+ * and cheaper train via Dijon, OUIGO, the coach, carpooling ruled out) and weekends back in Lyon. Real stations and
+ * coordinates so the map draws them; sample prices (the trip's note says to check them on the official site).
+ */
+async function seedDemoTrips(c: DemoContent, moveId: string, arrival: ISODate, ctx: Ctx) {
+  const T = c.move.trips;
+  const o = T.outbound;
+  // i18n-ignore-start: stations, operators and official sites, the same in every language
+  const at = {
+    lyon: { name: "Lyon Part-Dieu", lat: 45.7606, lng: 4.8593 },
+    perrache: { name: "Lyon Perrache", lat: 45.7487, lng: 4.8261 },
+    garedelyon: { name: "Paris Gare de Lyon", lat: 48.8443, lng: 2.3744 },
+    bercy: { name: "Paris Bercy", lat: 48.8393, lng: 2.3826 },
+    perracheBus: { name: "Lyon Perrache (gare routière)", lat: 45.7493, lng: 4.8268 },
+    bercySeine: { name: "Paris Bercy Seine (gare routière)", lat: 48.8355, lng: 2.3809 },
+  };
+  type Stop = { name: string; lat: number; lng: number };
+  const leg = (mode: "TRAIN" | "BUS" | "CARPOOL", from: Stop, to: Stop, extra: Omit<TripLegInput, "from" | "to">) => ({
+    mode,
+    from: from.name,
+    to: to.name,
+    fromLat: from.lat,
+    fromLng: from.lng,
+    toLat: to.lat,
+    toLng: to.lng,
+    fromCountry: "FR",
+    toCountry: "FR",
+    currency: "EUR",
+    ...extra,
+  });
+  const sncf = { bookingSite: "SNCF Connect", bookingUrl: "https://www.sncf-connect.com/" };
+  const source = { label: "SNCF Connect", url: "https://www.sncf-connect.com/" };
+  const day = addDays(arrival, -1);
+  const cards = [
+    { ...T.cards.avantage, operator: "SNCF Voyageurs", country: "FR", price: 49, currency: "EUR", owned: true, url: "https://www.sncf-connect.com/" },
+    { ...T.cards.maxJeune, operator: "SNCF Voyageurs", country: "FR", price: 79, currency: "EUR", url: "https://www.sncf-connect.com/" },
+  ];
+  await upsertTrip(
+    moveId,
+    {
+      title: o.title,
+      kind: "OUTBOUND",
+      origin: "Lyon",
+      originLat: 45.764,
+      originLng: 4.8357,
+      destination: "Paris",
+      destinationLat: 48.8566,
+      destinationLng: 2.3522,
+      date: day,
+      notes: o.notes,
+      options: [
+        {
+          title: o.tgv.title,
+          summary: o.tgv.summary,
+          status: "BOOKED",
+          booking: { reference: "QX7K2P", date: day, time: "10:04", note: o.tgv.bookingNote },
+          legs: [leg("TRAIN", at.lyon, at.garedelyon, { operator: "SNCF", line: "TGV INOUI", durationMin: 116, priceMin: 49, priceMax: 49, priceNote: o.tgv.priceNote, frequency: o.tgv.frequency, ...sncf })],
+          changes: 0,
+          frequency: o.tgv.frequency,
+          pros: o.tgv.pros,
+          cons: o.tgv.cons,
+          sources: [source],
+        },
+        {
+          title: o.ouigo.title,
+          summary: o.ouigo.summary,
+          legs: [leg("TRAIN", at.lyon, at.garedelyon, { operator: "SNCF", line: "OUIGO", durationMin: 122, priceMin: 19, priceMax: 59, priceNote: o.ouigo.priceNote, frequency: o.ouigo.frequency, ...sncf })],
+          changes: 0,
+          frequency: o.ouigo.frequency,
+          pros: o.ouigo.pros,
+          cons: o.ouigo.cons,
+          sources: [source],
+        },
+        {
+          title: o.classic.title,
+          summary: o.classic.summary,
+          legs: [
+            // One train that stops at Dijon on the way: a single leg, no change.
+            leg("TRAIN", at.perrache, at.bercy, { operator: "SNCF", line: "OUIGO Train Classique", durationMin: 275, ...sncf }),
+          ],
+          durationMin: 275,
+          priceMin: 10,
+          priceMax: 30,
+          currency: "EUR",
+          changes: 0,
+          frequency: o.classic.frequency,
+          pros: o.classic.pros,
+          cons: o.classic.cons,
+          sources: [source],
+        },
+        {
+          title: o.bus.title,
+          summary: o.bus.summary,
+          legs: [leg("BUS", at.perracheBus, at.bercySeine, { operator: "FlixBus", durationMin: 390, priceMin: 15, priceMax: 35, priceNote: o.bus.priceNote, frequency: o.bus.frequency, bookingSite: "FlixBus", bookingUrl: "https://www.flixbus.fr/" })],
+          changes: 0,
+          frequency: o.bus.frequency,
+          pros: o.bus.pros,
+          cons: o.bus.cons,
+        },
+        {
+          title: o.carpool.title,
+          summary: o.carpool.summary,
+          status: "EXCLUDED",
+          excludedReason: o.carpool.excluded,
+          legs: [leg("CARPOOL", at.lyon, at.garedelyon, { operator: "BlaBlaCar", durationMin: 270, priceMin: 25, priceMax: 40, frequency: o.carpool.frequency, bookingSite: "BlaBlaCar", bookingUrl: "https://www.blablacar.fr/" })],
+          frequency: o.carpool.frequency,
+          pros: o.carpool.pros,
+          cons: o.carpool.cons,
+        },
+      ],
+      cards,
+    },
+    ctx,
+  );
+  const w = T.weekends;
+  await upsertTrip(
+    moveId,
+    {
+      title: w.title,
+      kind: "RECURRING",
+      origin: "Paris",
+      originLat: 48.8566,
+      originLng: 2.3522,
+      destination: "Lyon",
+      destinationLat: 45.764,
+      destinationLng: 4.8357,
+      frequencyText: w.frequency,
+      options: [
+        {
+          title: w.tgv.title,
+          summary: w.tgv.summary,
+          status: "CHOSEN",
+          legs: [leg("TRAIN", at.garedelyon, at.lyon, { operator: "SNCF", line: "TGV INOUI", durationMin: 116, priceMin: 49, priceMax: 49, priceNote: w.tgv.priceNote, frequency: w.tgv.frequency, ...sncf })],
+          changes: 0,
+          pros: w.tgv.pros,
+          cons: w.tgv.cons,
+          sources: [source],
+        },
+        {
+          title: w.ouigo.title,
+          summary: w.ouigo.summary,
+          legs: [leg("TRAIN", at.garedelyon, at.lyon, { operator: "SNCF", line: "OUIGO", durationMin: 122, priceMin: 19, priceMax: 59, priceNote: w.ouigo.priceNote, frequency: w.ouigo.frequency, ...sncf })],
+          changes: 0,
+          pros: w.ouigo.pros,
+          cons: w.ouigo.cons,
+          sources: [source],
+        },
+      ],
+      cards,
+    },
+    ctx,
+  );
+  // i18n-ignore-end
 }
 
 function categoryOf(key: string) {
@@ -708,7 +867,7 @@ export async function deleteDemoData(ctx: Ctx = SYSTEM) {
       await tx.delete(s.auditLogs).where(inArray(s.auditLogs.entityId, demoOpps));
       await tx.delete(s.opportunities).where(inArray(s.opportunities.id, demoOpps));
     }
-    // The sample move goes with its homes (booking plans included), places, budget and procedures (and their steps).
+    // The sample move goes with its homes (booking plans included), places, budget, trips and procedures (and their steps).
     const demoMoves = (await tx.select({ id: s.moves.id }).from(s.moves).where(eq(s.moves.isDemo, true))).map((r) => r.id);
     const demoListings = (await tx.select({ id: s.housingListings.id }).from(s.housingListings).where(eq(s.housingListings.isDemo, true))).map((r) => r.id);
     const demoProcedures = (await tx.select({ id: s.procedures.id }).from(s.procedures).where(eq(s.procedures.isDemo, true))).map((r) => r.id);
@@ -717,6 +876,7 @@ export async function deleteDemoData(ctx: Ctx = SYSTEM) {
       await tx.delete(s.notifications).where(inArray(s.notifications.entityId, moveEntities));
       await tx.delete(s.auditLogs).where(inArray(s.auditLogs.entityId, moveEntities));
     }
+    await tx.delete(s.moveTrips).where(eq(s.moveTrips.isDemo, true));
     await tx.delete(s.procedures).where(eq(s.procedures.isDemo, true));
     await tx.delete(s.housingListings).where(eq(s.housingListings.isDemo, true));
     await tx.delete(s.moves).where(eq(s.moves.isDemo, true));

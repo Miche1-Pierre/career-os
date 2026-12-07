@@ -9,7 +9,7 @@ import { z } from "zod";
 import { countryCode, EUROPE } from "./procedures";
 import { normalizeText } from "./text";
 
-export const SOURCE_CATEGORIES = ["JOBS", "INTERNSHIPS", "STUDIES", "HOUSING", "PROCEDURES", "OTHER"] as const;
+export const SOURCE_CATEGORIES = ["JOBS", "INTERNSHIPS", "STUDIES", "HOUSING", "PROCEDURES", "TRANSPORT", "OTHER"] as const;
 export type SourceCategory = (typeof SOURCE_CATEGORIES)[number];
 /** Names given to the research agents in their prompt (the screens use messages `labels.sourceCategory`). */
 // i18n-ignore-start: given to the model
@@ -19,6 +19,7 @@ export const SOURCE_CATEGORY_LABEL: Record<SourceCategory, string> = {
   STUDIES: "Études et formations",
   HOUSING: "Logement",
   PROCEDURES: "Visas et démarches",
+  TRANSPORT: "Transports",
   OTHER: "Autre",
 };
 // i18n-ignore-end

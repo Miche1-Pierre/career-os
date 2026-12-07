@@ -27,6 +27,7 @@ import * as moves from "@/server/services/moves";
 import { applyFollowUpAction } from "@/server/services/followups";
 import * as offers from "@/server/services/offers";
 import * as proc from "@/server/services/procedures";
+import * as trips from "@/server/services/trips";
 import * as procInbox from "@/server/services/procedure-inbox";
 import * as discovery from "@/server/services/discovery";
 import * as cv from "@/server/services/cv";
@@ -391,7 +392,7 @@ route(
     if (country) return trusted.trustedSourcesFor({ countries: [resolveCountry(country)], categories: category ? [category] : null });
     return trusted.listTrustedSources({ category });
   },
-  "Trusted sources per country, by priority (?country=BE adds the EU and international ones, ?category=JOBS|INTERNSHIPS|STUDIES|HOUSING|PROCEDURES|OTHER)",
+  "Trusted sources per country, by priority (?country=BE adds the EU and international ones, ?category=JOBS|INTERNSHIPS|STUDIES|HOUSING|PROCEDURES|TRANSPORT|OTHER)",
 );
 route("POST", "/trusted-sources", async ({ json, ctx }) => trusted.addTrustedSource(await json(), ctx, "USER"), "Add a trusted source {country, name, url, categories[], nature?, note?}");
 route("PATCH", "/trusted-sources/:id", async ({ params, json, ctx }) => trusted.updateTrustedSource(params.id, await json(), ctx));
@@ -408,6 +409,17 @@ route("POST", "/procedures/:id/steps", async ({ params, json }) => proc.addStep(
 route("PATCH", "/procedure-steps/:id", async ({ params, json }) => proc.updateStep(params.id, await json()));
 route("DELETE", "/procedure-steps/:id", async ({ params }) => proc.deleteStep(params.id));
 route("PUT", "/procedures/:id/steps/order", async ({ params, json }) => proc.reorderSteps(params.id, (await json<{ ids?: string[] }>()).ids ?? []), "New order of the steps {ids[]}");
+route("GET", "/moves/:id/trips", async ({ params }) => trips.listTrips(params.id), "Trips of a move (« Trajets »): options with their legs, compared (cheapest, fastest), discount cards");
+route("POST", "/moves/:id/trips", async ({ params, json, ctx }) => trips.upsertTrip(params.id, await json(), ctx), "Add or complete a trip {tripId?, title, kind?, origin, destination, date?, returnDate?, options?[], cards?[]} (merged by id, title or ends)");
+route("GET", "/trips/:id", async ({ params }) => trips.getTrip(params.id));
+route("PATCH", "/trips/:id", async ({ params, json, ctx }) => trips.updateTrip(params.id, await json(), ctx), "Change a trip {title?, origin?, destination?, date?, returnDate?, frequencyText?, notes?}");
+route("DELETE", "/trips/:id", async ({ params, ctx }) => trips.deleteTrip(params.id, ctx));
+route("POST", "/trips/:id/research", async ({ params, ctx }) => trips.researchTrip(params.id, ctx), "The assistant looks up every way to make the trip on the operators' own sites");
+route("POST", "/trips/:id/options", async ({ params, json, ctx }) => trips.addTripOption(params.id, await json(), ctx), "Add an option {title, legs[], priceMin?, durationMin?…}");
+route("PATCH", "/trips/:id/options/:optionId", async ({ params, json, ctx }) => trips.updateTripOption(params.id, params.optionId, await json(), ctx), "Change an option, or its status {status: IDEA|CHOSEN|BOOKED|EXCLUDED, booking?, excludedReason?}");
+route("DELETE", "/trips/:id/options/:optionId", async ({ params, ctx }) => trips.removeTripOption(params.id, params.optionId, ctx));
+route("POST", "/trips/:id/cards", async ({ params, json, ctx }) => trips.saveTripCard(params.id, await json(), ctx), "Add or change a discount card {id?, name, price?, benefit?, owned?}");
+route("DELETE", "/trips/:id/cards/:cardId", async ({ params, ctx }) => trips.removeTripCard(params.id, params.cardId, ctx));
 route("GET", "/inbox/:id/procedure-step", async ({ params }) => procInbox.inboxProcedureProposal(params.id), "Procedure steps an inbox item may be about");
 route("POST", "/inbox/:id/procedure-step", async ({ params, json, ctx }) => procInbox.applyInboxToStep(params.id, await json(), ctx), "File an inbox item on a step {stepId, status?, saveDocument?, documentName?, note?}");
 route("GET", "/moves/:id/listings.csv", async ({ params }) => {
