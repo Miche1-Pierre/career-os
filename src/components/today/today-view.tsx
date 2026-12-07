@@ -27,6 +27,7 @@ import {
   PartyPopper,
   Plane,
   Send,
+  TrainFront,
   Video,
   X,
 } from "lucide-react";
@@ -61,6 +62,7 @@ const KIND_ICON: Record<TodayItem["kind"], React.ComponentType<{ className?: str
   VISIT: MapPin,
   HOUSING: Home,
   PROCEDURE: Landmark,
+  TRIP: TrainFront,
 };
 
 /** "Bonjour" during the day, "Bonsoir" in the evening and at night. */

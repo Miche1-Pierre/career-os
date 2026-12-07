@@ -8,7 +8,9 @@ import { LISTING_STATUS_META } from "@/lib/relocation";
 import { INTERVIEW_KINDS, type InterviewKind } from "@/lib/constants";
 import type { Locale } from "@/i18n/locales";
 import { serverT } from "@/server/i18n";
+import { chosenOption, tripDays } from "@/lib/trips";
 import { getSettings } from "./settings";
+import { datedTrips } from "./trips";
 
 export type CalendarEventKind = "INTERVIEW" | "DEADLINE" | "FOLLOW_UP" | "TASK" | "OPENS" | "DECISION" | "APPLIED" | "VISIT" | "MOVE";
 
@@ -182,6 +184,26 @@ export async function getCalendarEvents(from: ISODate, to: ISODate, options: { i
         href: `/moves/${listing.moveId}?tab=housing&listing=${listing.id}`,
         url: step.url ?? listing.url,
         done: step.status === "DONE",
+      });
+    }
+  }
+
+  // Trips of the moves: departure day, and the return of a round trip (with the time of the ticket bought).
+  for (const { trip, moveTitle, moveId } of await datedTrips(from, to)) {
+    const chosen = chosenOption(trip.options);
+    for (const day of tripDays(trip)) {
+      if (day.date < from || day.date > to) continue;
+      const booking = chosen?.status === "BOOKED" && chosen.booking?.date === day.date ? chosen.booking : null;
+      events.push({
+        id: `trip:${trip.id}:${day.leg}`,
+        kind: "MOVE",
+        date: day.date,
+        time: booking?.time ?? null,
+        title: t(day.leg === "BACK" ? "tripBack" : "trip", { title: trip.title, from: trip.origin, to: trip.destination }),
+        subtitle: [chosen?.title, moveTitle].filter(Boolean).join(" · "),
+        opportunityId: null,
+        href: `/moves/${moveId}?tab=travel&trip=${trip.id}`,
+        location: day.leg === "BACK" ? trip.destination : trip.origin,
       });
     }
   }

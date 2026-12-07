@@ -238,7 +238,10 @@
       "procedure_update": "Mise à jour d'une démarche",
       "add_move_place": "Ajout d'un lieu",
       "set_listing_booking": "Préparation des étapes de réservation",
-      "booking_step_update": "Suivi de la réservation"
+      "booking_step_update": "Suivi de la réservation",
+      "trips_list": "Lecture des trajets",
+      "upsert_trip": "Enregistrement d'un trajet",
+      "trip_update": "Mise à jour d'un trajet"
     },
     "toolWithDetail": "{label} · {detail}",
     "emptyAnswer": "(réponse vide)",
@@ -376,7 +379,12 @@
       "appliedAgo": "{name} — postulé il y a {days} jours",
       "nextFollowUp": "prochaine relance le {date}",
       "appliedTodayShort": "postulé aujourd’hui",
-      "bookingStep": "Réservation · {title}"
+      "bookingStep": "Réservation · {title}",
+      "trip": "Trajet · {title}",
+      "tripBack": "Retour · {title}",
+      "tripBooked": "réservé : {option}",
+      "tripChosen": "prévu : {option}",
+      "tripToChoose": "{count, plural, =0 {options à chercher} one {# option à comparer} other {# options à comparer}}"
     },
     "rules": {
       "decideAdmission": "Prendre une décision sur l’admission",
@@ -418,7 +426,9 @@
       "visit": "Visite · {name}",
       "icsLink": "Lien : {url}",
       "icsInApp": "Dans Career OS : {url}",
-      "booking": "{title} · {name}"
+      "booking": "{title} · {name}",
+      "trip": "Trajet · {title}",
+      "tripBack": "Retour · {title}"
     },
     "calendarSources": {
       "gone": "Cet agenda n’est plus dans Career OS.",
@@ -720,6 +730,23 @@
     },
     "contacts": {
       "unknown": "Contact sans nom"
+    },
+    "trips": {
+      "created": "Trajet ajouté : {title}",
+      "updated": "Trajet : {title}",
+      "removed": "Trajet retiré : {title}",
+      "optionAdded": "Option ajoutée au trajet {trip} : {title}",
+      "optionUpdated": "Option de trajet : {title}",
+      "optionStatus": "{title} : {status}",
+      "optionRemoved": "Option de trajet retirée : {title}",
+      "cardSaved": "Carte de transport : {name}",
+      "cardRemoved": "Carte de transport retirée : {name}",
+      "status": {
+        "IDEA": "à comparer",
+        "CHOSEN": "choisie",
+        "BOOKED": "réservée",
+        "EXCLUDED": "écartée"
+      }
     }
   },
   "errors": {

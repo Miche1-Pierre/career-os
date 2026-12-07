@@ -37,6 +37,7 @@ const TABLES: [string, Table][] = [
   ["housingListings", s.housingListings],
   ["procedures", s.procedures],
   ["procedureSteps", s.procedureSteps],
+  ["moveTrips", s.moveTrips],
   ["savedSearches", s.savedSearches],
   ["researchRuns", s.researchRuns],
   ["cvEntries", s.cvEntries],
@@ -137,6 +138,11 @@ function upgradeExport(file: ExportFile): ExportFile {
   }
   // v9 → v10: housing listings gained their booking steps (`booking`); older listings simply have none.
   if (file.schemaVersion === 9) file.schemaVersion = 10;
+  // v10 → v11: trips of the moves (moveTrips) added; older exports simply have none (they belong to the moves).
+  if (file.schemaVersion === 10) {
+    file.data.moveTrips ??= [];
+    file.schemaVersion = 11;
+  }
   return file;
 }
 

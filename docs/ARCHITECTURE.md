@@ -137,7 +137,9 @@ moves (installation project: destination, dates, geocoded workplace, places, bud
    ├── 1─n housing_listings (rent, charges, deposit, lease, furnished, contacts, status, visit, history,
    │        booking steps as JSON: request, payments, deposit, move-in… see src/lib/booking.ts)
    ├── 1─n share_links      (read-only shortlist links; never exported)
-   └── 1─n procedures 1─n procedure_steps (paperwork: status, due date, official link, sources, outcome, documents)
+   ├── 1─n procedures 1─n procedure_steps (paperwork: status, due date, official link, sources, outcome, documents)
+   └── 1─n move_trips       (getting there, back, weekends: options as JSON with legs, prices, official sellers,
+            status and booking; discount cards; see src/lib/trips.ts)
 saved_searches (jobs or housing, optionally for a move) 1─n research_runs (report of each run)
 trusted_sources (per country: sites, purposes, nature, order, origin)
 cv_entries · cv_variants (→ the CV document of the library)
@@ -334,6 +336,26 @@ An item imported in To sort (an email, a letter, a PDF) can be matched to a step
 rules on the official site and shared words, plus the assistant's verified reading when it ran) and filed on it:
 step validated or waiting, document filed. Open due dates show in Today.
 
+### Trips
+
+Each move has its trips (`move_trips`, `src/server/services/trips.ts`, pure rules in `src/lib/trips.ts`, tab
+**Trajets** / **Travel** of the move): getting there, coming back, a recurring trip (weekends at home) or another one,
+with its ends, dates and the options to compare. An option is a route made of legs (mode, from → to, operator, line,
+official booking site and link, price range, duration, frequency) with pros, cons and sources; its status is `IDEA`,
+`CHOSEN`, `BOOKED` (reference, departure date and time) or `EXCLUDED` (reason). Discount cards and subscriptions sit on
+the trip (owned or not).
+
+- **Comparison**: totals come from the source, else are summed from the legs; the cheapest, the fastest and the one
+  with the fewest changes are computed, never stored. Stations are geocoded (known coordinates reused) and drawn on a
+  Leaflet map, one line per option.
+- **Writing**: `upsert_trip` and the research merge a new reading into the trip already there (same id, title or
+  ends): options found again keep the user's status, booking and notes; the ones the user added stay.
+- **Research by the assistant** (`trips_research_v1`, web search for this task only): every sensible route, detours
+  through another hub included, official sellers only, prices only as the operator's site shows them with the day
+  checked; non-https links and options without a complete leg are dropped.
+- **Where to book**: the user's trusted sources of category `TRANSPORT` for the countries crossed (EU scope included,
+  e.g. Eurostar). A booked or chosen trip shows on the move's overview, in Today and in the calendar.
+
 ### Calendar and other calendars
 
 No account connection (no Google or Microsoft OAuth): the app runs on the user's computer, so Google and Outlook could
@@ -373,18 +395,18 @@ results and of new ones.
 
 `src/lib/trusted-sources.ts` (pure rules), `src/server/services/trusted-sources.ts`, table `trusted_sources`, page
 `/sources`. For each country (ISO code, `EU` = EU + EEA + Switzerland, `INT` = everywhere), a short ordered list of
-sites: purpose (jobs, internships and work-study, studies, housing, visas and procedures, other), nature (official,
+sites: purpose (jobs, internships and work-study, studies, housing, visas and procedures, travel, other), nature (official,
 recognized body, known platform, other), note, origin (`SEED` suggested by Career OS, `USER`, `ASSISTANT`). A soft
 limit of 12 per country (a calm message; the assistant cannot exceed it, and adds 5 per day at most), a hard limit of
 30.
 
-- **Suggestions**: `src/lib/trusted-sources-seed.ts` (3 to 6 official sites per country covered by the paperwork
-  templates, addresses opened on `TRUSTED_SEED_CHECKED_AT`). Added on first access (state in
+- **Suggestions**: `src/lib/trusted-sources-seed.ts` (3 to 7 official sites per country covered by the paperwork
+  templates, national rail operators included, addresses opened on `TRUSTED_SEED_CHECKED_AT`). Added on first access (state in
   `settings.trustedSources`), idempotent; a removed suggestion keeps its deleted row and never comes back on its own
   (a "Restore" button on the page).
 - **Read first**: job and housing searches (a `TRUSTED SOURCES` block in the agent's instructions, results from a
   trusted source placed first, named after it and counted in the report, pre-filled links first), procedure research
-  (destination country, then EU, then France), and the MCP tools `trusted_sources`, `source_add`, `list_sources`
+  (destination country, then EU, then France), trip research (transport operators of the countries crossed), and the MCP tools `trusted_sources`, `source_add`, `list_sources`
   (field `trusted`) and `procedures_list` (field `trustedSources`).
 
 ### Structured CVs and the application kit
