@@ -202,6 +202,14 @@ the assistant. Records come back with their `url` in the app.
 | `procedure_inbox_match` | read | Which procedure step an imported letter or email is most likely about |
 | `procedure_apply_inbox` | | Files an imported item on a step: validates it or marks it waiting, files the document, adds a note |
 
+### Travel
+
+| Tool | | What it does |
+|---|---|---|
+| `trips_list` | read | The trips of a move with their options compared (cheapest, fastest, fewest changes), cards, and the official transport sites to book on |
+| `upsert_trip` | | Adds a trip or completes it with every route (detours included), legs sold by the official operator, prices from official sites only; keeps the user's choices |
+| `trip_update` | | Chooses an option, marks it booked (reference, date, time) or ruled out, changes the trip's dates and notes, adds or updates cards |
+
 ### Connected accounts (Paramètres → Connexions)
 
 | Tool | | What it does |
@@ -267,6 +275,7 @@ Error codes: `VALIDATION` and `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBID
 | Data | `GET /export` (`?format=json\|zip\|sheets\|csv&table=`), `POST /import` (`?mode=replace\|merge`), `GET POST /backups`, `POST /backups/:name/restore`, `POST DELETE /demo` (sample data) |
 | Moves and housing | `GET POST /moves`, `GET PATCH DELETE /moves/:id`, `PUT /moves/:id/budget`, `GET /moves/:id/listings.csv`, `POST /moves/:id/listings`, `GET PATCH DELETE /listings/:id`, `GET /listings/:id/draft` (`?lang=fr\|en`) |
 | Paperwork | `GET POST /moves/:id/procedures`, `GET POST /moves/:id/procedures/templates`, `POST /moves/:id/procedures/research`, `PATCH DELETE /procedures/:id`, `POST /procedures/:id/steps`, `PUT /procedures/:id/steps/order`, `PATCH DELETE /procedure-steps/:id`, `GET POST /inbox/:id/procedure-step` |
+| Trips | `GET POST /moves/:id/trips`, `GET PATCH DELETE /trips/:id`, `POST /trips/:id/research`, `POST /trips/:id/options`, `PATCH DELETE /trips/:id/options/:optionId`, `POST /trips/:id/cards`, `DELETE /trips/:id/cards/:cardId` |
 | CVs | `GET /cv/variants`, `GET /cv/entries`, `POST /cv/variants/:id/export`, `POST /cv/import` |
 | Searches and sources | `GET /discovery/sources`, `GET POST /searches`, `PATCH DELETE /searches/:id`, `POST /searches/:id/run`, `GET /searches/:id/runs`, `GET POST /trusted-sources` (`?country=&category=`), `PATCH DELETE /trusted-sources/:id`, `PUT /trusted-sources/order/:country` |
 | Assistant | `GET /ai/status`, `GET /ai/usage` (Claude subscription usage) |

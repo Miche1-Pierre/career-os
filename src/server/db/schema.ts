@@ -42,6 +42,7 @@ import type {
 } from "@/lib/schemas";
 import type { BudgetPlan, Furnished, HousingType, ListingContacts, ListingSource, ListingStatus, MoveStatus, ListingPick } from "@/lib/relocation";
 import type { ListingBooking } from "@/lib/booking";
+import type { TravelCard, TripKind, TripOption } from "@/lib/trips";
 import type { ProcedureCategory, ProcedureMatchExtra, ProcedureSource, ProcedureStatus, StepDocumentLink, StepOutcomeKind } from "@/lib/procedures";
 import type { DiscoveryDomain, Schedule } from "@/lib/discovery";
 import type { SourceCategory, SourceNature, SourceOrigin } from "@/lib/trusted-sources";
@@ -778,6 +779,50 @@ export const procedureSteps = pgTable(
 
 export type Procedure = typeof procedures.$inferSelect;
 export type ProcedureStep = typeof procedureSteps.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Trips of a move (« Trajets »): getting there, coming back, weekends home; options and cards in JSON
+// (see src/lib/trips.ts)
+// ---------------------------------------------------------------------------
+
+export const moveTrips = pgTable(
+  "move_trips",
+  {
+    id: pk(),
+    moveId: uuid("move_id")
+      .notNull()
+      .references(() => moves.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    kind: text("kind").$type<TripKind>().notNull().default("OUTBOUND"),
+    origin: text("origin").notNull(),
+    originLat: doublePrecision("origin_lat"),
+    originLng: doublePrecision("origin_lng"),
+    destination: text("destination").notNull(),
+    destinationLat: doublePrecision("destination_lat"),
+    destinationLng: doublePrecision("destination_lng"),
+    date: day("date"),
+    returnDate: day("return_date"),
+    /** For a recurring trip: « un week-end sur deux ». */
+    frequencyText: text("frequency_text"),
+    options: jsonList<TripOption>("options"),
+    cards: jsonList<TravelCard>("cards"),
+    /** The option chosen or booked (also marked on the option itself). */
+    chosenOptionId: text("chosen_option_id"),
+    notes: text("notes"),
+    sources: jsonList<ProcedureSourceLink>("sources"),
+    /** Day the options were last checked on the official sites. */
+    checkedAt: day("checked_at"),
+    provenance: jsonObject<Record<string, unknown>>("provenance"),
+    position: integer("position").notNull().default(0),
+    isDemo: isDemo(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index("move_trips_move_idx").on(t.moveId, t.position), index("move_trips_date_idx").on(t.date)],
+);
+
+export type MoveTrip = typeof moveTrips.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // Discovery engine (spec v2, P4): saved searches and their runs

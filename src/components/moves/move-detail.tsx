@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Sparkles, Stamp, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ArchiveRestore, Briefcase, CalendarDays, ChevronRight, Home, MapPin, MoreHorizontal, Pencil, PiggyBank, Route, Sparkles, Stamp, TrainFront, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,6 +28,9 @@ import { ProceduresView, type ProcedureTemplatesInfo } from "./procedures-view";
 import type { ProcedureView } from "@/server/services/procedures";
 import { moveProceduresOverview, OPEN_PROCEDURE_STATUSES } from "@/lib/procedures";
 import type { LibraryDocument } from "./procedure-stepper";
+import { TripsView, type BookingSite } from "./trips-view";
+import type { TripView } from "@/server/services/trips";
+import { chosenOption, tripDays } from "@/lib/trips";
 import { ListingSheet } from "./listing-sheet";
 import { ListingFormDialog } from "./listing-form";
 import { MoveFormDialog } from "./move-form";
@@ -44,6 +47,9 @@ export function MoveDetail({
   initialTab,
   initialListing,
   initialStep,
+  trips = [],
+  tripSites = {},
+  initialTrip = null,
 }: {
   move: MoveView;
   procedures: ProcedureView[];
@@ -52,6 +58,9 @@ export function MoveDetail({
   initialTab: string;
   initialListing: string | null;
   initialStep?: string | null;
+  trips?: TripView[];
+  tripSites?: Record<string, BookingSite[]>;
+  initialTrip?: string | null;
 }) {
   const t = useTranslations("moves");
   const tl = useTranslations("labels");
@@ -64,6 +73,7 @@ export function MoveDetail({
   const { dateLocale } = useAppData();
   const [tab, setTab] = useState(initialTab);
   const [listingId, setListingId] = useState<string | null>(initialListing);
+  const [tripId, setTripId] = useState<string | null>(initialTrip);
   const [editing, setEditing] = useState<ListingView | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [moveFormOpen, setMoveFormOpen] = useState(false);
@@ -73,16 +83,22 @@ export function MoveDetail({
   const listing = move.listings.find((l) => l.id === listingId) ?? null;
   const cur = move.currency;
 
-  const syncUrl = (nextTab: string, l: string | null) => {
+  const syncUrl = (nextTab: string, l: string | null, trip: string | null = null) => {
     const p = new URLSearchParams();
     if (nextTab !== "overview") p.set("tab", nextTab);
     if (l) p.set("listing", l);
+    if (trip && nextTab === "travel") p.set("trip", trip);
     router.replace(`${pathname}${p.size ? `?${p}` : ""}`, { scroll: false });
   };
   const changeTab = (nextTab: string) => {
     setTab(nextTab);
-    syncUrl(nextTab, null);
+    syncUrl(nextTab, null, nextTab === "travel" ? tripId : null);
     setListingId(null);
+  };
+  const openTrip = (id: string | null) => {
+    setTripId(id);
+    setTab("travel");
+    syncUrl("travel", null, id);
   };
   const openListing = (id: string | null) => {
     setListingId(id);
@@ -195,9 +211,12 @@ export function MoveDetail({
           <TabsTrigger value="procedures">
             {t("detail.tabs.procedures")} {openProcedures > 0 && <span className="text-xs text-muted-foreground tabular-nums">{openProcedures}</span>}
           </TabsTrigger>
+          <TabsTrigger value="travel">
+            {t("detail.tabs.travel")} {trips.length > 0 && <span className="text-xs text-muted-foreground tabular-nums">{trips.length}</span>}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="pt-5">
-          <Overview move={move} procedures={procedures} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
+          <Overview move={move} procedures={procedures} trips={trips} onOpenTrip={openTrip} onTab={changeTab} onOpenListing={(id) => (changeTab("housing"), openListing(id))} onEdit={() => setMoveFormOpen(true)} />
         </TabsContent>
         <TabsContent value="housing" className="pt-5">
           <HousingView move={move} onOpenListing={openListing} onAdd={addListing} routing={routing} commuteMode={commuteMode} onCommuteMode={setCommuteMode} />
@@ -207,6 +226,9 @@ export function MoveDetail({
         </TabsContent>
         <TabsContent value="procedures" className="pt-5">
           <ProceduresView moveId={move.id} country={move.country} procedures={procedures} templates={templates} documents={documents} initialStepId={initialStep} />
+        </TabsContent>
+        <TabsContent value="travel" className="pt-5">
+          <TripsView key={tripId ?? "none"} move={move} trips={trips} sites={tripSites} initialTripId={tripId} onSelectTrip={(id) => (setTripId(id), syncUrl("travel", null, id))} />
         </TabsContent>
       </Tabs>
 
@@ -236,7 +258,23 @@ export function MoveDetail({
   );
 }
 
-function Overview({ move, procedures, onTab, onOpenListing, onEdit }: { move: MoveView; procedures: ProcedureView[]; onTab: (tab: string) => void; onOpenListing: (id: string) => void; onEdit: () => void }) {
+function Overview({
+  move,
+  procedures,
+  trips,
+  onOpenTrip,
+  onTab,
+  onOpenListing,
+  onEdit,
+}: {
+  move: MoveView;
+  procedures: ProcedureView[];
+  trips: TripView[];
+  onOpenTrip: (id: string | null) => void;
+  onTab: (tab: string) => void;
+  onOpenListing: (id: string) => void;
+  onEdit: () => void;
+}) {
   const t = useTranslations("moves.overview");
   const { today, dateLocale } = useAppData();
   const { money, signedMoney } = useMoney();
@@ -271,6 +309,26 @@ function Overview({ move, procedures, onTab, onOpenListing, onEdit }: { move: Mo
   const paperwork = moveProceduresOverview(procedures, today);
   if (paperwork.waitingTooLong) actions.push({ key: "proc-late", icon: Stamp, tone: "warning", title: t("procedureLate", { count: paperwork.waitingTooLong }), sub: t("procedureLateSub"), onClick: () => onTab("procedures") });
   if (paperwork.next) actions.push({ key: "proc-next", icon: Stamp, tone: "info", title: t("procedureNext", { title: paperwork.next.step.title }), sub: paperwork.next.procedure.title, onClick: () => onTab("procedures") });
+  // Travel: the next dated trip (booked, chosen or still to compare), else a nudge to plan getting there.
+  const nextTrip = trips
+    .flatMap((x) => tripDays(x).map((d) => ({ trip: x, ...d })))
+    .filter((d) => d.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (nextTrip) {
+    const pick = chosenOption(nextTrip.trip.options);
+    const day = formatISODate(nextTrip.date, "medium", dateLocale);
+    const time = pick?.status === "BOOKED" && pick.booking?.date === nextTrip.date ? pick.booking.time : null;
+    actions.push({
+      key: "trip",
+      icon: TrainFront,
+      tone: pick?.status === "BOOKED" ? "info" : "highlight",
+      title: t(nextTrip.leg === "BACK" ? "tripBack" : "tripNext", { title: nextTrip.trip.title, date: time ? t("visitAt", { date: day, time }) : day }),
+      sub: pick ? (pick.status === "BOOKED" ? t("tripBooked", { option: pick.title }) : t("tripChosen", { option: pick.title })) : t("tripToChoose", { count: nextTrip.trip.options.length }),
+      onClick: () => onOpenTrip(nextTrip.trip.id),
+    });
+  } else if (!trips.length && move.arrivalDate && move.arrivalDate >= today) {
+    actions.push({ key: "trip-plan", icon: Route, tone: "info", title: t("tripPlan"), sub: t("tripPlanSub"), onClick: () => onOpenTrip(null) });
+  }
   const fresh = move.listings.filter((l) => l.status === "NEW");
   if (fresh.length)
     actions.push({

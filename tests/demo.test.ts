@@ -10,6 +10,7 @@ import { demoContent } from "@/server/services/demo-content";
 import { getMove } from "@/server/services/moves";
 import { getToday } from "@/server/services/today";
 import { getCalendarEvents } from "@/server/services/calendar";
+import { listTrips } from "@/server/services/trips";
 
 let db: Awaited<ReturnType<typeof createTestDb>>["db"];
 const today = todayISO("Europe/Paris");
@@ -61,6 +62,18 @@ describe("sample data: the move to Paris (database)", () => {
     expect(procedures.map((p) => p.title).sort()).toEqual([c.move.procedures.address.title, c.move.procedures.insurance.title].sort());
     expect(procedures.every((p) => p.isDemo)).toBe(true);
 
+    // Two trips: getting there from Lyon (the fast train booked, a cheaper train via Dijon, OUIGO, the coach,
+    // carpooling ruled out) with the youth card the user has, and weekends back in Lyon.
+    const trips = await listTrips(move.id);
+    expect(trips.map((x) => x.title)).toEqual([c.move.trips.outbound.title, c.move.trips.weekends.title]);
+    expect(trips.every((x) => x.isDemo)).toBe(true);
+    const out = trips[0];
+    expect(out.options.map((o) => o.status)).toEqual(["BOOKED", "IDEA", "IDEA", "IDEA", "EXCLUDED"]);
+    expect(out.comparison).toMatchObject({ fastestId: out.options[0].id, cheapestId: out.options[2].id });
+    expect(out.options.every((o) => o.legs.length && o.legs.every((l) => l.fromLat !== null && l.toLat !== null))).toBe(true);
+    expect(out.cards.filter((x) => x.owned).map((x) => x.name)).toEqual([c.move.trips.cards.avantage.name]);
+    expect(trips[1]).toMatchObject({ kind: "RECURRING", frequencyText: c.move.trips.weekends.frequency, chosenOptionId: trips[1].options[0].id });
+
     // The visit in two days and the next payment show up on Today and in the calendar.
     const data = await getToday({ horizonDays: 7 });
     const items = [...data.overdue, ...data.dueToday, ...data.upcoming];
@@ -68,6 +81,7 @@ describe("sample data: the move to Paris (database)", () => {
     expect(items.some((i) => i.kind === "VISIT" && i.date === addDays(today, 2))).toBe(true);
     const events = await getCalendarEvents(today, addDays(today, 60));
     expect(events.filter((e) => e.id.startsWith(`booking:${coliving.id}:`)).map((e) => e.date)).toEqual([addDays(today, 5), addDays(today, 42)]);
+    expect(events.find((e) => e.id === `trip:${out.id}:OUT`)).toMatchObject({ kind: "MOVE", date: addDays(today, 41), time: "10:04" });
 
     await deleteDemoData(USER);
     expect(await hasDemoData()).toBe(false);

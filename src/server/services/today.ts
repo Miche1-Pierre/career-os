@@ -19,9 +19,11 @@ import { listMoves } from "./moves";
 import { activeProcedures, dueProcedures } from "./procedures";
 import { moveProceduresOverview, procedureTodayEntries } from "@/lib/procedures";
 import { datedBookingSteps, normalizeBooking } from "@/lib/booking";
+import { chosenOption, tripDays } from "@/lib/trips";
+import { datedTrips } from "./trips";
 import { parseOffer, reviewProgress } from "@/lib/offer";
 
-export type TodayItemKind = "FOLLOW_UP" | "TASK" | "INTERVIEW" | "DEADLINE" | "OPENS" | "DECISION" | "WAITING" | "DOCUMENTS" | "OUTCOME" | "OFFER" | "VISIT" | "HOUSING" | "PROCEDURE";
+export type TodayItemKind = "FOLLOW_UP" | "TASK" | "INTERVIEW" | "DEADLINE" | "OPENS" | "DECISION" | "WAITING" | "DOCUMENTS" | "OUTCOME" | "OFFER" | "VISIT" | "HOUSING" | "PROCEDURE" | "TRIP";
 
 export interface TodayOpportunityRef {
   id: string;
@@ -337,6 +339,26 @@ export async function getToday(options: { horizonDays?: number } = {}): Promise<
       const n = m.summary.toContact;
       items.push({ key: `housing:${m.id}`, kind: "HOUSING", date: today, title: t("housingToContact", { count: n, move: m.title }), subtitle: t("housingDrafts"), due: dueStatus(today, today), href: `/moves/${m.id}?tab=housing` });
       housing++;
+    }
+  }
+
+  // Trips of the moves in the coming days (departure, and the return of a round trip), with where the user stands.
+  for (const { trip, moveId, moveTitle } of await datedTrips(addDays(today, -1), horizon)) {
+    const chosen = chosenOption(trip.options);
+    const where = chosen?.status === "BOOKED" ? t("tripBooked", { option: chosen.title }) : chosen ? t("tripChosen", { option: chosen.title }) : t("tripToChoose", { count: trip.options.length });
+    for (const day of tripDays(trip)) {
+      if (day.date < addDays(today, -1) || day.date > horizon) continue;
+      const booking = chosen?.status === "BOOKED" && chosen.booking?.date === day.date ? chosen.booking : null;
+      items.push({
+        key: `trip:${trip.id}:${day.leg}`,
+        kind: "TRIP",
+        date: day.date,
+        time: booking?.time ?? null,
+        title: t(day.leg === "BACK" ? "tripBack" : "trip", { title: trip.title, from: trip.origin, to: trip.destination }),
+        subtitle: [where, moveTitle].join(" · "),
+        due: dueStatus(day.date, today),
+        href: `/moves/${moveId}?tab=travel&trip=${trip.id}`,
+      });
     }
   }
 

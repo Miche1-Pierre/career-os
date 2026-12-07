@@ -163,7 +163,7 @@ describe("trusted sources: pure rules", () => {
     expect(links.some((l) => l.key === "linkedin" && !l.trusted)).toBe(true);
   });
 
-  it("ships a small, clean starter set: 3 to 6 per country, https, valid values", () => {
+  it("ships a small, clean starter set: 3 to 7 per country, https, valid values", () => {
     const keys = TRUSTED_SEEDS.map((x) => x.key);
     expect(new Set(keys).size).toBe(keys.length);
     const perCountry = new Map<string, number>();
@@ -179,7 +179,7 @@ describe("trusted sources: pure rules", () => {
     }
     for (const c of ["FR", "BE", "LU", "CH", "NL", "DE", "GB", "CA", "US"]) {
       expect(perCountry.get(c)).toBeGreaterThanOrEqual(3);
-      expect(perCountry.get(c)).toBeLessThanOrEqual(6);
+      expect(perCountry.get(c)).toBeLessThanOrEqual(7);
     }
   });
 });
