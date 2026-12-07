@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Route } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import type { TripOption } from "@/lib/trips";
+import { mapLines } from "@/lib/timetables";
 import { cn } from "@/lib/utils";
 
 function escapeHtml(s: string) {
@@ -47,12 +48,18 @@ export interface TripMapOption {
   title: string;
   color: string;
   status: TripOption["status"];
-  legs: Pick<TripOption["legs"][number], "from" | "to" | "fromLat" | "fromLng" | "toLat" | "toLng">[];
+  legs: Pick<TripOption["legs"][number], "from" | "to" | "fromLat" | "fromLng" | "toLat" | "toLng" | "path">[];
+  /** The real line of the option along the railway (from its timetables): drawn instead of its legs' curves. */
+  track: string[];
 }
+
+/** A short fingerprint of a line (its length and ends), so the map is rebuilt when a line changes without comparing kilobytes. */
+const print = (line: string | null) => (line ? `${line.length}:${line.slice(0, 10)}:${line.slice(-10)}` : "");
 
 /**
  * OpenStreetMap view of a trip: departure and arrival, the stations where an option changes, and one coloured line
- * per option (the one hovered or open in the list stands out, the ruled-out ones are dashed and grey).
+ * per option (the one hovered or open in the list stands out, the ruled-out ones are dashed and grey). An option whose
+ * timetables were read follows the railway; a car leg measured on the road follows the road; the others are curves.
  */
 export function TripMap({
   origin,
@@ -75,15 +82,21 @@ export function TripMap({
   const ref = useRef<HTMLDivElement | null>(null);
   const lines = useRef(new Map<string, import("leaflet").Polyline[]>());
   const callbacks = useRef({ onActive, onSelect });
+  const lineData = useRef(new Map<string, { track: string[]; paths: (string | null)[] }>());
   useEffect(() => {
     callbacks.current = { onActive, onSelect };
+    lineData.current = new Map(options.map((o) => [o.id, { track: o.track, paths: o.legs.map((l) => l.path) }]));
   });
   // Rebuilt only when what it shows changes (not on hover, not each time the page's data is refreshed).
-  const key = JSON.stringify([origin, destination, options.map((o) => [o.id, o.title, o.color, o.status, o.legs.map((l) => [l.from, l.to, l.fromLat, l.fromLng, l.toLat, l.toLng])])]);
+  const key = JSON.stringify([
+    origin,
+    destination,
+    options.map((o) => [o.id, o.title, o.color, o.status, o.legs.map((l) => [l.from, l.to, l.fromLat, l.fromLng, l.toLat, l.toLng, print(l.path)]), o.track.map(print)]),
+  ]);
   const located = (origin.lat !== null && origin.lng !== null) || (destination.lat !== null && destination.lng !== null) || options.some((o) => o.legs.some((l) => l.fromLat !== null && l.toLat !== null));
 
   useEffect(() => {
-    const [from, to, list] = JSON.parse(key) as [typeof origin, typeof destination, [string, string, string, TripOption["status"], [string, string, number | null, number | null, number | null, number | null][]][]];
+    const [from, to, list] = JSON.parse(key) as [typeof origin, typeof destination, [string, string, string, TripOption["status"], [string, string, number | null, number | null, number | null, number | null, string][]][]];
     let disposed = false;
     let map: import("leaflet").Map | null = null;
     const drawn = lines.current;
@@ -105,18 +118,36 @@ export function TripMap({
         const excluded = status === "EXCLUDED";
         const stroke = excluded ? "#a8a29e" : color;
         const parts: import("leaflet").Polyline[] = [];
-        for (const [fromName, toName, fLat, fLng, tLat, tLng] of legs) {
-          if (fLat === null || fLng === null || tLat === null || tLng === null) continue;
-          const a: LatLng = [fLat, fLng];
-          const b: LatLng = [tLat, tLng];
-          points.push(a, b);
-          const line = L.polyline(curve(a, b, BEND[index] ?? 0), { color: stroke, weight: 4, opacity: excluded ? 0.5 : 0.85, dashArray: excluded ? "6 8" : undefined, lineCap: "round" })
+        // The lines themselves come from the ref (set just before, in declaration order); the key only says when they change.
+        const lines = lineData.current.get(id);
+        const draw = (at: LatLng[]) => {
+          const line = L.polyline(at, { color: stroke, weight: 4, opacity: excluded ? 0.5 : 0.85, dashArray: excluded ? "6 8" : undefined, lineCap: "round", lineJoin: "round" })
             .bindTooltip(escapeHtml(title), { sticky: true })
             .on("mouseover", () => callbacks.current.onActive?.(id))
             .on("mouseout", () => callbacks.current.onActive?.(null))
             .on("click", () => callbacks.current.onSelect?.(id))
             .addTo(map!);
           parts.push(line);
+        };
+        // The railway of its timetables when read (the whole option follows it), else each leg's road or a curve.
+        const shape = mapLines({
+          track: lines?.track ?? [],
+          legs: legs.map(([, , fromLat, fromLng, toLat, toLng], i) => ({ fromLat, fromLng, toLat, toLng, path: lines?.paths[i] ?? null })),
+        });
+        for (const { leg, points: at } of shape) {
+          if (at) {
+            draw(at);
+            points.push(at[0], at[at.length - 1]);
+          } else if (leg !== null) {
+            const [, , fLat, fLng, tLat, tLng] = legs[leg];
+            draw(curve([fLat!, fLng!], [tLat!, tLng!], BEND[index] ?? 0));
+          }
+        }
+        legs.forEach(([fromName, toName, fLat, fLng, tLat, tLng]) => {
+          if (fLat === null || fLng === null || tLat === null || tLng === null) return;
+          const a: LatLng = [fLat, fLng];
+          const b: LatLng = [tLat, tLng];
+          points.push(a, b);
           for (const [name, at] of [
             [fromName, a],
             [toName, b],
@@ -126,7 +157,7 @@ export function TripMap({
             stop.colors.add(stroke);
             stops.set(k, stop);
           }
-        }
+        });
         drawn.set(id, parts);
       });
       // Stations where an option starts, changes or ends (the trip's own ends also get a label).

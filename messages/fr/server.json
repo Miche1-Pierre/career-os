@@ -241,7 +241,8 @@
       "booking_step_update": "Suivi de la réservation",
       "trips_list": "Lecture des trajets",
       "upsert_trip": "Enregistrement d'un trajet",
-      "trip_update": "Mise à jour d'un trajet"
+      "trip_update": "Mise à jour d'un trajet",
+      "trip_timetable": "Lecture des horaires d'un trajet"
     },
     "toolWithDetail": "{label} · {detail}",
     "emptyAnswer": "(réponse vide)",
@@ -741,6 +742,7 @@
       "optionRemoved": "Option de trajet retirée : {title}",
       "cardSaved": "Carte de transport : {name}",
       "cardRemoved": "Carte de transport retirée : {name}",
+      "timetablesRead": "Horaires lus pour {title} ({count, plural, one {# option} other {# options}})",
       "status": {
         "IDEA": "à comparer",
         "CHOSEN": "choisie",

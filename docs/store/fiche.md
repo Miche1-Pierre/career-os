@@ -48,8 +48,22 @@ Career OS s'ouvre dans ton navigateur habituel et s'arrête tout seul quelques m
 
 À coller à chaque mise à jour (Partner Center → Fiche du Store → Français → « Nouveautés de cette version »).
 
-Pour la 0.1.20 (les nouveautés en tête, puis une partie de la liste précédente, 1 494 caractères, sous la limite
+Pour la 0.1.21 (les nouveautés en tête, puis une partie de la liste précédente, 1 492 caractères, sous la limite
 de 1 500 de Microsoft) :
+
+```text
+• Horaires réels : dans l'onglet Trajets, chaque option en train ou en car montre les vrais départs du jour, avec l'heure, le numéro du train et les correspondances. « J'ai réservé ce train » remplit ta réservation tout seul.
+• Vrai tracé : la carte suit les voies ferrées et la route, avec la durée et la distance en voiture.
+• Trajets : un onglet dans chaque installation pour préparer l'aller, le retour et les week-ends. Train direct, détour par une autre ville souvent moins cher, car, covoiturage ou voiture, tout est comparé avec le prix, la durée et une carte. Ton billet apparaît dans Aujourd'hui et le calendrier.
+• Où réserver : les sites officiels des transporteurs de chaque pays traversé (SNCF Connect, SNCB, CFL…) et les cartes de réduction qui valent le coup.
+• Réservation : la fiche d'un logement montre chaque étape pour le réserver, ce que tu paies, à qui et quand, et jusqu'à quand tu peux annuler sans frais.
+• Logements : la fiche s'ouvre en grand, avec une carte et les vrais trajets jusqu'au travail à pied, à vélo et en transports.
+• Connexions : relie ta boîte mail (Gmail, iCloud, Yahoo, Orange, Free…) et d'autres outils dans Paramètres → Connexions. L'assistant te demande toujours avant de modifier quoi que ce soit.
+• Mises à jour depuis l'app : quand une nouvelle version sort, Career OS te le dit. « Installer » : il se met à jour et se rouvre tout seul.
+• L'assistant de ton choix : Claude, ChatGPT, Ollama (gratuit, sur ton ordinateur) ou un autre service.
+```
+
+Version 0.1.20 (construite le 7 décembre 2026) :
 
 ```text
 • Trajets : un nouvel onglet dans chaque installation pour préparer l'aller, le retour et les week-ends. Train direct, détour par une autre ville souvent moins cher, car, covoiturage ou voiture, tout est comparé avec le prix, la durée, les correspondances, la fréquence et une carte. Ton billet apparaît dans Aujourd'hui et le calendrier.

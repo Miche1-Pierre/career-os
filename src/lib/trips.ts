@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { isISODate } from "./dates";
 import { normalizeText } from "./text";
+import { legsSignature, readPath, readRoad, readTimetables, readTrack, type LegRoad, type OptionTimetable } from "./timetables";
 
 export const TRIP_KINDS = ["OUTBOUND", "RETURN", "ROUND_TRIP", "RECURRING", "OTHER"] as const;
 export type TripKind = (typeof TRIP_KINDS)[number];
@@ -57,6 +58,9 @@ export interface TripLeg {
   bookingSite: string | null;
   bookingUrl: string | null;
   notes: string | null;
+  /** The real line of a road leg on the map (encoded polyline), and its time and distance by the road. */
+  path: string | null;
+  road: LegRoad | null;
 }
 
 export interface TripBooking {
@@ -94,6 +98,10 @@ export interface TripOption {
   /** Day the prices and times were last checked on the sources. */
   checkedAt: string | null;
   addedBy: "AI" | "USER";
+  /** The trains or buses that really run on the day of the trip (one per direction), from the published timetables. */
+  timetables: OptionTimetable[];
+  /** The line of the option on the map along the railway or the road (encoded polylines), from those timetables. */
+  track: string[];
 }
 
 export interface TravelCard {
@@ -288,6 +296,8 @@ function readLeg(raw: Record<string, unknown>): TripLeg | null {
     bookingSite: str(raw.bookingSite, 120),
     bookingUrl: httpUrl(raw.bookingUrl),
     notes: str(raw.notes, 1000),
+    path: readPath(raw.path),
+    road: readRoad(raw.road),
   };
 }
 
@@ -332,6 +342,8 @@ export function normalizeOptions(raw: unknown): TripOption[] {
         sources: links(o.sources, 8),
         checkedAt: typeof o.checkedAt === "string" && isISODate(o.checkedAt) ? o.checkedAt : null,
         addedBy: o.addedBy === "USER" ? "USER" : "AI",
+        timetables: readTimetables(o.timetables),
+        track: readTrack(o.track),
       }),
     )
     .slice(0, MAX_TRIP_OPTIONS);
@@ -401,6 +413,8 @@ export function newLeg(input: TripLegInput, id: () => string = newId): TripLeg {
     bookingSite: clean(leg.bookingSite) ?? null,
     bookingUrl: leg.bookingUrl ?? null,
     notes: clean(leg.notes) ?? null,
+    path: null,
+    road: null,
   };
 }
 
@@ -420,15 +434,24 @@ function applyOptionFields(base: TripOption, input: OptionFields, id: () => stri
       const match = previous.find((p) => (l.id && p.id === l.id) || (sameText(p.from, leg.from) && sameText(p.to, leg.to) && p.mode === leg.mode));
       if (!match) return leg;
       previous.splice(previous.indexOf(match), 1);
+      const sameEnds = sameText(match.from, leg.from) && sameText(match.to, leg.to) && match.mode === leg.mode;
       return {
         ...leg,
         id: match.id,
+        // The line measured on the road stays while the leg goes between the same places.
+        path: sameEnds ? match.path : null,
+        road: sameEnds ? match.road : null,
         fromLat: leg.fromLat ?? (sameText(match.from, leg.from) ? match.fromLat : null),
         fromLng: leg.fromLng ?? (sameText(match.from, leg.from) ? match.fromLng : null),
         toLat: leg.toLat ?? (sameText(match.to, leg.to) ? match.toLat : null),
         toLng: leg.toLng ?? (sameText(match.to, leg.to) ? match.toLng : null),
       };
     });
+    // Other stations, other trains: the timetables read for the old route no longer apply.
+    if (legsSignature(out.legs) !== legsSignature(base.legs)) {
+      out.timetables = [];
+      out.track = [];
+    }
   }
   if (input.durationMin !== undefined) out.durationMin = input.durationMin ?? null;
   if (input.priceMin !== undefined) out.priceMin = input.priceMin ?? null;
@@ -467,6 +490,8 @@ export function newTripOption(input: TripOptionInput, today: string, addedBy: "A
     sources: [],
     checkedAt: addedBy === "AI" ? today : null,
     addedBy,
+    timetables: [],
+    track: [],
   };
   return applyOptionFields(blank, without(parsed, "status", "id"), id);
 }
@@ -711,6 +736,11 @@ export function optionLines(options: TripOption[]): string[] {
       t.changes !== null ? `${t.changes} change(s)` : null,
       o.frequency,
       o.booking?.reference ? `ref ${o.booking.reference}` : null,
+      ...o.timetables.map((tt) =>
+        tt.departures.length
+          ? `timetable ${tt.direction === "BACK" ? "back " : ""}${tt.date}: ${tt.departures.length} departure(s) ${tt.departures[0].departure.slice(11)}–${tt.departures[tt.departures.length - 1].departure.slice(11)}, quickest ${Math.min(...tt.departures.map((d) => d.durationMin))} min${tt.otherLines ? " (none of the option's own line: other trains on these tracks)" : ""}`
+          : `timetable ${tt.direction === "BACK" ? "back " : ""}${tt.date}: ${tt.status === "NOT_PUBLISHED" ? "not published yet" : "nothing found"}`,
+      ),
       `(id ${o.id})`,
     ]
       .filter(Boolean)
