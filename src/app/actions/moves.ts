@@ -14,7 +14,9 @@ import * as proc from "@/server/services/procedures";
 import * as booking from "@/server/services/listing-booking";
 import type { BookingInput, BookingStepInput, BookingStepPatch } from "@/lib/booking";
 import * as trips from "@/server/services/trips";
+import * as timetables from "@/server/services/timetables";
 import type { TravelCardInput, TripInput, TripOptionInput, TripOptionPatch, TripPatch } from "@/lib/trips";
+import type { TripTimetableInput } from "@/lib/timetables";
 
 export async function createMoveAction(input: MoveInput) {
   return runAction(async () => ({ id: (await mv.createMove(input, USER)).id }));
@@ -144,7 +146,15 @@ export async function moveTripAction(id: string, direction: -1 | 1) {
 export async function researchTripAction(id: string) {
   return runAction(async () => {
     const r = await trips.researchTrip(id, USER);
-    return { added: r.added, updated: r.updated, kept: r.kept, cardsAdded: r.cardsAdded, caveats: r.caveats };
+    return { added: r.added, updated: r.updated, kept: r.kept, cardsAdded: r.cardsAdded, caveats: r.caveats, timetables: r.timetables };
+  });
+}
+
+/** The real departures of a day (one option or all) and the real lines on the map. */
+export async function readTripTimetablesAction(tripId: string, input: TripTimetableInput) {
+  return runAction(async () => {
+    const r = await timetables.readTripTimetables(tripId, input, USER);
+    return { enabled: r.enabled, stopped: r.stopped, date: r.date, results: r.results };
   });
 }
 

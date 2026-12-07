@@ -150,7 +150,8 @@ commute_cache (routes from a listing to the workplace, by mode and both ends; a 
 
 The relocation logic (total cost, commute, fit, savings, first-message draft) is pure and tested, in
 `src/lib/relocation.ts`. Geocoding uses OpenStreetMap Nominatim (best effort, one request per second, cached, off with
-`GEOCODING=off`). Commutes to work (`src/server/services/commutes.ts`) are real routes: on foot and by bike with OSRM on
+`GEOCODING=off`). Commutes to work (`src/server/services/commutes.ts`, sharing `src/server/services/routing.ts` with the
+trip timetables: switch, throttle, pause, User-Agent) are real routes: on foot and by bike with OSRM on
 the FOSSGIS servers (routing.openstreetmap.de), by public transport with Transitous (MOTIS, arriving around 9 am on a
 weekday). Only the two points' coordinates are sent, one request per second per service, with an identifying
 User-Agent; results go to `commute_cache` (not exported), and the move page asks for the missing ones in the
@@ -355,6 +356,20 @@ the trip (owned or not).
   checked; non-https links and options without a complete leg are dropped.
 - **Where to book**: the user's trusted sources of category `TRANSPORT` for the countries crossed (EU scope included,
   e.g. Eurostar). A booked or chosen trip shows on the move's overview, in Today and in the calendar.
+- **Real timetables and routes** (`src/server/services/timetables.ts`, pure rules in `src/lib/timetables.ts`): for an
+  option by train, bus, local transport or ferry, Transitous (MOTIS `plan`, `timetableView`) is asked for the whole day
+  of the trip, through the option's hubs (`via`, at most 2 stop ids, found once with `reverse-geocode` and cached) and
+  with the modes of its legs; when its legs name a line the timetables use (« OUIGO », « TGV INOUI », « TER »), only
+  those trains. Up to 20 distinct departures are kept on the option (`timetables[]`, one per direction:
+  local times, duration, changes, trains with their operator), with the real line of the quickest one (`track[]`,
+  encoded polylines, simplified). When a far day has nothing but a day two weeks out does, the answer is "not
+  published yet" instead of "nothing". Car and carpooling legs get the road from OSRM (`legs[].road`: time and
+  distance, `legs[].path`), refreshed after 90 days. Changing an option's legs clears its timetables and line.
+  Sequential calls through the shared throttle of `src/server/services/routing.ts` (same User-Agent, pause after a
+  refusal, `ROUTING=off`), a daily budget of 200 Transitous requests, a time limit per run; only coordinates and stop
+  ids are sent. Read from the Trajets tab (per option, or « Horaires réels » for all), the research (after it saves),
+  `trip_timetable` and `POST /trips/:id/timetable`. These fields sit inside the `options` JSON, so the export format
+  does not change.
 
 ### Calendar and other calendars
 

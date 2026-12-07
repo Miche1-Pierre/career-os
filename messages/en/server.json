@@ -241,7 +241,8 @@
       "booking_step_update": "Following the booking",
       "trips_list": "Reading the trips",
       "upsert_trip": "Saving a trip",
-      "trip_update": "Updating a trip"
+      "trip_update": "Updating a trip",
+      "trip_timetable": "Reading a trip's timetables"
     },
     "toolWithDetail": "{label} · {detail}",
     "emptyAnswer": "(empty answer)",
@@ -741,6 +742,7 @@
       "optionRemoved": "Trip option removed: {title}",
       "cardSaved": "Travel card: {name}",
       "cardRemoved": "Travel card removed: {name}",
+      "timetablesRead": "Timetables read for {title} ({count, plural, one {# option} other {# options}})",
       "status": {
         "IDEA": "to compare",
         "CHOSEN": "chosen",

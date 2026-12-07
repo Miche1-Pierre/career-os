@@ -70,6 +70,7 @@ Typical requests and the tools to use:
 | “J'ai signé, prépare mon installation” / “ajoute cette coloc” / “compare les logements” | `list_moves` / `create_move` → `upsert_housing_listing` → `get_move` → `draft_listing_message` (skill `career-housing`) |
 | “Je vais réserver cette chambre” / “comment ça se passe pour réserver ?” / “j'ai envoyé la demande, c'est payé” | `get_listing` + the listing's booking terms → `set_listing_booking` (steps, amounts, cancellation) → `booking_step_update` (skill `career-housing`) |
 | “Comment aller à Bruxelles ?” / “compare les trajets” / “j'ai pris mon billet” | `list_moves` → `trips_list` → the operators' official sites → `upsert_trip` (every route, detours included; prices from the official sites only) → `trip_update` (CHOSEN / BOOKED / EXCLUDED) (skill `career-travel`) |
+| “Quels trains le 2 janvier ?” / “à quelle heure part le TER ?” | `trips_list` → `trip_timetable` (real departures of that day, never guessed; “not published yet” when it is too far ahead) |
 
 ## Development
 

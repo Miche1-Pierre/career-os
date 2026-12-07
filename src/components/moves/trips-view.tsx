@@ -8,6 +8,7 @@ import {
   ArrowUp,
   BadgePercent,
   BusFront,
+  CalendarClock,
   CarFront,
   Check,
   ChevronDown,
@@ -53,6 +54,7 @@ import {
   deleteTripAction,
   moveTripAction,
   removeTripCardAction,
+  readTripTimetablesAction,
   removeTripOptionAction,
   researchTripAction,
   saveTripCardAction,
@@ -61,11 +63,13 @@ import {
 } from "@/app/actions/moves";
 import { formatDuration, parseDuration, TRIP_KINDS, TRIP_MODES, type TravelCard, type TripKind, type TripLeg, type TripMode, type TripOption } from "@/lib/trips";
 import { formatISODate } from "@/lib/dates";
+import { clock, defaultTimetableDate, hasTimetable, roadLegs, timetableOf, timetableSummary, type TripDeparture } from "@/lib/timetables";
 import type { MoveView } from "@/server/services/moves";
 import type { TripView } from "@/server/services/trips";
 import { cn } from "@/lib/utils";
 import { useMoney } from "./use-money";
 import { TripMap } from "./trip-map";
+import { TripTimetable, useTimetableNotices } from "./trip-timetable";
 
 /** An official site to book on (the user's trusted « Transports » sources for the countries crossed). */
 export interface BookingSite {
@@ -180,8 +184,10 @@ export function TripsView({
 function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { move: MoveView; trip: TripView; index: number; count: number; sites: BookingSite[]; onEdit: () => void; onDeleted: () => void }) {
   const t = useTranslations("moves.trips");
   const tc = useTranslations("common");
-  const { dateLocale } = useAppData();
+  const { dateLocale, today } = useAppData();
   const { run } = useAction();
+  const reading = useAction();
+  const notices = useTimetableNotices();
   const confirm = useConfirm();
   const chat = useChat();
   const [researching, setResearching] = useState(false);
@@ -198,7 +204,8 @@ function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { mov
   const research = () => {
     setResearching(true);
     run(() => researchTripAction(trip.id), {
-      success: (d) => (d.added ? t("found", { count: d.added }) : d.updated ? t("refreshed", { count: d.updated }) : t("nothingNew")),
+      success: (d) =>
+        [d.added ? t("found", { count: d.added }) : d.updated ? t("refreshed", { count: d.updated }) : t("nothingNew"), d.timetables ? t("timetable.withTimetables", { count: d.timetables }) : null].filter(Boolean).join(" "),
       onSuccess: (d) => {
         setResearching(false);
         setCaveats(d.caveats);
@@ -215,6 +222,13 @@ function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { mov
     trip.kind === "RECURRING"
       ? trip.frequencyText
       : [trip.date ? date(trip.date) : null, trip.returnDate && trip.kind !== "OUTBOUND" ? t("returnOn", { date: date(trip.returnDate) }) : null].filter(Boolean).join(" · ") || null;
+  // « Horaires réels » for every option at once: the trip's day (or the next Friday for weekends home).
+  const readableDay = defaultTimetableDate(trip, "OUT", today);
+  const readable = options.some((o) => o.status !== "EXCLUDED" && (hasTimetable(o) || roadLegs(o).length > 0));
+  const readAll = () =>
+    reading.run(() => readTripTimetablesAction(trip.id, { direction: "OUT", date: readableDay ?? undefined }), {
+      onSuccess: (d) => notices(d, readableDay, date),
+    });
   const booked = options.find((o) => o.status === "BOOKED") ?? null;
   const chosen = booked ?? options.find((o) => o.status === "CHOSEN") ?? null;
   const researchButton = (
@@ -280,6 +294,7 @@ function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { mov
       </div>
 
       {researching && <p className="copy-sm text-muted-foreground">{t("researching")}</p>}
+      {reading.pending && <p className="copy-sm text-muted-foreground">{t("timetable.reading")}</p>}
 
       {options.length === 0 ? (
         <EmptyState icon={Route} title={t("noOptionsTitle")} description={t("noOptionsText")}>
@@ -293,7 +308,18 @@ function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { mov
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
           <section className="min-w-0 space-y-3">
-            <SectionHeader title={t("compare")} count={live.length} description={t("compareText")} />
+            <SectionHeader
+              title={t("compare")}
+              count={live.length}
+              description={t("compareText")}
+              action={
+                readable && readableDay ? (
+                  <Button variant="outline" size="xs" onClick={readAll} disabled={reading.pending} title={t("timetable.readAllHint", { date: date(readableDay) })}>
+                    {reading.pending ? <Spinner /> : <CalendarClock />} {t("timetable.readAll")}
+                  </Button>
+                ) : undefined
+              }
+            />
             <div className="surface-list overflow-hidden">
               {[...live, ...excluded].map((o) => (
                 <OptionRow
@@ -318,7 +344,7 @@ function TripPanel({ move, trip, index, count, sites, onEdit, onDeleted }: { mov
             <TripMap
               origin={{ name: trip.origin, lat: trip.originLat, lng: trip.originLng }}
               destination={{ name: trip.destination, lat: trip.destinationLat, lng: trip.destinationLng }}
-              options={options.map((o) => ({ id: o.id, title: o.title, color: colorOf(options, o.id), status: o.status, legs: o.legs }))}
+              options={options.map((o) => ({ id: o.id, title: o.title, color: colorOf(options, o.id), status: o.status, legs: o.legs, track: o.track }))}
               active={hover ?? open}
               onActive={setHover}
               onSelect={(id) => setOpen(id)}
@@ -396,6 +422,9 @@ function OptionRow({
         .join(", ")
     : null;
   const excluded = o.status === "EXCLUDED";
+  const { dateLocale } = useAppData();
+  const day = timetableOf(o, "OUT");
+  const daySummary = day ? timetableSummary(day) : null;
 
   return (
     <div className={cn("border-separator border-b last:border-b-0", highlighted && "bg-hover")} onMouseEnter={() => onHover(true)} onMouseLeave={() => onHover(false)}>
@@ -438,7 +467,17 @@ function OptionRow({
           <span className="flex flex-wrap gap-x-3 gap-y-0.5 copy-xs text-muted-foreground">
             {duration && <span className="text-foreground tabular-nums">{duration}</span>}
             {totals?.changes !== null && totals?.changes !== undefined && <span>{totals.changes === 0 ? t("direct") : t("changes", { count: totals.changes })}</span>}
-            {o.frequency && <span>{o.frequency}</span>}
+            {daySummary ? (
+              <span className="inline-flex items-center gap-1 text-foreground">
+                <CalendarClock className="size-3 text-muted-foreground" />
+                {daySummary.count === 1
+                  ? t("timetable.rowOne", { date: formatISODate(day!.date, "dayMonth", dateLocale), first: daySummary.first })
+                  : t("timetable.rowSummary", { count: daySummary.count, date: formatISODate(day!.date, "dayMonth", dateLocale), first: daySummary.first, last: daySummary.last })}
+              </span>
+            ) : (
+              o.frequency && <span>{o.frequency}</span>
+            )}
+            {day?.status === "NOT_PUBLISHED" && <span>{t("timetable.rowNotPublished", { date: formatISODate(day.date, "dayMonth", dateLocale) })}</span>}
             {excluded && o.excludedReason && <span>{t("excludedBecause", { reason: o.excludedReason })}</span>}
           </span>
         </span>
@@ -460,6 +499,11 @@ function OptionDetail({ trip, option: o, currency, onEdit }: { trip: TripView; o
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<"BOOKED" | "EXCLUDED" | null>(null);
+  const [prefill, setPrefill] = useState<{ date: string; time: string; note: string } | null>(null);
+  const bookTrain = (d: TripDeparture) => {
+    setPrefill({ date: d.departure.slice(0, 10), time: clock(d.departure), note: d.legs.map((l) => l.name).filter(Boolean).join(" + ") });
+    setDialog("BOOKED");
+  };
   const [notes, setNotes] = useState(o.notes ?? "");
   const [notesFor, setNotesFor] = useState(o.notes);
   if (notesFor !== o.notes) {
@@ -492,6 +536,29 @@ function OptionDetail({ trip, option: o, currency, onEdit }: { trip: TripView; o
             <LegItem key={l.id} leg={l} last={i === o.legs.length - 1} currency={currency} />
           ))}
         </ol>
+      )}
+
+      {hasTimetable(o) && <TripTimetable trip={trip} option={o} onBook={bookTrain} />}
+      {o.legs.some((l) => l.road) && (
+        // Attribution asked by OpenStreetMap / FOSSGIS for the roads, with a way to report a map error.
+        <p className="flex flex-wrap gap-x-3 gap-y-0.5 copy-xs text-faint">
+          {(
+            [
+              ["timetable.creditsRoad", "https://www.openstreetmap.org/copyright"],
+              ["timetable.creditsFix", "https://www.openstreetmap.org/fixthemap"],
+            ] as const
+          ).map(([key, href]) => (
+            <span key={key}>
+              {t.rich(key, {
+                link: (chunks) => (
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </span>
+          ))}
+        </p>
       )}
 
       {(o.pros.length > 0 || o.cons.length > 0) && (
@@ -539,12 +606,26 @@ function OptionDetail({ trip, option: o, currency, onEdit }: { trip: TripView; o
           </Button>
         )}
         {o.status !== "BOOKED" && (
-          <Button variant="outline" size="xs" onClick={() => setDialog("BOOKED")}>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setPrefill(null);
+              setDialog("BOOKED");
+            }}
+          >
             <Ticket /> {t("markBooked")}
           </Button>
         )}
         {o.status === "BOOKED" && (
-          <Button variant="outline" size="xs" onClick={() => setDialog("BOOKED")}>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setPrefill(null);
+              setDialog("BOOKED");
+            }}
+          >
             <Pencil /> {t("editBooking")}
           </Button>
         )}
@@ -590,7 +671,7 @@ function OptionDetail({ trip, option: o, currency, onEdit }: { trip: TripView; o
         placeholder={t("notesPlaceholder")}
         className="min-h-14"
       />
-      <StatusDialog trip={trip} option={o} kind={dialog} onClose={() => setDialog(null)} />
+      <StatusDialog key={`${dialog}-${prefill?.date}-${prefill?.time}`} trip={trip} option={o} kind={dialog} prefill={prefill} onClose={() => setDialog(null)} />
     </div>
   );
 }
@@ -612,6 +693,7 @@ function LegItem({ leg: l, last, currency }: { leg: TripLeg; last: boolean; curr
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-sm font-medium text-foreground">{t("route", { from: l.from, to: l.to })}</p>
         <p className="copy-xs text-muted-foreground">{facts.join(" · ")}</p>
+        {l.road && <p className="copy-xs text-muted-foreground">{t("timetable.byRoad", { duration: formatDuration(l.road.durationMin, locale)!, km: l.road.distanceKm })}</p>}
         {l.notes && <p className="copy-xs text-muted-foreground">{l.notes}</p>}
         {l.bookingUrl ? (
           <Button variant="link" size="xs" className="h-auto px-0" asChild>
@@ -628,14 +710,27 @@ function LegItem({ leg: l, last, currency }: { leg: TripLeg; last: boolean; curr
 }
 
 /** « J'ai réservé » (reference, day and time of departure) or « Écarter » (why). */
-function StatusDialog({ trip, option, kind, onClose }: { trip: TripView; option: TripOption; kind: "BOOKED" | "EXCLUDED" | null; onClose: () => void }) {
+function StatusDialog({
+  trip,
+  option,
+  kind,
+  prefill,
+  onClose,
+}: {
+  trip: TripView;
+  option: TripOption;
+  kind: "BOOKED" | "EXCLUDED" | null;
+  /** « J'ai réservé ce train » from a departure of the timetable: its day, time and trains. */
+  prefill?: { date: string; time: string; note: string } | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("moves.trips");
   const tc = useTranslations("common");
   const { run, pending } = useAction();
   const [reference, setReference] = useState(option.booking?.reference ?? "");
-  const [day, setDay] = useState<string | null>(option.booking?.date ?? trip.date ?? null);
-  const [time, setTime] = useState<string | null>(option.booking?.time ?? null);
-  const [note, setNote] = useState(option.booking?.note ?? "");
+  const [day, setDay] = useState<string | null>(prefill?.date ?? option.booking?.date ?? trip.date ?? null);
+  const [time, setTime] = useState<string | null>(prefill?.time ?? option.booking?.time ?? null);
+  const [note, setNote] = useState(prefill?.note ?? option.booking?.note ?? "");
   const [reason, setReason] = useState(option.excludedReason ?? "");
   const save = () => {
     if (kind === "BOOKED")
