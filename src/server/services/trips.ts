@@ -454,7 +454,7 @@ export function tripFromResearch(data: TripResearch): { options: TripOptionInput
  * « Transports » sources first), detours through another hub included, and the cards worth having. Merged with what
  * is there: the user's choices and bookings stay.
  */
-export async function researchTrip(tripId: string, ctx: Ctx, options: { agent?: typeof generateStructured } = {}) {
+export async function researchTrip(tripId: string, ctx: Ctx, options: { agent?: typeof generateStructured; timetables?: boolean } = {}) {
   const row = await loadTrip(tripId);
   const move = await loadMove(row.moveId);
   const settings = await getSettings();
@@ -483,7 +483,22 @@ export async function researchTrip(tripId: string, ctx: Ctx, options: { agent?: 
   const { data } = await agent({ ...tripResearchTask, system: tripResearchSystemPrompt(await aiOutputLanguage(settings)), prompt, timeoutMs: 900_000, webTools: true });
   const found = tripFromResearch(data);
   const r = await upsertTrip(row.moveId, { tripId: row.id, title: row.title, origin: row.origin, destination: row.destination, kind: row.kind, options: found.options, cards: found.cards }, ctx);
-  return { added: r.added, updated: r.updated, kept: r.kept, cardsAdded: r.cardsAdded, caveats: data.caveats, trip: r.trip };
+  // Then the real departures of that day and the real lines, from the published timetables (best effort).
+  let trip = r.trip;
+  let timetables = 0;
+  if (options.timetables !== false) {
+    try {
+      const { readTripTimetables } = await import("./timetables");
+      const read = await readTripTimetables(row.id, {}, ctx, { budgetMs: 90_000 });
+      if (read.enabled) {
+        trip = read.trip;
+        timetables = read.results.filter((x) => x.outcome === "FOUND" && x.kind === "TIMETABLE").length;
+      }
+    } catch {
+      // The options are saved; the timetables can be read again from the tab.
+    }
+  }
+  return { added: r.added, updated: r.updated, kept: r.kept, cardsAdded: r.cardsAdded, caveats: data.caveats, timetables, trip };
 }
 
 // ---------------------------------------------------------------------------

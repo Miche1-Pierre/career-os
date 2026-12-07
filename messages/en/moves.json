@@ -877,6 +877,42 @@
     "map": {
       "notLocated": "The stations of this trip are not on the map yet.",
       "label": "Map of the trip from {from} to {to}"
+    },
+    "timetable": {
+      "title": "Timetable",
+      "titleOn": "Timetable for {date}",
+      "direction": "Direction",
+      "out": "Out",
+      "back": "Back",
+      "read": "See the timetable",
+      "refresh": "Refresh",
+      "intro": "The trains and buses that really run that day, to the minute, from the timetables the operators publish. The route also shows on the map, along the tracks.",
+      "pickDay": "Pick a day to see the trains and buses that run.",
+      "notPublished": "The timetable for {date} isn't published yet. Operators put it online a few months ahead: come back later, or look on their site.",
+      "none": "No timetable found for {date} on this route. This operator may not publish its timetable here: check on its site.",
+      "otherLines": "No “{lines}” train in that day's timetable: here are the other trains on this route.",
+      "more": "See {count, plural, one {# more departure} other {# more departures}}",
+      "fewer": "See fewer departures",
+      "credits": "Timetables: <link>Transitous</link> and its sources, read on {date}. Check on the operator's site before booking.",
+      "direct": "direct",
+      "changes": "{count, plural, one {# change} other {# changes}}",
+      "vehicle": "Train",
+      "booked": "I booked this train",
+      "off": "Reading timetables is turned off on this install.",
+      "quota": "Enough timetables read for today: try again tomorrow.",
+      "unavailable": "The timetable service isn't answering right now. Try again in a few minutes.",
+      "partial": "Only some of the options: run it again to read the others.",
+      "foundToast": "Timetable for {date} read for {count, plural, one {# option} other {# options}}",
+      "withTimetables": "Day's timetable added to {count, plural, one {# option} other {# options}}.",
+      "readAll": "Real timetables",
+      "readAllHint": "The trains and buses running on {date}, for each option",
+      "reading": "Reading the timetable of each option, one by one (up to a minute)…",
+      "rowSummary": "{count} departures on {date}, from {first} to {last}",
+      "rowOne": "1 departure on {date}, at {first}",
+      "rowNotPublished": "timetable for {date} not published yet",
+      "creditsRoad": "Road: <link>© OpenStreetMap</link> (FOSSGIS servers)",
+      "creditsFix": "<link>Report a map error</link>",
+      "byRoad": "By road: {duration}, {km} km"
     }
   }
 }

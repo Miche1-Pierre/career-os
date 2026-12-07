@@ -877,6 +877,42 @@
     "map": {
       "notLocated": "Les gares de ce trajet ne sont pas encore sur la carte.",
       "label": "Carte du trajet de {from} à {to}"
+    },
+    "timetable": {
+      "title": "Horaires",
+      "titleOn": "Horaires du {date}",
+      "direction": "Sens du trajet",
+      "out": "Aller",
+      "back": "Retour",
+      "read": "Voir les horaires",
+      "refresh": "Actualiser",
+      "intro": "Les trains et les bus qui circulent vraiment ce jour-là, à l'heure près, d'après les horaires publiés par les transporteurs. Le trajet s'affiche aussi sur la carte, le long des voies.",
+      "pickDay": "Choisis un jour pour voir les trains et les bus qui circulent.",
+      "notPublished": "Les horaires du {date} ne sont pas encore publiés. Les transporteurs les mettent en ligne quelques mois avant : reviens plus tard, ou regarde sur leur site.",
+      "none": "Aucun horaire trouvé pour le {date} sur ce trajet. Ce transporteur ne publie peut-être pas ses horaires ici : vérifie sur son site.",
+      "otherLines": "Aucun train « {lines} » dans les horaires de ce jour : voici les autres trains qui font ce trajet.",
+      "more": "Voir {count, plural, one {# autre départ} other {# autres départs}}",
+      "fewer": "Voir moins de départs",
+      "credits": "Horaires : <link>Transitous</link> et ses sources, lus le {date}. Vérifie sur le site du transporteur avant de réserver.",
+      "direct": "direct",
+      "changes": "{count, plural, one {# correspondance} other {# correspondances}}",
+      "vehicle": "Train",
+      "booked": "J'ai réservé ce train",
+      "off": "La lecture des horaires est désactivée sur cette installation.",
+      "quota": "Assez d'horaires lus pour aujourd'hui : réessaie demain.",
+      "unavailable": "Le service des horaires ne répond pas pour le moment. Réessaie dans quelques minutes.",
+      "partial": "Une partie des options seulement : relance pour lire les autres.",
+      "foundToast": "Horaires du {date} lus pour {count, plural, one {# option} other {# options}}",
+      "withTimetables": "Horaires du jour ajoutés à {count, plural, one {# option} other {# options}}.",
+      "readAll": "Horaires réels",
+      "readAllHint": "Les trains et bus qui circulent le {date}, pour chaque option",
+      "reading": "Lecture des horaires de chaque option, une à une (jusqu'à une minute)…",
+      "rowSummary": "{count} départs le {date}, de {first} à {last}",
+      "rowOne": "1 départ le {date}, à {first}",
+      "rowNotPublished": "horaires du {date} pas encore publiés",
+      "creditsRoad": "Route : <link>© OpenStreetMap</link> (serveurs FOSSGIS)",
+      "creditsFix": "<link>Signaler une erreur sur la carte</link>",
+      "byRoad": "Par la route : {duration}, {km} km"
     }
   }
 }

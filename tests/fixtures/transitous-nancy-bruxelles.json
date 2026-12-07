@@ -1,0 +1,865 @@
+{
+ "_note": "Trimmed real answers of https://api.transitous.org (MOTIS) read on 2026-12-07 for Nancy -> Bruxelles-Midi on 2027-01-02. Times UTC.",
+ "dayViaLuxembourg": {
+  "itineraries": [
+   {
+    "startTime": "2027-01-02T05:50:00Z",
+    "endTime": "2027-01-02T11:29:00Z",
+    "duration": 20340,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T05:50:00Z",
+      "endTime": "2027-01-02T05:51:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T05:51:00Z",
+      "endTime": "2027-01-02T07:24:00Z",
+      "displayName": "TER 88503",
+      "tripShortName": "88503",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_06:51_fr-horaires-sncf_FR:ServiceJourney::SN88503FERRE_12765099",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T07:24:00Z",
+      "endTime": "2027-01-02T07:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T08:11:00Z",
+      "endTime": "2027-01-02T11:28:00Z",
+      "displayName": "IC 2132",
+      "routeShortName": "IC",
+      "tripShortName": "2132",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_09:11_be-sncb_88____:007::8200100:8814001:16:1228:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T11:28:00Z",
+      "endTime": "2027-01-02T11:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-02T06:49:00Z",
+    "endTime": "2027-01-02T12:29:00Z",
+    "duration": 20400,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T06:49:00Z",
+      "endTime": "2027-01-02T06:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T06:50:00Z",
+      "endTime": "2027-01-02T08:24:00Z",
+      "displayName": "TER 88571",
+      "tripShortName": "88571",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_07:50_fr-horaires-sncf_FR:ServiceJourney::SN88571FERRE_13446548",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T08:24:00Z",
+      "endTime": "2027-01-02T08:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T09:11:00Z",
+      "endTime": "2027-01-02T12:28:00Z",
+      "displayName": "IC 2133",
+      "routeShortName": "IC",
+      "tripShortName": "2133",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_10:11_be-sncb_88____:007::8200100:8814001:16:1328:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T12:28:00Z",
+      "endTime": "2027-01-02T12:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-02T07:49:00Z",
+    "endTime": "2027-01-02T13:29:00Z",
+    "duration": 20400,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T07:49:00Z",
+      "endTime": "2027-01-02T07:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T07:50:00Z",
+      "endTime": "2027-01-02T09:24:00Z",
+      "displayName": "TER 88573",
+      "tripShortName": "88573",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_08:50_fr-horaires-sncf_FR:ServiceJourney::SN88573FERRE_12622298",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T09:24:00Z",
+      "endTime": "2027-01-02T09:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T10:11:00Z",
+      "endTime": "2027-01-02T13:28:00Z",
+      "displayName": "IC 2134",
+      "routeShortName": "IC",
+      "tripShortName": "2134",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_11:11_be-sncb_88____:007::8200100:8814001:16:1428:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T13:28:00Z",
+      "endTime": "2027-01-02T13:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-02T08:49:00Z",
+    "endTime": "2027-01-02T14:29:00Z",
+    "duration": 20400,
+    "transfers": 2,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T08:49:00Z",
+      "endTime": "2027-01-02T08:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T08:50:00Z",
+      "endTime": "2027-01-02T09:28:00Z",
+      "displayName": "TER 837529",
+      "tripShortName": "837529",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_09:50_fr-horaires-sncf_FR:ServiceJourney::SN837529FERRE_12951242",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Metz",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T09:28:00Z",
+      "endTime": "2027-01-02T09:30:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Metz",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Metz",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T09:37:00Z",
+      "endTime": "2027-01-02T10:45:00Z",
+      "displayName": "TER 88732",
+      "tripShortName": "88732",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_10:37_fr-horaires-sncf_FR:ServiceJourney::SN88732FERRE_12763957",
+      "cancelled": false,
+      "from": {
+       "name": "Metz",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T10:45:00Z",
+      "endTime": "2027-01-02T10:50:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T11:11:00Z",
+      "endTime": "2027-01-02T14:28:00Z",
+      "displayName": "IC 2135",
+      "routeShortName": "IC",
+      "tripShortName": "2135",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_12:11_be-sncb_88____:007::8200100:8814001:16:1528:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T14:28:00Z",
+      "endTime": "2027-01-02T14:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-02T17:49:00Z",
+    "endTime": "2027-01-03T05:01:00Z",
+    "duration": 40320,
+    "transfers": 2,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T17:49:00Z",
+      "endTime": "2027-01-02T17:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T17:50:00Z",
+      "endTime": "2027-01-02T19:24:00Z",
+      "displayName": "TER 88581",
+      "tripShortName": "88581",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_18:50_fr-horaires-sncf_FR:ServiceJourney::SN88581FERRE_11597851",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T19:24:00Z",
+      "endTime": "2027-01-02T19:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T20:16:00Z",
+      "endTime": "2027-01-02T22:55:00Z",
+      "displayName": "IC 5343",
+      "routeShortName": "IC",
+      "tripShortName": "5343",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_21:16_be-sncb_88____:007::8200100:8841004:22:2355:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Liège-Guillemins",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T22:55:00Z",
+      "endTime": "2027-01-02T23:00:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Liège-Guillemins",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Liège-Guillemins",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-03T03:37:00Z",
+      "endTime": "2027-01-03T05:00:00Z",
+      "displayName": "IC 527",
+      "routeShortName": "IC",
+      "tripShortName": "527",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270103_04:37_be-sncb_88____:007::8841004:8891702:12:715:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Liège-Guillemins",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-03T05:00:00Z",
+      "endTime": "2027-01-03T05:01:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-03T06:49:00Z",
+    "endTime": "2027-01-03T12:29:00Z",
+    "duration": 20400,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-03T06:49:00Z",
+      "endTime": "2027-01-03T06:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-03T06:50:00Z",
+      "endTime": "2027-01-03T08:24:00Z",
+      "displayName": "TER 88571",
+      "tripShortName": "88571",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270103_07:50_fr-horaires-sncf_FR:ServiceJourney::SN88571FERRE_13446548",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-03T08:24:00Z",
+      "endTime": "2027-01-03T08:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-03T09:11:00Z",
+      "endTime": "2027-01-03T12:28:00Z",
+      "displayName": "IC 2133",
+      "routeShortName": "IC",
+      "tripShortName": "2133",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270103_10:11_be-sncb_88____:007::8200100:8814001:16:1328:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-03T12:28:00Z",
+      "endTime": "2027-01-03T12:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   },
+   {
+    "startTime": "2027-01-02T05:50:00Z",
+    "endTime": "2027-01-02T11:29:00Z",
+    "duration": 20340,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T05:50:00Z",
+      "endTime": "2027-01-02T05:51:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T05:51:00Z",
+      "endTime": "2027-01-02T07:24:00Z",
+      "displayName": "TER 88503",
+      "tripShortName": "88503",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_06:51_fr-horaires-sncf_FR:ServiceJourney::SN88503FERRE_12765099",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T07:24:00Z",
+      "endTime": "2027-01-02T07:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T08:11:00Z",
+      "endTime": "2027-01-02T11:28:00Z",
+      "displayName": "IC 2132",
+      "routeShortName": "IC",
+      "tripShortName": "2132",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_09:11_be-sncb_88____:007::8200100:8814001:16:1228:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T11:28:00Z",
+      "endTime": "2027-01-02T11:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "dayDirect": {
+  "itineraries": [
+   {
+    "startTime": "2027-01-02T06:15:00Z",
+    "endTime": "2027-01-02T09:19:00Z",
+    "duration": 11040,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T06:15:00Z",
+      "endTime": "2027-01-02T06:16:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "HIGHSPEED_RAIL",
+      "startTime": "2027-01-02T06:16:00Z",
+      "endTime": "2027-01-02T07:46:00Z",
+      "displayName": "TGV INOUI 2574",
+      "tripShortName": "2574",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_05:58_fr-horaires-sncf_FR:ServiceJourney::SN2574FERRE_12793358",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Paris Est",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T07:46:00Z",
+      "endTime": "2027-01-02T07:51:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Paris Est",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Paris-Nord",
+       "tz": "Europe/Paris"
+      }
+     },
+     {
+      "mode": "HIGHSPEED_RAIL",
+      "startTime": "2027-01-02T07:55:00Z",
+      "endTime": "2027-01-02T09:17:00Z",
+      "displayName": "EST 9317",
+      "routeShortName": "FRPNO -> BEBMI",
+      "tripShortName": "9317",
+      "agencyName": "Eurostar",
+      "tripId": "20270102_08:55_fr-eurostar-gtfs-plan-de-transport-et-temps-reel_9317-0102",
+      "cancelled": false,
+      "from": {
+       "name": "Paris-Nord",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T09:17:00Z",
+      "endTime": "2027-01-02T09:19:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "lineViaLuxembourg": {
+  "itineraries": [
+   {
+    "startTime": "2027-01-02T09:49:00Z",
+    "endTime": "2027-01-02T15:29:00Z",
+    "duration": 20400,
+    "transfers": 1,
+    "legs": [
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T09:49:00Z",
+      "endTime": "2027-01-02T09:50:00Z",
+      "from": {
+       "name": "START",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "legGeometry": {
+       "points": "mfxz{AqezwJaDiO",
+       "precision": 6,
+       "length": 2
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T09:50:00Z",
+      "endTime": "2027-01-02T11:24:00Z",
+      "displayName": "TER 88507",
+      "tripShortName": "88507",
+      "agencyName": "SNCF VOYAGEURS",
+      "tripId": "20270102_10:50_fr-horaires-sncf_FR:ServiceJourney::SN88507FERRE_12622273",
+      "cancelled": false,
+      "from": {
+       "name": "Nancy",
+       "tz": "Europe/Paris"
+      },
+      "to": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "legGeometry": {
+       "points": "gbxz{AazywJ{jKxpEkzStwG_yFkBwoMwtFslHmnCkjKvo@k{FxsA}jHlyHe`SngYu~PzhQmpHhpMqqIxfHm_HgD_aKwjDy}Fvn@}hE|vFwwGntWmmH`yIm_HdpAokKi~HefK{{B}kHv|G}gCr|PomDzd]yoObpMkxYn|MyjKi|A}tPmyCkp_Av`g@ebSx}Kim]tmPqof@ouC{mYhaEqrf@dpOowRlwGgcN{bB}|Lw}LelQqoG_jIicDidN{`MmmNsoEojQijBcj[idLmiPsvHkcSaoOmsI{mN{sIctZ_eLq|m@{tH_o_@e|@_sJehAacUg_AivO{dFmhHg~Jq}I}`EstJioCwiHknEipEu`Jx@mtNjaDccHxjQ}rDlxNsoBnlM{rJloDcnV~_AgfYo{BymScrCane@`oEqtS{o@ieeAknIcdz@saH_vKhhByv[t{Mmqh@rzOc`L~gBubWouLqpQgnJ{xK_kSmcHinMauHuj@a~SfcLqjc@fQivMnhEoaSn_b@ugKheAivJpsL}{NfnYu~Jt{DsaK_sCkwLcaCkpIj~EefHvdXocG~wHquMzoBwz[q}DahE~b@slHj{D_pBfqDgcMfrKcqQueDgcDyo@gnIkiBwiGarHcpMe}^oi^ga]k}YkoKoiHzjTggJn`LajO{}I_rI{gA{dL|eEqzG_vC",
+       "precision": 6,
+       "length": 112
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T11:24:00Z",
+      "endTime": "2027-01-02T11:29:00Z",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      }
+     },
+     {
+      "mode": "REGIONAL_RAIL",
+      "startTime": "2027-01-02T12:11:00Z",
+      "endTime": "2027-01-02T15:28:00Z",
+      "displayName": "IC 2136",
+      "routeShortName": "IC",
+      "tripShortName": "2136",
+      "agencyName": "NMBS/SNCB",
+      "tripId": "20270102_13:11_be-sncb_88____:007::8200100:8814001:16:1628:20270926",
+      "cancelled": false,
+      "from": {
+       "name": "Luxembourg (LU)",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "legGeometry": {
+       "points": "opir}A{bluJx`HrkF|K|aE{_Gte~@uu[r}hAxGjra@yjRn{_@goXh~p@u\\vd{AwaLfnl@uFrvRwE`bfAllBbxi@rn@hlVaaLrkV_lOrpIuhQk}@acRlhQk{GrbT}aEjuR{xLvcu@pUp}_AwmS~z|BcgZxcy@{eJdsj@h}A`nqB_`Dbr_@qyJznLewPxjLybSbfHiiLlzGmwQxnDacSzqNu{Nb}L{mLtkHowQxlHsfWhuUq~Q|iV{qNpjSeb_@mcDupQ~vVqn]li]yhKpt\\wcPlzSgbYbrFcd\\`cc@c`OzeWyvD`cXecVzqa@o|i@n{]qoSrj@oik@~nRclVnrWox_@ti\\wnDpjXc_OhbLmvOjcCkkQh{DazEvoUgcMhfBwjLa}Vczi@u{Wug^ega@ma`@vwFweObj[y_b@tjLizObmJu|Ui}MmcXimk@}}i@elc@k|N`@gqy@rofAskNnpe@hlH||gA`hBhca@gse@pek@yiEfs^hwGtlh@xp@tvWalMxyj@uhVnyWstT`nEcuM`hGg{RpzWagb@~wSeht@liKmdPtfPabJnwr@ciMhpS{uHn|Ued\\hgPg`NflSglBpcp@gaJv{[ubQxvUswHvjv@gcIzrb@qmVjvFy|i@{gAmbHjaMoXppRVtoKygEhf_@qwOroIsqMlwZohl@lxgAmx|@`t~Asap@dmlAeeHtzImleAhwmAoio@bcu@qwi@jwkAsjNx|OkyT|yGuvYfoYqf^hoXuf`@hag@apYfje@cmQtcUaq[v~d@opQdht@ir`@bbs@yv^`eZeqXbbJolS`tUcqTvjVwnE{r@k~CelGq`EqqFkxH`|BysG|`Dk{JyxEcaNpa@c{DruL_ZveGffCveF|_PtkGnlGllAbbEchDb~HvmGv_EztBldGxmMpbAhqHjzEl_KxqA`xB",
+       "precision": 6,
+       "length": 145
+      }
+     },
+     {
+      "mode": "WALK",
+      "startTime": "2027-01-02T15:28:00Z",
+      "endTime": "2027-01-02T15:29:00Z",
+      "from": {
+       "name": "Bruxelles-Midi",
+       "tz": "Europe/Brussels"
+      },
+      "to": {
+       "name": "END",
+       "tz": "Europe/Brussels"
+      },
+      "legGeometry": {
+       "points": "apw}_ByutgGtFvM",
+       "precision": 6,
+       "length": 2
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

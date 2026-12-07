@@ -1,12 +1,7 @@
 /**
- * Real commute times from each housing listing to the workplace of its move, from free public routing services:
- *
- * - on foot and by bike: OSRM on the FOSSGIS servers (routing.openstreetmap.de, OpenStreetMap data). Their terms: an
- *   identifying User-Agent, one request per second, one connection, no heavy use, the OpenStreetMap attribution and a
- *   « report an error » link next to the results (https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/);
- * - by public transport: Transitous (https://transitous.org, MOTIS), community-run, for open-source non-commercial
- *   apps with light use: an identifying User-Agent with a contact (the project's site), a visible link to
- *   https://transitous.org/sources/, and a coordination above about 720 requests a day (we stay far below).
+ * Real commute times from each housing listing to the workplace of its move, from free public routing services
+ * (their terms, queue and switch are in `routing.ts`): on foot and by bike, OSRM on the FOSSGIS servers (OpenStreetMap
+ * data); by public transport, Transitous (MOTIS).
  *
  * Only coordinates are sent (the listing and the workplace), never an address, a name or anything about the person.
  * Results go to `commute_cache` (never exported), so each route is asked once and the pages never wait: the move page
@@ -31,96 +26,19 @@ import {
   type TransitLine,
 } from "@/lib/relocation";
 import { getSettings } from "./settings";
+import { __setRoutingForTesting, getJson, isPaused, onRoutingReset, pause, routingDeps, routingEnabled, ServiceDown, throttled, type RoutingProvider } from "./routing";
 
-/** Identifies the app and where to reach its authors, as both services ask; nothing about the person using it. */
-const USER_AGENT = `CareerOS/${process.env.APP_VERSION || "0.1"} (+https://get-career-os.vercel.app; self-hosted personal app)`;
 /** Public transport requests per 24 hours, for the whole install (Transitous asks to talk to them above ~720). */
 export const TRANSIT_DAILY_LIMIT = 300;
-/** A service that failed is left alone for a while. */
-const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
 /** Beyond this, the address is not near any street the router knows: no route rather than a route from somewhere else. */
 const MAX_SNAP_METERS = 500;
 
-type Provider = "osrm" | "transit";
-const providerOf = (mode: CommuteMode): Provider => (mode === "TRANSIT" ? "transit" : "osrm");
+const providerOf = (mode: CommuteMode): RoutingProvider => (mode === "TRANSIT" ? "transit" : "osrm");
 
-interface RoutingDeps {
-  fetch: typeof fetch;
-  enabled: boolean;
-  /** Minimum time between two requests to the same service. */
-  minIntervalMs: number;
-  osrmUrl: string;
-  transitUrl: string;
-  now: () => Date;
-}
-
-function defaultDeps(): RoutingDeps {
-  return {
-    fetch: (input, init) => fetch(input, init),
-    enabled: process.env.ROUTING !== "off" && process.env.NODE_ENV !== "test" && !process.env.VITEST,
-    minIntervalMs: 1100,
-    osrmUrl: (process.env.ROUTING_OSRM_URL || "https://routing.openstreetmap.de").replace(/\/+$/, ""),
-    transitUrl: (process.env.ROUTING_TRANSIT_URL || "https://api.transitous.org").replace(/\/+$/, ""),
-    now: () => new Date(),
-  };
-}
-
-let deps: RoutingDeps = defaultDeps();
-const lastCall = new Map<Provider, number>();
-const queues = new Map<Provider, Promise<unknown>>();
-const pausedUntil = new Map<Provider, number>();
 const inFlight = new Map<string, Promise<RouteResult | null>>();
+onRoutingReset(() => inFlight.clear());
 
-/** Tests: a fake fetch (and routing on), or back to the defaults with no argument. */
-export function __setRoutingForTesting(overrides?: Partial<RoutingDeps>) {
-  deps = overrides ? { ...defaultDeps(), enabled: true, minIntervalMs: 0, ...overrides } : defaultDeps();
-  lastCall.clear();
-  queues.clear();
-  pausedUntil.clear();
-  inFlight.clear();
-}
-
-export function routingEnabled() {
-  return deps.enabled;
-}
-
-/** One request at a time per service, at least `minIntervalMs` apart (FOSSGIS: one per second, one connection). */
-function throttled<T>(provider: Provider, fn: () => Promise<T>): Promise<T> {
-  const previous = queues.get(provider) ?? Promise.resolve();
-  const run = previous
-    .catch(() => undefined)
-    .then(async () => {
-      const wait = (lastCall.get(provider) ?? 0) + deps.minIntervalMs - Date.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      lastCall.set(provider, Date.now());
-      return fn();
-    });
-  queues.set(
-    provider,
-    run.catch(() => undefined),
-  );
-  return run;
-}
-
-class ServiceDown extends Error {}
-
-async function getJson(url: string): Promise<{ status: number; body: unknown }> {
-  let res: Response;
-  try {
-    res = await deps.fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
-  } catch {
-    throw new ServiceDown();
-  }
-  // Busy, refused for rate or broken: try again later, cache nothing.
-  if (res.status === 429 || res.status >= 500) throw new ServiceDown();
-  let body: unknown = null;
-  try {
-    body = await res.json();
-  } catch {
-    if (res.ok) throw new ServiceDown();
-  }
-  return { status: res.status, body };
-}
+export { __setRoutingForTesting, routingEnabled };
 
 const NOT_FOUND: RouteResult = { found: false, minutes: null, meters: null, transfers: null, lines: [] };
 /** MOTIS modes that are public transport (walking, cycling, cars, taxis on demand and planes are not). */
@@ -169,7 +87,7 @@ export function parseMotis(status: number, body: unknown): RouteResult {
 function osrmUrl(mode: "WALK" | "BIKE", from: LatLng, to: LatLng) {
   const profile = mode === "WALK" ? "foot" : "bike";
   const points = `${from.lng.toFixed(6)},${from.lat.toFixed(6)};${to.lng.toFixed(6)},${to.lat.toFixed(6)}`;
-  return `${deps.osrmUrl}/routed-${profile}/route/v1/${profile}/${points}?overview=false&alternatives=false&steps=false`;
+  return `${routingDeps().osrmUrl}/routed-${profile}/route/v1/${profile}/${points}?overview=false&alternatives=false&steps=false`;
 }
 
 function transitUrl(from: LatLng, to: LatLng, today: string) {
@@ -181,13 +99,13 @@ function transitUrl(from: LatLng, to: LatLng, today: string) {
     detailedLegs: "false",
     numItineraries: "3",
   });
-  return `${deps.transitUrl}/api/v6/plan?${params}`;
+  return `${routingDeps().transitUrl}/api/v6/plan?${params}`;
 }
 
 /** Asks a service for one route: the route, « no route », or null when the service could not answer (nothing cached). */
 async function askService(task: CommuteTask, today: string): Promise<RouteResult | null> {
   const provider = providerOf(task.mode);
-  if ((pausedUntil.get(provider) ?? 0) > Date.now()) return null;
+  if (isPaused(provider)) return null;
   try {
     return await throttled(provider, async () => {
       if (task.mode === "TRANSIT") {
@@ -198,13 +116,13 @@ async function askService(task: CommuteTask, today: string): Promise<RouteResult
       return parseOsrm(status, body);
     });
   } catch {
-    pausedUntil.set(provider, Date.now() + PAUSE_AFTER_FAILURE_MS);
+    pause(provider);
     return null;
   }
 }
 
 async function saveRoute(task: CommuteTask, route: RouteResult) {
-  const set = { found: route.found, minutes: route.minutes, meters: route.meters, transfers: route.transfers, lines: route.lines ?? [], fetchedAt: deps.now() };
+  const set = { found: route.found, minutes: route.minutes, meters: route.meters, transfers: route.transfers, lines: route.lines ?? [], fetchedAt: routingDeps().now() };
   await db
     .insert(commuteCache)
     .values({ key: task.key, mode: task.mode, ...set })
@@ -229,7 +147,7 @@ export async function readRoutes(keys: string[]): Promise<Map<string, CachedRout
 }
 
 async function transitAskedToday(): Promise<number> {
-  const since = new Date(deps.now().getTime() - 86_400_000);
+  const since = new Date(routingDeps().now().getTime() - 86_400_000);
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(commuteCache)
@@ -239,7 +157,7 @@ async function transitAskedToday(): Promise<number> {
 
 async function todayISO() {
   const settings = await getSettings();
-  return new Intl.DateTimeFormat("en-CA", { timeZone: settings.general.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(deps.now());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: settings.general.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(routingDeps().now());
 }
 
 async function loadMove(moveId: string) {
@@ -282,11 +200,11 @@ function listingUpdates(work: { lat: number | null; lng: number | null }, listin
  */
 export async function routeMissingCommutes(moveId: string, options: { first?: string | null; budgetMs?: number } = {}): Promise<CommuteRoutingResult> {
   const { move, listings } = await loadMove(moveId);
-  if (!deps.enabled) return { enabled: false, pending: 0, progressed: 0, stopped: null, listings: [] };
+  if (!routingDeps().enabled) return { enabled: false, pending: 0, progressed: 0, stopped: null, listings: [] };
   const work = { lat: move.workLat, lng: move.workLng };
-  const keys = commuteTasks(work, listings, new Map(), deps.now()).map((t) => t.key);
+  const keys = commuteTasks(work, listings, new Map(), routingDeps().now()).map((t) => t.key);
 
-  const tasks = commuteTasks(work, listings, await readRoutes(keys), deps.now(), options.first);
+  const tasks = commuteTasks(work, listings, await readRoutes(keys), routingDeps().now(), options.first);
   if (!tasks.length) return { enabled: true, pending: 0, progressed: 0, stopped: null, listings: [] };
   const today = await todayISO();
   const deadline = Date.now() + (options.budgetMs ?? 8000);
@@ -318,6 +236,6 @@ export async function routeMissingCommutes(moveId: string, options: { first?: st
   };
   await Promise.all([worker(tasks.filter((t) => t.mode !== "TRANSIT")), worker(tasks.filter((t) => t.mode === "TRANSIT"))]);
   const routes = await readRoutes(keys);
-  const left = commuteTasks(work, listings, routes, deps.now());
+  const left = commuteTasks(work, listings, routes, routingDeps().now());
   return { enabled: true, pending: left.length, progressed, stopped, listings: progressed ? listingUpdates(work, listings, routes) : [] };
 }
