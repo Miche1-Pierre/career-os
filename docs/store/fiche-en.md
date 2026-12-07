@@ -52,7 +52,21 @@ Career OS opens in your usual browser and stops by itself a few minutes after it
 première fois que la fiche anglaise est publiée, tu peux aussi le laisser vide : Microsoft le conseille pour une
 première version, mais l'app existe déjà en français.
 
-Pour la 0.1.19 (remplace la 0.1.18, jamais soumise ; 1 263 caractères) :
+Pour la 0.1.20 (1 316 caractères) :
+
+```text
+• Travel: a new tab in each move to plan getting there, coming back and weekends at home. Direct trains, cheaper detours through another city, coaches, carpooling or driving, all compared by price, duration, changes and frequency, with a map. Your ticket shows in Today and the calendar.
+• Where to book: the official operator sites of every country on the way (SNCF Connect, SNCB, CFL…) and the discount cards worth having. The assistant can look up every option for you.
+• Booking: a home's listing shows each step to book it, what you pay, to whom and when, and until when you can cancel for free.
+• Housing: the listing opens wide, with a map and real commutes to work on foot, by bike and by public transport.
+• Connections: link your mailbox (Gmail, iCloud, Yahoo and more) and other tools in Settings → Connections. The assistant can find information there and always asks before changing anything.
+• Sample data: a complete move to Paris, trips included, to try everything before you start.
+• Updates from the app: when a new version is out, Career OS tells you. Click "Install": it updates and reopens by itself.
+• Career OS now speaks English: pick your language on the first screen, or in Settings → General.
+• Your choice of assistant: Claude, ChatGPT, Ollama (free, on your computer) or another service.
+```
+
+Version 0.1.19 (submitted on 6 December 2026):
 
 ```text
 • Booking: a home's listing shows each step to book it, what you pay, to whom and when, and until when you can cancel for free. The assistant can prepare them from the listing.
