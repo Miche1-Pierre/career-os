@@ -36,7 +36,7 @@ const profile = fs.mkdtempSync(path.join(process.env.TEMP ?? process.cwd(), "car
 const english = (html) =>
   html
     .replace('<html lang="fr">', '<html lang="en">')
-    .replace("Toute ta recherche<br />au même endroit", "Your whole job search<br />in one place")
+    .replace("Toute ta recherche<br />au même endroit", "Every application<br />in one place")
     .replace("Gratuit · sur ton ordinateur · en français et en anglais", "Free · on your computer · in English and French");
 
 const site = path.join(root, "site");

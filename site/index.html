@@ -138,6 +138,10 @@
       .hero p { font-size: clamp(17px, 2vw, 20px); color: rgb(255 255 255 / .82); max-width: 620px; margin: 22px auto 0; }
       .hero .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
       .hero .fine { font-size: 13.5px; color: rgb(255 255 255 / .6); margin-top: 16px; }
+      .ph-badge { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 6px; margin-bottom: 24px; border-radius: 99px; background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #fff; font-size: 13.5px; font-weight: 550; text-decoration: none; transition: background .15s; }
+      .ph-badge:hover { background: rgb(255 255 255 / .22); }
+      .ph-badge svg { width: 22px; height: 22px; }
+      .ph-badge span { opacity: .7; }
       .waves { position: relative; display: block; width: 100%; height: 230px; margin-top: 10px; }
       .hero-shot { position: relative; z-index: 2; margin-top: -190px; }
       .frame { border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -541,6 +545,7 @@
       <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></symbol>
+      <symbol id="i-ph" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#FF6154" /><path d="M22.667 20H17v-6h5.667a3 3 0 0 1 0 6zm0-10H13v20h4v-6h5.667a7 7 0 1 0 0-14z" fill="#fff" /></symbol>
       <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
       <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -569,6 +574,7 @@
       <!-- Hero -->
       <div class="hero">
         <div class="wrap">
+          <a class="ph-badge" href="https://www.producthunt.com/products/career-os-2?utm_source=career-os-site&amp;utm_medium=referral" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ph" /></svg>Career OS est sur Product Hunt<span aria-hidden="true">→</span></a>
           <h1>Toute ta recherche,<br />au même endroit.</h1>
           <p>Offres, candidatures, relances, CV, entretiens, et même ton installation dans une nouvelle ville. Tu demandes, l'assistant prépare. Toi, tu décides.</p>
           <div class="cta">
@@ -1025,10 +1031,11 @@
             </article>
           </div>
           <div class="thanks rv">
-            <p>Career OS est un outil gratuit que j'ai construit pendant ma propre recherche, et que je partage tel quel. S'il t'est utile, une étoile sur GitHub ou un avis sur le Microsoft Store m'aide beaucoup.</p>
+            <p>Career OS est un outil gratuit que j'ai construit pendant ma propre recherche, et que je partage tel quel. S'il t'est utile, une étoile sur GitHub ou un avis sur le Microsoft Store ou Product Hunt m'aide beaucoup.</p>
             <div class="thanks-links">
               <a href="https://github.com/Miche1-Pierre/career-os" rel="noopener"><svg aria-hidden="true"><use href="#i-star" /></svg>Une étoile sur GitHub</a>
               <a href="https://apps.microsoft.com/detail/9NCQ7PFQVM2Q?mode=direct" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat" /></svg>Un avis sur le Store</a>
+              <a href="https://www.producthunt.com/products/career-os-2?utm_source=career-os-site&amp;utm_medium=referral" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ph" /></svg>Un avis sur Product Hunt</a>
               <a href="https://github.com/Miche1-Pierre/career-os/blob/main/docs/README.md" rel="noopener"><svg aria-hidden="true"><use href="#i-book" /></svg>La documentation</a>
             </div>
           </div>

@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Career OS · Your whole job search in one place</title>
+    <title>Career OS · Every application in one place</title>
     <meta name="description" content="Job offers, applications, follow-ups, CVs, interviews and moving to a new city: all in one place, on your computer. With the AI assistant of your choice, or none. Free." />
-    <meta property="og:title" content="Career OS · Your whole job search in one place" />
+    <meta property="og:title" content="Career OS · Every application in one place" />
     <meta property="og:description" content="Offers, applications, CVs, interviews and your move: the assistant prepares, you decide. Free, and your data stays with you." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://get-career-os.vercel.app/en" />
     <meta property="og:image" content="https://get-career-os.vercel.app/en/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Career OS: your whole job search in one place, and the app's Today page." />
+    <meta property="og:image:alt" content="Career OS: every application in one place, and the app's Today page." />
     <meta property="og:site_name" content="Career OS" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:locale:alternate" content="fr_FR" />
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="en" href="https://get-career-os.vercel.app/en" />
     <link rel="alternate" hreflang="x-default" href="https://get-career-os.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Career OS · Your whole job search in one place" />
+    <meta name="twitter:title" content="Career OS · Every application in one place" />
     <meta name="twitter:description" content="Offers, applications, CVs, interviews and your move: the assistant prepares, you decide. Free, and your data stays with you." />
     <meta name="twitter:image" content="https://get-career-os.vercel.app/en/og.png" />
     <meta name="theme-color" content="#1d43c4" />
@@ -138,6 +138,10 @@
       .hero p { font-size: clamp(17px, 2vw, 20px); color: rgb(255 255 255 / .82); max-width: 620px; margin: 22px auto 0; }
       .hero .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
       .hero .fine { font-size: 13.5px; color: rgb(255 255 255 / .6); margin-top: 16px; }
+      .ph-badge { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 6px; margin-bottom: 24px; border-radius: 99px; background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #fff; font-size: 13.5px; font-weight: 550; text-decoration: none; transition: background .15s; }
+      .ph-badge:hover { background: rgb(255 255 255 / .22); }
+      .ph-badge svg { width: 22px; height: 22px; }
+      .ph-badge span { opacity: .7; }
       .waves { position: relative; display: block; width: 100%; height: 230px; margin-top: 10px; }
       .hero-shot { position: relative; z-index: 2; margin-top: -190px; }
       .frame { border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -541,6 +545,7 @@
       <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></symbol>
+      <symbol id="i-ph" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#FF6154" /><path d="M22.667 20H17v-6h5.667a3 3 0 0 1 0 6zm0-10H13v20h4v-6h5.667a7 7 0 1 0 0-14z" fill="#fff" /></symbol>
       <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
       <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -569,7 +574,8 @@
       <!-- Hero -->
       <div class="hero">
         <div class="wrap">
-          <h1>Your whole job search,<br />in one place.</h1>
+          <a class="ph-badge" href="https://www.producthunt.com/products/career-os-2?utm_source=career-os-site&amp;utm_medium=referral" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ph" /></svg>Career OS is on Product Hunt<span aria-hidden="true">→</span></a>
+          <h1>Every application,<br />in one place.</h1>
           <p>Offers, applications, follow-ups, CVs, interviews, and even your move to a new city. You ask, the assistant prepares. You decide.</p>
           <div class="cta">
             <a class="pill pill-white" href="#install">Install Career OS</a>
@@ -1025,10 +1031,11 @@
             </article>
           </div>
           <div class="thanks rv">
-            <p>Career OS is a free tool I built during my own job search, and I'm sharing it as it is. If it helps you, a star on GitHub or a review on the Microsoft Store means a lot.</p>
+            <p>Career OS is a free tool I built during my own job search, and I'm sharing it as it is. If it helps you, a star on GitHub or a review on the Microsoft Store or Product Hunt means a lot.</p>
             <div class="thanks-links">
               <a href="https://github.com/Miche1-Pierre/career-os" rel="noopener"><svg aria-hidden="true"><use href="#i-star" /></svg>Star it on GitHub</a>
               <a href="https://apps.microsoft.com/detail/9NCQ7PFQVM2Q?mode=direct" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat" /></svg>Review it on the Store</a>
+              <a href="https://www.producthunt.com/products/career-os-2?utm_source=career-os-site&amp;utm_medium=referral" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ph" /></svg>Review it on Product Hunt</a>
               <a href="https://github.com/Miche1-Pierre/career-os/blob/main/docs/README.md" rel="noopener"><svg aria-hidden="true"><use href="#i-book" /></svg>Read the documentation</a>
             </div>
           </div>
@@ -1097,7 +1104,7 @@
       <div class="wrap">
         <div class="foot-top">
           <div>
-            <h2>Your whole job search,<br />in one place.</h2>
+            <h2>Every application,<br />in one place.</h2>
             <div class="cta">
               <a class="pill pill-white" href="#install">Install Career OS</a>
               <a class="pill pill-ghost" href="https://github.com/Miche1-Pierre/career-os" rel="noopener"><svg class="gh" aria-hidden="true"><use href="#i-gh" /></svg>GitHub</a>
