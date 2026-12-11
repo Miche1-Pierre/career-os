@@ -39,6 +39,7 @@ export const SHOTS = [
   { name: "move-map", store: 9 },
   { name: "move-housing" },
   { name: "move-budget" },
+  { name: "move-trips" },
   { name: "move-procedures", store: 10, storeName: "procedures" },
   { name: "contacts" },
   { name: "analytics" },

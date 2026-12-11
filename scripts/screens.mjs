@@ -442,6 +442,15 @@ function screens(ids, t, data) {
       await page.goto(`/moves/${ids.paris}?tab=budget`);
       return async () => [await area(page, { text: t("moves.budget.savings"), exact: true, minWidth: 250 })];
     },
+    "move-trips": async (page) => {
+      await page.goto(`/moves/${ids.paris}?tab=travel`);
+      await page.locator(".leaflet-container").first().waitFor();
+      // Map tiles from OpenStreetMap and the routes along the railway lines.
+      await page.waitForLoadState("networkidle").catch(() => {});
+      await page.waitForTimeout(2500);
+      // Every way to get there side by side, and the map.
+      return async () => [await area(page, { selector: ".surface-list", minWidth: 400 }), await box(page.locator(".leaflet-container").first())];
+    },
     "move-procedures": async (page) => {
       await page.goto(`/moves/${ids.lausanne}?tab=procedures`);
       return async () => [await area(page, { text: t("moves.procedures.overview.title"), exact: true, minWidth: 600 }), await area(page, { text: t("labels.procedureStatus.WAITING"), minWidth: 600 })];

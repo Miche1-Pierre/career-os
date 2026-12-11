@@ -324,7 +324,7 @@
       .case dt { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
       .case dl div:first-child dt { font-size: 34px; color: var(--accent); }
       .case dd { margin: 2px 0 0; color: var(--fg-muted); font-size: 14px; }
-      .case footer { padding: 16px 24px 20px; border-top: 1px solid var(--border); }
+      .case footer { padding: 16px 24px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 20px; }
       .cases-note { font-size: 12.5px; color: var(--fg-faint); margin-top: 12px; }
 
       /* Dark hub panel */
@@ -843,6 +843,7 @@
                 <div class="fx-copy" data-for="comparatif" hidden><span class="g">Move</span><h3>Compare homes</h3><p>Rent, bills, commute and what you'll save for each listing. Over-budget ones, or ones free too late, are flagged.</p></div>
                 <div class="fx-copy" data-for="budget" hidden><span class="g">Move</span><h3>Budget</h3><p>Your salary, your spending, the home you pick: what's left each month, and what to set aside before moving in.</p></div>
                 <div class="fx-copy" data-for="demarches" hidden><span class="g">Move</span><h3>Paperwork</h3><p>Step by step: where you are, what you're waiting for, what comes next. For moving from France to Belgium, Switzerland, Luxembourg, the Netherlands, Germany, the UK, Canada or the US, with official links.</p></div>
+                <div class="fx-copy" data-for="trajets" hidden><span class="g">Move</span><h3>Travel</h3><p>Getting there, coming back or going home for the weekend: direct trains, cheaper detours through another city, planes, coaches, carpooling or driving, compared by price and duration on a map. With the day's real timetables and the official site to book on.</p></div>
                 <div class="fx-copy" data-for="reseau" hidden><span class="g">Review</span><h3>Contacts and companies</h3><p>Recruiters, managers, professors: who you contacted, when, and for which application.</p></div>
                 <div class="fx-copy" data-for="stats" hidden><span class="g">Review</span><h3>Statistics</h3><p>Response rate, waiting times, interviews, offers: simple numbers, with no conclusions drawn for you.</p></div>
 
@@ -870,6 +871,7 @@
                   <button class="fx-pill" data-f="comparatif" data-img="/screens/move-housing.webp" data-focus="280,364,1126,420;522,753,120,20" data-alt="Comparing homes.">Compare</button>
                   <button class="fx-pill" data-f="budget" data-img="/screens/move-budget.webp" data-focus="1026,316,380,526" data-alt="The budget of a move.">Budget</button>
                   <button class="fx-pill" data-f="demarches" data-img="/screens/move-procedures.webp" data-focus="280,316,1126,162;280,594,1126,306" data-alt="The paperwork for a master's in Switzerland, step by step.">Paperwork</button>
+                  <button class="fx-pill" data-f="trajets" data-img="/screens/move-trips.webp" data-alt="The ways to get from Lyon to Paris, compared on a map." data-focus="280,594,690,306;990,536,416,364">Travel</button>
                 </div>
                 <div class="fx-pills" data-group="bilan" hidden>
                   <button class="fx-pill" data-f="reseau" data-img="/screens/contacts.webp" data-focus="280,220,1126,300" data-alt="The list of contacts.">Contacts</button>
@@ -918,13 +920,13 @@
               <footer><button class="link" data-goto="tableau">See the board</button></footer>
             </article>
             <article class="case rv">
-              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-home" /></svg></span>Moving to Paris</div><small>After the offer, finding a place to live</small></header>
+              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-home" /></svg></span>Moving to Paris</div><small>After the offer, finding a place to live and a way to get there</small></header>
               <dl>
                 <div><dt>+€2,609</dt><dd>saved each month with the cheapest home</dd></div>
                 <div><dt>5</dt><dd>homes compared</dd></div>
-                <div><dt>42 days</dt><dd>until the move</dd></div>
+                <div><dt>4</dt><dd>ways to get there from Lyon, compared</dd></div>
               </dl>
-              <footer><button class="link" data-goto="comparatif">See the comparison</button></footer>
+              <footer><button class="link" data-goto="comparatif">See the comparison</button><button class="link" data-goto="trajets">See the trips</button></footer>
             </article>
             <article class="case rv">
               <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-cap" /></svg></span>Master's in Lausanne</div><small>Going to study in Switzerland</small></header>
@@ -1111,15 +1113,15 @@
             </div>
           </div>
           <div class="promo">
-            <b>New: “To sort”</b>
-            <p>Everything you import goes through it: you check it, then file it as an application, a home, paperwork, a contact or a company.</p>
-            <button class="pill pill-ghost" data-goto="import">See “To sort” →</button>
+            <b>New: Travel</b>
+            <p>Getting there, coming back or going home for the weekend: trains, planes, coaches, carpooling or driving, compared by price and duration, with the day's real timetables.</p>
+            <button class="pill pill-ghost" data-goto="trajets">See Travel →</button>
           </div>
         </div>
         <div class="foot-cols">
           <div><h4>Product</h4><ul><li><a href="#features">Features</a></li><li><a href="#examples">Examples</a></li><li><a href="#assistant">Assistant</a></li><li><a href="#install">Install</a></li></ul></div>
           <div><h4>Search</h4><ul><li><button data-goto="veille">Automatic searches</button></li><li><button data-goto="sources">Trusted sources</button></li><li><button data-goto="import">To sort</button></li><li><button data-goto="tableau">Applications</button></li><li><button data-goto="analyse">Job analysis</button></li></ul></div>
-          <div><h4>Move</h4><ul><li><button data-goto="carte">Homes</button></li><li><button data-goto="budget">Budget</button></li><li><button data-goto="demarches">Paperwork</button></li><li><button data-goto="offre">Offer and contract</button></li></ul></div>
+          <div><h4>Move</h4><ul><li><button data-goto="carte">Homes</button></li><li><button data-goto="budget">Budget</button></li><li><button data-goto="demarches">Paperwork</button></li><li><button data-goto="trajets">Travel</button></li><li><button data-goto="offre">Offer and contract</button></li></ul></div>
           <div><h4>Help</h4><ul><li><a href="#faq">Questions</a></li><li><a href="https://github.com/Miche1-Pierre/career-os/blob/main/docs/README.md" rel="noopener">Documentation</a></li><li><a href="https://github.com/Miche1-Pierre/career-os/issues" rel="noopener">Report a problem</a></li><li><a href="https://github.com/Miche1-Pierre/career-os" rel="noopener">Code on GitHub</a></li><li><a href="/en/privacy">Privacy</a></li></ul></div>
         </div>
         <p class="foot-note">Career OS is free and open source, under the <a href="https://github.com/Miche1-Pierre/career-os/blob/main/LICENSE" rel="noopener">MIT licence</a>.</p>
