@@ -324,7 +324,7 @@
       .case dt { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
       .case dl div:first-child dt { font-size: 34px; color: var(--accent); }
       .case dd { margin: 2px 0 0; color: var(--fg-muted); font-size: 14px; }
-      .case footer { padding: 16px 24px 20px; border-top: 1px solid var(--border); }
+      .case footer { padding: 16px 24px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 20px; }
       .cases-note { font-size: 12.5px; color: var(--fg-faint); margin-top: 12px; }
 
       /* Dark hub panel */
@@ -843,6 +843,7 @@
                 <div class="fx-copy" data-for="comparatif" hidden><span class="g">S'installer</span><h3>Comparatif des logements</h3><p>Loyer, charges, trajet et épargne restante pour chaque annonce. Celles hors budget ou disponibles trop tard sont signalées.</p></div>
                 <div class="fx-copy" data-for="budget" hidden><span class="g">S'installer</span><h3>Budget</h3><p>Ton salaire, tes dépenses, le logement choisi : ce qu'il te reste chaque mois, et ce qu'il faut prévoir avant d'emménager.</p></div>
                 <div class="fx-copy" data-for="demarches" hidden><span class="g">S'installer</span><h3>Démarches</h3><p>Étape par étape : où tu en es, ce que tu attends, la suite. Pour partir en Belgique, en Suisse, au Luxembourg, aux Pays-Bas, en Allemagne, au Royaume-Uni, au Canada ou aux États-Unis, avec les liens officiels.</p></div>
+                <div class="fx-copy" data-for="trajets" hidden><span class="g">S'installer</span><h3>Trajets</h3><p>Pour y aller, revenir ou rentrer le week-end : train direct, détour moins cher par une autre ville, avion, car, covoiturage ou voiture, comparés par prix et durée sur une carte. Avec les vrais horaires du jour et le site officiel où réserver.</p></div>
                 <div class="fx-copy" data-for="reseau" hidden><span class="g">Bilan</span><h3>Contacts et entreprises</h3><p>Recruteurs, managers, professeurs : qui tu as contacté, quand, et pour quelle candidature.</p></div>
                 <div class="fx-copy" data-for="stats" hidden><span class="g">Bilan</span><h3>Statistiques</h3><p>Taux de réponse, délais, entretiens, offres : des chiffres simples, sans conclusions à ta place.</p></div>
 
@@ -870,6 +871,7 @@
                   <button class="fx-pill" data-f="comparatif" data-img="/screens/move-housing.webp" data-focus="280,364,1126,420;522,753,120,20" data-alt="Le comparatif des logements.">Comparatif</button>
                   <button class="fx-pill" data-f="budget" data-img="/screens/move-budget.webp" data-focus="1026,316,380,526" data-alt="Le budget d'une installation.">Budget</button>
                   <button class="fx-pill" data-f="demarches" data-img="/screens/move-procedures.webp" data-focus="280,316,1126,162;280,594,1126,306" data-alt="Les démarches d'un master en Suisse, étape par étape.">Démarches</button>
+                  <button class="fx-pill" data-f="trajets" data-img="/screens/move-trips.webp" data-alt="Les façons d'aller de Lyon à Paris, comparées sur une carte." data-focus="280,594,690,306;990,536,416,364">Trajets</button>
                 </div>
                 <div class="fx-pills" data-group="bilan" hidden>
                   <button class="fx-pill" data-f="reseau" data-img="/screens/contacts.webp" data-focus="280,220,1126,300" data-alt="La liste des contacts.">Contacts</button>
@@ -918,13 +920,13 @@
               <footer><button class="link" data-goto="tableau">Voir le tableau</button></footer>
             </article>
             <article class="case rv">
-              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-home" /></svg></span>Installation à Paris</div><small>Après l'offre, trouver où vivre</small></header>
+              <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-home" /></svg></span>Installation à Paris</div><small>Après l'offre, trouver où vivre et comment y aller</small></header>
               <dl>
                 <div><dt>+2 609 €</dt><dd>d'épargne par mois avec le logement le moins cher</dd></div>
                 <div><dt>5</dt><dd>logements comparés</dd></div>
-                <div><dt>42 jours</dt><dd>avant l'arrivée</dd></div>
+                <div><dt>4</dt><dd>façons d'y aller depuis Lyon, comparées</dd></div>
               </dl>
-              <footer><button class="link" data-goto="comparatif">Voir le comparatif</button></footer>
+              <footer><button class="link" data-goto="comparatif">Voir le comparatif</button><button class="link" data-goto="trajets">Voir les trajets</button></footer>
             </article>
             <article class="case rv">
               <header><div class="who"><span><svg class="i" style="width:16px;height:16px"><use href="#i-cap" /></svg></span>Master à Lausanne</div><small>Partir étudier en Suisse</small></header>
@@ -1111,15 +1113,15 @@
             </div>
           </div>
           <div class="promo">
-            <b>Nouveau : « À trier »</b>
-            <p>Tout ce que tu importes passe par là : tu vérifies, puis tu ranges en candidature, logement, démarche, contact ou entreprise.</p>
-            <button class="pill pill-ghost" data-goto="import">Voir « À trier » →</button>
+            <b>Nouveau : les trajets</b>
+            <p>Pour y aller, revenir ou rentrer le week-end : train, avion, car, covoiturage ou voiture, comparés par prix et durée, avec les vrais horaires du jour.</p>
+            <button class="pill pill-ghost" data-goto="trajets">Voir les trajets →</button>
           </div>
         </div>
         <div class="foot-cols">
           <div><h4>Produit</h4><ul><li><a href="#fonctionnalites">Fonctionnalités</a></li><li><a href="#exemples">Exemples</a></li><li><a href="#assistant">Assistant</a></li><li><a href="#installer">Installer</a></li></ul></div>
           <div><h4>Chercher</h4><ul><li><button data-goto="veille">Recherches automatiques</button></li><li><button data-goto="sources">Sources fiables</button></li><li><button data-goto="import">À trier</button></li><li><button data-goto="tableau">Candidatures</button></li><li><button data-goto="analyse">Analyse d'offre</button></li></ul></div>
-          <div><h4>S'installer</h4><ul><li><button data-goto="carte">Logements</button></li><li><button data-goto="budget">Budget</button></li><li><button data-goto="demarches">Démarches</button></li><li><button data-goto="offre">Offre et contrat</button></li></ul></div>
+          <div><h4>S'installer</h4><ul><li><button data-goto="carte">Logements</button></li><li><button data-goto="budget">Budget</button></li><li><button data-goto="demarches">Démarches</button></li><li><button data-goto="trajets">Trajets</button></li><li><button data-goto="offre">Offre et contrat</button></li></ul></div>
           <div><h4>Aide</h4><ul><li><a href="#faq">Questions</a></li><li><a href="https://github.com/Miche1-Pierre/career-os/blob/main/docs/README.md" rel="noopener">Documentation</a></li><li><a href="https://github.com/Miche1-Pierre/career-os/issues" rel="noopener">Signaler un problème</a></li><li><a href="https://github.com/Miche1-Pierre/career-os" rel="noopener">Code sur GitHub</a></li><li><a href="/confidentialite">Confidentialité</a></li></ul></div>
         </div>
         <p class="foot-note">Career OS est gratuit et open source, sous <a href="https://github.com/Miche1-Pierre/career-os/blob/main/LICENSE" rel="noopener">licence MIT</a>.</p>
